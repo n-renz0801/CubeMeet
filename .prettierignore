@@ -4,5 +4,6 @@ dist
 web-build
 package-lock.json
 supabase/.temp
-*.mdsupabase/config.jsonc
+supabase/config.jsonc
 assets/expo.icon
+*.md
