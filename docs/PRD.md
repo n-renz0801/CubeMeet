@@ -381,3 +381,188 @@ Corrections to finalized results must automatically recalculate affected records
 - Recalculate affected rankings and records; award newly qualified PRs or CRs; update or restore previously held records when appropriate; preserve record history rather than silently overwriting it.
 
 UNRESOLVED POLICY CONFLICT (open item 1): concluded Cubemeets are normally permanently read-only, but finalized-result corrections must be able to trigger record recalculation. Do not silently weaken the permanent-conclusion rule. First propose a narrowly scoped post-conclusion correction process covering: who can authorize or perform the correction; which fields can be corrected; required reason and confirmation; participant notifications; preservation of original finalized values and correction history. Do not implement this exception until the policy is approved.
+## 11. Scramble management
+
+### 11.1 General requirements
+- Prefer TNoodle-based generation. Generate scrambles server-side. Store scrambles persistently. Enforce access control.
+- Support manual entry and import as fallback. Maintain a reserve pool.
+- Prevent participants from accessing scrambles before their intended release.
+- Investigate TNoodle license compatibility before selecting an implementation (open item 3).
+
+### 11.2 Global one-time-use uniqueness
+A scramble must never be reused across the entire platform: across attempts, rounds, events and Cubemeets. A scramble assigned once cannot be assigned again anywhere, even in a different Cubemeet.
+- Deleting a Cubemeet, round or solve must not make an already-used scramble available again.
+- Enforce uniqueness in the database, not merely through client-side checks.
+
+### 11.3 Supported events
+- Initially support official WCA events for which the selected scrambling system provides compatible scrambles (open item 5).
+- Generate according to the selected event. Allow manual entry when automatic generation is unavailable.
+- Custom Events remain deferred. Design the event catalog to accommodate future additions.
+
+### 11.4 Scramble Manager
+Each Cubemeet has a dedicated Scramble Manager accessible to creators and organizers. It includes: scramble generation; manual entry and import; assigned and unassigned scramble lists; reserve pool management; assignment to specific rounds and attempts; validation and duplicate warnings; remaining reserve count. Participants cannot access the Scramble Manager.
+
+### 11.5 Generation and assignment
+- Creators and organizers can generate scrambles in batches, import or enter them manually, and assign them to specific attempts.
+- Participants cannot choose or replace their own scrambles.
+- Unassigned scrambles can be kept as reserves. The system checks global uniqueness before assignment.
+
+### 11.6 Scramble visibility
+- Upcoming round: scrambles remain hidden from participants.
+- Ongoing round: eligible participants can view the scramble for their current attempt.
+- Completed attempt: its scramble remains visible alongside the solve record.
+- Organizers can view all scrambles. Future attempts remain hidden until eligible.
+- No Reveal Scramble button: the scramble appears automatically when the participant opens the corresponding eligible attempt in an ongoing round. Displaying the scramble does not start the timer.
+- Other participants' unreleased scrambles remain hidden.
+### 11.7 Assignment order
+- Assign scrambles sequentially by default. Creators and organizers can manually assign or rearrange unassigned scrambles.
+- Assigned scrambles cannot be rearranged after the corresponding attempt begins. Unassigned reserves can be reordered freely.
+- Global uniqueness is checked on assignment.
+
+### 11.8 Replacing scrambles
+An assigned scramble can be replaced only before the corresponding attempt begins.
+- Replacement must pass global uniqueness validation. The original scramble is permanently retired and cannot be reused.
+- No replacement after the attempt begins.
+- Record replacements in Activity History. Notify participants when an upcoming attempt's scramble changes.
+
+### 11.9 Validation and reserves
+Manually entered and imported scrambles must: pass event-specific notation and format validation; be rejected if invalid or malformed; give clear validation errors; pass global uniqueness checks; never bypass global uniqueness restrictions.
+
+Reserve pool:
+- Generate more scrambles than immediately needed; additional batches can be generated whenever needed.
+- Unassigned reserves remain hidden from participants.
+- Assigning a reserve permanently consumes its one-time-use availability.
+- Unassigned reserves can be deleted. Assigned or previously used scrambles cannot return to the reserve pool.
+- Warn organizers when reserves are running low.
+
+If automatic generation fails: explain the failure; allow retry; allow manual entry or import of valid scrambles; do not save partially generated or invalid batches; preserve successfully generated scrambles from earlier batches.
+
+### 11.10 Audit rules
+- Do not create a separate scramble generation/assignment audit log.
+- Do not add a separate audit trail for scramble generation, importing, assignment or unassigned scramble deletion.
+- Existing Activity History rules still apply to relevant competition-management actions, such as replacing an assigned scramble.
+## 12. Announcements and Activity History
+
+### 12.1 Announcements
+- Creators and organizers can publish announcements. Participants receive in-app notifications. Newest announcements appear first.
+- Creators and organizers can edit and delete announcements while the Cubemeet is ongoing. Announcements remain visible in concluded archives.
+- Text-only initially. Support bold, italic, lists, clickable URLs, line breaks and paragraphs.
+- No comments or reactions. Image attachments are deferred.
+
+### 12.2 Activity History
+- Record who performed an action, what happened, when it happened, and old and new values where applicable.
+- Activity History is separate from a future Activity Feed. Do not include a Cubemeet Activity Feed in the initial version.
+
+## 13. Notifications
+
+In-app notifications initially. Push notifications are deferred.
+
+Categories include: announcements; event and round updates; qualification decisions; new PRs and CRs; Cubemeet conclusion; ownership transfers; registration and participant updates; dispute and solve-related updates; other important competition updates.
+
+- Users can independently disable notification categories, except security notifications.
+
+Notification page:
+- Mark one or all as read; delete individual notifications; clear all; show unread count.
+- Retain indefinitely until manually deleted. Read notifications remain. Deleted notifications cannot be recovered.
+- Deep links to relevant content.
+- Group similar updates where appropriate while retaining individual timestamps and read statuses.
+## 14. User profiles and social features
+
+Profiles are visible to logged-in users. Users can edit profile picture, display name and an optional bio. No private profiles initially.
+
+### 14.1 Friends
+- Send, accept, reject and cancel friend requests; view incoming and outgoing requests.
+- Re-send after rejection, subject to anti-spam.
+- Friendships become mutual only after acceptance. Friend lists are visible.
+- Search by display name or username; alphabetical by display name.
+- Unfriending does not erase competition records or historical activity.
+- No Block/Unblock initially. No Friend Activity Feed initially.
+
+### 14.2 Global user search
+- Search display name and username. Show picture, name, username and relationship status. Manage requests directly.
+- Exclude deleted or suspended accounts. Relevance-based sorting. No advanced filters.
+
+## 15. Account and security
+
+- Open registration. Email verification.
+- Unique permanent username, 3 to 20 letters, numbers or underscores; case-insensitive.
+- Changeable display name, 1 to 40 characters.
+- Unique verified email.
+- Password: minimum 8 characters, uppercase, lowercase and number; special characters optional.
+- Login using username or email. Persistent sessions. Forgot password and username.
+- Rate limiting and account-enumeration protection. Security notifications. Session management and revocation.
+- Permanent account deletion with confirmation. Preserve historical competition records as "Deleted User" where appropriate.
+- No age restrictions or date-of-birth collection. Google sign-in deferred.
+- Terms of Service and Privacy Policy are required.
+- Historical competition records must not accidentally disappear when a user account is deleted. Account deletion, ownership transfer and data-retention rules must be designed carefully (open item 6).
+## 16. Help, feedback and platform requirements
+
+### 16.1 Help and Support
+FAQs, guides, contact email, Terms of Service, Privacy Policy. No ticketing system or live chat initially.
+
+### 16.2 Feedback
+- Categories: 1. Bug Report, 2. Feature Request, 3. Improvement Suggestion.
+- Require title and description. Optional supporting information and image attachments are supported for appropriate categories.
+- After submission show: confirmation, unique reference number, category, submission title.
+- No public voting, discussion, tracking, editing or deletion of submitted feedback.
+
+### 16.3 Appearance and accessibility (initial version)
+- Light mode only. English only. Automatic regional date/time formatting. Metric units by default.
+- Text scaling, screen reader labels, sufficient contrast, keyboard navigation on web, reduced motion where practical.
+- Dark mode and additional languages are future features.
+
+### 16.4 Performance and offline behavior
+- Helpful empty states; loading indicators and skeleton screens; duplicate-submission prevention; retry and error handling.
+- Plain-English errors; preserve user input after errors.
+- Basic offline awareness; cached viewing where practical. No critical offline actions or submission queue initially.
+
+## 17. Deferred features - do not implement initially
+
+Keep these in a separate future-feature backlog. Do not implement them simply because they seem useful.
+- Cubemeet Discussion Boards
+- Participant-to-participant Chat
+- Cubemeet Activity Feed
+- Friend Activity Feed
+- Push notifications
+- Google Sign-in
+- Dark Mode
+- Additional languages
+- Announcement image attachments
+- Guided onboarding
+- Custom Events
+- Advanced analytics
+- Advanced discovery filters
+- Account deactivation
+- Image galleries
+- QR customization
+- Advanced image editing
+- External Stackmat integration
+- Custom solve formats
+## 18. Important unresolved decisions
+
+Do not silently invent answers. Document them and resolve them before the relevant implementation phase. Do not ask about already approved requirements.
+1. Authorized post-conclusion result correction policy.
+2. Detailed statistics beyond the already approved profile statistics.
+3. Final TNoodle integration and license compatibility.
+4. Exact WCA calculation and inspection-rule verification.
+5. Final event-specific scramble support.
+6. Exact account deletion and historical record retention behavior.
+7. Remaining permission edge cases across Creator, Organizer, Participant, logged-in nonparticipant and logged-out visitor.
+8. Remaining round/qualification interactions, particularly manual overrides and recalculation after confirmed advancement.
+
+## 19. Initial development plan
+
+### Phase 0 - Project foundation and architecture
+Confirm the simplified architecture; identify genuine limitations of direct Supabase integration; explain whether TNoodle needs a separate service; propose a simple folder structure; define the database and authorization approach; define the development environment and tools; identify technical risks; establish the documentation. Do not create a custom API or worker unless justified by a concrete requirement.
+
+### Phase 1 - Foundation
+Create the Expo app; configure Expo Router, TypeScript, NativeWind and Supabase; establish environment variable handling and database migrations; implement RLS from the beginning; configure Android, iOS and web development; create basic navigation and application layout.
+
+### Later phases (order decided by dependencies; see ROADMAP.md)
+Authentication and profiles; communities and memberships; friendships and notifications; Cubemeet creation and management; registration and participants; events and rounds; qualification and advancement; solve entry, timer and disputes; Scramble Manager and TNoodle integration; results, rankings, PRs and CRs; announcements and Activity History; archives, sharing, QR codes and exports; help, feedback, accessibility and final platform testing.
+
+## 20. Initial response requirement (completed)
+
+The first response was a proposal (understanding, architecture, removable components, separate-service needs, folder structure, risks, phased roadmap) and implementation waited for approval. This was done and approved in the Phase 0 conversation.
+
+Guiding principle: preserve the product requirements, simplify the architecture, and do not sacrifice features merely to simplify the implementation.
