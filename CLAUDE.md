@@ -24,6 +24,7 @@ CubeMeet is a platform for organizing and running cubing (mainly speedcubing) co
 - Lint: `npx expo lint`   Typecheck: `npx tsc --noEmit`   Doctor: `npx expo-doctor`
 - Supabase CLI v3 is LOCAL by default. Every command that must reach the hosted project needs `--remote` (example: `npx supabase db push --remote`). `link` is unchanged.
 - Never edit an applied migration. Add a new one.
+- Local database: Docker Desktop must be running. `npx supabase start` / `stop`, `npx supabase migration new <name>`, `npx supabase migration up` (local), `npx supabase test db`. Every new table follows the security pattern in `docs/ARCHITECTURE.md`.
 - Env vars: `EXPO_PUBLIC_SUPABASE_URL` (base URL only, no `/rest/v1`) and `EXPO_PUBLIC_SUPABASE_KEY` (publishable key). `.env` is git-ignored; `.env.example` is committed.
 
 ## How to work with the owner (Renz)

@@ -41,3 +41,31 @@ docs/
 - Free-tier limits (pausing after inactivity, no automatic backups, limited auth emails)
 - Account deletion must keep historical results as "Deleted User"
 - Username-or-email login needs an enumeration-safe lookup
+
+## Database security pattern (every table in public)
+The migration `baseline_security` revokes the automatic anon and authenticated privileges on new tables and sequences that the postgres role creates in public. A new table starts with no app access at all. For each new table, in the SAME migration file:
+
+1. Enable RLS: `alter table public.<name> enable row level security;`
+2. Grant back only what each role needs, for example `grant select on table public.<name> to anon, authenticated;`
+3. Write one policy per operation, each aimed at a role (`to anon` or `to authenticated`), never a catch-all.
+4. Reads use `using (...)`. Inserts use `with check (...)`. Updates use both, so a user cannot reassign a row to someone else.
+5. Wrap the current user lookup as `(select auth.uid())` inside policies.
+6. Atomic or privileged operations go through `security definer` functions with a fixed `search_path`. In the same migration, run `revoke execute on function <name> from public, anon;` and grant execute only to the roles that need it (a schema-level default cannot remove the built-in public execute permission on functions).
+7. Add a pgTAP test in `supabase/tests/` that checks allowed and denied operations for select, insert, update and delete, as anon and as authenticated. Run it with `npx supabase test db`.
+8. Views bypass RLS by default: every view needs deliberate handling before it is exposed.
+
+The guard test `supabase/tests/baseline_security.test.sql` fails if any table in public has RLS disabled, and checks that new tables give anon and authenticated no privileges by default. A table created by an extension would need an explicit decision.
+
+## Local database workflow (Supabase CLI v3 is local by default)
+- Docker Desktop must be running. Start the local stack with `npx supabase start` and stop it with `npx supabase stop` (stop it when you are not working on the database: local services listen on the network and Studio has no login).
+- New migration: `npx supabase migration new <name>`, then write the SQL in the file it creates. Never edit an applied migration; add a new one.
+- Apply to the LOCAL database: `npx supabase migration up`. Run tests: `npx supabase test db`.
+- Anything that touches the hosted project needs `--remote` and is a deliberate, separate step (for example `npx supabase db push --remote`).
+- Regenerate types after any schema change (writes UTF-8; plain `>` in older PowerShell writes UTF-16):
+
+    $types = npx supabase gen types --lang typescript | Out-String
+    [IO.File]::WriteAllText("$PWD\src\types\database.types.ts", $types)
+
+  The generated file `src/types/database.types.ts` is listed in `.prettierignore` and is passed to `createClient<Database>` in `src/lib/supabase.ts`.
+- Known issue: `supabase link` writes the hosted project's service versions into `supabase/.temp/`. If `npx supabase start` fails with "failed to pull docker image ... postgrest:v17.1 ... not found", move `supabase/.temp/rest-version` out of that folder and run start again (done on 3 Dec 2026; a backup is in the Windows temp folder as `rest-version.bak`). Re-running `supabase link` may bring the file back. The local stack then runs a slightly different PostgREST version than the hosted project.
+- The `supabase_vector` container may keep restarting on Windows (local analytics needs Docker exposed on tcp://localhost:2375). It is harmless for our work.

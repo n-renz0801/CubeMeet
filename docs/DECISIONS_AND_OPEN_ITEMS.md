@@ -37,3 +37,9 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Header: option A "Flat" (white bar, thin ink line under it, Bricolage Grotesque bold title, plain bell). Not chosen: B "Sticker bell" and C "Blue band".
 - The unread badge on the bell is blue (`primary`) with white text, never red, because red is reserved for DNF.
 - Tab bar: system `NativeTabs`, styled only through its props (`backgroundColor`, `iconColor`, `indicatorColor`, `labelStyle`). White bar, ink for unselected, primary blue for selected, so selection is not shown by color alone on Android (indicator pill). `NativeTabs` and the bell icon need plain color strings, so those files keep constants that mirror the `ink`, `primary` and `card` tokens; change both places if a token changes.
+## Decisions made later in Phase 1 (3 Dec 2026)
+- Phase 1 stays tooling-only: no product tables yet. `profiles` stays in Phase 2 (Authentication and profiles), as in ROADMAP.md.
+- Baseline security: new tables and sequences that postgres creates in public get no anon or authenticated privileges by default. Every table follows the pattern in docs/ARCHITECTURE.md (RLS, explicit grants, per-operation policies, tests).
+- Local database work uses Docker Desktop and the Supabase CLI v3 local stack. Hosted changes need `--remote` and are always a separate, deliberate step.
+- `service_role` default privileges were left unchanged; the app never uses the service-role key.
+- Generated types (`src/types/database.types.ts`) are ignored by Prettier and regenerated after every schema change.
