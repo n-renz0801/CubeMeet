@@ -46,3 +46,7 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 
 ## Open items added later in Phase 1 (3 Dec 2026)
 10. Web tab bar position: on web the four tabs render at the top of the screen, while the approved navigation is bottom tabs (as on Android). Probably the NativeTabs web fallback (not verified). Decide whether to leave it, or to build a bottom tab bar for web, before the first screens that depend on the layout.
+
+## Decisions made at handoff 02 (3 Dec 2026)
+- The hosted push of the baseline migration is deferred until Phase 2 needs it. The owner did not answer "now or later", so the default is later; the owner can change this at any time.
+- The next work is the Phase 2 plan (text only), then the first product migration after approval.

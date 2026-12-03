@@ -41,3 +41,9 @@ CubeMeet is a platform for organizing and running cubing (mainly speedcubing) co
 
 ## Documentation to keep updated
 `README.md`, `CLAUDE.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/RECOVERY.md`.
+
+## PowerShell notes (owner's machine)
+- Create files with single-quoted here-strings and `[IO.File]::WriteAllText("$PWD\path", $content)`. Never put backticks inside a double-quoted string: a backtick followed by n becomes a new line, which once corrupted a CLAUDE.md edit.
+- Plain `>` redirection in older PowerShell writes UTF-16. Capture output and write it with WriteAllText (see the types command in docs/ARCHITECTURE.md).
+- After a scripted edit, check `git diff --stat` and `git diff <file>` before committing: the line counts catch silent mistakes.
+- Ask the owner to paste only the last lines of a long error, never keys or tokens (even local ones).
