@@ -12,6 +12,7 @@ Last updated: 3 Dec 2026
 - Sticker tokens in `tailwind.config.js`: primitive colors (`cube-*`), semantic colors (`primary`, `on-primary`, `ink`, `surface`, `card`, `status-ongoing`, `status-warning`, `penalty-plus2`, `penalty-dnf`) and one font-family utility per weight (`font-heading`, `font-heading-semibold`, `font-heading-extrabold`, `font-body`, `font-body-medium`, `font-body-semibold`, `font-body-bold`)
 - `ScreenHeader` restyled to the Sticker flat header (owner confirmed on the emulator)
 - Tab bar restyled through `NativeTabs` props (white bar, ink icons and labels, primary blue for the selected tab, light blue indicator on Android, Instrument Sans semibold labels); typecheck and lint pass
+- Owner confirmed on the Android emulator (3 Dec 2026): the app loads with the typed Supabase client and the restyled tab bar looks right
 - Local Supabase stack works (Docker Desktop, `npx supabase start`); `npx supabase test db` works
 - Baseline security migration `supabase/migrations/20261203024040_baseline_security.sql` (new tables and sequences in public start with no anon or authenticated privileges) and guard test `supabase/tests/baseline_security.test.sql` (3 checks, passing). Applied to the LOCAL database only
 - Generated database types in `src/types/database.types.ts` (ignored by Prettier) and the Supabase client is typed with `createClient<Database>`
@@ -21,15 +22,13 @@ Last updated: 3 Dec 2026
 - Nothing.
 
 ## Pending in Phase 1
-- Web check (`npx expo start --web`)
+- Web check: done on 3 Dec 2026 (see Known issues)
 - Decide when to push the baseline migration to the hosted project (`npx supabase db push --remote`); it is NOT applied there yet
 
 ## Known issues and unverified items
 - Android emulator Medium_Phone shows a "Bluetooth keeps stopping" prompt and a flickering home wallpaper; both are emulator-only, unresolved (suggested: Graphics setting, the other AVD Medium_Phone_API_37.0, Wipe Data)
-- iOS and web are untested. On iOS 26 and later the system draws the tab bar background, so `backgroundColor` on `NativeTabs` has no effect there
+- Web works (owner confirmed on 3 Dec 2026: loads, header and bell fine, tabs switch). On web the four tabs appear at the TOP of the screen, not at the bottom as on Android; see open item 10. iOS is untested. On iOS 26 and later the system draws the tab bar background, so `backgroundColor` on `NativeTabs` has no effect there
 - The unread badge on the bell (blue) has not been seen on screen yet, because nothing passes `unreadCount`
-- Visual check of the restyled tab bar on the emulator: not yet reported by the owner
-- App run on the emulator after typing the Supabase client: not yet reported by the owner (type-only change, low risk)
 - `supabase/.temp/rest-version` was moved aside so the local stack can start (see ARCHITECTURE.md); `supabase link` may bring it back
 - `supabase_vector` container restarts on Windows; harmless
 - Typed routes: after adding a new route, restart `npx expo start -c` so `tsc` knows it

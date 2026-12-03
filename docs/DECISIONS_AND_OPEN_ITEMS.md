@@ -43,3 +43,6 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Local database work uses Docker Desktop and the Supabase CLI v3 local stack. Hosted changes need `--remote` and are always a separate, deliberate step.
 - `service_role` default privileges were left unchanged; the app never uses the service-role key.
 - Generated types (`src/types/database.types.ts`) are ignored by Prettier and regenerated after every schema change.
+
+## Open items added later in Phase 1 (3 Dec 2026)
+10. Web tab bar position: on web the four tabs render at the top of the screen, while the approved navigation is bottom tabs (as on Android). Probably the NativeTabs web fallback (not verified). Decide whether to leave it, or to build a bottom tab bar for web, before the first screens that depend on the layout.
