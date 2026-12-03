@@ -26,3 +26,10 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 ## Known environment notes
 - The Android emulator sometimes shows "Bluetooth keeps stopping" even after a cold boot; it is an emulator system-app crash, not an app issue.
 - 6 npm audit vulnerabilities exist from the Expo template; review before any release, never run `npm audit fix --force`.
+
+## Decisions made in the Phase 1 conversation (3 Dec 2026)
+- Navigation: four bottom tabs (Home, Cubemeets, Communities, Profile) with a notification bell in the header. Home is discovery; Cubemeets shows the ones you are in or run.
+- Design direction "Sticker", light mode only. Colors: primary cube blue `#2457F5`, ink `#151A24`, surface `#F6F7F9`, Ongoing green `#17803D`, +2 and warning orange `#C2570C`, DNF red (needs a final value with contrast of at least 4.5:1). Cube colors carry meaning only (status, penalties), never decoration.
+- Fonts: Bricolage Grotesque for headings, Instrument Sans for body, tabular numerals for all times.
+- Use all available design skills when designing UI (frontend-design, impeccable, ui-ux-pro-max, design-system, brand). Their scripts are not runnable in chat, so apply their rules by hand: tokens in three layers (primitive, semantic, component), contrast of at least 4.5:1, touch targets of at least 44 px, no emoji icons, sentence-case plain copy, bell and tab bar behave predictably.
+- Show visual options in chat before coding visual work.
