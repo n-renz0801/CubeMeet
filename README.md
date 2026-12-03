@@ -1,56 +1,46 @@
-# Welcome to your Expo app 👋
+# CubeMeet
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+CubeMeet is a platform for organizing and running cubing (mainly speedcubing) competitions and meetups. One Expo codebase serves Android, iOS and web, all backed by the same Supabase project.
 
-## Get started
+## Stack
+- Expo SDK 57, Expo Router, React Native, TypeScript
+- NativeWind 4.2.6 with Tailwind CSS 3.4.17
+- Supabase (Postgres, Auth, Storage, Realtime, RLS), Supabase CLI v3
 
-1. Install dependencies
+## Setup
+1. Install Node 22.13 or newer, Git, VS Code and Android Studio (with an emulator).
+2. Install dependencies:
 
-   ```bash
-   npm install
-   ```
+        npm install
 
-2. Start the app
+3. Copy `.env.example` to `.env` and fill in:
+   - `EXPO_PUBLIC_SUPABASE_URL` (base project URL only, no `/rest/v1`)
+   - `EXPO_PUBLIC_SUPABASE_KEY` (the publishable key)
 
-   ```bash
-   npx expo start
-   ```
+   Never commit `.env`, and never use a secret or service-role key in the app.
+4. Link the Supabase CLI (once):
 
-In the output, you'll find options to open the app in a
+        npx supabase login
+        npx supabase link --project-ref <project-ref>
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+5. Start the app (use `-c` after changing `.env`):
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+        npx expo start -c
 
-## Get a fresh project
+   Press `a` for the Android emulator or `w` for web. Expo Go on the emulator must match SDK 57.
 
-When you're ready, run:
+## Commands
+- `npx expo lint` - lint
+- `npx tsc --noEmit` - typecheck
+- `npx expo-doctor` - check dependencies
+- `npx expo install <package>` - install SDK-compatible packages
+- `npx supabase db push --remote` - apply migrations to the hosted project (CLI v3 is local by default, so `--remote` is required)
 
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Documentation
+- `CLAUDE.md` - permanent instructions for Claude sessions
+- `docs/PRD.md` - product requirements
+- `docs/ARCHITECTURE.md` - architecture and technical decisions
+- `docs/IMPLEMENTATION_STATUS.md` - done, in progress and pending work
+- `docs/DECISIONS_AND_OPEN_ITEMS.md` - approved decisions, open items, deferred features
+- `docs/ROADMAP.md` - development phases
+- `docs/RECOVERY.md` - continuing work in another session or account

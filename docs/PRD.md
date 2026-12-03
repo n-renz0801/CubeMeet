@@ -154,3 +154,230 @@ Only the creator can permanently delete a Cubemeet, with confirmation.
 - Landscape crop; upload, replace and remove; default image when absent; crop, reposition and preview; optimize images.
 - Validate actual file contents, formats, sizes and dimensions; reject corrupted or invalid files; prevent executable uploads.
 - No galleries or advanced image editing initially.
+## 6. Registration and participants
+
+### 6.1 Eligibility
+- All registered platform users are eligible. No community membership requirement. No additional eligibility restrictions initially.
+- Registration is automatic: no organizer approval and no pending approval queue.
+
+### 6.2 Capacity
+- Optional maximum participant capacity; unlimited by default.
+- Registration automatically closes when full. Withdrawal or removal frees a slot.
+- Creators and organizers can change capacity. Decreasing capacity below the current participant count does not remove existing participants.
+- Changes are recorded in Activity History.
+
+### 6.3 Registration deadline
+- Optional deadline; none by default. Registration automatically closes at the deadline.
+- Creators and organizers can manually close or reopen registration regardless of deadline.
+- Changing the deadline does not automatically reopen manually closed registration.
+- Deadline changes notify participants and are recorded.
+
+### 6.4 Event registration
+- Participants can register for multiple selected events; they do not have to enter every event.
+- They can add or remove event registrations while registration is open. Changes are isolated to the selected event.
+- No registration changes after conclusion.
+- There is no separate round registration. Event registration makes participants eligible for applicable rounds; organizers manage advancement.
+
+### 6.5 Withdrawal and removal
+Participants can withdraw from an entire Cubemeet or an individual event before conclusion. Withdrawal:
+- requires confirmation; permanently deletes relevant registrations, round assignments and solves;
+- notifies the creator and organizers; is recorded in Activity History;
+- allows re-registration if registration remains open.
+
+Creators and organizers can remove participants from an entire Cubemeet or an individual event before conclusion. Removal:
+- requires confirmation; permanently deletes associated registrations, assignments and solves;
+- notifies the affected participant; is recorded in Activity History;
+- does not restore previous data if the participant registers again.
+
+### 6.6 Participant lists
+Visible to all logged-in users. Display: display name, username, profile picture, registered events, round assignments, qualification information, results according to the visibility rules. Do not expose private account information.
+- Alphabetical by display name; search by display name or username across the entire list.
+- Pagination or load more; total participant count; clickable profiles; consistent mobile and web behavior.
+
+### 6.7 Registration confirmation
+After successful registration display: Cubemeet name, successfully registered events, registration date and time, current registration status, link to the Cubemeet and its events.
+- Send an in-app confirmation notification; allow navigation directly to registration details.
+- If registration fails, explain why and preserve user selections.
+## 7. Events and rounds
+
+Support all 17 official WCA events initially. Custom Events are deferred.
+
+### 7.1 Event status (derived from round statuses)
+- Upcoming: all rounds are Upcoming.
+- Ongoing: at least one round is Ongoing and not all rounds are Completed.
+- Completed: all rounds are Completed.
+- An event with no rounds remains Upcoming.
+
+### 7.2 Round status
+- Upcoming, Ongoing, Completed.
+- Creators and organizers manually change round statuses. Status changes are not automatic based on time or solve submissions.
+- Completing a round does not automatically prevent late registration or solve submissions.
+
+### 7.3 Round progression
+- Later rounds follow earlier rounds. No separate round registration. Organizers manage advancement.
+- Participants can view assigned rounds.
+- Each round starts with a clean solve set; no solve carryover between rounds.
+- Rounds are sequential; arbitrary reordering is not supported.
+- Rounds can be added at any time, including after a previous round has been completed.
+
+### 7.4 Ending and reopening events
+Creators and organizers can explicitly End Event to declare that no further rounds will be added.
+- The current last completed round becomes the final round; its top three become the event podium.
+- Event completion can be reversed while the parent Cubemeet is Upcoming or Ongoing.
+- Reopening allows another round to be added; the previous podium is no longer final; ending again establishes the new podium.
+- Ending, reopening, round additions and podium changes are recorded and notified.
+- Once the Cubemeet is concluded, events cannot be reopened or modified.
+
+## 8. Qualification and advancement
+
+Supported methods: Top N, Top X%, 100%. Default: 100%.
+Organizers configure qualification before a round starts.
+
+Rules:
+- Each round has independent qualification settings.
+- The system calculates candidates; organizers confirm the final advancement list.
+- All participants tied at the qualification cutoff advance, even if this exceeds the configured quota.
+- DNF is evaluated according to the selected solve format.
+- Participants with no submitted solves are not eligible.
+- Incomplete results are excluded until the required attempts are submitted.
+- Manual overrides are supported.
+
+### 8.1 Live qualification
+During an ongoing round:
+- Participants see live rankings and who is currently within qualifying positions.
+- Qualification indicators update in real time.
+- Organizers can change qualification settings after a round starts, with confirmation. Rankings update immediately; changes are recorded and affected participants are notified.
+
+### 8.2 Final advancement
+After a round is Completed: the system calculates qualification candidates; organizers review final rankings; organizers confirm the advancement list; assignments take effect only after confirmation.
+
+### 8.3 Late registration and assignments
+- Late registration is allowed while registration remains open, even after rounds have started or completed.
+- New participants are not automatically assigned to already completed rounds.
+- Organizers can assign late registrants to Upcoming, Ongoing or Completed rounds, and can add, remove or modify assignments before conclusion.
+- Changes require confirmation, are recorded, and notify affected participants.
+- Removing someone from a round permanently deletes their solves in that round. Reassigning does not transfer solves.
+- Changing qualification criteria after assignments requires confirmation. The system recalculates automatic qualification and updates assignments while preserving manual overrides separately.
+## 9. Solve submission and management
+
+### 9.1 Who can manage solves
+While a round is Ongoing:
+- Participants can record, edit and delete solves for any participant. Participants can change penalties.
+- Creators and organizers can also record, edit and delete solves for any participant.
+- There is no need to record who originally entered a solve.
+- Corrections, deletions and administrative actions are recorded in Activity History with actor and timestamp.
+
+### 9.2 Solve entry
+- Manual entry: solve time and penalty (None, +2, DNF).
+- Integrated timer: start, stop, reset, WCA inspection.
+- External Stackmat integration is deferred, but the architecture should allow it later.
+
+### 9.3 Inspection
+- 15 seconds or more: +2. 17 seconds or more: DNF. Optional 8-second and 12-second warnings.
+- Verify the thresholds against the applicable official WCA rules before implementation (open item 4).
+
+### 9.4 DNS and DNF
+DNS and DNF are distinct.
+- No submitted attempt does not automatically mean DNS. If no attempts have started, there is no result yet.
+- Creators and organizers can explicitly mark DNS with confirmation. DNS is treated as the worst attempt under applicable format calculations.
+- Organizers can correct DNS to a valid solve or DNF. Changes recalculate results and are recorded and notified.
+
+### 9.5 Precision and penalties
+- Solve times use hundredths of a second; truncate rather than round (12.349 becomes 12.34).
+- +2 adds two seconds before result and ranking calculations.
+
+### 9.6 Solve formats
+Initial formats: Best of 1, Best of 2, Best of 3, Mean of 3, Average of 5. Custom formats are deferred.
+Follow official WCA rules for DNF/DNS and format calculations; verify exact rules before implementation (open item 4).
+- Best-of formats use the best valid attempt.
+- Average of 5: remove best and worst, average the remaining three; one DNF/DNS is the worst attempt; more than one results in DNF.
+- Mean of 3: any DNF/DNS results in DNF.
+- Ties in averages or means are resolved by comparing the best individual attempt. If best attempts are also identical, participants share rank.
+- Use competition ranking: 1, 2, 2, 4.
+
+### 9.7 Incomplete results
+- Submitted solves appear immediately. Show the best single when available.
+- Keep the average blank until all required attempts are submitted.
+- Incomplete results are excluded from official rankings and qualification.
+- A complete attempt set resulting in DNF displays DNF. Blank average means incomplete; DNF means complete but unsuccessful.
+
+### 9.8 Solve visibility
+Participants can see other participants' submitted individual solve times, penalties, DNF/DNS, and current results and rankings. Unsubmitted attempts remain hidden. Organizers cannot hide individual solve results from participants.
+### 9.9 Editing after round completion
+After a round is Completed:
+- Participants cannot modify solves.
+- Creators and organizers can still correct solves until the parent Cubemeet is concluded.
+- Corrections require confirmation; results recalculate; changes are recorded and affected participants are notified.
+
+### 9.10 Reopening rounds
+A Completed round can be reopened while the parent Cubemeet is not concluded.
+- Existing solves are preserved; participants regain solve permissions; results and qualification update.
+- Activity History and notifications record the reopening.
+- Reopening preserves data; resetting deletes data.
+
+### 9.11 Changing round solve format
+Creators and organizers can change the solve format after solves have been submitted, provided the parent Cubemeet is not concluded.
+- Require confirmation and explain: previous and new formats, number of attempts counted, whether additional attempts are needed, possible effects on rankings and qualification.
+- If the new format needs more attempts: preserve existing solves; average stays blank until complete; incomplete results remain excluded.
+- If the new format needs fewer attempts: retain all existing solves; use the first N attempts for the new format; remaining attempts are retained but excluded from the result.
+- Record the change and notify affected participants.
+
+### 9.12 Resetting solves
+Creators and organizers can reset all solves for one participant in a round, or all solves in an entire round.
+- Require confirmation. Deletion is permanent and cannot be undone.
+- Recalculate results, record the action, notify affected participants.
+
+### 9.13 Disputes and Flag Solve
+Participants can flag their own and other participants' solves. Creators and organizers can flag any solve, including their own.
+- A reason is required. Flags notify creators and organizers. A flag does not automatically change a result.
+- Organizers review and either correct or dismiss the dispute.
+- The person who submitted a flag cannot resolve that same dispute; another eligible creator or organizer must. If no other eligible person is available, the dispute stays open until someone eligible can review it.
+- One active dispute per participant per solve.
+- After dismissal the same issue cannot be repeatedly submitted; new evidence or a different issue can justify a new flag. Organizers can reopen a dismissed dispute before conclusion when there is new evidence or a different issue; reopening requires a reason, notification and an Activity History entry.
+- Resolution explanation is optional and visible to the flagger.
+- Statuses: Resolved - Corrected; Resolved - Dismissed.
+- Flagging and resolution actions are recorded and notifications are sent.
+- No new flags after Cubemeet conclusion. Unresolved flags cannot change finalized results.
+
+### 9.14 Solve timestamps
+- Automatically record original submission timestamp and last-modified timestamp. Preserve the original; update last-modified after edits.
+- Display in the viewer's local time. No manual timestamp editing. Include timestamps in solve history.
+
+### 9.15 Scramble association
+- Each solve is linked to its scramble whenever the round uses scrambles. Each attempt has one assigned scramble.
+- Participants and organizers can view the scramble alongside the solve. Editing a solve does not change its scramble association.
+- Rounds without scrambles can still accept solve entries.
+
+### 9.16 Solve history
+- Participants can view their own detailed solve history. Creators and organizers can view solve histories of all participants in their Cubemeet.
+- Show: submitted times, penalties, Cubemeet/event/round, solve date and time, final adjusted result, whether a solve was edited or deleted where applicable.
+- Deleted solves do not need separate entries in solve history.
+## 10. Results, rankings, PRs and CRs
+
+### 10.1 Results
+- Live results during competition; singles; averages and means; event and round rankings; participant performance; podiums.
+- Results remain visible after event completion and Cubemeet conclusion. After conclusion, results are read-only under the normal management workflow.
+
+### 10.2 Exports
+- PDF, CSV, PNG. PNG exports include overall rankings, individual round results and individual participant results.
+- Exports reflect the latest results. PDF and CSV are available to authorized users and visitors to public Cubemeet Results pages.
+- Export branding can include: app accent color, Cubemeet cover image, community logo or optional independent Cubemeet logo, Cubemeet name.
+
+### 10.3 Personal Records (PRs)
+- Only concluded Cubemeets count toward official PRs. Independent and community-associated Cubemeets both count.
+- Organized by WCA event; track best single and average; link each record to Cubemeet, event, round and date.
+- A new PR replaces the current PR. Historical records remain accessible through Competition History.
+- Do not show PR count in the profile overview.
+
+### 10.4 Community Records (CRs)
+- Supported; displayed as profile achievements; attributed to the relevant community; based on finalized eligible results.
+
+### 10.5 Profile statistics
+Include: total Cubemeets, events, rounds, completed solves, number of CRs. Do not display PR count in the profile overview.
+Detailed statistics (solve-by-solve analytics, performance progression, total +2/DNF counts) remain pending confirmation (open item 2).
+
+### 10.6 Record recalculation
+Corrections to finalized results must automatically recalculate affected records.
+- Recalculate affected rankings and records; award newly qualified PRs or CRs; update or restore previously held records when appropriate; preserve record history rather than silently overwriting it.
+
+UNRESOLVED POLICY CONFLICT (open item 1): concluded Cubemeets are normally permanently read-only, but finalized-result corrections must be able to trigger record recalculation. Do not silently weaken the permanent-conclusion rule. First propose a narrowly scoped post-conclusion correction process covering: who can authorize or perform the correction; which fields can be corrected; required reason and confirmation; participant notifications; preservation of original finalized values and correction history. Do not implement this exception until the policy is approved.
