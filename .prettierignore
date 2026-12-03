@@ -1,0 +1,8 @@
+node_modules
+.expo
+dist
+web-build
+package-lock.json
+supabase/.temp
+*.mdsupabase/config.jsonc
+assets/expo.icon
