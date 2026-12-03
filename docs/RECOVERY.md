@@ -12,3 +12,13 @@
    - Expo Go on the emulator must match SDK 57 (57.0.9)
    - `npx expo start -c`
 6. Update the docs at the end of every working session.
+
+## Handoff protocol
+
+Use this when the owner says "handoff" or expects to hit a usage limit. A new session or account only has what is in this repository, so the repository must be current.
+
+1. Ask the owner for `git status` and `git log --oneline -5` (two separate commands).
+2. Update `docs/IMPLEMENTATION_STATUS.md`: what is done, the last commit hash, uncommitted work, and the exact next step.
+3. Record any decision made in chat that is not yet in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
+4. Write a handoff prompt as `docs/handoffs/handoff-NN.md` containing: a short project summary, the read-first list from the top of this file, the current state, the next step, and anything awaiting verification (for example "Android tested, iOS untested").
+5. The owner commits these files, then pastes the handoff prompt into the new session.
