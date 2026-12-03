@@ -3,6 +3,9 @@ import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// Same value as the `ink` token in tailwind.config.js (Ionicons needs a plain color string).
+const INK = "#151A24";
+
 type ScreenHeaderProps = {
   title: string;
   unreadCount?: number;
@@ -14,10 +17,10 @@ export function ScreenHeader({ title, unreadCount = 0 }: ScreenHeaderProps) {
 
   return (
     <View
-      className="flex-row items-center justify-between border-b border-gray-200 bg-white px-4 pb-3"
+      className="flex-row items-center justify-between border-b border-ink bg-card px-4 pb-3"
       style={{ paddingTop: insets.top + 8 }}
     >
-      <Text accessibilityRole="header" className="text-2xl font-bold text-gray-900">
+      <Text accessibilityRole="header" className="font-heading text-2xl text-ink">
         {title}
       </Text>
       <Pressable
@@ -25,12 +28,12 @@ export function ScreenHeader({ title, unreadCount = 0 }: ScreenHeaderProps) {
         accessibilityLabel={label}
         onPress={() => router.push("/notifications")}
         hitSlop={8}
-        className="h-11 w-11 items-center justify-center rounded-full active:bg-gray-100"
+        className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
       >
-        <Ionicons name="notifications-outline" size={24} color="#111827" />
+        <Ionicons name="notifications-outline" size={24} color={INK} />
         {unreadCount > 0 ? (
-          <View className="absolute right-0 top-0 min-w-[18px] items-center rounded-full bg-red-600 px-1">
-            <Text className="text-xs font-bold text-white">
+          <View className="absolute right-0.5 top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1">
+            <Text className="font-body-semibold text-xs text-on-primary">
               {unreadCount > 99 ? "99+" : unreadCount}
             </Text>
           </View>
