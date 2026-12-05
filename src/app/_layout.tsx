@@ -15,6 +15,8 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
+import { AuthProvider } from "@/features/auth/auth-provider";
+
 // Keep the splash screen visible until the fonts are ready.
 SplashScreen.preventAutoHideAsync();
 
@@ -42,9 +44,14 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="notifications" options={{ headerShown: true, title: "Notifications" }} />
-    </Stack>
+    <AuthProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="notifications"
+          options={{ headerShown: true, title: "Notifications" }}
+        />
+      </Stack>
+    </AuthProvider>
   );
 }
