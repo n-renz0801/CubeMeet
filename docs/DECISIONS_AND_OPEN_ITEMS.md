@@ -50,3 +50,22 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 ## Decisions made at handoff 02 (3 Dec 2026)
 - The hosted push of the baseline migration is deferred until Phase 2 needs it. The owner did not answer "now or later", so the default is later; the owner can change this at any time.
 - The next work is the Phase 2 plan (text only), then the first product migration after approval.
+
+## Decisions made in the Phase 2 planning conversation (5 Dec 2026)
+- Phase 2 scope: sign-up, email verification, username or email login, forgot password, forgot username, sessions, Terms and Privacy screens, own-profile editing (display name, bio, picture), and account deletion as a design only. Friends, user search and notifications stay in Phase 4.
+- One product table in Phase 2: profiles (id equals the Auth user id; lowercase username; display name; optional bio; avatar path; created date; deleted marker; accepted terms version and time). Select for logged-in users only and only for rows not marked deleted; no direct client insert (a privileged function creates the row at sign-up); users update only their own display name, bio and avatar; no client delete.
+- Auth emails: a free-tier SMTP provider for real emails; the built-in Supabase sender only for local development.
+- Login by username or email runs in an Edge Function that returns the same generic error for an unknown username and a wrong password, and rate limits attempts. Forgot-username shows the same message whether or not the email exists, and sends the username only if an account exists.
+- Logout passes the current-session scope explicitly (the default signs out every device). Sign out other devices is supported.
+- Profile picture upload is the last step of Phase 2; a placeholder avatar is used until then. It may move to the start of Phase 3 without blocking anything.
+- Account deletion rule (open item 6, structural part): the profile row outlives the Auth user. Deletion anonymizes the profile in place ("Deleted User", username, bio and avatar cleared, deleted marker set) and then removes the Auth user. Future tables must reference the profile id, never the Auth user, so results never cascade away. A freed username can be registered again. The deletion function itself is built later, once tables reference users.
+- Terms and Privacy: required checkbox at sign-up; the profile stores the accepted version and time. Claude drafts plain-language texts marked as drafts, not legal advice; the owner reviews them before any public release.
+- Email change is out of Phase 2.
+- Security notifications in Phase 2 are email-only (password changed or reset, other sessions signed out). No in-app security notifications until Phase 4.
+
+## Still to verify in the current docs before the relevant Phase 2 step
+- Free-tier limits of the chosen SMTP provider.
+- How sign-up and password reset behave when the email already exists (enumeration safety).
+- Whether the security emails are a Supabase project setting.
+- Whether a per-device session list exists.
+- Open item 6 still needs the decision about what happens to things an account owns (communities, cubemeets) when it is deleted; this waits for Phase 3.
