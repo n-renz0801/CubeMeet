@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            [_ in never]: never
+            "profiles": {
+                  Row: {
+                    "avatar_path": string | null,"bio": string | null,"created_at": string,"deleted_at": string | null,"display_name": string,"id": string,"terms_accepted_at": string,"terms_accepted_version": string,"username": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"display_name": string,"id": string,"terms_accepted_at"?: string,"terms_accepted_version": string,"username"?: string | null
+                  }
+                  Update: {
+                    "avatar_path"?: string | null,"bio"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"display_name"?: string,"id"?: string,"terms_accepted_at"?: string,"terms_accepted_version"?: string,"username"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Views: {
             [_ in never]: never
