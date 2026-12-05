@@ -20,12 +20,15 @@ Last commit before handoff 02: 236b877 (the handoff commit comes after it)
 - Table security pattern and local database workflow documented in `docs/ARCHITECTURE.md`
 
 ## In progress
-- Nothing. The working tree was clean at 236b877.
+- Phase 2 planning is finished and approved (5 Dec 2026). The decisions are in `docs/DECISIONS_AND_OPEN_ITEMS.md`. No migration has been written yet.
 
-## Next step: Phase 2 (Authentication and profiles)
-1. The owner sends PRD sections 14, 15 and 18 (the reading block is in `docs/handoffs/handoff-02.md`).
-2. Claude writes a text-only Phase 2 plan (no code, no SQL): contents taken only from the PRD, proposed tables and RLS rules using the pattern in ARCHITECTURE.md, how open item 6 (account deletion and historical records) and username-or-email login (enumeration-safe lookup) affect the phase, and any PRD gaps as questions, one at a time.
-3. The owner approves or adjusts the plan. Only then: first migration with its SQL tests (show the complete SQL before anything runs).
+## Next step: Phase 2 (Authentication and profiles), in this order
+1. Local migration: the `profiles` table, the sign-up trigger function, RLS policies and pgTAP tests (show the complete SQL and explain it before anything runs), then regenerate the types.
+2. Edge Function for username-or-email login (enumeration-safe, rate limited).
+3. Screens: sign-up, email verification, login, forgot password, forgot username, Terms and Privacy.
+4. Profile and settings screens: edit display name and bio, sign out (current session, other sessions), account deletion design recorded in the docs.
+5. Hosted setup (separate, deliberate step): SMTP provider, redirect URLs, hosted migration push, Edge Function deploy.
+6. Profile picture upload with the avatars bucket (last step; may move to the start of Phase 3).
 
 ## Pending
 - The baseline migration is applied to the LOCAL database only. It is NOT pushed to the hosted project. Push deferred until Phase 2 needs it: `npx supabase db push --remote --dry-run` first, then the real push (check the v3 flags in the current docs first; if the CLI asks for the database password, the owner types it only in their own terminal)
