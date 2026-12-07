@@ -1,7 +1,8 @@
+import { LEGAL_VERSION } from "@/features/legal/legal-content";
 import { supabase } from "@/lib/supabase";
 
-// Sent as sign-up metadata until the legal texts are reviewed (open item 13).
-export const TERMS_VERSION = "draft-1";
+// Sent as sign-up metadata. The value lives next to the legal texts (open item 13).
+export const TERMS_VERSION = LEGAL_VERSION;
 
 // These rules mirror the database (profiles migration), so the device catches mistakes first.
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;

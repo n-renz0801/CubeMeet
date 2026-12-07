@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 
@@ -26,6 +26,22 @@ export function SignedOutProfile() {
           variant="secondary"
           onPress={() => router.push("/sign-up")}
         />
+      </View>
+      <View className="mt-4 flex-row flex-wrap items-center justify-center gap-x-4">
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/legal/terms")}
+          className="min-h-[44px] justify-center"
+        >
+          <Text className="font-body-semibold text-sm text-primary underline">Terms</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/legal/privacy")}
+          className="min-h-[44px] justify-center"
+        >
+          <Text className="font-body-semibold text-sm text-primary underline">Privacy Policy</Text>
+        </Pressable>
       </View>
     </View>
   );
