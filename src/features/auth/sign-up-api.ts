@@ -106,6 +106,18 @@ function failureFromError(error: AuthFailureShape): SignUpFailure {
   return "server";
 }
 
+// Asks the account-email function to tell the owner of this address, if one exists, that someone
+// tried to sign up with it. It is called after EVERY sign-up attempt that reached Auth, it is
+// never awaited, and its result and any error are ignored. The screen therefore behaves the same
+// in every case, and a person cannot tell whether the address already has an account.
+function notifyAccountOwner(email: string): void {
+  try {
+    void supabase.functions.invoke("account-email", { body: { email } }).catch(() => {});
+  } catch {
+    // Ignored on purpose: this must never change what the sign-up screen does.
+  }
+}
+
 type SignUpInput = {
   username: string;
   displayName: string;
@@ -128,6 +140,8 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
         },
       },
     });
+
+    notifyAccountOwner(input.email);
 
     if (error) {
       return { ok: false, reason: failureFromError(error) };
