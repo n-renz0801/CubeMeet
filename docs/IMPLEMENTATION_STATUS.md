@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last code commit before the sign-up screen: f67a0c2 (the sign-up screen commit and a docs commit come after it)
+Last commit before handoff 07: 23ac0e6 (the handoff commit comes after it). Sign-up screen code: 7880453. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -38,12 +38,12 @@ Last code commit before the sign-up screen: f67a0c2 (the sign-up screen commit a
 - Sign-up screen (7 Dec 2026): `src/app/(auth)/sign-up.tsx` replaces the stub; logic in `src/features/auth/sign-up-api.ts` (device checks that mirror the database, `username_available` call, `supabase.auth.signUp` with `username`, `display_name` and `terms_version` `draft-1`, error mapping); new shared `CheckboxField` in `src/components/ui/checkbox-field.tsx`; `TextField` gained `success` and `hint` props; new `success` color token (`#17803D`) in `tailwind.config.js`; TEMPORARY stubs `src/app/legal/terms.tsx` and `privacy.tsx`. The username is checked while typing (400 ms pause). Checked on web with every error state, the Terms and Privacy links and a real hosted sign-up (signed in, back on the tabs); tsc and lint pass. Android and iOS untested
 
 ## In progress
-- Nothing. See `docs/handoffs/handoff-06.md` for the state at handoff.
+- Nothing. See `docs/handoffs/handoff-07.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (checked on web; Android and iOS untested). Still to do in this step, in order: verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
+3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web; Android and iOS untested). Still to do in this step, in order: an existing-email check of sign-up on hosted (temp-folder script) and an Android check of the sign-up screen, verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
