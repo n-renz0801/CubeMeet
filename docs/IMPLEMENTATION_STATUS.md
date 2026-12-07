@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 3 Dec 2026
+Last updated: 7 Dec 2026
 Last commit before handoff 02: 236b877 (the handoff commit comes after it)
 
 ## Done (Phase 0 and Phase 1)
@@ -15,29 +15,32 @@ Last commit before handoff 02: 236b877 (the handoff commit comes after it)
 - Owner confirmed on the Android emulator (3 Dec 2026): all tabs and the bell work, the app loads with the typed Supabase client, the restyled header and tab bar look right
 - Web check done (3 Dec 2026): the app loads, header and bell fine, tabs switch; the four tabs appear at the TOP on web (open item 10)
 - Local Supabase stack works (Docker Desktop, `npx supabase start`); `npx supabase test db` works
-- Baseline security migration `supabase/migrations/20261203024040_baseline_security.sql` (new tables and sequences in public start with no anon or authenticated privileges) and guard test `supabase/tests/baseline_security.test.sql` (3 checks, passing). Applied to the LOCAL database only
+- Baseline security migration `supabase/migrations/20261203024040_baseline_security.sql` (new tables and sequences in public start with no anon or authenticated privileges) and guard test `supabase/tests/baseline_security.test.sql` (3 checks, passing). Applied to local and hosted
 - Generated database types in `src/types/database.types.ts` (ignored by Prettier); the Supabase client is typed with `createClient<Database>`
 - Table security pattern and local database workflow documented in `docs/ARCHITECTURE.md`
 
 ## Done (Phase 2 so far)
 - Phase 2 plan approved; decisions recorded in `docs/DECISIONS_AND_OPEN_ITEMS.md`
-- `profiles` migration with sign-up trigger, RLS and pgTAP tests (local only); 27 database tests pass; types regenerated
+- `profiles` migration with sign-up trigger, RLS and pgTAP tests; 27 database tests passed at handoff 03; types regenerated; applied to local and hosted
+- Follow-up migration `supabase/migrations/20261207040032_service_role_access.sql` (explicit read access to profiles for service_role) with test `supabase/tests/service_role_access.test.sql`; applied to local and hosted
 - Local auth settings in `supabase/config.jsonc` (CLI v3 uses config.jsonc): password minimum 8 with upper, lower and digit; email confirmations on
-- Login Edge Function `supabase/functions/login`: username or email, generic errors, 500 ms minimum failure delay; tested locally
+- Login Edge Function `supabase/functions/login`: username or email, generic errors, 500 ms minimum failure delay; tested locally and on hosted
 - Auth session provider, signed-out Profile tab, shared Button and BackHeader, `(auth)` routes with temporary login and sign-up stub screens
+- Hosted setup done (7 Dec 2026): the three migrations are in the hosted migration history and profiles has RLS on; login function deployed; hosted password rules set (minimum 8, upper, lower and digit; weak passwords are rejected with weak_password); IP address forwarding on; email confirmation OFF on hosted until the SMTP provider is set up
+- Hosted login checks passed (7 Dec 2026): identical generic 401 body for wrong password, unknown username and unknown email; median failure time for real and unknown accounts within about 45 ms (repeated and alternated calls); success by username and by email returns a session. The check scripts live in the temp folder, not in the repo
 
 ## In progress
 - Nothing. See `docs/handoffs/handoff-03.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
-1. Hosted setup (brought forward 7 Dec 2026): push the baseline and profiles migrations, deploy the login function, apply the password rules to hosted Auth, keep email confirmation off until SMTP is set up, enable IP forwarding, re-run the login checks against hosted
+1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Decide secure session storage, then the real log-in screen (Option A, recovery link placement 1) wired to the login Edge Function
 3. Help screen, sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
-- Nothing is pushed to the hosted project yet: the baseline and profiles migrations and the login function exist only locally. This is step 1 above: `npx supabase db push --remote --dry-run` first, then the real push (check the v3 flags in the current docs first; if the CLI asks for the database password, the owner types it only in their own terminal)
+- Email confirmation is OFF on the hosted project until the SMTP provider is set up; turn it on before the app is shared
 - Session storage: `src/lib/supabase.ts` uses plain AsyncStorage; decide the secure storage pattern before the log-in screen goes live
 
 ## Known issues and unverified items
