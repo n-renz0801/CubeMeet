@@ -114,3 +114,12 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 ## Open items added after handoff 05 (7 Dec 2026)
 13. terms_version has no allow-list in the database (only 1 to 40 characters, not empty). Decide the real version rule before the public release, together with the reviewed Terms and Privacy texts.
 14. With email confirmation on, Auth hides whether an email is already registered. Re-check the sign-up behavior and messages at that point, and decide whether the screen needs different wording.
+
+## Decisions made after handoff 06 (7 Dec 2026)
+- Terms and Privacy links on the sign-up screen open TEMPORARY "coming soon" stub screens (`/legal/terms`, `/legal/privacy`), replaced when the legal screens are built (approved).
+- Sign-up screen design approved from a mockup: Username, Display name, Email, Password (rule hint always visible, show or hide eye), required Terms and Privacy checkbox (the button stays enabled and the missing checkbox shows an error), filled blue Create account button, "Already have an account? Log in" link. Errors sit under their field in red with the alert icon.
+- The username is checked while typing, after a 400 ms pause; a newer keystroke cancels the older check. Illegal characters or more than 20 characters show the format error at once, too short waits for blur or submit. If the check itself fails (no connection), the sign-up is not blocked.
+- New `success` semantic token, `#17803D`: same value as the Ongoing status green (about 5:1 on white and 4.6:1 on the surface), but its own token so either can change. Used with a check icon and text, so color is never the only signal. A mirrored constant lives in `text-field.tsx`.
+- Sign-up error mapping: 422 `user_already_exists` shows the email message, `weak_password` shows the password message, 429 shows the too-many-attempts message, a lost connection shows the network message, and anything else (including a lost username race, which Auth reports as HTTP 500) shows one generic message.
+- With email confirmation on, `signUp` returns no session; the screen then shows a temporary "Check your email" panel until the verify-email screen exists.
+- A second hosted test account, `signup_check_1`, was created through the sign-up screen; delete it with testcuber0801 before the app is shared.

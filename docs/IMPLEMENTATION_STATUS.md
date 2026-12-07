@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last code commit: f67a0c2 (types regenerated for username_available); the docs commit for this step comes after it
+Last code commit before the sign-up screen: f67a0c2 (the sign-up screen commit and a docs commit come after it)
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -35,6 +35,7 @@ Last code commit: f67a0c2 (types regenerated for username_available); the docs c
 - Sign-up failure findings (7 Dec 2026, hosted): a taken username, an invalid username and a missing display name all return HTTP 500 with no usable body; an existing email returns 422 user_already_exists; a missing terms_version returns the trigger message. Auth gives no field-level reason, so the sign-up screen needs its own username check
 - Migration `supabase/migrations/20261207052334_username_available.sql` (function `public.username_available(candidate text)`, security definer, execute for anon and authenticated only) with test `supabase/tests/username_available.test.sql`; applied to the LOCAL stack only; 4 test files, 40 tests pass (committed as "feat: add username_available for the sign-up screen")
 - `username_available` pushed to HOSTED (7 Dec 2026): dry run listed only that migration, the real push applied it, and `migration list --remote` shows all four migrations matching local and remote. Types regenerated (commit f67a0c2) and `npx tsc --noEmit` passes. Hosted check with a temp-folder script (POST /rest/v1/rpc/username_available, apikey header only): free name true; testcuber0801 false (also in upper case); too short false; invalid characters false
+- Sign-up screen (7 Dec 2026): `src/app/(auth)/sign-up.tsx` replaces the stub; logic in `src/features/auth/sign-up-api.ts` (device checks that mirror the database, `username_available` call, `supabase.auth.signUp` with `username`, `display_name` and `terms_version` `draft-1`, error mapping); new shared `CheckboxField` in `src/components/ui/checkbox-field.tsx`; `TextField` gained `success` and `hint` props; new `success` color token (`#17803D`) in `tailwind.config.js`; TEMPORARY stubs `src/app/legal/terms.tsx` and `privacy.tsx`. The username is checked while typing (400 ms pause). Checked on web with every error state, the Terms and Privacy links and a real hosted sign-up (signed in, back on the tabs); tsc and lint pass. Android and iOS untested
 
 ## In progress
 - Nothing. See `docs/handoffs/handoff-06.md` for the state at handoff.
@@ -42,13 +43,14 @@ Last code commit: f67a0c2 (types regenerated for username_available); the docs c
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). Still to do in this step, in order: sign-up screen, verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
+3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (checked on web; Android and iOS untested). Still to do in this step, in order: verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
 - Email confirmation is OFF on the hosted project until the SMTP provider is set up; turn it on before the app is shared
 - profiles deliberately has NO foreign key to the auth users table (confirmed 7 Dec 2026 by reading the whole migration), so deleting an auth user leaves the profile row behind. Account deletion is a soft delete done by one privileged function (clear username, set deleted_at, anonymize, then delete the auth user), built later
+- Second test account `signup_check_1` exists on hosted (created 7 Dec 2026 through the sign-up screen). Delete its auth user and its leftover profile row before the app is shared, together with testcuber0801 below
 - Test account testcuber0801 exists on hosted (created 7 Dec 2026, kept for testing the signed-in Profile screens). Before the app is shared, delete the auth user and its leftover profile row
 
 ## Known issues and unverified items
@@ -59,6 +61,8 @@ Last code commit: f67a0c2 (types regenerated for username_available); the docs c
 - `supabase_vector` container restarts on Windows; harmless
 - The first hosted CLI call can fail with `TransportError` (seen on 7 Dec 2026 with `db push --dry-run`, nothing was changed); running the same command again worked
 - `supabase gen types` prints a hint to format the output with oxfmt; ignore it, the generated file is excluded from Prettier on purpose
+- `/legal/terms` and `/legal/privacy` are TEMPORARY "coming soon" stubs, and the sign-up screen shows a temporary "Check your email" panel if email confirmation is on (replaced by the verify-email screen)
+- There is no sign out yet (Phase 2 step 4): to test as a visitor, use a private browser window or clear the Expo Go storage
 - Typed routes: after adding a new route, restart `npx expo start -c` so `tsc` knows it
 
 ## Not started
