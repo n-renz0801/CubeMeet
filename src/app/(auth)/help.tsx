@@ -41,7 +41,7 @@ export default function HelpScreen() {
           <View className="gap-3">
             <HelpRow
               title="Reset your password"
-              hint="We'll email you a link."
+              hint="We'll email you a code."
               onPress={() => router.push("/forgot-password")}
             />
             <HelpRow
