@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit: f8baff1 (secure session storage); handoff 04 is commit 8157e67
+Last commit before handoff 05: 4fec42e (the handoff commit comes after it)
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -32,19 +32,19 @@ Last commit: f8baff1 (secure session storage); handoff 04 is commit 8157e67
 - Log-in screen (7 Dec 2026, commit 547e7eb): `src/app/(auth)/login.tsx`, `src/features/auth/login-api.ts` (calls the login function, then `setSession`), shared `TextField` and `FormError`, temporary `src/app/(auth)/help.tsx`; error color token `error` added; checked on Android and web with empty fields and a wrong password (a successful log-in is not tested yet: no test account on hosted)
 
 ## In progress
-- Nothing. See `docs/handoffs/handoff-04.md` for the state at handoff.
+- Nothing. See `docs/handoffs/handoff-05.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE on 7 Dec 2026 (commits f8baff1 and 547e7eb); still to check: a real successful log-in and session persistence, once a test account exists
-3. Help screen, sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
+3. Help screen (`/help` is a temporary stub), sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
 - Email confirmation is OFF on the hosted project until the SMTP provider is set up; turn it on before the app is shared
 - profiles has no foreign key to the auth users table as far as the migration lines seen so far show; deleting an auth user left the profile row behind on hosted (7 Dec 2026). Soft delete looks intended; design account deletion around it (see DECISIONS_AND_OPEN_ITEMS.md)
-- Session persistence check: once the log-in screen exists, sign in, fully close and reopen the app and confirm the session is still there (Android first; iOS untested)
+- Next: create a hosted test account, check a real log-in by username and by email, check that the session survives closing and reopening the app (Android first; iOS untested), and check what the signed-in Profile tab shows. A successful log-in has never been tested. `login-api.ts` maps any 401 to the wrong-password message, so a gateway 401 would look the same: confirm with a real account
 
 ## Known issues and unverified items
 - Android emulator Medium_Phone shows a "Bluetooth keeps stopping" prompt and a flickering home wallpaper; both are emulator-only, unresolved (suggested: Graphics setting, the other AVD Medium_Phone_API_37.0, Wipe Data)
