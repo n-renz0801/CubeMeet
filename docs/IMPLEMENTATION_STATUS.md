@@ -40,13 +40,16 @@ Last commit before handoff 08: 16ce393 (the handoff commit comes after it). Sign
 
 - Password field redesign (7 Dec 2026, commits 8202423 and 31285fa): the checklist has no title and shows the four rules in two columns with short labels (`8+ characters`, `Uppercase letter`, `Lowercase letter`, `Number`), falling back to one column at a font scale of 1.3 or more. Unmet rule: gray outline circle and gray text; met rule: green check and green medium-weight text. After a FAILED submit with a non-empty weak password, no sentence is shown: the unmet rules turn red with an alert icon and the field border turns red (new `invalid` prop on `TextField`: red border, no message line; state `passwordSubmitFailed` in `sign-up.tsx`, cleared when the person types). An empty password shows only `Enter a password.` and the grid stays gray. `validatePassword` now only checks for empty and the new `passwordMeetsRules` covers the rules; `PASSWORD_HINT` is removed. Checked on Android by the owner; tsc, expo lint and Prettier pass. iOS untested
 
+- Minimal sign out (7 Dec 2026, commit bbb6fb3): the Profile tab shows a signed-in view (`src/features/auth/signed-in-profile.tsx`, helpers in `src/features/auth/profile-api.ts`): avatar placeholder, display name and `@username` from the person's own `profiles` row, and a Log out button that calls `supabase.auth.signOut({ scope: "local" })` (this device only). States: loading placeholders, a failed-load line with "Try again", a failed-log-out line. `src/app/(tabs)/profile.tsx` now picks the signed-in or signed-out body. Checked on Android by the owner (log out, log in again). iOS untested. Settings, editing and "sign out other sessions" stay in Phase 2 step 4
+- Verify-email screen with a confirmation CODE (7 Dec 2026, commit "feat: verify-email screen with a confirmation code"): `src/app/(auth)/verify-email.tsx` (one code field, numeric keyboard and autofill, Verify email button, Resend button with a 60 s cooldown, "Use a different email" link, a message when opened without an email), `src/features/auth/verify-email-api.ts` (`verifySignupCode` uses `verifyOtp` with `type: "email"`, `resendSignupCode` uses `resend` with `type: "signup"`, `OTP_LENGTH` 6), email template `supabase/templates/confirmation.html` (shows the code). The sign-up screen now goes to `/verify-email` with the address when email confirmation is on, and the temporary "Check your email" panel is gone. `Button` has a new `disabled` prop. Checked on web (empty and short code, digits only, wrong code, countdown, no email). NOT testable yet: a real code, because hosted has email confirmation off. The local template setting, the hosted template and the SMTP provider are still to do
+
 ## In progress
 - Nothing. See `docs/handoffs/handoff-08.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Still to do in this step, in order: verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
+3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Still to do in this step, in order: forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
@@ -64,8 +67,8 @@ Last commit before handoff 08: 16ce393 (the handoff commit comes after it). Sign
 - `supabase_vector` container restarts on Windows; harmless
 - The first hosted CLI call can fail with `TransportError` (seen on 7 Dec 2026 with `db push --dry-run`, nothing was changed); running the same command again worked
 - `supabase gen types` prints a hint to format the output with oxfmt; ignore it, the generated file is excluded from Prettier on purpose
-- `/legal/terms` and `/legal/privacy` are TEMPORARY "coming soon" stubs, and the sign-up screen shows a temporary "Check your email" panel if email confirmation is on (replaced by the verify-email screen)
-- There is no sign out yet (Phase 2 step 4): to test as a visitor, use a private browser window or clear the Expo Go storage
+- `/legal/terms` and `/legal/privacy` are TEMPORARY "coming soon" stubs
+- Sign out is minimal (Log out on the Profile tab, this device only). Other-sessions sign out and settings come in Phase 2 step 4
 - Typed routes: after adding a new route, restart `npx expo start -c` so `tsc` knows it
 
 ## Not started
