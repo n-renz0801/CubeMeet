@@ -19,19 +19,26 @@ Last commit before handoff 02: 236b877 (the handoff commit comes after it)
 - Generated database types in `src/types/database.types.ts` (ignored by Prettier); the Supabase client is typed with `createClient<Database>`
 - Table security pattern and local database workflow documented in `docs/ARCHITECTURE.md`
 
+## Done (Phase 2 so far)
+- Phase 2 plan approved; decisions recorded in `docs/DECISIONS_AND_OPEN_ITEMS.md`
+- `profiles` migration with sign-up trigger, RLS and pgTAP tests (local only); 27 database tests pass; types regenerated
+- Local auth settings in `supabase/config.jsonc` (CLI v3 uses config.jsonc): password minimum 8 with upper, lower and digit; email confirmations on
+- Login Edge Function `supabase/functions/login`: username or email, generic errors, 500 ms minimum failure delay; tested locally
+- Auth session provider, signed-out Profile tab, shared Button and BackHeader, `(auth)` routes with temporary login and sign-up stub screens
+
 ## In progress
-- Phase 2 planning is finished and approved (5 Dec 2026). The decisions are in `docs/DECISIONS_AND_OPEN_ITEMS.md`. No migration has been written yet.
+- Nothing. See `docs/handoffs/handoff-03.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
-1. Local migration: the `profiles` table, the sign-up trigger function, RLS policies and pgTAP tests (show the complete SQL and explain it before anything runs), then regenerate the types.
-2. Edge Function for username-or-email login (enumeration-safe, rate limited).
-3. Screens: sign-up, email verification, login, forgot password, forgot username, Terms and Privacy.
-4. Profile and settings screens: edit display name and bio, sign out (current session, other sessions), account deletion design recorded in the docs.
-5. Hosted setup (separate, deliberate step): SMTP provider, redirect URLs, hosted migration push, Edge Function deploy.
-6. Profile picture upload with the avatars bucket (last step; may move to the start of Phase 3).
+1. Real log-in screen (Option A, recovery link placement 1) wired to the login Edge Function; decide secure session storage first
+2. Help screen, then sign-up, verify-email, forgot-password, forgot-username and the legal screens (Terms and Privacy drafts)
+3. Profile and settings screens (edit display name and bio, sign out, account deletion design)
+4. Hosted setup (separate, deliberate step): SMTP provider, IP forwarding, redirect URLs, hosted migration push, function deploy
+5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
-- The baseline migration is applied to the LOCAL database only. It is NOT pushed to the hosted project. Push deferred until Phase 2 needs it: `npx supabase db push --remote --dry-run` first, then the real push (check the v3 flags in the current docs first; if the CLI asks for the database password, the owner types it only in their own terminal)
+- The baseline and profiles migrations are applied to the LOCAL database only. They are NOT pushed to the hosted project. Hosted push belongs to the hosted setup step: `npx supabase db push --remote --dry-run` first, then the real push (check the v3 flags in the current docs first; if the CLI asks for the database password, the owner types it only in their own terminal)
+- Session storage: `src/lib/supabase.ts` uses plain AsyncStorage; decide the secure storage pattern before the log-in screen goes live
 
 ## Known issues and unverified items
 - Android emulator Medium_Phone shows a "Bluetooth keeps stopping" prompt and a flickering home wallpaper; both are emulator-only, unresolved (suggested: Graphics setting, the other AVD Medium_Phone_API_37.0, Wipe Data)

@@ -69,3 +69,15 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Whether the security emails are a Supabase project setting.
 - Whether a per-device session list exists.
 - Open item 6 still needs the decision about what happens to things an account owns (communities, cubemeets) when it is deleted; this waits for Phase 3.
+## Decisions made later in the Phase 2 conversation (5 Dec 2026)
+- Rate limiting Option A: Supabase built-in per-IP limits with the real user IP forwarded by the login Edge Function (secret key plus the Sb-Forwarded-For header). No custom attempts table now; a per-identifier counter can be added later as its own step. IP forwarding must be enabled in the hosted project's rate-limit settings during hosted setup.
+- Auth settings live in `supabase/config.jsonc` (CLI v3). Local settings: password minimum 8, lower_upper_letters_digits, email confirmations on.
+- Login Edge Function: verify_jwt false, publishable key required, identical generic error for unknown username, unknown email and wrong password, minimum failure delay of 500 ms so timing does not reveal whether an account exists. `email_not_confirmed` is returned only with the correct password. The app type check excludes `supabase/functions`.
+- Log-in screen design: Option A (labels above standard bordered fields, inline filled blue Log in button, outlined Create account button under a divider). Recovery placement 1: a single "Need help logging in?" link under the password field leading to a help screen with two rows (Reset your password, Find your username).
+- Signed-out Profile tab: avatar placeholder, heading "Log in to see your profile", body "Create an account to build your cubing profile.", filled Log in button, outlined Create account button. Terms and Privacy links are added when the legal screens exist.
+- Navigation: visitors can browse logged out; auth screens open on top of the tabs from a route group `(auth)`; session state lives in `src/features/auth`.
+- Bio limit is 300 characters (profiles table constraint).
+
+## Open items added in the Phase 2 conversation (5 Dec 2026)
+11. Form error color: red is reserved for DNF, so the interim error style is an alert icon, an ink border and plain text. Decide before the sign-up screen whether form errors get their own color.
+12. Session storage: the Supabase client keeps the session in plain AsyncStorage. Decide the secure storage pattern (check current Supabase and Expo docs) before the log-in screen goes live.
