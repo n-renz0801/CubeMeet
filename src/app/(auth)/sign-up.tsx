@@ -25,6 +25,7 @@ import {
   type UsernameAvailability,
   checkUsernameAvailable,
   normalizeUsername,
+  passwordMeetsRules,
   signUp,
   validateDisplayName,
   validateEmail,
@@ -44,6 +45,9 @@ export default function SignUpScreen() {
   const [displayNameError, setDisplayNameError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  // True after a submit with a non-empty password that breaks a rule. The checklist then shows
+  // the unmet rules in red; it is cleared as soon as the person types.
+  const [passwordSubmitFailed, setPasswordSubmitFailed] = useState(false);
   const [termsError, setTermsError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -68,7 +72,7 @@ export default function SignUpScreen() {
   const usernameSuccess = resolved === "free" ? `${normalizedUsername} is free` : null;
   const shownUsernameError =
     usernameError ?? (resolved === "taken" ? USERNAME_TAKEN_MESSAGE : null);
-  const passwordMet = PASSWORD_RULES.every((rule) => rule.test(password));
+  const passwordMet = passwordMeetsRules(password);
   const passwordSuccess = passwordMet ? "Password meets all requirements" : null;
   const passwordRules = PASSWORD_RULES.map((rule) => ({
     id: rule.id,
@@ -101,11 +105,14 @@ export default function SignUpScreen() {
     const nextDisplayNameError = validateDisplayName(displayName);
     const nextEmailError = validateEmail(email);
     const nextPasswordError = validatePassword(password);
+    // A weak password has no sentence: the checklist shows what is missing.
+    const weakPassword = password.length > 0 && !passwordMet;
     const nextTermsError = accepted ? null : TERMS_REQUIRED_MESSAGE;
     setUsernameError(nextUsernameError);
     setDisplayNameError(nextDisplayNameError);
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
+    setPasswordSubmitFailed(weakPassword);
     setTermsError(nextTermsError);
     setFormError(null);
     if (
@@ -113,6 +120,7 @@ export default function SignUpScreen() {
       nextDisplayNameError ||
       nextEmailError ||
       nextPasswordError ||
+      weakPassword ||
       nextTermsError
     ) {
       return;
@@ -271,6 +279,7 @@ export default function SignUpScreen() {
                   onChangeText={(text) => {
                     setPassword(text);
                     setPasswordError(null);
+                    setPasswordSubmitFailed(false);
                   }}
                   error={passwordError}
                   success={passwordSuccess}
@@ -283,7 +292,9 @@ export default function SignUpScreen() {
                   returnKeyType="go"
                   onSubmitEditing={submit}
                 />
-                {passwordMet ? null : <RuleChecklist rules={passwordRules} />}
+                {passwordMet ? null : (
+                  <RuleChecklist rules={passwordRules} failed={passwordSubmitFailed} />
+                )}
               </View>
             </View>
 
