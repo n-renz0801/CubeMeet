@@ -37,7 +37,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 set local role authenticated;
 
-select is((select count(*)::int from public.profiles), 2, 'a logged-in user can read profiles');
+select is((select count(*)::int from public.profiles where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')), 2, 'a logged-in user can read profiles');
 
 update public.profiles set display_name = 'Alice C', bio = 'Hello'
   where id = '11111111-1111-1111-1111-111111111111';
