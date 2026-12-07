@@ -6,7 +6,7 @@ One Expo app (Android, iOS via web at first, web) talks directly to Supabase. Th
 ## Client
 - Expo SDK 57, Expo Router (routes in `src/app/`), TypeScript strict
 - NativeWind 4.2.6 / Tailwind 3.4.17, `global.css` imported in `src/app/_layout.tsx`
-- Supabase client in `src/lib/supabase.ts` (AsyncStorage session, auto-refresh only while app is active)
+- Supabase client in `src/lib/supabase.ts` (session storage in `src/lib/auth-storage.native.ts` (AES-256 encrypted session in AsyncStorage, key in SecureStore) on Android and iOS and browser localStorage on web via `src/lib/auth-storage.ts`; auto-refresh only while app is active)
 
 ## Backend (Supabase)
 - Postgres for all data; migrations in `supabase/migrations/` via Supabase CLI v3 (`--remote` for the hosted project)

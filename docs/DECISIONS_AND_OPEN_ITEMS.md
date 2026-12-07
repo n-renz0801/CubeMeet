@@ -81,7 +81,7 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 
 ## Open items added in the Phase 2 conversation (5 Dec 2026)
 11. Form error color: red is reserved for DNF, so the interim error style is an alert icon, an ink border and plain text. Decide before the sign-up screen whether form errors get their own color.
-12. Session storage: the Supabase client keeps the session in plain AsyncStorage. Decide the secure storage pattern (check current Supabase and Expo docs) before the log-in screen goes live.
+12. RESOLVED on 7 Dec 2026 (see Decisions made after handoff 04): secure session storage, option A.
 ## Decision made after handoff 03 (7 Dec 2026)
 - Work like PisoPulse: hosted setup (push the baseline and profiles migrations, deploy the login function, apply the password rules, enable IP forwarding) comes before the log-in screen, so day to day only `npx expo start -c` is needed. Email confirmation stays off on the hosted project until the free-tier SMTP provider is set up, and is turned on before the app is shared. The local Supabase stack stays as a test bench for new migrations and SQL tests before each hosted push.
 
@@ -93,3 +93,10 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Open item, account deletion design: as far as the matched migration lines show (the whole file was not read), profiles has no foreign key to the auth users table, and deleting an auth user left the profile row behind. deleted_at and the nullable username fit a soft delete. Deletion must clear the username, set deleted_at and delete the auth user together. Read the full migration to confirm before designing.
 - Sign-up metadata: hosted accepted terms_version "draft" in a test sign-up. Check whether the trigger validates the value before building the sign-up screen.
 - The hosted check scripts were run from the temp folder and are not in the repo.
+
+## Decisions made after handoff 04 (7 Dec 2026)
+- Open item 12 resolved, secure session storage option A (commit f8baff1). On Android and iOS the session is AES-256 encrypted (aes-js, CTR mode, a fresh random key for every write) and stored in AsyncStorage, and the key is kept in expo-secure-store (WHEN_UNLOCKED_THIS_DEVICE_ONLY). This is the pattern from the Supabase React Native authentication guide. On web the storage is left undefined, so supabase-js uses the browser localStorage (browsers have no secure storage).
+- Files: `src/lib/auth-storage.native.ts` (Android and iOS), `src/lib/auth-storage.ts` (web), `src/lib/supabase.ts`. Metro picks the .native file on Android and iOS.
+- A stored session that cannot be decrypted (missing key or failed marker check) is deleted and treated as signed out. If SecureStore cannot be read at that moment, the data is kept and the app acts signed out for now.
+- Packages: expo-secure-store, react-native-get-random-values, aes-js pinned to exactly 3.1.2 (the code uses the 3.x API), @types/aes-js. Keep these libraries up to date. Review any change to the storage code carefully, because small changes can introduce subtle security problems.
+- Not yet verified: that a real session survives closing and reopening the app (needs the log-in screen), and iOS.

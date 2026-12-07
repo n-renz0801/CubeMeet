@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 04: 2ebfe19 (the handoff commit comes after it)
+Last commit: f8baff1 (secure session storage); handoff 04 is commit 8157e67
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -28,13 +28,14 @@ Last commit before handoff 04: 2ebfe19 (the handoff commit comes after it)
 - Auth session provider, signed-out Profile tab, shared Button and BackHeader, `(auth)` routes with temporary login and sign-up stub screens
 - Hosted setup done (7 Dec 2026): the three migrations are in the hosted migration history and profiles has RLS on; login function deployed; hosted password rules set (minimum 8, upper, lower and digit; weak passwords are rejected with weak_password); IP address forwarding on; email confirmation OFF on hosted until the SMTP provider is set up
 - Hosted login checks passed (7 Dec 2026): identical generic 401 body for wrong password, unknown username and unknown email; median failure time for real and unknown accounts within about 45 ms (repeated and alternated calls); success by username and by email returns a session. The check scripts live in the temp folder, not in the repo
+- Secure session storage (7 Dec 2026, commit f8baff1): on Android and iOS the session is AES-256 encrypted in AsyncStorage with the key in SecureStore, on web the browser localStorage is used; files `src/lib/auth-storage.native.ts`, `src/lib/auth-storage.ts`, `src/lib/supabase.ts`; Android and web load fine, tsc and lint pass
 
 ## In progress
 - Nothing. See `docs/handoffs/handoff-04.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
-2. Decide secure session storage, then the real log-in screen (Option A, recovery link placement 1) wired to the login Edge Function
+2. Secure session storage: DONE on 7 Dec 2026 (commit f8baff1). Next: the real log-in screen (Option A, recovery link placement 1) wired to the login Edge Function
 3. Help screen, sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
@@ -42,7 +43,7 @@ Last commit before handoff 04: 2ebfe19 (the handoff commit comes after it)
 ## Pending
 - Email confirmation is OFF on the hosted project until the SMTP provider is set up; turn it on before the app is shared
 - profiles has no foreign key to the auth users table as far as the migration lines seen so far show; deleting an auth user left the profile row behind on hosted (7 Dec 2026). Soft delete looks intended; design account deletion around it (see DECISIONS_AND_OPEN_ITEMS.md)
-- Session storage: `src/lib/supabase.ts` uses plain AsyncStorage; decide the secure storage pattern before the log-in screen goes live
+- Session persistence check: once the log-in screen exists, sign in, fully close and reopen the app and confirm the session is still there (Android first; iOS untested)
 
 ## Known issues and unverified items
 - Android emulator Medium_Phone shows a "Bluetooth keeps stopping" prompt and a flickering home wallpaper; both are emulator-only, unresolved (suggested: Graphics setting, the other AVD Medium_Phone_API_37.0, Wipe Data)
