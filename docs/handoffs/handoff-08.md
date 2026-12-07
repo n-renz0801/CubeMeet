@@ -36,6 +36,19 @@ CubeMeet is a platform for organizing speedcubing competitions and meetups, for 
 - `PASSWORD_HINT` in `sign-up-api.ts` is now unused but still exported. Remove it in a later small commit.
 - TWO hosted test accounts exist and must be deleted (auth user and leftover profile row) before the app is shared: `testcuber0801` and `signup_check_1`.
 
+## Approved but not yet built (do this FIRST, before step 0)
+Password field redesign on the sign-up screen. Renz saw the current version (screenshot: red sentence, title, four stacked rows, about 7 lines of text under one field) and called it messy. A text mockup was approved on 7 Dec 2026. Nothing is coded yet. Renz approved it with "approve", so the always-visible option (my recommendation) counts as approved too.
+- Remove the long red weak-password sentence for a device-side failure. The checklist already says what is missing.
+- Remove the "Your password needs" title (the `title` prop of `RuleChecklist`).
+- Lay the four rules out in 2 columns with short labels: row 1 "8+ characters" and "Uppercase letter", row 2 "Lowercase letter" and "Number". Always visible, no layout jump on focus.
+- Unmet rule while typing: gray outline circle and gray text. Met rule: green check, green text, medium weight.
+- After a FAILED SUBMIT with a non-empty weak password: no red sentence; the field border turns red and each unmet rule turns red with an alert icon (icon shape changes, so color is never the only signal). Met rules stay green. Needs a small state such as `passwordSubmitFailed`, cleared when the person types.
+- Empty password on submit: the only red line is the short "Enter a password." and the grid stays gray.
+- All four rules met: unchanged, the grid is replaced by one green line "Password meets all requirements" with a green border.
+- The server `weak_password` message stays as the red line under the field (it can only appear when the device rules passed, so it duplicates nothing).
+- Screen readers: each row is still read as "met" or "not met". Check that the two columns fall back to one column at large text sizes.
+- Likely files: `src/components/ui/rule-checklist.tsx` (grid, failed state, no title), `src/features/auth/sign-up-api.ts` (shorter `PASSWORD_RULES` labels; `validatePassword` should return only "Enter a password." for empty and nothing sentence-like for a weak one), `src/app/(auth)/sign-up.tsx`. Ask Renz to paste them first, because the repo is not visible to the chat. Read the design skills before coding and tell Renz which were used. While there, remove the unused `PASSWORD_HINT` export.
+
 ## Next steps, in order
 0. ONE open choice for Renz (asked at the end of the last session, not answered because he asked for the handoff): a minimal sign out BEFORE the verify-email screen, or verify-email first. Recommendation: sign out first, because testing the visitor screens on a device currently needs a storage wipe. If Renz says "go with your recommendation" or "sign out", do step 0a. If he says verify-email, skip to step 1.
    0a. Minimal sign out: a signed-in view on the Profile tab (display name and username from the profiles table, a Log out button) that signs out with the current-session scope passed explicitly (`supabase.auth.signOut({ scope: "local" })`), never the default. Ask for `src/app/(tabs)/profile.tsx` and `src/features/auth/auth-provider.tsx` first. Show a mockup in chat and read the design skills before any code. Full profile editing stays in step 5.
