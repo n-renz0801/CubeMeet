@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 09: 5f65d26 (the handoff commit comes after it). Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 10: b15e571 (the handoff commit comes after it). Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -49,8 +49,10 @@ Last commit before handoff 09: 5f65d26 (the handoff commit comes after it). Veri
 
 - Hosted SMTP, email templates and email confirmation (7 Dec 2026, dashboard changes only, no repo files): custom SMTP is on with Gmail SMTP (dedicated account `cubemeet.app.official@gmail.com`, 2-Step Verification on, app password kept only in the Supabase dashboard; host `smtp.gmail.com`, port 587, sender name CubeMeet). The dashboard saved it without an error and shows an email rate limit of 30 per hour. Hosted Email OTP length was 8 and was changed to 6 to match `OTP_LENGTH`; expiry stays 3600 seconds. The hosted "Confirm sign up" and "Reset password" templates were edited to show `{{ .Token }}` (subjects "Your CubeMeet verification code" and "Your CubeMeet password reset code"; HTML bodies with the code and a one-hour expiry note). Email confirmation was then turned ON on hosted. Owner reported "all good" for: a real forgot-password code end to end, and a real sign-up code with confirmation on (wrong code, real code, resend). NOT reported in detail: where the app lands after a successful reset, what the app does when someone signs up again with an already registered email, and the message of a log-in with an unconfirmed account, so open item 14 stays open. A third hosted test account was probably created for the sign-up check (name not reported; confirm it). Still to do at this step: copy the two template texts into the repo, add the local `auth.email.template.confirmation` and `recovery` entries to `supabase/config.jsonc`, run `npx supabase config diff` before any `config push`, and decide the `password_changed` notification and whether a reset signs out other sessions
 
+- Local email templates (7 Dec 2026, commit b15e571): `supabase/templates/confirmation.html` now matches the hosted text, `supabase/templates/recovery.html` is new, and `supabase/config.jsonc` has active `auth.email.template.confirmation` and `recovery` entries (`content_path` form `./supabase/templates/<file>.html`). The local stack was restarted and a throwaway local sign-up was sent; what Mailpit showed was not reported, and the local recovery email was never triggered. The "still to do" list in the entry above is therefore partly done: what remains is the `password_changed` decision, the sign-out-other-sessions decision and the local checks. `npx supabase config diff` shows 17 differences between local and hosted (site_url, redirect URLs, email max_frequency, the hosted-only SMTP block, MFA TOTP, SMS confirmations, pooler sizes, storage vector): do NOT run `config push`
+
 ## In progress
-- Nothing. See `docs/handoffs/handoff-09.md` for the state at handoff.
+- Nothing is half-built. See `docs/handoffs/handoff-10.md` for the state at handoff. First task of the next session: the approved verify-email wording change (option B). The sentence "Still to do in this step" under Next step 3 below is superseded by that handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
