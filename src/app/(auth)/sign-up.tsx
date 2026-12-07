@@ -58,9 +58,6 @@ export default function SignUpScreen() {
     availability: UsernameAvailability;
   } | null>(null);
 
-  // Set when sign-up worked but Auth wants the email confirmed first (confirmation is on).
-  const [sentTo, setSentTo] = useState<string | null>(null);
-
   const displayNameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -151,7 +148,8 @@ export default function SignUpScreen() {
 
     if (result.ok) {
       if (!result.signedIn) {
-        setSentTo(trimmedEmail);
+        // Email confirmation is on: Auth sent a code, so the person enters it on the next screen.
+        router.replace({ pathname: "/verify-email", params: { email: trimmedEmail } });
         return;
       }
       if (router.canGoBack()) {
@@ -169,24 +167,6 @@ export default function SignUpScreen() {
     } else {
       setFormError(SIGN_UP_FAILURE_MESSAGES[result.reason]);
     }
-  }
-
-  // Temporary stand-in for the verify-email screen (built later in Phase 2).
-  if (sentTo) {
-    return (
-      <View className="flex-1 bg-white">
-        <BackHeader />
-        <View className="w-full max-w-[420px] self-center px-5 pt-6">
-          <Text accessibilityRole="header" className="mb-2 font-heading text-2xl text-ink">
-            Check your email
-          </Text>
-          <Text className="mb-6 font-body text-base leading-6 text-ink">
-            We sent a confirmation link to {sentTo}. Open it, then log in.
-          </Text>
-          <Button label="Log in" onPress={() => router.replace("/login")} />
-        </View>
-      </View>
-    );
   }
 
   return (
