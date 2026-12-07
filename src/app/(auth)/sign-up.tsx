@@ -283,6 +283,7 @@ export default function SignUpScreen() {
                   }}
                   error={passwordError}
                   success={passwordSuccess}
+                  invalid={passwordSubmitFailed}
                   editable={!loading}
                   isPassword
                   autoCapitalize="none"

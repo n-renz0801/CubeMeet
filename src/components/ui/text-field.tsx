@@ -12,6 +12,9 @@ type TextFieldProps = Omit<TextInputProps, "style" | "secureTextEntry"> & {
   label: string;
   // Shown in red with an alert icon. Wins over `success` and `hint`.
   error?: string | null;
+  // Red border with no message line, for when something else on the screen says what is wrong
+  // (for example the password checklist). Never use it alone for a problem nothing else explains.
+  invalid?: boolean;
   // Shown in green with a check icon (for example "kuya_cube is free").
   success?: string | null;
   // Neutral helper text under the field (for example the password rules).
@@ -23,6 +26,7 @@ type TextFieldProps = Omit<TextInputProps, "style" | "secureTextEntry"> & {
 export function TextField({
   label,
   error,
+  invalid = false,
   success,
   hint,
   isPassword = false,
@@ -33,7 +37,7 @@ export function TextField({
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const hasError = Boolean(error);
+  const hasError = Boolean(error) || invalid;
   const hasSuccess = Boolean(success);
   const disabled = inputProps.editable === false;
 
