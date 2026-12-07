@@ -45,13 +45,15 @@ Last commit before handoff 09: 5f65d26 (the handoff commit comes after it). Veri
 
 - Forgot-password with a code (7 Dec 2026, commit efb07e6): `src/app/(auth)/forgot-password.tsx` (email field, Send code; replaces the stub) and `src/app/(auth)/reset-password.tsx` (opened with `?email=`; code field, new password with the same `RuleChecklist` and `invalid` border as sign-up, Reset password, Resend code with a 60 s cooldown, "Use a different email"). Logic in `src/features/auth/reset-password-api.ts`: `sendRecoveryCode` (`resetPasswordForEmail`), `verifyRecoveryCode` (`verifyOtp` with `type: "recovery"`), `setNewPassword` (`updateUser({ password })`). It reuses `OTP_LENGTH`, `digitsOnly`, `CODE_INCOMPLETE_MESSAGE` and `RESEND_COOLDOWN_SECONDS` from `verify-email-api.ts` and the password rules and `validateEmail` from `sign-up-api.ts`. The help screen row now says "We'll email you a code." Prettier and expo lint pass; the owner reported all good after the checks (platform not stated). NOT testable yet, because hosted has no SMTP provider and no real code arrives: that the recovery code works with `type: "recovery"`, that the code length matches the hosted setting, the `updateUser` errors (`weak_password`, `same_password`), and where `leaveAuthFlow` lands (`router.dismissAll()` when `canDismiss()`, else `replace("/")`; `(auth)/_layout.tsx` was not read). Account-exists check on hosted: a recovery request for an unknown address returned 200 with an empty body; the known-address half was not tested (a username was typed instead of an email), so repeat it after the SMTP step. iOS untested
 
+- Legal screens (7 Dec 2026, commit 071959d): the `/legal/terms` and `/legal/privacy` stubs are replaced by plain-language DRAFTS (`src/app/legal/terms.tsx` and `privacy.tsx`, both rendering the shared `src/features/legal/legal-screen.tsx`). The texts, the draft date, the draft notice ("Draft, not legal advice") and the shared version constant `LEGAL_VERSION` (`2026-12-07-draft`) live in `src/features/legal/legal-content.ts`. `TERMS_VERSION` in `sign-up-api.ts` now equals `LEGAL_VERSION` (it was `draft-1`). The signed-out Profile tab has Terms and Privacy Policy links under the buttons. tsc, expo lint and Prettier pass; the owner reported all good. The signed-in Profile tab has no legal links yet. A re-acceptance flow for a changed version is not built. Texts NOT reviewed by a lawyer
+
 ## In progress
 - Nothing. See `docs/handoffs/handoff-09.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Forgot-password with a code DONE (commit efb07e6; a real code is untested until the SMTP step). Still to do in this step, in order: legal screens, SMTP provider with the hosted and local email templates, forgot-username (needs the SMTP provider; the temporary stub exists), then email confirmation on
+3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Forgot-password with a code DONE (commit efb07e6; a real code is untested until the SMTP step). Legal screens DONE as drafts (commit 071959d). Still to do in this step, in order: SMTP provider with the hosted and local email templates, forgot-username (needs the SMTP provider; the temporary stub exists), then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
@@ -69,7 +71,7 @@ Last commit before handoff 09: 5f65d26 (the handoff commit comes after it). Veri
 - `supabase_vector` container restarts on Windows; harmless
 - The first hosted CLI call can fail with `TransportError` (seen on 7 Dec 2026 with `db push --dry-run`, nothing was changed); running the same command again worked
 - `supabase gen types` prints a hint to format the output with oxfmt; ignore it, the generated file is excluded from Prettier on purpose
-- `/legal/terms` and `/legal/privacy` are TEMPORARY "coming soon" stubs
+- `/legal/terms` and `/legal/privacy` are plain-language DRAFTS, not reviewed by a lawyer; they must be reviewed by the owner and checked against the built features before the public release
 - Sign out is minimal (Log out on the Profile tab, this device only). Other-sessions sign out and settings come in Phase 2 step 4
 - Typed routes: after adding a new route, restart `npx expo start -c` so `tsc` knows it
 
