@@ -11,6 +11,14 @@ const DISPLAY_NAME_MAX = 40;
 export const USERNAME_HINT = "3 to 20 characters: lowercase letters, numbers and underscores.";
 export const PASSWORD_HINT =
   "At least 8 characters, with an uppercase letter, a lowercase letter and a number.";
+
+// One list of rules: the checklist on the sign-up screen and validatePassword both use it.
+export const PASSWORD_RULES: { id: string; label: string; test: (value: string) => boolean }[] = [
+  { id: "length", label: "At least 8 characters", test: (value) => value.length >= 8 },
+  { id: "upper", label: "An uppercase letter", test: (value) => /[A-Z]/.test(value) },
+  { id: "lower", label: "A lowercase letter", test: (value) => /[a-z]/.test(value) },
+  { id: "number", label: "A number", test: (value) => /[0-9]/.test(value) },
+];
 export const USERNAME_TAKEN_MESSAGE = "That username is taken. Try another.";
 export const TERMS_REQUIRED_MESSAGE = "Accept the Terms and Privacy Policy to continue.";
 
@@ -43,9 +51,7 @@ export function validateEmail(raw: string): string | null {
 
 export function validatePassword(value: string): string | null {
   if (!value) return "Enter a password.";
-  const strongEnough =
-    value.length >= 8 && /[a-z]/.test(value) && /[A-Z]/.test(value) && /[0-9]/.test(value);
-  if (!strongEnough) {
+  if (!PASSWORD_RULES.every((rule) => rule.test(value))) {
     return "Use at least 8 characters, with an uppercase letter, a lowercase letter and a number.";
   }
   return null;

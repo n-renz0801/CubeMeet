@@ -14,9 +14,10 @@ import { BackHeader } from "@/components/ui/back-header";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/checkbox-field";
 import { FormError } from "@/components/ui/form-error";
+import { RuleChecklist } from "@/components/ui/rule-checklist";
 import { TextField } from "@/components/ui/text-field";
 import {
-  PASSWORD_HINT,
+  PASSWORD_RULES,
   SIGN_UP_FAILURE_MESSAGES,
   TERMS_REQUIRED_MESSAGE,
   USERNAME_HINT,
@@ -67,6 +68,13 @@ export default function SignUpScreen() {
   const usernameSuccess = resolved === "free" ? `${normalizedUsername} is free` : null;
   const shownUsernameError =
     usernameError ?? (resolved === "taken" ? USERNAME_TAKEN_MESSAGE : null);
+  const passwordMet = PASSWORD_RULES.every((rule) => rule.test(password));
+  const passwordSuccess = passwordMet ? "Password meets all requirements" : null;
+  const passwordRules = PASSWORD_RULES.map((rule) => ({
+    id: rule.id,
+    label: rule.label,
+    met: rule.test(password),
+  }));
 
   // Checks the username while the person types. The check waits until typing pauses, and a
   // newer keystroke cancels an older check, so a late answer can never show for the wrong name.
@@ -255,25 +263,28 @@ export default function SignUpScreen() {
                 returnKeyType="next"
                 onSubmitEditing={() => passwordRef.current?.focus()}
               />
-              <TextField
-                label="Password"
-                inputRef={passwordRef}
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
-                  setPasswordError(null);
-                }}
-                error={passwordError}
-                hint={PASSWORD_HINT}
-                editable={!loading}
-                isPassword
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="new-password"
-                textContentType="newPassword"
-                returnKeyType="go"
-                onSubmitEditing={submit}
-              />
+              <View>
+                <TextField
+                  label="Password"
+                  inputRef={passwordRef}
+                  value={password}
+                  onChangeText={(text) => {
+                    setPassword(text);
+                    setPasswordError(null);
+                  }}
+                  error={passwordError}
+                  success={passwordSuccess}
+                  editable={!loading}
+                  isPassword
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  returnKeyType="go"
+                  onSubmitEditing={submit}
+                />
+                {passwordMet ? null : <RuleChecklist rules={passwordRules} />}
+              </View>
             </View>
 
             <View className="mb-4 mt-3">
