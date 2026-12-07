@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 08: 16ce393 (the handoff commit comes after it). Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 09: 5f65d26 (the handoff commit comes after it). Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -44,12 +44,12 @@ Last commit before handoff 08: 16ce393 (the handoff commit comes after it). Sign
 - Verify-email screen with a confirmation CODE (7 Dec 2026, commit "feat: verify-email screen with a confirmation code"): `src/app/(auth)/verify-email.tsx` (one code field, numeric keyboard and autofill, Verify email button, Resend button with a 60 s cooldown, "Use a different email" link, a message when opened without an email), `src/features/auth/verify-email-api.ts` (`verifySignupCode` uses `verifyOtp` with `type: "email"`, `resendSignupCode` uses `resend` with `type: "signup"`, `OTP_LENGTH` 6), email template `supabase/templates/confirmation.html` (shows the code). The sign-up screen now goes to `/verify-email` with the address when email confirmation is on, and the temporary "Check your email" panel is gone. `Button` has a new `disabled` prop. Checked on web (empty and short code, digits only, wrong code, countdown, no email). NOT testable yet: a real code, because hosted has email confirmation off. The local template setting, the hosted template and the SMTP provider are still to do
 
 ## In progress
-- Nothing. See `docs/handoffs/handoff-08.md` for the state at handoff.
+- Nothing. See `docs/handoffs/handoff-09.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Still to do in this step, in order: forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
+3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Still to do in this step, in order: forgot-password with a code (design approved, see DECISIONS; the temporary stub exists), legal screens, SMTP provider with the hosted and local email templates, forgot-username (needs the SMTP provider; the temporary stub exists), then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
