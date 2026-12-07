@@ -103,8 +103,8 @@ export default function VerifyEmailScreen() {
             {email ? (
               <>
                 <Text className="mb-6 font-body text-base leading-6 text-ink">
-                  {`We sent a ${OTP_LENGTH}-digit code to `}
-                  <Text className="font-body-semibold">{email}</Text>.
+                  If <Text className="font-body-semibold">{email}</Text>
+                  {` can start a new account, we sent a ${OTP_LENGTH}-digit code to it.`}
                 </Text>
 
                 {formError ? (
@@ -167,6 +167,19 @@ export default function VerifyEmailScreen() {
                   >
                     <Text className="font-body-semibold text-sm text-primary underline">
                       Use a different email
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <View className="flex-row flex-wrap items-center justify-center">
+                  <Text className="font-body text-sm text-gray-600">Already have an account? </Text>
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.replace("/login")}
+                    className="min-h-[44px] justify-center"
+                  >
+                    <Text className="font-body-semibold text-sm text-primary underline">
+                      Log in
                     </Text>
                   </Pressable>
                 </View>
