@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 07: 23ac0e6 (the handoff commit comes after it). Sign-up screen code: 7880453. Types regenerated: f67a0c2
+Last commit before handoff 08: 16ce393 (the handoff commit comes after it). Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -39,12 +39,12 @@ Last commit before handoff 07: 23ac0e6 (the handoff commit comes after it). Sign
 - Sign-up checks and password checklist (7 Dec 2026, commit 403ec96): sign-up with an EXISTING email on hosted returns 422 `user_already_exists` (checked with a temp-folder script, no account created), which the screen maps to the email message. The sign-up screen was checked on Android (layout with the keyboard, username states, Terms and Privacy stubs and Back keeping the input, the unticked checkbox error). The password hint line was replaced by a live checklist of four rules (`src/components/ui/rule-checklist.tsx`, rules in `PASSWORD_RULES` in `src/features/auth/sign-up-api.ts`, also used by `validatePassword`); when every rule is met the checklist and its title disappear and one green line "Password meets all requirements" shows with a green border. Checked on the device by the owner; tsc and lint pass. `PASSWORD_HINT` is now unused but still exported
 
 ## In progress
-- Nothing. See `docs/handoffs/handoff-07.md` for the state at handoff.
+- Nothing. See `docs/handoffs/handoff-08.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web; Android and iOS untested). Still to do in this step, in order: verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
+3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Still to do in this step, in order: verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
