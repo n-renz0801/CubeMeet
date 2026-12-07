@@ -2,8 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState, type Ref } from "react";
 import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 
-// Same value as the `ink` token in tailwind.config.js (Ionicons needs a plain color string).
+// Same values as the `ink` and `error` tokens in tailwind.config.js
+// (Ionicons needs plain color strings).
 const INK = "#151A24";
+const ERROR = "#C62828";
 
 type TextFieldProps = Omit<TextInputProps, "style" | "secureTextEntry"> & {
   label: string;
@@ -30,7 +32,7 @@ export function TextField({
   if (focused) {
     borderClass = "border-2 border-primary px-[11px]";
   } else if (hasError) {
-    borderClass = "border-2 border-ink px-[11px]";
+    borderClass = "border-2 border-error px-[11px]";
   }
 
   return (
@@ -69,8 +71,8 @@ export function TextField({
       </View>
       {error ? (
         <View className="mt-1.5 flex-row items-start gap-1.5">
-          <Ionicons name="alert-circle-outline" size={16} color={INK} style={{ marginTop: 2 }} />
-          <Text className="flex-1 font-body text-sm text-ink">{error}</Text>
+          <Ionicons name="alert-circle-outline" size={16} color={ERROR} style={{ marginTop: 2 }} />
+          <Text className="flex-1 font-body text-sm text-error">{error}</Text>
         </View>
       ) : null}
     </View>
