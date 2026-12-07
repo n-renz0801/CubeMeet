@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 10: b15e571 (the handoff commit comes after it). Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 11: b55918a (the handoff commit comes after it). Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -51,8 +51,10 @@ Last commit before handoff 10: b15e571 (the handoff commit comes after it). Last
 
 - Local email templates (7 Dec 2026, commit b15e571): `supabase/templates/confirmation.html` now matches the hosted text, `supabase/templates/recovery.html` is new, and `supabase/config.jsonc` has active `auth.email.template.confirmation` and `recovery` entries (`content_path` form `./supabase/templates/<file>.html`). The local stack was restarted and a throwaway local sign-up was sent; what Mailpit showed was not reported, and the local recovery email was never triggered. The "still to do" list in the entry above is therefore partly done: what remains is the `password_changed` decision, the sign-out-other-sessions decision and the local checks. `npx supabase config diff` shows 17 differences between local and hosted (site_url, redirect URLs, email max_frequency, the hosted-only SMTP block, MFA TOTP, SMS confirmations, pooler sizes, storage vector): do NOT run `config push`
 
+- Existing-account email, server side (7 Dec 2026, commits 5b58fb5, 7ccc1cb, b55918a, plus uncommitted function files at handoff): the verify-email wording for an address that may already have an account is committed (5b58fb5). New migrations `20261207090000_account_email_cooldown.sql` (table `account_email_sends` with RLS and no grants, keeps only a SHA-256 hash of the address and the kind `signup_existing` or `forgot_username`; function `claim_account_email`, one email per address and kind per hour) and `20261207100000_account_for_email.sql` (function `account_for_email`, returns the username of a confirmed, non-deleted account); both only executable by `service_role`; pgTAP tests `account_email_cooldown.test.sql` (17) and `account_for_email.test.sql` (8); local `npx supabase test db` passes (6 files, 65 tests). Both migrations were pushed to HOSTED on 7 Dec 2026 after a dry run listed exactly them. Edge Function `supabase/functions/account-email` (nodemailer 10.6.1, answers `{ok:true}` after at least 600 ms in every case, sends in the background, never logs the address) plus its `supabase/config.jsonc` entry exist but are NOT deployed and NOT called by the app. NOT verified: that SMTP port 465 works from a hosted Edge Function (ports 25 and 587 are blocked according to a third-party source), a real email to the account owner, and the sign-up wiring
+
 ## In progress
-- Nothing is half-built. See `docs/handoffs/handoff-10.md` for the state at handoff. First task of the next session: the approved verify-email wording change (option B). The sentence "Still to do in this step" under Next step 3 below is superseded by that handoff.
+- The `account-email` Edge Function is written but NOT deployed to hosted and NOT called by the sign-up screen. See `docs/handoffs/handoff-11.md` for the exact state and the next steps (secrets, hosted deploy and test, wiring the sign-up screen). The sentence "Still to do in this step" under Next step 3 below is superseded by that handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)

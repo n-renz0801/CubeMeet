@@ -506,6 +506,12 @@
       "verify_jwt": false,
       "import_map": "./functions/login/deno.json",
       "entrypoint": "./functions/login/index.ts"
+    },
+    "account-email": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/account-email/deno.json",
+      "entrypoint": "./functions/account-email/index.ts"
     }
   }
 }
