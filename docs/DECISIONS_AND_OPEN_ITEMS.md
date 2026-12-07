@@ -123,3 +123,8 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Sign-up error mapping: 422 `user_already_exists` shows the email message, `weak_password` shows the password message, 429 shows the too-many-attempts message, a lost connection shows the network message, and anything else (including a lost username race, which Auth reports as HTTP 500) shows one generic message.
 - With email confirmation on, `signUp` returns no session; the screen then shows a temporary "Check your email" panel until the verify-email screen exists.
 - A second hosted test account, `signup_check_1`, was created through the sign-up screen; delete it with testcuber0801 before the app is shared.
+
+## Decisions made after handoff 07 (7 Dec 2026)
+- The password field shows its rules as a live checklist (At least 8 characters, An uppercase letter, A lowercase letter, A number) under the field. Unmet rules show an outline circle with gray text, met rules a green check with green text, so color is never the only signal. When all four are met, the checklist and its title are replaced by one green line, "Password meets all requirements", and the field border turns green. A server weak-password message still shows as the red error under the field.
+- The rules live in one list (`PASSWORD_RULES` in `src/features/auth/sign-up-api.ts`) used by both the checklist and `validatePassword`, so the two cannot drift apart. They still mirror the hosted password settings.
+- Sign-up with an existing email on hosted (confirmation off) was verified: 422 `user_already_exists`. Open item 14 (behavior once confirmation is on) is unchanged.
