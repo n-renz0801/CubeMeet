@@ -1,19 +1,140 @@
-import { Text, View } from "react-native";
+import { router } from "expo-router";
+import { useRef, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  type TextInput,
+} from "react-native";
 
 import { BackHeader } from "@/components/ui/back-header";
+import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
+import { TextField } from "@/components/ui/text-field";
+import { LOGIN_FAILURE_MESSAGES, logIn } from "@/features/auth/login-api";
 
 export default function LoginScreen() {
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [identifierError, setIdentifierError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const passwordRef = useRef<TextInput>(null);
+
+  async function submit() {
+    if (loading) return;
+
+    const trimmed = identifier.trim();
+    const nextIdentifierError = trimmed ? null : "Enter your username or email.";
+    const nextPasswordError = password ? null : "Enter your password.";
+    setIdentifierError(nextIdentifierError);
+    setPasswordError(nextPasswordError);
+    setFormError(null);
+    if (nextIdentifierError || nextPasswordError) return;
+
+    setLoading(true);
+    const result = await logIn(trimmed, password);
+    setLoading(false);
+
+    if (result.ok) {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace("/");
+      }
+      return;
+    }
+    setFormError(LOGIN_FAILURE_MESSAGES[result.reason]);
+  }
+
   return (
     <View className="flex-1 bg-white">
       <BackHeader />
-      <View className="px-5 pt-6">
-        <Text accessibilityRole="header" className="mb-1 font-heading text-2xl text-ink">
-          Log in
-        </Text>
-        <Text className="font-body text-sm text-gray-600">
-          The log-in form is built in the next step.
-        </Text>
-      </View>
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView contentContainerClassName="px-5 pb-8 pt-6" keyboardShouldPersistTaps="handled">
+          <View className="w-full max-w-[420px] self-center">
+            <Text accessibilityRole="header" className="mb-4 font-heading text-2xl text-ink">
+              Log in
+            </Text>
+
+            {formError ? (
+              <View className="mb-4">
+                <FormError message={formError} />
+              </View>
+            ) : null}
+
+            <View className="gap-4">
+              <TextField
+                label="Username or email"
+                value={identifier}
+                onChangeText={(text) => {
+                  setIdentifier(text);
+                  setIdentifierError(null);
+                }}
+                error={identifierError}
+                editable={!loading}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                textContentType="username"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+              <TextField
+                label="Password"
+                inputRef={passwordRef}
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  setPasswordError(null);
+                }}
+                error={passwordError}
+                editable={!loading}
+                isPassword
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={submit}
+              />
+            </View>
+
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push("/help")}
+              className="min-h-[44px] items-start justify-center self-start"
+            >
+              <Text className="font-body text-sm text-primary underline">
+                Need help logging in?
+              </Text>
+            </Pressable>
+
+            <View className="mt-2">
+              <Button label="Log in" onPress={submit} loading={loading} />
+            </View>
+
+            <View className="my-4 flex-row items-center gap-3">
+              <View className="h-px flex-1 bg-gray-300" />
+              <Text className="font-body text-xs text-gray-600">or</Text>
+              <View className="h-px flex-1 bg-gray-300" />
+            </View>
+
+            <Button
+              label="Create account"
+              variant="secondary"
+              onPress={() => router.replace("/sign-up")}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
