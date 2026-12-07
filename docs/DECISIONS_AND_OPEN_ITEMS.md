@@ -80,7 +80,7 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Bio limit is 300 characters (profiles table constraint).
 
 ## Open items added in the Phase 2 conversation (5 Dec 2026)
-11. Form error color: red is reserved for DNF, so the interim error style is an alert icon, an ink border and plain text. Decide before the sign-up screen whether form errors get their own color.
+11. RESOLVED on 7 Dec 2026 (see Decisions made after handoff 04): form errors use the separate `error` token, same red as DNF.
 12. RESOLVED on 7 Dec 2026 (see Decisions made after handoff 04): secure session storage, option A.
 ## Decision made after handoff 03 (7 Dec 2026)
 - Work like PisoPulse: hosted setup (push the baseline and profiles migrations, deploy the login function, apply the password rules, enable IP forwarding) comes before the log-in screen, so day to day only `npx expo start -c` is needed. Email confirmation stays off on the hosted project until the free-tier SMTP provider is set up, and is turned on before the app is shared. The local Supabase stack stays as a test bench for new migrations and SQL tests before each hosted push.
@@ -100,3 +100,5 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - A stored session that cannot be decrypted (missing key or failed marker check) is deleted and treated as signed out. If SecureStore cannot be read at that moment, the data is kept and the app acts signed out for now.
 - Packages: expo-secure-store, react-native-get-random-values, aes-js pinned to exactly 3.1.2 (the code uses the 3.x API), @types/aes-js. Keep these libraries up to date. Review any change to the storage code carefully, because small changes can introduce subtle security problems.
 - Not yet verified: that a real session survives closing and reopening the app (needs the log-in screen), and iOS.
+- Open item 11 resolved, option A: form errors use a separate `error` semantic token with the same value as the DNF red `#C62828` (about 5.6:1 on white and 5.2:1 on the surface). It colors the error text, the alert icon and the field border, always together with the icon and the message so color is never the only signal. `penalty-dnf` stays its own token, so either one can change later. Components that need a plain color string keep a mirrored constant (form-error.tsx, text-field.tsx).
+- Log-in screen built (commit 547e7eb): Option A layout with the recovery link placement 1, plus a show/hide eye on the password field (approved 7 Dec 2026). Failure messages live in `src/features/auth/login-api.ts`: 401 wrong username, email or password; 403 email not confirmed; 429 too many attempts; network failure; anything else a generic server message. Empty fields are caught on the device with a message under the field. `/help` is a temporary stub until the help screen is built.

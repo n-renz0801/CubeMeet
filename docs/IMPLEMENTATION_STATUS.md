@@ -29,13 +29,14 @@ Last commit: f8baff1 (secure session storage); handoff 04 is commit 8157e67
 - Hosted setup done (7 Dec 2026): the three migrations are in the hosted migration history and profiles has RLS on; login function deployed; hosted password rules set (minimum 8, upper, lower and digit; weak passwords are rejected with weak_password); IP address forwarding on; email confirmation OFF on hosted until the SMTP provider is set up
 - Hosted login checks passed (7 Dec 2026): identical generic 401 body for wrong password, unknown username and unknown email; median failure time for real and unknown accounts within about 45 ms (repeated and alternated calls); success by username and by email returns a session. The check scripts live in the temp folder, not in the repo
 - Secure session storage (7 Dec 2026, commit f8baff1): on Android and iOS the session is AES-256 encrypted in AsyncStorage with the key in SecureStore, on web the browser localStorage is used; files `src/lib/auth-storage.native.ts`, `src/lib/auth-storage.ts`, `src/lib/supabase.ts`; Android and web load fine, tsc and lint pass
+- Log-in screen (7 Dec 2026, commit 547e7eb): `src/app/(auth)/login.tsx`, `src/features/auth/login-api.ts` (calls the login function, then `setSession`), shared `TextField` and `FormError`, temporary `src/app/(auth)/help.tsx`; error color token `error` added; checked on Android and web with empty fields and a wrong password (a successful log-in is not tested yet: no test account on hosted)
 
 ## In progress
 - Nothing. See `docs/handoffs/handoff-04.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
-2. Secure session storage: DONE on 7 Dec 2026 (commit f8baff1). Next: the real log-in screen (Option A, recovery link placement 1) wired to the login Edge Function
+2. Secure session storage and the log-in screen: DONE on 7 Dec 2026 (commits f8baff1 and 547e7eb); still to check: a real successful log-in and session persistence, once a test account exists
 3. Help screen, sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
