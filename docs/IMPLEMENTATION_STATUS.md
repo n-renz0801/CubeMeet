@@ -30,14 +30,14 @@ Last commit before handoff 02: 236b877 (the handoff commit comes after it)
 - Nothing. See `docs/handoffs/handoff-03.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
-1. Real log-in screen (Option A, recovery link placement 1) wired to the login Edge Function; decide secure session storage first
-2. Help screen, then sign-up, verify-email, forgot-password, forgot-username and the legal screens (Terms and Privacy drafts)
-3. Profile and settings screens (edit display name and bio, sign out, account deletion design)
-4. Hosted setup (separate, deliberate step): SMTP provider, IP forwarding, redirect URLs, hosted migration push, function deploy
+1. Hosted setup (brought forward 7 Dec 2026): push the baseline and profiles migrations, deploy the login function, apply the password rules to hosted Auth, keep email confirmation off until SMTP is set up, enable IP forwarding, re-run the login checks against hosted
+2. Decide secure session storage, then the real log-in screen (Option A, recovery link placement 1) wired to the login Edge Function
+3. Help screen, sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
+4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
-- The baseline and profiles migrations are applied to the LOCAL database only. They are NOT pushed to the hosted project. Hosted push belongs to the hosted setup step: `npx supabase db push --remote --dry-run` first, then the real push (check the v3 flags in the current docs first; if the CLI asks for the database password, the owner types it only in their own terminal)
+- Nothing is pushed to the hosted project yet: the baseline and profiles migrations and the login function exist only locally. This is step 1 above: `npx supabase db push --remote --dry-run` first, then the real push (check the v3 flags in the current docs first; if the CLI asks for the database password, the owner types it only in their own terminal)
 - Session storage: `src/lib/supabase.ts` uses plain AsyncStorage; decide the secure storage pattern before the log-in screen goes live
 
 ## Known issues and unverified items

@@ -69,6 +69,7 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Whether the security emails are a Supabase project setting.
 - Whether a per-device session list exists.
 - Open item 6 still needs the decision about what happens to things an account owns (communities, cubemeets) when it is deleted; this waits for Phase 3.
+
 ## Decisions made later in the Phase 2 conversation (5 Dec 2026)
 - Rate limiting Option A: Supabase built-in per-IP limits with the real user IP forwarded by the login Edge Function (secret key plus the Sb-Forwarded-For header). No custom attempts table now; a per-identifier counter can be added later as its own step. IP forwarding must be enabled in the hosted project's rate-limit settings during hosted setup.
 - Auth settings live in `supabase/config.jsonc` (CLI v3). Local settings: password minimum 8, lower_upper_letters_digits, email confirmations on.
@@ -81,3 +82,5 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 ## Open items added in the Phase 2 conversation (5 Dec 2026)
 11. Form error color: red is reserved for DNF, so the interim error style is an alert icon, an ink border and plain text. Decide before the sign-up screen whether form errors get their own color.
 12. Session storage: the Supabase client keeps the session in plain AsyncStorage. Decide the secure storage pattern (check current Supabase and Expo docs) before the log-in screen goes live.
+## Decision made after handoff 03 (7 Dec 2026)
+- Work like PisoPulse: hosted setup (push the baseline and profiles migrations, deploy the login function, apply the password rules, enable IP forwarding) comes before the log-in screen, so day to day only `npx expo start -c` is needed. Email confirmation stays off on the hosted project until the free-tier SMTP provider is set up, and is turned on before the app is shared. The local Supabase stack stays as a test bench for new migrations and SQL tests before each hosted push.
