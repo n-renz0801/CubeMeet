@@ -30,13 +30,14 @@ Last commit before handoff 05: 4fec42e (the handoff commit comes after it)
 - Hosted login checks passed (7 Dec 2026): identical generic 401 body for wrong password, unknown username and unknown email; median failure time for real and unknown accounts within about 45 ms (repeated and alternated calls); success by username and by email returns a session. The check scripts live in the temp folder, not in the repo
 - Secure session storage (7 Dec 2026, commit f8baff1): on Android and iOS the session is AES-256 encrypted in AsyncStorage with the key in SecureStore, on web the browser localStorage is used; files `src/lib/auth-storage.native.ts`, `src/lib/auth-storage.ts`, `src/lib/supabase.ts`; Android and web load fine, tsc and lint pass
 - Log-in screen (7 Dec 2026, commit 547e7eb): `src/app/(auth)/login.tsx`, `src/features/auth/login-api.ts` (calls the login function, then `setSession`), shared `TextField` and `FormError`, temporary `src/app/(auth)/help.tsx`; error color token `error` added; checked on Android and web with empty fields and a wrong password (a successful log-in is not tested yet: no test account on hosted)
+- Real log-in verified on Android (7 Dec 2026): hosted test account created with a temp-folder script; log-in by username and by email both work, the screen returns to the tabs, and the session survives fully closing and reopening the app. The Profile tab still shows the placeholder "Your profile and settings will appear here" because the signed-in view is not built yet. A correct password succeeds, so the gateway-401 doubt is settled. Still untested: iOS
 
 ## In progress
 - Nothing. See `docs/handoffs/handoff-05.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
-2. Secure session storage and the log-in screen: DONE on 7 Dec 2026 (commits f8baff1 and 547e7eb); still to check: a real successful log-in and session persistence, once a test account exists
+2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
 3. Help screen (`/help` is a temporary stub), sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
@@ -44,7 +45,7 @@ Last commit before handoff 05: 4fec42e (the handoff commit comes after it)
 ## Pending
 - Email confirmation is OFF on the hosted project until the SMTP provider is set up; turn it on before the app is shared
 - profiles has no foreign key to the auth users table as far as the migration lines seen so far show; deleting an auth user left the profile row behind on hosted (7 Dec 2026). Soft delete looks intended; design account deletion around it (see DECISIONS_AND_OPEN_ITEMS.md)
-- Next: create a hosted test account, check a real log-in by username and by email, check that the session survives closing and reopening the app (Android first; iOS untested), and check what the signed-in Profile tab shows. A successful log-in has never been tested. `login-api.ts` maps any 401 to the wrong-password message, so a gateway 401 would look the same: confirm with a real account
+- Test account testcuber0801 exists on hosted (created 7 Dec 2026, kept for testing the signed-in Profile screens). Before the app is shared, delete the auth user and its leftover profile row
 
 ## Known issues and unverified items
 - Android emulator Medium_Phone shows a "Bluetooth keeps stopping" prompt and a flickering home wallpaper; both are emulator-only, unresolved (suggested: Graphics setting, the other AVD Medium_Phone_API_37.0, Wipe Data)
