@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 05: 4fec42e (the handoff commit comes after it)
+Last commit before handoff 06: 459498e (the handoff commit comes after it)
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -31,21 +31,25 @@ Last commit before handoff 05: 4fec42e (the handoff commit comes after it)
 - Secure session storage (7 Dec 2026, commit f8baff1): on Android and iOS the session is AES-256 encrypted in AsyncStorage with the key in SecureStore, on web the browser localStorage is used; files `src/lib/auth-storage.native.ts`, `src/lib/auth-storage.ts`, `src/lib/supabase.ts`; Android and web load fine, tsc and lint pass
 - Log-in screen (7 Dec 2026, commit 547e7eb): `src/app/(auth)/login.tsx`, `src/features/auth/login-api.ts` (calls the login function, then `setSession`), shared `TextField` and `FormError`, temporary `src/app/(auth)/help.tsx`; error color token `error` added; checked on Android and web with empty fields and a wrong password (a successful log-in is not tested yet: no test account on hosted)
 - Real log-in verified on Android (7 Dec 2026): hosted test account created with a temp-folder script; log-in by username and by email both work, the screen returns to the tabs, and the session survives fully closing and reopening the app. The Profile tab still shows the placeholder "Your profile and settings will appear here" because the signed-in view is not built yet. A correct password succeeds, so the gateway-401 doubt is settled. Still untested: iOS
+- Help screen (7 Dec 2026, commit cae4f04): `src/app/(auth)/help.tsx` with the two bordered rows, plus TEMPORARY stubs `forgot-password.tsx` and `forgot-username.tsx` in the same folder; tsc and lint pass, checked on Android and web
+- Sign-up failure findings (7 Dec 2026, hosted): a taken username, an invalid username and a missing display name all return HTTP 500 with no usable body; an existing email returns 422 user_already_exists; a missing terms_version returns the trigger message. Auth gives no field-level reason, so the sign-up screen needs its own username check
+- Migration `supabase/migrations/20261207052334_username_available.sql` (function `public.username_available(candidate text)`, security definer, execute for anon and authenticated only) with test `supabase/tests/username_available.test.sql`; applied to the LOCAL stack only; 4 test files, 40 tests pass (committed as "feat: add username_available for the sign-up screen")
 
 ## In progress
-- Nothing. See `docs/handoffs/handoff-05.md` for the state at handoff.
+- Nothing. See `docs/handoffs/handoff-06.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen (`/help` is a temporary stub), sign-up, verify-email, forgot-password, forgot-username, legal screens, SMTP provider, then email confirmation on
+3. Help screen: DONE (commit cae4f04). Still to do in this step, in order: regenerate types and push username_available to hosted (dry run first), sign-up screen, verify-email, forgot-password (temporary stub exists), forgot-username (temporary stub exists), legal screens, SMTP provider, then email confirmation on
 4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
 - Email confirmation is OFF on the hosted project until the SMTP provider is set up; turn it on before the app is shared
-- profiles has no foreign key to the auth users table as far as the migration lines seen so far show; deleting an auth user left the profile row behind on hosted (7 Dec 2026). Soft delete looks intended; design account deletion around it (see DECISIONS_AND_OPEN_ITEMS.md)
+- profiles deliberately has NO foreign key to the auth users table (confirmed 7 Dec 2026 by reading the whole migration), so deleting an auth user leaves the profile row behind. Account deletion is a soft delete done by one privileged function (clear username, set deleted_at, anonymize, then delete the auth user), built later
 - Test account testcuber0801 exists on hosted (created 7 Dec 2026, kept for testing the signed-in Profile screens). Before the app is shared, delete the auth user and its leftover profile row
+- username_available is applied and tested LOCALLY only: it is not on hosted yet and `src/types/database.types.ts` has not been regenerated. Push to hosted with `--dry-run` first, then regenerate the types (ARCHITECTURE.md), then check the function on hosted
 
 ## Known issues and unverified items
 - Android emulator Medium_Phone shows a "Bluetooth keeps stopping" prompt and a flickering home wallpaper; both are emulator-only, unresolved (suggested: Graphics setting, the other AVD Medium_Phone_API_37.0, Wipe Data)
