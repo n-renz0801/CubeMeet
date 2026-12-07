@@ -27,6 +27,8 @@ module.exports = {
         "penalty-dnf": "#C62828",
         // Form and validation errors. Same value as the DNF red, but its own token so it can change.
         error: "#C62828",
+        // Positive feedback, for example a free username. Same value as the Ongoing green, but its own token so it can change.
+        success: "#17803D",
       },
       fontFamily: {
         // One entry per weight: React Native cannot pick a weight from one family.
