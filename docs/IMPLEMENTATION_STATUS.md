@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 02: 236b877 (the handoff commit comes after it)
+Last commit before handoff 04: 2ebfe19 (the handoff commit comes after it)
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -30,7 +30,7 @@ Last commit before handoff 02: 236b877 (the handoff commit comes after it)
 - Hosted login checks passed (7 Dec 2026): identical generic 401 body for wrong password, unknown username and unknown email; median failure time for real and unknown accounts within about 45 ms (repeated and alternated calls); success by username and by email returns a session. The check scripts live in the temp folder, not in the repo
 
 ## In progress
-- Nothing. See `docs/handoffs/handoff-03.md` for the state at handoff.
+- Nothing. See `docs/handoffs/handoff-04.md` for the state at handoff.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
@@ -41,6 +41,7 @@ Last commit before handoff 02: 236b877 (the handoff commit comes after it)
 
 ## Pending
 - Email confirmation is OFF on the hosted project until the SMTP provider is set up; turn it on before the app is shared
+- profiles has no foreign key to the auth users table as far as the migration lines seen so far show; deleting an auth user left the profile row behind on hosted (7 Dec 2026). Soft delete looks intended; design account deletion around it (see DECISIONS_AND_OPEN_ITEMS.md)
 - Session storage: `src/lib/supabase.ts` uses plain AsyncStorage; decide the secure storage pattern before the log-in screen goes live
 
 ## Known issues and unverified items

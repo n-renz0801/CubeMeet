@@ -84,3 +84,12 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 12. Session storage: the Supabase client keeps the session in plain AsyncStorage. Decide the secure storage pattern (check current Supabase and Expo docs) before the log-in screen goes live.
 ## Decision made after handoff 03 (7 Dec 2026)
 - Work like PisoPulse: hosted setup (push the baseline and profiles migrations, deploy the login function, apply the password rules, enable IP forwarding) comes before the log-in screen, so day to day only `npx expo start -c` is needed. Email confirmation stays off on the hosted project until the free-tier SMTP provider is set up, and is turned on before the app is shared. The local Supabase stack stays as a test bench for new migrations and SQL tests before each hosted push.
+
+## Notes from 7 Dec 2026 (hosted setup session)
+
+- Hosted Auth password rules were set by hand in the dashboard, not with config push: pushing config.jsonc would also push local email confirmations ON and the local site_url. Run npx supabase config diff before any first config push on CLI v3.
+- Hosted state verified: three migrations in the hosted history, profiles has RLS on, login function deployed, weak passwords rejected with weak_password, IP address forwarding on, email confirmation OFF until the SMTP provider is set up.
+- Hosted login checks passed: identical generic 401 body in all failure cases; median failure time for real and unknown accounts within about 45 ms (10 alternated rounds after warm-up); the first calls after idle are slow (about 1.4 s).
+- Open item, account deletion design: as far as the matched migration lines show (the whole file was not read), profiles has no foreign key to the auth users table, and deleting an auth user left the profile row behind. deleted_at and the nullable username fit a soft delete. Deletion must clear the username, set deleted_at and delete the auth user together. Read the full migration to confirm before designing.
+- Sign-up metadata: hosted accepted terms_version "draft" in a test sign-up. Check whether the trigger validates the value before building the sign-up screen.
+- The hosted check scripts were run from the temp folder and are not in the repo.
