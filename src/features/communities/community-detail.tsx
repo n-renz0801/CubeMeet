@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 
 import {
@@ -11,6 +12,12 @@ import {
   type CommunityDetail,
   type CommunityRelation,
 } from "./community-detail-api";
+import {
+  cancelJoinRequest,
+  joinCommunity,
+  leaveCommunity,
+  type MembershipResult,
+} from "./community-membership-api";
 import { memberCountLabel } from "./community-card";
 import { BAND_HEIGHT, COVER_HEIGHT, CommunityCover, EMBLEM_SIZE } from "./community-cover";
 import { CommunityPeople } from "./community-people";
@@ -20,17 +27,15 @@ import { MemberCircles } from "./member-circles";
 const GRAY_200 = "#E5E7EB";
 const GRAY_300 = "#D1D5DB";
 
-// Not wired yet: the membership actions are slice 3d.
-const noop = () => undefined;
-
+// `version` goes up every time a reload finishes. The card is keyed by it, so its own state (a
+// running action, an open dialog, an error) starts fresh with the new data.
 type LoadState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "not_found" }
-  | { status: "ready"; detail: CommunityDetail };
+  | { status: "ready"; detail: CommunityDetail; version: number };
 
-// One full-width button under the info. The label follows the person's state; the actions come
-// later, so for now every button does nothing.
+// One full-width button under the info. The label follows the person's state.
 function buttonFor(
   relation: CommunityRelation,
   type: CommunityDetail["membershipType"],
@@ -63,14 +68,20 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
     loadCommunityDetail(communityId, userId).then((result) => {
       if (cancelled) return;
       if (result.status === "ok") {
-        setState({ status: "ready", detail: result.detail });
+        setState((previous) => ({
+          status: "ready",
+          detail: result.detail,
+          version: previous.status === "ready" ? previous.version + 1 : 0,
+        }));
       } else {
-        // A failed quiet reload keeps the card that is already on screen.
-        setState((previous) =>
-          result.status === "error" && previous.status === "ready"
-            ? previous
-            : { status: result.status },
-        );
+        setState((previous) => {
+          // A failed quiet reload keeps the card that is already on screen (and still counts
+          // as a finished reload, so a running action stops waiting).
+          if (result.status === "error" && previous.status === "ready") {
+            return { ...previous, version: previous.version + 1 };
+          }
+          return { status: result.status };
+        });
       }
     });
     return () => {
@@ -81,6 +92,10 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
   // Coming back to this screen (for example after saving an edit) reloads quietly.
   const navigation = useNavigation();
   useEffect(() => navigation.addListener("focus", () => setAttempt((n) => n + 1)), [navigation]);
+
+  function reload() {
+    setAttempt((n) => n + 1);
+  }
 
   function retry() {
     setState({ status: "loading" });
@@ -116,13 +131,14 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
   } else {
     body = (
       <View>
-        <DetailCard detail={state.detail} />
+        <DetailCard key={state.version} detail={state.detail} onChanged={reload} />
         <CommunityPeople
           communityId={state.detail.id}
           ownerId={state.detail.ownerId}
           isOwner={state.detail.relation === "owner"}
           memberCount={state.detail.memberCount}
           reloadKey={attempt}
+          onChanged={reload}
         />
       </View>
     );
@@ -138,15 +154,57 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
   );
 }
 
-function DetailCard({ detail }: { detail: CommunityDetail }) {
+type DetailCardProps = {
+  detail: CommunityDetail;
+  // Called after a membership action worked: the screen reloads, and the card (which is keyed by
+  // the reload) starts fresh with the new state.
+  onChanged: () => void;
+};
+
+function DetailCard({ detail, onChanged }: DetailCardProps) {
   const countLabel = memberCountLabel(detail.memberCount);
   const joinLabel = detail.membershipType === "open" ? "open to join" : "approval needed to join";
   const button = buttonFor(detail.relation, detail.membershipType);
-  // Only the owner's Edit button does something yet; the other buttons are slice 3d.
-  const onPress =
-    detail.relation === "owner"
-      ? () => router.push({ pathname: "/communities/edit/[id]", params: { id: detail.id } })
-      : noop;
+
+  // `busy` stays on after a success until the reload replaces this card.
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+
+  async function perform(action: () => Promise<MembershipResult>) {
+    setError(null);
+    setBusy(true);
+    const result = await action();
+    if (result.ok) {
+      onChanged();
+      return;
+    }
+    setBusy(false);
+    setLeaveOpen(false);
+    setError(result.message);
+  }
+
+  function onPress() {
+    switch (detail.relation) {
+      case "owner":
+        router.push({ pathname: "/communities/edit/[id]", params: { id: detail.id } });
+        break;
+      case "member":
+        setError(null);
+        setLeaveOpen(true);
+        break;
+      case "pending":
+        void perform(() => cancelJoinRequest(detail.id));
+        break;
+      default:
+        void perform(() => joinCommunity(detail.id));
+    }
+  }
+
+  const leaveMessage =
+    detail.membershipType === "open"
+      ? "You can join again any time."
+      : "You\u2019ll need to send a request to join again.";
 
   return (
     <View className="overflow-hidden rounded-[20px] bg-card">
@@ -182,8 +240,27 @@ function DetailCard({ detail }: { detail: CommunityDetail }) {
         </Text>
       ) : null}
       <View className="px-4 pb-4 pt-4">
-        <Button label={button.label} variant={button.variant} onPress={onPress} />
+        {error ? (
+          <View className="mb-3">
+            <FormError message={error} />
+          </View>
+        ) : null}
+        <Button
+          label={button.label}
+          variant={button.variant}
+          loading={busy && !leaveOpen}
+          onPress={onPress}
+        />
       </View>
+      <ConfirmDialog
+        visible={leaveOpen}
+        title="Leave this community?"
+        message={leaveMessage}
+        confirmLabel="Leave"
+        loading={busy}
+        onCancel={() => setLeaveOpen(false)}
+        onConfirm={() => void perform(() => leaveCommunity(detail.id))}
+      />
     </View>
   );
 }

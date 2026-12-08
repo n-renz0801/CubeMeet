@@ -1,18 +1,20 @@
 import { ActivityIndicator, Pressable, Text } from "react-native";
 
-// Same values as the `ink`, `on-primary` and `primary` tokens in tailwind.config.js
+// Same values as the `ink`, `on-primary`, `primary` and `error` tokens in tailwind.config.js
 // (ActivityIndicator needs plain color strings).
 const INK = "#151A24";
 const ON_PRIMARY = "#FFFFFF";
 const PRIMARY = "#2457F5";
+const ERROR = "#C62828";
 
-type Variant = "primary" | "secondary" | "tonal";
+type Variant = "primary" | "secondary" | "tonal" | "danger";
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
   // primary: the one main action of a screen. secondary: outlined, used on the auth screens.
   // tonal: a light blue fill with no outline, for quiet actions inside the app.
+  // danger: a light red fill with red text, for actions that remove something.
   variant?: Variant;
   loading?: boolean;
   // Dimmed and not pressable (for example a resend button during its cooldown).
@@ -25,18 +27,21 @@ const SHAPE: Record<Variant, string> = {
     "min-h-[44px] items-center justify-center rounded-lg border border-ink bg-card px-4 active:bg-ink/5",
   tonal:
     "min-h-[44px] items-center justify-center rounded-lg bg-primary/10 px-4 active:bg-primary/20",
+  danger: "min-h-[44px] items-center justify-center rounded-lg bg-error/10 px-4 active:bg-error/20",
 };
 
 const LABEL: Record<Variant, string> = {
   primary: "font-body-medium text-base text-on-primary",
   secondary: "font-body-medium text-base text-ink",
   tonal: "font-body-medium text-base text-primary",
+  danger: "font-body-medium text-base text-error",
 };
 
 const SPINNER: Record<Variant, string> = {
   primary: ON_PRIMARY,
   secondary: INK,
   tonal: PRIMARY,
+  danger: ERROR,
 };
 
 export function Button({

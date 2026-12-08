@@ -1,13 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Children, useEffect, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { avatarInitial } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { avatarUrl } from "@/features/auth/avatar-api";
 
+import {
+  removeCommunityMember,
+  respondToJoinRequest,
+  type MembershipResult,
+} from "./community-membership-api";
 import {
   PEOPLE_FAILED_MESSAGE,
   loadCommunityPeople,
@@ -21,9 +26,6 @@ const INK = "#151A24";
 const PRIMARY = "#2457F5";
 const GRAY_200 = "#E5E7EB";
 
-// Not wired yet: approving, declining and removing are slice 3d.
-const noop = () => undefined;
-
 type CommunityPeopleProps = {
   communityId: string;
   ownerId: string;
@@ -34,10 +36,16 @@ type CommunityPeopleProps = {
   memberCount: number;
   // Changes when the screen reloads (for example after coming back from the edit form).
   reloadKey: number;
+  // Called after an owner action worked: the screen reloads, so the card's member count and both
+  // groups show the new state.
+  onChanged: () => void;
 };
 
 type LoadState =
   { status: "loading" } | { status: "error" } | { status: "ready"; people: CommunityPeopleData };
+
+// The owner action that is running, and on whom. While one runs, every control is disabled.
+type BusyAction = { userId: string; kind: "approve" | "decline" | "remove" };
 
 // The Join requests group (only while requests are pending) and the Members group, under the
 // community card.
@@ -47,11 +55,14 @@ export function CommunityPeople({
   isOwner,
   memberCount,
   reloadKey,
+  onChanged,
 }: CommunityPeopleProps) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   // The member whose "..." was tapped (one row at a time).
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<BusyAction | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +73,9 @@ export function CommunityPeople({
         // A failed quiet reload keeps the groups that are already on screen.
         return previous.status === "ready" ? previous : { status: "error" };
       });
+      // A finished reload ends a running action: the row has moved or gone.
+      setBusy(null);
+      setExpandedId(null);
     });
     return () => {
       cancelled = true;
@@ -71,6 +85,19 @@ export function CommunityPeople({
   function retry() {
     setState({ status: "loading" });
     setAttempt((n) => n + 1);
+  }
+
+  // After a success the busy state stays on until the reload finishes (see the effect above).
+  async function perform(action: BusyAction, run: () => Promise<MembershipResult>) {
+    setActionError(null);
+    setBusy(action);
+    const result = await run();
+    if (result.ok) {
+      onChanged();
+      return;
+    }
+    setBusy(null);
+    setActionError(result.message);
   }
 
   if (state.status === "loading") return <PeopleSkeleton />;
@@ -92,38 +119,60 @@ export function CommunityPeople({
     ...members.filter((person) => person.userId === ownerId),
     ...members.filter((person) => person.userId !== ownerId),
   ];
+  const anyBusy = busy !== null;
 
   return (
     <View>
+      {actionError ? (
+        <View className="mt-4">
+          <FormError message={actionError} />
+        </View>
+      ) : null}
+
       {requests.length > 0 ? (
         <>
           <SectionTitle title="Join requests" count={requests.length} tone="blue" />
           <PeopleGroup>
-            {requests.map((person) => (
-              <PersonItem
-                key={person.userId}
-                person={person}
-                interactive={isOwner}
-                trailing={
-                  isOwner ? (
-                    <View className="flex-row gap-2">
-                      <RoundButton
-                        label={`Approve request from ${person.displayName}`}
-                        icon="checkmark"
-                        tone="blue"
-                        onPress={noop}
-                      />
-                      <RoundButton
-                        label={`Decline request from ${person.displayName}`}
-                        icon="close"
-                        tone="gray"
-                        onPress={noop}
-                      />
-                    </View>
-                  ) : null
-                }
-              />
-            ))}
+            {requests.map((person) => {
+              const rowKind = busy?.userId === person.userId ? busy.kind : null;
+              return (
+                <PersonItem
+                  key={person.userId}
+                  person={person}
+                  interactive={isOwner}
+                  trailing={
+                    isOwner ? (
+                      <View className="flex-row gap-2">
+                        <RoundButton
+                          label={`Approve request from ${person.displayName}`}
+                          icon="checkmark"
+                          tone="blue"
+                          disabled={anyBusy}
+                          loading={rowKind === "approve"}
+                          onPress={() =>
+                            void perform({ userId: person.userId, kind: "approve" }, () =>
+                              respondToJoinRequest(communityId, person.userId, true),
+                            )
+                          }
+                        />
+                        <RoundButton
+                          label={`Decline request from ${person.displayName}`}
+                          icon="close"
+                          tone="gray"
+                          disabled={anyBusy}
+                          loading={rowKind === "decline"}
+                          onPress={() =>
+                            void perform({ userId: person.userId, kind: "decline" }, () =>
+                              respondToJoinRequest(communityId, person.userId, false),
+                            )
+                          }
+                        />
+                      </View>
+                    ) : null
+                  }
+                />
+              );
+            })}
           </PeopleGroup>
         </>
       ) : null}
@@ -134,6 +183,7 @@ export function CommunityPeople({
           const isOwnerRow = person.userId === ownerId;
           const expanded = expandedId === person.userId;
           const controls = isOwner && !isOwnerRow;
+          const removing = busy?.userId === person.userId && busy.kind === "remove";
 
           let trailing: ReactNode = null;
           if (isOwnerRow) {
@@ -144,14 +194,24 @@ export function CommunityPeople({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${person.displayName} from community`}
-                  onPress={noop}
+                  accessibilityState={{ disabled: anyBusy, busy: removing }}
+                  disabled={anyBusy}
+                  onPress={() =>
+                    void perform({ userId: person.userId, kind: "remove" }, () =>
+                      removeCommunityMember(communityId, person.userId),
+                    )
+                  }
                   className="h-11 justify-center rounded-lg bg-error/10 px-4 active:bg-error/20"
                 >
-                  <Text className="font-body-medium text-base text-error">Remove</Text>
+                  <Text className="font-body-medium text-base text-error">
+                    {removing ? "Removing\u2026" : "Remove"}
+                  </Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Cancel"
+                  accessibilityState={{ disabled: anyBusy }}
+                  disabled={anyBusy}
                   onPress={() => setExpandedId(null)}
                   className="h-11 justify-center rounded-lg px-3 active:bg-ink/10"
                 >
@@ -164,8 +224,12 @@ export function CommunityPeople({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`More options for ${person.displayName}`}
-                accessibilityState={{ expanded: false }}
-                onPress={() => setExpandedId(person.userId)}
+                accessibilityState={{ expanded: false, disabled: anyBusy }}
+                disabled={anyBusy}
+                onPress={() => {
+                  setActionError(null);
+                  setExpandedId(person.userId);
+                }}
                 className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
               >
                 <Ionicons name="ellipsis-horizontal" size={22} color={INK} />
@@ -312,28 +376,39 @@ function OwnerTag() {
   );
 }
 
-// A round 44 px tonal button with one icon.
+// A round 44 px tonal button with one icon. While its action runs it shows a spinner; while any
+// other owner action runs it is dimmed and does nothing.
 function RoundButton({
   label,
   icon,
   tone,
+  disabled,
+  loading,
   onPress,
 }: {
   label: string;
   icon: "checkmark" | "close";
   tone: "blue" | "gray";
+  disabled: boolean;
+  loading: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled, busy: loading }}
+      disabled={disabled}
       onPress={onPress}
       className={`h-11 w-11 items-center justify-center rounded-full ${
         tone === "blue" ? "bg-primary/10 active:bg-primary/20" : "bg-ink/[0.08] active:bg-ink/15"
-      }`}
+      } ${disabled && !loading ? "opacity-50" : ""}`}
     >
-      <Ionicons name={icon} size={22} color={tone === "blue" ? PRIMARY : INK} />
+      {loading ? (
+        <ActivityIndicator size="small" color={tone === "blue" ? PRIMARY : INK} />
+      ) : (
+        <Ionicons name={icon} size={22} color={tone === "blue" ? PRIMARY : INK} />
+      )}
     </Pressable>
   );
 }
