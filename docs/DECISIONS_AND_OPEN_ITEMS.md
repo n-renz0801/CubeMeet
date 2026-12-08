@@ -314,3 +314,9 @@ Facts from the SDK 57 docs (read 8 Dec 2026):
 - `expo-image-picker`: `allowsEditing` exists on Android and iOS only; opening the library needs no permission request; the config plugin adds camera and microphone permissions on Android by default, so with library only `cameraPermission` and `microphonePermission` are set to `false` in `app.json` (this takes effect in a real build, not in Expo Go).
 - `expo-image-manipulator`: `ImageManipulator.manipulate(uri)`, then `crop` and `resize`, then `renderAsync()`, then `saveAsync({ format, compress })`; `manipulateAsync` is deprecated. The docs do not say that EXIF or GPS data is removed: this must be checked with a real picture before it is claimed.
 Still open for this step: how the random file name is made (check the `expo-crypto` `randomUUID` docs first; the name must match `<own id>/<8 to 64 characters of a-z, 0-9 and dash>.jpg`) and whether to set the `cacheControl` option of the upload (see the findings above). Nothing is built yet.
+
+## Profile picture, app build (8 Dec 2026)
+- Owner decision: uploads set `cacheControl` to 60 seconds (1 minute), not the library default of 1 hour. How long a removed picture stays loadable has not been measured with this setting.
+- The file name is `randomUUID()` from `expo-crypto`, lower-cased (iOS makes upper-case ids). File bytes are read with `expo-file-system` on Android and iOS and with `fetch` on web (`src/lib/read-bytes.native.ts` and `read-bytes.ts`).
+- The helper is `src/features/auth/avatar-api.ts` (commit 86fa808). No upload from the app has been run yet.
+- Not checked: the approved design says a successful password reset leaves the person signed in on the tabs, but the owner reported landing on the log-in screen. Whether the person is signed in there is unknown.
