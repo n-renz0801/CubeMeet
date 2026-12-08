@@ -375,3 +375,21 @@ Proposed by Claude, NOT yet approved by the owner:
 - Paging: load 20 communities at a time with a "Show more" row at the bottom of the list.
 - Empty and error states, skeleton loading and the exact copy for each database error code (see "Phase 3 database built") come with the build and are shown on the device.
 - Delete community needs a confirmation step; its design is part of slice 3d.
+
+## Phase 3 screens redesign (8 Dec 2026, slice 3c, approved by the owner from mockups)
+The owner found the first screens plain and asked for a modern, premium look that feels like a cubing app, with a clear hierarchy, inspired by modern apps. Three directions were shown (A sticker emblems with a "Your communities" strip, B cover cards, C ink header with cube-colored emblems). He chose B and refined it over several rounds. This SUPERSEDES answer 1 (the plain list row) of "Phase 3 screens design". The other answers there (search by name, the button under the info, the form with selectable rows, the member groups and the expanded member row) stay approved, but they still have to be drawn in the new style.
+
+Approved Communities list card:
+- Screen: the heading "Communities" (Bricolage Grotesque extrabold, 28 px), the search field (name only), then one white card per community (20 px corners, no outline).
+- Cover band 76 px high with a blue gradient (135 degrees, #1B3FB8 to #4B78FF), the same for every community, NO sticker mark. The owner asked for gradients, so the skills' warning about decorative gradients is overridden here. Keep gradients to this band, in palette blues.
+- Badge: a white pill with "Open" (green text) or "Approval" (gray text), centered vertically on the band, at its right edge.
+- Emblem: a 60 px rounded square (16 px corners, 3 px white border) at the left, overlapping the bottom of the band. It is the default community picture: a 3x3 sticker grid generated from the community name (the same name always gives the same grid), using only #2457F5, #7FA1FF, #DCE9FF and #151A24. A real picture (slice 3f) replaces it.
+- Name: the strongest element (Bricolage Grotesque extrabold, 26 px, line height 32, one line, cut with an ellipsis; the detail screen shows the full name). Under it the member count in 14 px muted text with tabular numerals ("128 members", "1 member").
+- Members: at the right, member circles as tall as name plus count together (56 px, 3 px white border, overlapping by about 20 px, initials). At most TWO member circles, then one "+n" circle (light gray) where n is the number of members not shown: 128 members show "+126", 3 members show "+1", one or two members show no "+n".
+- Mockup colors in chat were approximations of the app tokens (primary #2457F5, ink #151A24, surface #F6F7F9).
+
+Notes by Claude (not owner decisions):
+- The PRD (section 4) plans a community picture with cropping, repositioning and default images, not a separate cover banner. Whether an upload may also replace the gradient band is a slice 3f decision.
+- Cube colors stay reserved for meaning (the owner's earlier rule). Direction C, which used them as decoration, was not chosen.
+- Each card needs the member count and the first two members. Check the current PostgREST and Supabase docs when building (embedded select on community_members). The database has no list function; a new view or function needs the security pattern in docs/ARCHITECTURE.md.
+- Not yet drawn in the new style: the detail screen (gradient hero, large name, emblem, badge, member circles, the button under the info), the create and edit form, the join requests and members groups, the empty and loading states of the list. Paging (20 per page with a "Show more" row) is still only a proposal.

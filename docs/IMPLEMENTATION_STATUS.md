@@ -114,3 +114,9 @@ Last commit before handoff 21: 81865e3 "feat: communities and membership tables,
 
 ## Not started
 Phases 4 to 13 (see ROADMAP.md). Phase 3 has its database built (slices 3a and 3b); the screens, membership flows, invitations, ownership transfer, picture and sharing are not built. Phase 2 is built and verified (iOS and some web screens are untested, see Known issues).
+
+## Handoff 22 state (8 Dec 2026)
+- Last APP commit: 81865e3 (communities tables, functions and tests). Docs commits after it: 49f9ec1 (handoff 21), "docs: Phase 3 screens design", possibly "docs: expanded member row layout", and the handoff 22 docs commit. No screen code for communities exists; nothing in src/ uses the communities tables.
+- Slice 3c (screens) is in the DESIGN stage. Approved in mockups: search by name only; the action button under the community info; the create and edit form with two selectable rows for who can join; join requests and members groups with inline owner controls; and, after a redesign, the cover-card list (gradient band, generated sticker emblem, large name, member circles with a +n circle). See "Phase 3 screens design" and "Phase 3 screens redesign" in docs/DECISIONS_AND_OPEN_ITEMS.md.
+- Not yet drawn in the new style: the detail screen, the form, the member groups, the empty and loading states of the list.
+- Next: confirm git state, ask Renz for the ten source files listed in docs/handoffs/handoff-22.md, finish the mockups of the remaining screens (one approval question each), then build the list screen first. See docs/handoffs/handoff-22.md.
