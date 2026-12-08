@@ -30,6 +30,11 @@ const GRAY_300 = "#D1D5DB";
 // Not wired yet: opening a community and creating one come with the detail and form steps.
 const noop = () => undefined;
 
+// Opens the detail screen of one community.
+function openCommunity(id: string) {
+  router.push({ pathname: "/communities/[id]", params: { id } });
+}
+
 type LoadState =
   | { status: "loading" }
   | { status: "error" }
@@ -115,7 +120,9 @@ export function CommunitiesList() {
       <FlatList
         data={state.items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <CommunityCard community={item} onPress={noop} />}
+        renderItem={({ item }) => (
+          <CommunityCard community={item} onPress={() => openCommunity(item.id)} />
+        )}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
