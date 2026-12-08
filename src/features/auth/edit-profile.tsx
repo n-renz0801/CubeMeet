@@ -128,7 +128,7 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
     >
       <View className="w-full max-w-[420px] self-center">
         <View className="items-center">
-          <Avatar name={displayName} />
+          <Avatar name={displayName} path={initial.avatarPath} />
         </View>
 
         <View className="mt-7">

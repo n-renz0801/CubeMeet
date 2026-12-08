@@ -1,4 +1,7 @@
-import { Text, View } from "react-native";
+import { Image } from "expo-image";
+import { StyleSheet, Text, View } from "react-native";
+
+import { avatarUrl } from "@/features/auth/avatar-api";
 
 // First visible character of the display name, upper-cased. Array.from keeps an emoji or an
 // accented letter in one piece. An empty name shows a question mark.
@@ -7,15 +10,15 @@ export function avatarInitial(name: string): string {
   return first ? first.toUpperCase() : "?";
 }
 
-// The placeholder avatar: a solid blue rounded square with the person's initial. A picture
-// replaces it once profile picture upload exists. It is decorative, because the name is always
-// shown as text next to it.
-export function Avatar({ name }: { name: string }) {
+// A blue rounded square with the person's initial. When there is a picture it covers the initial,
+// so the initial still shows while the picture loads or if it cannot load. It is decorative,
+// because the name is always shown as text next to it.
+export function Avatar({ name, path }: { name: string; path?: string | null }) {
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className="h-24 w-24 items-center justify-center rounded-[28px] bg-primary"
+      className="h-24 w-24 items-center justify-center overflow-hidden rounded-[28px] bg-primary"
     >
       {/* Fixed size on purpose: the initial must stay inside the tile at any font scale. */}
       <Text
@@ -24,6 +27,9 @@ export function Avatar({ name }: { name: string }) {
       >
         {avatarInitial(name)}
       </Text>
+      {path ? (
+        <Image source={avatarUrl(path)} style={StyleSheet.absoluteFill} contentFit="cover" />
+      ) : null}
     </View>
   );
 }

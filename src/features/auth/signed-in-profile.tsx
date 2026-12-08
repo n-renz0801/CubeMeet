@@ -74,7 +74,7 @@ export function SignedInProfile({ userId }: { userId: string }) {
 
         {state.kind === "ready" ? (
           <View>
-            <Avatar name={state.profile.displayName} />
+            <Avatar name={state.profile.displayName} path={state.profile.avatarPath} />
             <Text
               accessibilityRole="header"
               className="mt-5 font-heading text-[32px] leading-[38px] text-ink"
