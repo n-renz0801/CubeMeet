@@ -325,4 +325,10 @@ Still open for this step: how the random file name is made (check the `expo-cryp
 - Built as approved. The owner reported all seven Android checks good.
 - Choices made by Claude while building: Save changes is disabled while a picture uploads or is removed; the badge has a solid light blue fill with a 3 px gap in the screen color so it stays readable over a photo; the new picture is downloaded before it replaces the old one.
 - `expo-image` keeps a copy of downloaded pictures on the viewing device. The 1 minute cache setting does not control that copy (not tested).
-- Not verified: EXIF or GPS removal, output size, old-file deletion in Storage, web, iOS.
+- Verified afterwards, see the section "Profile picture verification and privacy text" below. Still untested: iOS.
+
+## Profile picture verification and privacy text (8 Dec 2026)
+- Findings: a picture saved from a real GPS photo has no EXIF or XMP segment on Android and on web (checked by reading the JPEG segments of the public file), is exactly 512 by 512 and well under 1 MB (49.8 KB and 18.8 KB). Old files are deleted in Storage after a replace and after Remove photo (checked by hand in the dashboard). iOS is untested.
+- Owner decision: `LEGAL_VERSION` is bumped to `2026-12-08-draft` with the Privacy Policy edit. Claude also moved the draft date to 8 December 2026 so the shown date matches the version.
+- Wording written by Claude and read by the owner on screen (commit 66b09ef): pictures are stored in a public location and anyone with the exact address can open one; a picture is kept until replaced, removed or the account is deleted; a deleted picture can stay available at its old address briefly because of caching and on devices that already showed it; the account deletion sentence says the picture is deleted.
+- Claude notes: (1) the policy now promises that account deletion removes the picture, so the account deletion build must remove the avatar file through the Storage API with the service role. (2) The policy does not claim that photo metadata is removed; add that line only after iOS is checked. (3) The web check also covered the Profile tab and Edit profile; Settings and the unconfirmed log-in redirect are still untested on web.
