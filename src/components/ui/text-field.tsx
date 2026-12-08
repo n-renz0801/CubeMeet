@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState, type Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 
 // Same values as the `ink`, `error` and `success` tokens in tailwind.config.js
@@ -19,6 +19,8 @@ type TextFieldProps = Omit<TextInputProps, "style" | "secureTextEntry"> & {
   success?: string | null;
   // Neutral helper text under the field (for example the password rules).
   hint?: string | null;
+  // Short text on the right under the field, for example a character count ("4/40").
+  counter?: string | null;
   isPassword?: boolean;
   inputRef?: Ref<TextInput>;
 };
@@ -29,6 +31,7 @@ export function TextField({
   invalid = false,
   success,
   hint,
+  counter,
   isPassword = false,
   inputRef,
   onFocus,
@@ -40,6 +43,7 @@ export function TextField({
   const hasError = Boolean(error) || invalid;
   const hasSuccess = Boolean(success);
   const disabled = inputProps.editable === false;
+  const multiline = Boolean(inputProps.multiline);
 
   let borderClass = "border border-gray-500 px-3";
   if (focused) {
@@ -50,19 +54,44 @@ export function TextField({
     borderClass = "border-2 border-success px-[11px]";
   }
 
+  let message: ReactNode = null;
+  if (error) {
+    message = (
+      <View className="flex-row items-start gap-1.5">
+        <Ionicons name="alert-circle-outline" size={16} color={ERROR} style={{ marginTop: 2 }} />
+        <Text className="flex-1 font-body text-sm text-error">{error}</Text>
+      </View>
+    );
+  } else if (success) {
+    message = (
+      <View accessibilityLiveRegion="polite" className="flex-row items-start gap-1.5">
+        <Ionicons
+          name="checkmark-circle-outline"
+          size={16}
+          color={SUCCESS}
+          style={{ marginTop: 2 }}
+        />
+        <Text className="flex-1 font-body-medium text-sm text-success">{success}</Text>
+      </View>
+    );
+  } else if (hint) {
+    message = <Text className="font-body text-sm text-gray-600">{hint}</Text>;
+  }
+
   return (
     <View>
       <Text className="mb-1 font-body-medium text-sm text-ink">{label}</Text>
       <View
-        className={`h-12 flex-row items-center rounded-lg bg-card ${borderClass} ${
-          disabled ? "opacity-60" : ""
-        }`}
+        className={`flex-row rounded-lg bg-card ${
+          multiline ? "min-h-[112px] items-start" : "h-12 items-center"
+        } ${borderClass} ${disabled ? "opacity-60" : ""}`}
       >
         <TextInput
           {...inputProps}
           ref={inputRef}
           accessibilityLabel={label}
           secureTextEntry={isPassword && !revealed}
+          textAlignVertical={multiline ? "top" : undefined}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -71,7 +100,11 @@ export function TextField({
             setFocused(false);
             onBlur?.(event);
           }}
-          className="h-full flex-1 py-0 font-body text-base text-ink"
+          className={
+            multiline
+              ? "min-h-[108px] flex-1 py-3 font-body text-base text-ink"
+              : "h-full flex-1 py-0 font-body text-base text-ink"
+          }
         />
         {isPassword ? (
           <Pressable
@@ -84,23 +117,11 @@ export function TextField({
           </Pressable>
         ) : null}
       </View>
-      {error ? (
-        <View className="mt-1.5 flex-row items-start gap-1.5">
-          <Ionicons name="alert-circle-outline" size={16} color={ERROR} style={{ marginTop: 2 }} />
-          <Text className="flex-1 font-body text-sm text-error">{error}</Text>
+      {message || counter ? (
+        <View className="mt-1.5 flex-row items-start justify-between gap-3">
+          <View className="flex-1">{message}</View>
+          {counter ? <Text className="font-body text-sm text-gray-600">{counter}</Text> : null}
         </View>
-      ) : success ? (
-        <View accessibilityLiveRegion="polite" className="mt-1.5 flex-row items-start gap-1.5">
-          <Ionicons
-            name="checkmark-circle-outline"
-            size={16}
-            color={SUCCESS}
-            style={{ marginTop: 2 }}
-          />
-          <Text className="flex-1 font-body-medium text-sm text-success">{success}</Text>
-        </View>
-      ) : hint ? (
-        <Text className="mt-1.5 font-body text-sm text-gray-600">{hint}</Text>
       ) : null}
     </View>
   );

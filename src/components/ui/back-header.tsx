@@ -1,12 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Same value as the `ink` token in tailwind.config.js (Ionicons needs a plain color string).
 const INK = "#151A24";
 
-export function BackHeader() {
+// `title` is optional: the auth screens use the bare back arrow, the in-app screens add a title.
+export function BackHeader({ title }: { title?: string }) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -22,6 +23,11 @@ export function BackHeader() {
       >
         <Ionicons name="arrow-back" size={24} color={INK} />
       </Pressable>
+      {title ? (
+        <Text accessibilityRole="header" className="ml-1 flex-1 font-heading text-xl text-ink">
+          {title}
+        </Text>
+      ) : null}
     </View>
   );
 }
