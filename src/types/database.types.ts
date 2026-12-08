@@ -83,6 +83,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"friendships": {
+                  Row: {
+                    "accepted_at": string | null,"addressee_id": string,"created_at": string,"id": string,"requester_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"addressee_id": string,"created_at"?: string,"id"?: string,"requester_id": string,"status"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"addressee_id"?: string,"created_at"?: string,"id"?: string,"requester_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "friendships_addressee_id_fkey"
+      columns: ["addressee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "friendships_requester_id_fkey"
+      columns: ["requester_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "actor_id": string | null,"category": string,"created_at": string,"id": string,"read_at": string | null,"type": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"category": string,"created_at"?: string,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"category"?: string,"created_at"?: string,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"bio": string | null,"created_at": string,"deleted_at": string | null,"display_name": string,"id": string,"terms_accepted_at": string,"terms_accepted_version": string,"username": string | null
@@ -106,17 +158,26 @@ isOneToOne: false
             "account_for_email":
 { Args: { "p_email": string }; Returns: string
                            },
+"cancel_friend_request":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "cancel_join_request":
 { Args: { "p_community_id": string }; Returns: undefined
                            },
 "claim_account_email":
 { Args: { "p_email_hash": string,"p_kind": string }; Returns: boolean
                            },
+"clear_notifications":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "create_community":
 { Args: { "p_description": string,"p_membership_type"?: string,"p_name": string }; Returns: string
                            },
 "delete_community":
 { Args: { "p_community_id": string }; Returns: undefined
+                           },
+"delete_notification":
+{ Args: { "p_notification_id": string }; Returns: undefined
                            },
 "join_community":
 { Args: { "p_community_id": string }; Returns: string
@@ -129,14 +190,37 @@ isOneToOne: false
               "first_member_avatars": (string)[],"first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
             }[]
                            },
+"mark_all_notifications_read":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mark_notification_read":
+{ Args: { "p_notification_id": string }; Returns: undefined
+                           },
 "release_user_communities":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"release_user_social":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
 "remove_community_member":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
                            },
+"remove_friend":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"respond_to_friend_request":
+{ Args: { "p_accept": boolean,"p_requester_id": string }; Returns: undefined
+                           },
 "respond_to_join_request":
 { Args: { "p_approve": boolean,"p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"search_users":
+{ Args: { "p_limit"?: number,"p_search": string }; Returns: {
+              "avatar_path": string,"display_name": string,"id": string,"relationship": string,"username": string
+            }[]
+                           },
+"send_friend_request":
+{ Args: { "p_user_id": string }; Returns: undefined
                            },
 "update_community":
 { Args: { "p_community_id": string,"p_description": string,"p_membership_type": string,"p_name": string }; Returns: undefined
