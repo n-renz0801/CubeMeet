@@ -126,7 +126,7 @@ isOneToOne: false
                            },
 "list_communities":
 { Args: { "p_search"?: string }; Returns: {
-              "first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
+              "first_member_avatars": (string)[],"first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
             }[]
                            },
 "release_user_communities":
