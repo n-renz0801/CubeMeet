@@ -12,6 +12,6 @@ Approved by the owner on 8 Dec 2026 (slice 3c). The binding rules, sizes and cop
 Variants not drawn (rules in the decisions file): a person who is not a member sees a PRIMARY "Join community" (open community) or "Request to join" (approval community); a person with a pending request sees a tonal "Cancel request". The Join requests group is hidden when no request is pending.
 
 Not decided yet (do not treat the pictures as final on these):
-- Whether the list screen keeps the tab `ScreenHeader` (title and bell) above the heading, or uses its own heading row as drawn. Ask Renz.
-- The list card emblem is 60 px, the detail emblem 68 px with a 4 px ring. Ask Renz whether the list card should match.
+- DECIDED (8 Dec 2026): the list screen uses its own heading row (title, New button, bell at the far right), not `ScreenHeader`. The pictures show no bell: follow the written rule.
+- DECIDED (8 Dec 2026): the list card emblem is 68 px with a 4 px ring, same as the detail. The pictures may show the older 60 px. The list card name is 22 px and its member circles 44 px; see "Phase 3 list screen, built".
 - The delete confirmation and all other membership dialogs (slice 3d), and a load-error state.
