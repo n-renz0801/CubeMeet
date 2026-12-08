@@ -1,3 +1,4 @@
+import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -18,7 +19,7 @@ import { MemberCircles } from "./member-circles";
 const GRAY_200 = "#E5E7EB";
 const GRAY_300 = "#D1D5DB";
 
-// Not wired yet: the membership actions are slice 3d and the edit form is the next step.
+// Not wired yet: the membership actions are slice 3d.
 const noop = () => undefined;
 
 type LoadState =
@@ -63,13 +64,22 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
       if (result.status === "ok") {
         setState({ status: "ready", detail: result.detail });
       } else {
-        setState({ status: result.status });
+        // A failed quiet reload keeps the card that is already on screen.
+        setState((previous) =>
+          result.status === "error" && previous.status === "ready"
+            ? previous
+            : { status: result.status },
+        );
       }
     });
     return () => {
       cancelled = true;
     };
   }, [communityId, userId, attempt]);
+
+  // Coming back to this screen (for example after saving an edit) reloads quietly.
+  const navigation = useNavigation();
+  useEffect(() => navigation.addListener("focus", () => setAttempt((n) => n + 1)), [navigation]);
 
   function retry() {
     setState({ status: "loading" });
@@ -120,6 +130,11 @@ function DetailCard({ detail }: { detail: CommunityDetail }) {
   const countLabel = memberCountLabel(detail.memberCount);
   const joinLabel = detail.membershipType === "open" ? "open to join" : "approval needed to join";
   const button = buttonFor(detail.relation, detail.membershipType);
+  // Only the owner's Edit button does something yet; the other buttons are slice 3d.
+  const onPress =
+    detail.relation === "owner"
+      ? () => router.push({ pathname: "/communities/edit/[id]", params: { id: detail.id } })
+      : noop;
 
   return (
     <View className="overflow-hidden rounded-[20px] bg-card">
@@ -151,7 +166,7 @@ function DetailCard({ detail }: { detail: CommunityDetail }) {
         </Text>
       ) : null}
       <View className="px-4 pb-4 pt-4">
-        <Button label={button.label} variant={button.variant} onPress={noop} />
+        <Button label={button.label} variant={button.variant} onPress={onPress} />
       </View>
     </View>
   );

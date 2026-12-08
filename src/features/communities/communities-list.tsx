@@ -27,8 +27,10 @@ const PRIMARY = "#2457F5";
 const GRAY_200 = "#E5E7EB";
 const GRAY_300 = "#D1D5DB";
 
-// Not wired yet: opening a community and creating one come with the detail and form steps.
-const noop = () => undefined;
+// Opens the create form.
+function openNewCommunity() {
+  router.push("/communities/new");
+}
 
 // Opens the detail screen of one community.
 function openCommunity(id: string) {
@@ -104,7 +106,7 @@ export function CommunitiesList() {
           message="Start the first one and bring your cubing crew together."
           actionLabel="Create community"
           actionVariant="primary"
-          onAction={noop}
+          onAction={openNewCommunity}
         />
       ) : (
         <EmptyState
@@ -148,7 +150,7 @@ export function CommunitiesList() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="New community"
-              onPress={noop}
+              onPress={openNewCommunity}
               className="mr-1 h-11 flex-row items-center rounded-lg bg-primary/10 pl-2 pr-3 active:bg-primary/20"
             >
               <Ionicons name="add" size={22} color={PRIMARY} />
