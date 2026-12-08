@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 8 Dec 2026
-Last commit before handoff 17: a0cfe45 (the handoff commit comes after it). Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 18: 2a46033, then one docs commit for the profile picture app design (see `git log`); the handoff commit comes after them. Last commit before handoff 17: a0cfe45 (the handoff commit comes after it). Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -73,7 +73,7 @@ Last commit before handoff 17: a0cfe45 (the handoff commit comes after it). Last
 
 ## In progress
 - Decisions of 8 Dec 2026 (handoff 15): a password reset does not sign out other sessions and the `password_changed` email is not enabled, both deferred by the owner (see `docs/DECISIONS_AND_OPEN_ITEMS.md`).
-- Next: finish the profile picture upload (see `docs/handoffs/handoff-17.md`): the hosted push and the hosted Storage check are DONE; the app code remains (library picker, resize, upload, Avatar image, Change photo and Remove photo; mockup first). Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
+- Next: finish the profile picture upload (see `docs/handoffs/handoff-18.md`): the hosted push and the hosted Storage check are DONE; the app part is DESIGNED and approved (see "Profile picture, app part" in `docs/DECISIONS_AND_OPEN_ITEMS.md`); the code remains (install the packages, upload helper, Avatar with a picture, badge and inline menu on Edit profile). Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
