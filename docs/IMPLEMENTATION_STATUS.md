@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 8 Dec 2026
-Last commit before handoff 18: 2a46033, then one docs commit for the profile picture app design (see `git log`); the handoff commit comes after them. Last commit before handoff 17: a0cfe45 (the handoff commit comes after it). Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 19: "feat: avatar badge and menu on Edit profile" (the handoff commit comes after it). Last commit before handoff 18: 2a46033, then one docs commit for the profile picture app design (see `git log`); the handoff commit comes after them. Last commit before handoff 17: a0cfe45 (the handoff commit comes after it). Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -71,16 +71,18 @@ Last commit before handoff 18: 2a46033, then one docs commit for the profile pic
 
 - Avatar upload, HOSTED push and Storage check (8 Dec 2026, no repo files changed): the dry run listed only `20261208090000_avatars.sql`; the push applied it to hosted and `migration list --remote` shows seven matching migrations. Hosted Storage check with a temp-folder script as the test account `renz0801` (the script is not in the repo): a small JPEG into the own folder works; an upload into another folder is refused (403 policy error, reported by the API as HTTP 400); a 1.3 MB file is refused (413 Payload too large); `image/png` and `text/plain` are refused (415 invalid_mime_type); an anon upload is refused (403); `avatar_path` set to an own-folder path works and to another path is refused by `profiles_avatar_path_valid` (23514); the public URL serves `image/jpeg`; deleting through the API works (the folder listing no longer shows the file, and the same file under a new query string returns 400). Finding: right after a delete the exact public URL still answered 200, and so did an owner read of the same URL, most likely from the CDN cache (not proven for the owner read). A deleted picture can therefore stay loadable at its exact URL for a while; how long was not measured. The test files were deleted and the original `avatar_path` was restored.
 
+- Profile picture in the app (8 Dec 2026, commits 86fa808 and the two "feat:" commits after it): packages `expo-image-picker`, `expo-image-manipulator`, `expo-crypto`, `expo-file-system`; `app.json` turns off camera and microphone permissions; helper `src/features/auth/avatar-api.ts` with `src/lib/read-bytes*.ts`; `Avatar` takes a `path`; pencil badge and inline menu in `src/features/auth/avatar-editor.tsx`. tsc and expo lint clean. The owner reported all seven Android checks good. NOT checked: EXIF or GPS data in the uploaded file, its size, old-file deletion in Storage, web and iOS.
+
 ## In progress
 - Decisions of 8 Dec 2026 (handoff 15): a password reset does not sign out other sessions and the `password_changed` email is not enabled, both deferred by the owner (see `docs/DECISIONS_AND_OPEN_ITEMS.md`).
-- Next: finish the profile picture upload (see `docs/handoffs/handoff-18.md`): the hosted push and the hosted Storage check are DONE; the app part is DESIGNED and approved (see "Profile picture, app part" in `docs/DECISIONS_AND_OPEN_ITEMS.md`); the code remains (install the packages, upload helper, Avatar with a picture, badge and inline menu on Edit profile). Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
+- Next: verify the uploaded picture (metadata, size, old-file deletion), check web, and update the Privacy Policy draft (see `docs/handoffs/handoff-19.md`). Optional `account-email` hardening can wait until before the app is shared.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
 3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Forgot-password with a code DONE (commit efb07e6; a real code is untested until the SMTP step). Legal screens DONE as drafts (commit 071959d). This step is fully DONE: SMTP provider and templates, forgot-username, email confirmation on, and the password-reset decisions (see Done above and handoff 15)
 4. Profile and settings screens: DONE (slice 4a Profile tab and Edit profile, slice 4b Settings, slice 4c account deletion design; Android checked, web and iOS untested)
-5. IN PROGRESS: Profile picture upload with the avatars bucket (last Phase 2 step). Database part done (commit a0cfe45), pushed to hosted and checked there on 8 Dec 2026; the app code remains
+5. Profile picture upload with the avatars bucket: BUILT and checked on Android on 8 Dec 2026. Left: verify the uploaded file, web check, Privacy Policy draft
 
 ## Pending
 - Hosted test account `unconf_test` exists (created 8 Dec 2026 through the sign-up screen with a Gmail plus-address of the owner's inbox, then confirmed with a code; it is signed in on the Android emulator). Delete its auth user and its leftover profile row before the app is shared, together with the other four test accounts
@@ -105,4 +107,4 @@ Last commit before handoff 18: 2a46033, then one docs commit for the profile pic
 - Local `npx supabase test db` was last run on 8 Dec 2026 after the avatars migration: 7 files, 85 tests PASS (the migration has been on hosted since 8 Dec 2026)
 
 ## Not started
-Phases 3 to 13 (see ROADMAP.md). Phase 2 is almost done: only the profile picture upload remains.
+Phases 3 to 13 (see ROADMAP.md). Phase 2 is built: only the profile picture verification and the Privacy Policy note remain.

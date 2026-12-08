@@ -320,3 +320,9 @@ Still open for this step: how the random file name is made (check the `expo-cryp
 - The file name is `randomUUID()` from `expo-crypto`, lower-cased (iOS makes upper-case ids). File bytes are read with `expo-file-system` on Android and iOS and with `fetch` on web (`src/lib/read-bytes.native.ts` and `read-bytes.ts`).
 - The helper is `src/features/auth/avatar-api.ts` (commit 86fa808). No upload from the app has been run yet.
 - Not checked: the approved design says a successful password reset leaves the person signed in on the tabs, but the owner reported landing on the log-in screen. Whether the person is signed in there is unknown.
+
+## Profile picture, app part built (8 Dec 2026)
+- Built as approved. The owner reported all seven Android checks good.
+- Choices made by Claude while building: Save changes is disabled while a picture uploads or is removed; the badge has a solid light blue fill with a 3 px gap in the screen color so it stays readable over a photo; the new picture is downloaded before it replaces the old one.
+- `expo-image` keeps a copy of downloaded pictures on the viewing device. The 1 minute cache setting does not control that copy (not tested).
+- Not verified: EXIF or GPS removal, output size, old-file deletion in Storage, web, iOS.
