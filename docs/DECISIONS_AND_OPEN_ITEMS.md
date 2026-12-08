@@ -285,7 +285,7 @@ Designed by Claude inside those decisions (the owner ran and committed the migra
 - Bucket: `file_size_limit` 1 MB, `allowed_mime_types` only `image/jpeg` (the app always re-encodes to JPEG).
 - Storage policies for `authenticated`, each limited to the folder named with the caller's own id: insert, select and delete. No update policy, because file names are never reused. The select policy is there because Storage is believed to need it for deletes (not proven).
 - Check constraint `profiles_avatar_path_valid`: `avatar_path` is null or looks like `<own id>/<8 to 64 characters of a-z, 0-9 and dash>.jpg`. It does not check that the file exists.
-- Migration `20261208090000_avatars.sql`, tests `avatars.test.sql` (20 checks), commit a0cfe45. Local only; hosted has NOT received it yet.
+- Migration `20261208090000_avatars.sql`, tests `avatars.test.sql` (20 checks), commit a0cfe45. Applied to the local stack, then pushed to hosted on 8 Dec 2026 (see the findings section below).
 
 Findings:
 - Storage has a protective trigger, `storage.protect_delete()`: a direct SQL delete on `storage.objects` fails with 42501 unless `storage.allow_delete_query` is `true` for the session. The Storage API sets it itself. Avatar files must therefore be removed through the Storage API (client `remove`, or the service role in an Edge Function for account deletion). The tests use `set local storage.allow_delete_query = 'true'`.
@@ -295,3 +295,9 @@ Findings:
 Not decided yet (one question each, when the app part starts): library only or also the camera (recommendation: library only); crop (recommendation: 1:1 through the picker); output size and quality (about 512 px, JPEG); where "Change photo" and "Remove photo" sit on Edit profile (new UI pattern: mockup first); how a failure between upload, `avatar_path` update and deleting the old file is handled (recommended order: upload, update the profile, delete the old file as best effort).
 
 Also to do before the public release: the Privacy Policy draft must describe profile pictures (public URL, stored until replaced or the account is deleted).
+
+## Findings after the hosted push of the avatars migration (8 Dec 2026)
+- The migration `20261208090000_avatars.sql` is on hosted (dry run listed only it; `migration list --remote` shows seven matching migrations). A hosted script check as `renz0801` confirmed the Storage rules: own-folder upload works, another folder and anon are refused (403 policy error), above 1 MB is refused (413), `image/png` and `text/plain` are refused (415), `avatar_path` accepts an own-folder path and refuses another path (check constraint 23514), the public URL serves `image/jpeg`, and a delete through the API works. The API reports the refusals as HTTP 400 with the real code in the body. Details are in `docs/IMPLEMENTATION_STATUS.md`.
+- Finding: after a delete the exact public URL kept answering 200 (an owner read of the same URL too), while the folder listing no longer showed the file and the same file under a new query string returned 400. This is most likely CDN caching of the public bucket; how long it lasts was not measured.
+- Consequences (Claude notes, not owner decisions): the app shows the picture named by `avatar_path`, and every upload has a new random name, so replacing or removing a picture is not affected. An old picture can stay loadable at its exact URL for a while after deletion, so the Privacy Policy draft should say that a deleted picture may remain available briefly from caches. When the app part starts, check in the current Supabase docs the `cacheControl` option of an upload (its default and effect) and ask the owner whether to set it; no recommendation yet.
+- The check scripts live in the Downloads and temp folders, not in the repo.
