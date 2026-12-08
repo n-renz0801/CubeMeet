@@ -21,4 +21,8 @@ Use this when the owner says "handoff" or expects to hit a usage limit. A new se
 2. Update `docs/IMPLEMENTATION_STATUS.md`: what is done, the last commit hash, uncommitted work, and the exact next step.
 3. Record any decision made in chat that is not yet in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
 4. Write a handoff prompt as `docs/handoffs/handoff-NN.md` containing: a short project summary, the read-first list from the top of this file, the current state, the next step, and anything awaiting verification (for example "Android tested, iOS untested").
-5. The owner commits these files, then pastes the handoff prompt into the new session.
+5. The owner commits these files (the handoff, the docs and `scripts/prepare-upload.ps1` must be committed). Then give him THIS command, unchanged, every time:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1
+
+   It copies `CLAUDE.md`, the docs, the newest handoff and every design picture, readme and reference page in `docs/design` into a new numbered folder `Downloads\cubemeet-uploadN` and prints the file list and the count. He uploads every file of that folder to the new session and pastes the handoff prompt. Do not write a different upload command or file list by hand.

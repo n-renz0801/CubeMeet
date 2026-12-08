@@ -1,0 +1,75 @@
+# CubeMeet handoff 29 (8 Dec 2026)
+
+You are continuing an in-progress project. Everything you need is in the repository, because nothing from the previous chat carries over. Uploaded files usually contain only the docs, NOT the app source, and sometimes only some of the docs. List `/mnt/user-data/uploads` and read from disk before asking Renz to paste anything. For app source or SQL, ask him to run a clipboard command: `$files = @("path1", "path2"); $files | ForEach-Object { "===== $_"; Get-Content -LiteralPath $_ } | Set-Clipboard`
+
+## This session is DESIGN ONLY (do not build anything yet)
+Renz wants ALL Phase 4 screen designs finished and approved first, in this session. Only after that does he add the approved pictures and a readme to `docs/design/` (the way Phase 3 was done) and a later session builds the screens. So:
+1. Read the docs (below), then the design skills (below). Then ask for `git status` and `git log --oneline -8` as two separate commands.
+2. Design the Phase 4 screens one at a time as mockups in chat (Visualizer, `mockup` module, short text before and after, no emoji, Tabler icons, colors are approximations and you say so). Show the option Renz is most likely to want, ask for approval with ONE tappable question, and record only what he approves. Check `docs/DECISIONS_AND_OPEN_ITEMS.md` first: approved patterns (tonal style, `ConfirmDialog`, people-group rows with 72 px dividers, 44 px circles, popup dialogs) are reused and not asked again.
+3. Screens and states to design (propose this list, let Renz change it):
+   - Notifications screen (reached by the bell): rows for "request received" and "request accepted" with the person's picture and name, unread marker, tap opens the deep link (to the Friends screen or the person's profile); mark all read, clear all, delete one; loading, empty and error states; the bell's unread badge (blue, never red; the badge component exists but nothing passes the count yet).
+   - Friends row in the Profile tab (approved placement) and the Friends screen: alphabetical friend list, incoming requests (accept, decline), outgoing requests (cancel), empty state.
+   - Global user search (PRD 14.2): where it is reached from (open question, ask), result rows with picture, name, username and relationship status and an action button; states for typing less than 2 characters, no result, loading, error.
+   - Another person's profile screen (none exists yet; PRD 14: profiles are visible to logged-in users): picture, name, username, bio, the friend button in each relationship state (Add friend, Request sent with Cancel, Accept and Decline, Friends with Unfriend through a popup dialog) and their visible friend list. Ask how a person reaches it (from search, friends, community member rows?).
+   - Friend button states and every error line (the database error codes are in the decisions file, section "Phase 4 friends and notifications database").
+4. When every screen is approved: record the decisions in `docs/DECISIONS_AND_OPEN_ITEMS.md` (new section, same style as "Phase 3 screens design, finished"), and help Renz produce the pictures and the readme. Phase 3 pictures were drawn in HTML (`design-reference.html`, mentioned in `README-design-reference.md`; it was not in the uploads): ask Renz how he exports the PNGs and whether to write the reference HTML. Naming (so a flat upload never collides): `docs/design/p4-01-name.png`, `p4-02-name.png`, and `docs/design/README-design-reference-p4.md` with a table of what each picture shows and the rules that win over the pictures. Phase 3 files (`01-` to `04-` and `README-design-reference.md`) stay as they are. `CLAUDE.md` already tells every session to read every `README-design-reference*.md`.
+5. Update the docs for the session (status and decisions), then follow the handoff protocol in `docs/RECOVERY.md`, which includes giving Renz the upload command.
+
+## First, read in this order
+1. `CLAUDE.md` (permanent rules, how Renz wants to be guided, PowerShell notes, screen style, the rule about the design pictures, the handoff rule)
+2. `docs/IMPLEMENTATION_STATUS.md` (newest sections last: "Slice 3d part 3 state", "Handoff 28 state", "Slice 4a state"), then `docs/DECISIONS_AND_OPEN_ITEMS.md` (newest sections last: "Phase 4 friends and notifications database", then "Phase 3 delete community built" and the Phase 3 sections before it; where they differ, the newer section wins).
+3. `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/RECOVERY.md`, `docs/PRD.md` (section 13 notifications, section 14 profiles and social, section 4 communities).
+4. THE DESIGN PICTURES of Phase 3 (they show the approved visual language that Phase 4 must match): `docs/design/01-communities-list.png` to `04-create-edit-form.png` and `docs/design/README-design-reference.md`. Phase 4 pictures do not exist yet.
+5. Older handoffs are history. Their still-valid notes are in `CLAUDE.md` and below.
+
+Before ANY mockup (UI work), read ALL the design skills named in `CLAUDE.md`, section "UI work", and tell Renz which were used (the scripts cannot run: apply the rules by hand).
+
+## Project in one paragraph
+CubeMeet is a platform for organizing speedcubing competitions and meetups, for Android, iOS and web from one Expo codebase (SDK 57, Expo Router, TypeScript, NativeWind 4.2.6, Tailwind 3.4.17) talking directly to Supabase. No custom API server, no paid hosting. Project folder `C:\Users\Renz\Documents\Personal\Codes\CubeMeet` (Windows, VS Code, Android emulator Medium_Phone, Docker Desktop, Supabase CLI 3.5.0, hosted project ref `nkajmynmcusknfmgwlgj`).
+
+## State at handoff
+- Phase 3 (communities) is complete through slice 3d and confirmed on the Android emulator. Slice 3e (community invitations and ownership transfer) waits for the Phase 4 notifications. Slice 3f (community picture, link, QR) is not started.
+- Phase 4 DATABASE (slice 4a) is built, tested and on hosted: migration `20261208170000_friends_and_notifications.sql` (commit b521af4), 11 migrations all matching, 268 local tests passing, types regenerated (commit e84427c), docs commit af53ab1. Tables `friendships` and `notifications`; functions `send_friend_request`, `respond_to_friend_request`, `cancel_friend_request`, `remove_friend`, `search_users`, `mark_notification_read`, `mark_all_notifications_read`, `delete_notification`, `clear_notifications`, and `release_user_social` (account deletion helper, not wired yet). Full details, error codes and the choices Claude made without asking are in the decisions file, section "Phase 4 friends and notifications database".
+- Owner decisions for Phase 4 (answered in chat): re-send a friend request at any time after a rejection, cap of 100 pending outgoing requests; friends live in a Friends row in the Profile tab that opens a Friends screen; notifications are friend notifications only for now; the notification category switches are deferred.
+- No app code exists yet for friends, search or notifications. The `notifications` table is NOT yet in the Realtime publication (a small migration for slice 4b adds it).
+- Hosted functions of slice 4a have only been tested locally with pgTAP, not called from the app.
+
+## After the design session: build order (a later session)
+4b notifications screen, bell badge and Realtime; 4c another person's profile and user search; 4d Friends screen and friend buttons everywhere; then slice 3e. Each step: small steps, tests where the database changes, prettier, `npx tsc --noEmit`, `npx expo lint`, docs, commit.
+
+## Open design questions Renz has NOT been asked
+- Where global user search is reached from, and how a person reaches another person's profile (community member rows? search? friends list?).
+- Whether a tap on a notification goes to the Friends screen or the sender's profile.
+- Two older small questions: a one-line note on the community edit form that switching an approval community to open accepts all pending requests at once, and the community list order (most members first, then name, chosen by Claude).
+
+## Awaiting verification (from earlier sessions)
+- NOT seen on the emulator: the error lines of the owner actions and of Delete (airplane mode, `not_owner`, `cannot_remove_owner`); "Removing..." with a very long name; the community form with the keyboard open on Android; the loading, empty, no-result and load-error states of the list; the edit screen's not-owner and error states.
+- NOT tested on hosted: names in scripts with combining marks (Thai, Devanagari) and any non-English community name. Test before promising "any language" in copy.
+- The hosted API max rows is believed to be 1000 (default). `list_communities` and the members group have no paging. `search_users` returns at most 50 rows.
+- iOS is untested for everything (including dialogs and their Modal). Web is untested for Settings, the log-in redirect, the Communities list and the new screens (including `router.dismiss(2)` after a delete).
+- Password reset landing screen, the Save button and keyboard on Edit profile, the bell's unread badge, the 1 minute avatar cache: as in handoff 25.
+
+## Still open
+- Open items 1 to 5, 7 and 8 (later phases), 9, 10, 13, 15. Open item 6 (account deletion) is designed and partly prepared, not built: it must call `release_user_communities` AND `release_user_social` and delete the avatar file through the Storage API with the service role.
+- Anti-spam gap: the cap of 100 pending requests does not stop send, reject, send again to the same person (a notification each time). Revisit before the app is shared.
+- Not decided: whether older screens should be softened to the tonal style.
+- Security notification emails and sign-out of other sessions after a reset are deferred (PRD section 15): revisit before release. No way yet to ask accounts to accept a changed Terms version. Optional `account-email` hardening. Privacy Policy text about photo metadata only after iOS is checked.
+
+## Before the app is shared
+Delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, `jkgdfjkasdjfk`, `unconf_test`): auth user, leftover profile row AND any files in their `avatars` folder. Because profiles has no link to the auth users table, also check no `communities`, `community_members`, `friendships` or `notifications` rows are left for them. Delete the test communities with this SQL in the dashboard SQL Editor: `delete from public.communities where description = 'Test data, delete later';` (their member rows go with them). The communities Renz made through the form ("Cebu Cubers", "Antipolo City Cubers", "Antipolo City Cuberss") and the extra member rows in Cebu Cubers also need deleting. Review the legal drafts against the built features, buy a domain and move email to a domain-verified provider.
+
+## Working notes
+- Renz cares how the app looks. For a new pattern, show a mockup and ask for approval with one tappable question. Your proposals are not decisions until he approves them. If you make a design choice yourself, say so plainly.
+- Ask one fact per question and number them. He answers "all good", "yes" or one word: give numbered checks and say which matter most. When you ask for a command's output, name the exact command. He sometimes sends only some outputs: re-ask the missing item briefly.
+- Give commands only in code blocks and say where to run them (PowerShell in the repo, the Supabase dashboard SQL Editor in the browser, the emulator). The dashboard SQL Editor shows only the LAST query's result when several run together: one query per run.
+- `git --no-pager diff --stat` (not plain `git diff`). Plain `git commit -m` commands, no trailers. Stage files by name; never commit the untracked `a.out`. Give `git status` and `git log --oneline -5` as two separate commands.
+- Delivery that works: file cards into Downloads (unique download names), then ONE PowerShell block: `$dl`, `$root`, `Test-Path` (expect False for new destinations, True for the downloads), `Move-Item -Force -LiteralPath`, a guarded `.ps1` for edits and docs (counts each anchor with `[regex]::Matches`, changes the file only when it occurs exactly once, keeps the file's own line endings, writes with `New-Object Text.UTF8Encoding($false)`, prints OK or SKIPPED), then `npx prettier --write`, `npx tsc --noEmit`, `npx expo lint`, `git --no-pager diff --stat`, `git status`, then the commit. If a downloaded file is not found, ask him to download the card first and list `Downloads` for the exact name.
+- Migrations: `npx supabase migration new <name>` stamps the CURRENT clock, which can sort BEFORE an earlier migration with a later made-up timestamp. This session wrote the file by hand with a later name instead. Check a new migration sorts after the newest existing one (`20261208170000_friends_and_notifications.sql`). Then: `npx supabase migration up`, `npx supabase test db` (all files must pass), commit, `npx supabase db push --remote=nkajmynmcusknfmgwlgj --dry-run` (confirm exactly the new migration; the first hosted call often fails with `TransportError`: run it again), the real push, `npx supabase migration list --remote=nkajmynmcusknfmgwlgj`, then regenerate the types with the command in `docs/ARCHITECTURE.md`. Never `config push` without reading `config diff`.
+- pgTAP: `throws_ok(sql, sqlstate, message, description)` with `null` for the message checks only the code. To act as a user: `set local role authenticated;` and `select set_config('request.jwt.claims', '{"sub":"<uuid>","role":"authenticated"}', true);`. After `reset role;` run `set local role authenticated;` again. The LOCAL database contains real test profiles: a test that searches or counts across all rows must use unique tokens in its test data (see the 4a tests). A profile `avatar_path` must satisfy `profiles_avatar_path_valid`: `<own id>/<8 to 64 characters of a-z, 0-9 and dash>.jpg`. Direct SQL deletes on `storage.objects` need `storage.allow_delete_query = 'true'`.
+- Never give a multi-line `if` / `else` to paste (one line with semicolons is fine). PowerShell variable names are not case sensitive.
+- After adding a route or changing `tailwind.config.js`: stop the dev server, run `npx expo start -c`, then `npx tsc --noEmit` in a second terminal.
+- Files with brackets in the name (`src\app\communities\[id].tsx`): in PowerShell use `-LiteralPath` and `[IO.File]::Move`; `git add` with the folder name.
+- Lint: `react/no-unescaped-entities`, `react-hooks/set-state-in-effect`, `react-hooks/exhaustive-deps`, `react-hooks/refs`.
+- You cannot type-check new files or run SQL in the sandbox (no network, no Postgres): say plainly that code is not tested. The sandbox may have no `pwsh`: guarded scripts cannot be test-run there.
+- Never ask for secrets. Check current Supabase and Expo docs before writing an auth, Storage, picker, Realtime or database call. WebFetch only opens addresses that a search result or Renz gave: search first.
+- The Supabase dashboard SQL Editor shows a "table without Row Level Security" warning on a query that only INSERTS into tables that already have RLS: false alarm, choose "Run without RLS".
