@@ -23,7 +23,67 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "account_email_sends": {
+                  Row: {
+                    "email_hash": string,"kind": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email_hash": string,"kind": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "email_hash"?: string,"kind"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"communities": {
+                  Row: {
+                    "avatar_path": string | null,"created_at": string,"description": string | null,"id": string,"membership_type": string,"name": string,"owner_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_path"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"membership_type"?: string,"name": string,"owner_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "avatar_path"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"membership_type"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "communities_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_members": {
+                  Row: {
+                    "community_id": string,"created_at": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"status": string,"user_id": string
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_members_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "avatar_path": string | null,"bio": string | null,"created_at": string,"deleted_at": string | null,"display_name": string,"id": string,"terms_accepted_at": string,"terms_accepted_version": string,"username": string | null
                   }
@@ -43,7 +103,40 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "username_available":
+            "account_for_email":
+{ Args: { "p_email": string }; Returns: string
+                           },
+"cancel_join_request":
+{ Args: { "p_community_id": string }; Returns: undefined
+                           },
+"claim_account_email":
+{ Args: { "p_email_hash": string,"p_kind": string }; Returns: boolean
+                           },
+"create_community":
+{ Args: { "p_description": string,"p_membership_type"?: string,"p_name": string }; Returns: string
+                           },
+"delete_community":
+{ Args: { "p_community_id": string }; Returns: undefined
+                           },
+"join_community":
+{ Args: { "p_community_id": string }; Returns: string
+                           },
+"leave_community":
+{ Args: { "p_community_id": string }; Returns: undefined
+                           },
+"release_user_communities":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"remove_community_member":
+{ Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"respond_to_join_request":
+{ Args: { "p_approve": boolean,"p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"update_community":
+{ Args: { "p_community_id": string,"p_description": string,"p_membership_type": string,"p_name": string }; Returns: undefined
+                           },
+"username_available":
 { Args: { "candidate": string }; Returns: boolean
                            }
           }
