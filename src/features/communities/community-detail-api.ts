@@ -16,6 +16,8 @@ export type CommunityDetail = {
   memberCount: number;
   // At most two display names, the earliest members first (the owner joins first).
   firstMembers: string[];
+  // Profile picture paths of the same people, in the same order (null where there is no picture).
+  firstAvatars: (string | null)[];
   relation: CommunityRelation;
 };
 
@@ -30,10 +32,11 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 // The embedded `profiles` value is one object (or null when the account is deleted and the
 // policy hides the row). Arrays are accepted too, so a change in the generated shape cannot crash.
-function displayNameOf(profile: unknown): string | null {
+function profileFieldOf(profile: unknown, field: "display_name" | "avatar_path"): string | null {
   const one = Array.isArray(profile) ? profile[0] : profile;
-  if (one && typeof one === "object" && "display_name" in one) {
-    return typeof one.display_name === "string" ? one.display_name : null;
+  if (one && typeof one === "object" && field in one) {
+    const value = (one as Record<string, unknown>)[field];
+    return typeof value === "string" ? value : null;
   }
   return null;
 }
@@ -62,7 +65,7 @@ export async function loadCommunityDetail(
         .eq("status", "member"),
       supabase
         .from("community_members")
-        .select("user_id, profiles(display_name)")
+        .select("user_id, profiles(display_name, avatar_path)")
         .eq("community_id", communityId)
         .eq("status", "member")
         .order("created_at", { ascending: true })
@@ -82,9 +85,18 @@ export async function loadCommunityDetail(
       return { status: "not_found" };
     }
 
-    const firstMembers = (firstRows.data ?? [])
-      .map((row) => displayNameOf(row.profiles))
-      .filter((name): name is string => name !== null);
+    // Names and picture paths are kept together, so they stay in the same order and a person
+    // with no profile (deleted account) is skipped from both.
+    const firstPeople = (firstRows.data ?? [])
+      .map((row) => ({
+        name: profileFieldOf(row.profiles, "display_name"),
+        avatarPath: profileFieldOf(row.profiles, "avatar_path"),
+      }))
+      .filter((person): person is { name: string; avatarPath: string | null } => {
+        return person.name !== null;
+      });
+    const firstMembers = firstPeople.map((person) => person.name);
+    const firstAvatars = firstPeople.map((person) => person.avatarPath);
 
     let relation: CommunityRelation = "none";
     if (community.data.owner_id === userId) {
@@ -105,6 +117,7 @@ export async function loadCommunityDetail(
         membershipType: membershipTypeOf({ membership_type: community.data.membership_type }),
         memberCount: count.count ?? 0,
         firstMembers,
+        firstAvatars,
         relation,
       },
     };

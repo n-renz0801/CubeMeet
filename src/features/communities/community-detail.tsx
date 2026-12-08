@@ -170,7 +170,11 @@ function DetailCard({ detail }: { detail: CommunityDetail }) {
             {countLabel}
           </Text>
         </View>
-        <MemberCircles names={detail.firstMembers} total={detail.memberCount} />
+        <MemberCircles
+          names={detail.firstMembers}
+          avatarPaths={detail.firstAvatars}
+          total={detail.memberCount}
+        />
       </View>
       {detail.description ? (
         <Text className="px-4 pt-4 font-body text-[15px] leading-[22px] text-ink">

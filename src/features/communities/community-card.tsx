@@ -45,7 +45,11 @@ export function CommunityCard({ community, onPress }: CommunityCardProps) {
             {countLabel}
           </Text>
         </View>
-        <MemberCircles names={community.first_members} total={community.member_count} />
+        <MemberCircles
+          names={community.first_members}
+          avatarPaths={community.first_member_avatars}
+          total={community.member_count}
+        />
       </View>
     </Pressable>
   );
