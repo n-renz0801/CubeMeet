@@ -1,5 +1,7 @@
 # CubeMeet handoff 05 (7 Dec 2026)
 
+> Historical handoff. The still-valid working notes are merged into CLAUDE.md; the current state is in the newest handoff and in docs/IMPLEMENTATION_STATUS.md.
+
 You are continuing an in-progress project. Everything you need is in the repository, because nothing from the previous chat carries over.
 
 ## First, read in this order

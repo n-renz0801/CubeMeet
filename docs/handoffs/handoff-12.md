@@ -1,5 +1,7 @@
 # CubeMeet handoff 12 (7 Dec 2026)
 
+> Historical handoff. The still-valid working notes are merged into CLAUDE.md; the current state is in the newest handoff and in docs/IMPLEMENTATION_STATUS.md.
+
 You are continuing an in-progress project. Everything you need is in the repository, because nothing from the previous chat carries over. The chat does NOT receive repository files automatically: uploaded files may arrive only in part (in every session so far some of `PRD.md`, `DECISIONS_AND_OPEN_ITEMS.md`, `CLAUDE.md` and `handoff-05.md` were missing from the visible context at first). Check what you actually have. Uploaded files are also on disk at `/mnt/user-data/uploads`, so list that folder and read from it before asking Renz to paste anything.
 
 ## First, read in this order

@@ -6,12 +6,12 @@ You are continuing an in-progress project. Everything you need is in the reposit
 1. `CLAUDE.md` (permanent rules, how the owner, Renz, wants to be guided, PowerShell notes)
 2. `docs/IMPLEMENTATION_STATUS.md`, then `docs/DECISIONS_AND_OPEN_ITEMS.md` (its last sections, "Decisions made at handoff 13", "Decisions made at handoff 12", "Decisions made at handoff 11" and "Decisions made at handoff 10", hold the newest findings)
 3. `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/RECOVERY.md`, and `docs/PRD.md` (sections 14, 15 and 18 matter for Phase 2) when a step needs them
-4. `docs/handoffs/handoff-05.md` ("How Renz wants to work", "Environment notes and known issues") and the "Working notes" of `docs/handoffs/handoff-10.md`, `handoff-11.md` and `handoff-12.md`: all still apply unchanged. The working notes below only add to them.
+4. Handoffs 05, 10, 11 and 12 are HISTORY: their still-valid working notes are now merged into `CLAUDE.md` (sections "Working style details", "Delivery pattern", "UI work" and "Environment notes"). Read only the working notes below in addition.
 
 If the files did not arrive, ask Renz to run this and paste the result:
-`$files = @("CLAUDE.md", "docs\handoffs\handoff-05.md", "docs\handoffs\handoff-10.md", "docs\handoffs\handoff-11.md", "docs\handoffs\handoff-12.md", "docs\handoffs\handoff-13.md"); $files | ForEach-Object { "===== $_"; Get-Content -LiteralPath $_ } | Set-Clipboard`
+`$files = @("CLAUDE.md", "docs\handoffs\handoff-13.md"); $files | ForEach-Object { "===== $_"; Get-Content -LiteralPath $_ } | Set-Clipboard`
 
-Then ask for `git status` and `git log --oneline -8` as two separate commands before doing anything. Before any UI work, read ALL the design skills (see handoff-05 "How Renz wants to work"). In the last session all of them were read (`frontend-design`, `impeccable` with `craft-floor`, `layout`, `typeset` and `operate`, `design-system`, `brand`, `ui-ux-pro-max`); their scripts cannot run, so apply the rules by hand.
+Then ask for `git status` and `git log --oneline -8` as two separate commands before doing anything. Before any UI work, read ALL the design skills (see CLAUDE.md, section "UI work"). In the last session all of them were read (`frontend-design`, `impeccable` with `craft-floor`, `layout`, `typeset` and `operate`, `design-system`, `brand`, `ui-ux-pro-max`); their scripts cannot run, so apply the rules by hand.
 
 ## Project in one paragraph
 CubeMeet is a platform for organizing speedcubing competitions and meetups, for Android, iOS and web from one Expo codebase (SDK 57, Expo Router, TypeScript, NativeWind 4.2.6 with Tailwind 3.4.17) talking directly to Supabase (Postgres, Auth, Storage, Realtime, RLS, RPC, Edge Functions). No custom API server, no paid hosting. Project folder: `C:\Users\Renz\Documents\Personal\Codes\CubeMeet` (Windows, VS Code, Android Studio emulator Medium_Phone, Docker Desktop for the local Supabase stack, Supabase CLI 3.5.0, hosted project ref `nkajmynmcusknfmgwlgj`).
