@@ -21,8 +21,10 @@ import {
 const SUCCESS = "#17803D";
 
 export default function VerifyEmailScreen() {
-  const params = useLocalSearchParams<{ email?: string }>();
+  const params = useLocalSearchParams<{ email?: string; from?: string }>();
   const email = (typeof params.email === "string" ? params.email : "").trim();
+  // Opened from the log-in screen: the account exists, so the sign-up wording and links do not fit.
+  const fromLogin = params.from === "login";
 
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -103,8 +105,13 @@ export default function VerifyEmailScreen() {
             {email ? (
               <>
                 <Text className="mb-6 font-body text-base leading-6 text-ink">
-                  If <Text className="font-body-semibold">{email}</Text>
-                  {` can start a new account, we sent a ${OTP_LENGTH}-digit code to it.`}
+                  {fromLogin
+                    ? `Your email isn't confirmed yet. We sent a ${OTP_LENGTH}-digit code to `
+                    : "If "}
+                  <Text className="font-body-semibold">{email}</Text>
+                  {fromLogin
+                    ? "."
+                    : ` can start a new account, we sent a ${OTP_LENGTH}-digit code to it.`}
                 </Text>
 
                 {formError ? (
@@ -158,31 +165,37 @@ export default function VerifyEmailScreen() {
                   />
                 </View>
 
-                <View className="mt-4 flex-row flex-wrap items-center justify-center">
-                  <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
-                  <Pressable
-                    accessibilityRole="link"
-                    onPress={() => router.replace("/sign-up")}
-                    className="min-h-[44px] justify-center"
-                  >
-                    <Text className="font-body-semibold text-sm text-primary underline">
-                      Use a different email
-                    </Text>
-                  </Pressable>
-                </View>
+                {fromLogin ? null : (
+                  <>
+                    <View className="mt-4 flex-row flex-wrap items-center justify-center">
+                      <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => router.replace("/sign-up")}
+                        className="min-h-[44px] justify-center"
+                      >
+                        <Text className="font-body-semibold text-sm text-primary underline">
+                          Use a different email
+                        </Text>
+                      </Pressable>
+                    </View>
 
-                <View className="flex-row flex-wrap items-center justify-center">
-                  <Text className="font-body text-sm text-gray-600">Already have an account? </Text>
-                  <Pressable
-                    accessibilityRole="link"
-                    onPress={() => router.replace("/login")}
-                    className="min-h-[44px] justify-center"
-                  >
-                    <Text className="font-body-semibold text-sm text-primary underline">
-                      Log in
-                    </Text>
-                  </Pressable>
-                </View>
+                    <View className="flex-row flex-wrap items-center justify-center">
+                      <Text className="font-body text-sm text-gray-600">
+                        Already have an account?{" "}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => router.replace("/login")}
+                        className="min-h-[44px] justify-center"
+                      >
+                        <Text className="font-body-semibold text-sm text-primary underline">
+                          Log in
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </>
+                )}
               </>
             ) : (
               <>

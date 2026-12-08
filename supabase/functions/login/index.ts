@@ -143,7 +143,8 @@ export default {
       return json({ error: "rate_limited", message: "Too many attempts. Try again in a few minutes." }, 429);
     }
     if (code === "email_not_confirmed") {
-      return json({ error: "email_not_confirmed", message: "Please verify your email address before logging in." }, 403);
+      // Reached only after Auth accepted the password, so the email may be returned to this person.
+      return json({ error: "email_not_confirmed", message: "Please verify your email address before logging in.", email }, 403);
     }
     if (result.status === 400 || result.status === 401 || code === "invalid_credentials") {
       return await failAfterDelay(startedAt);

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { TextField } from "@/components/ui/text-field";
 import { LOGIN_FAILURE_MESSAGES, logIn } from "@/features/auth/login-api";
+import { resendSignupCode } from "@/features/auth/verify-email-api";
 
 export default function LoginScreen() {
   const [identifier, setIdentifier] = useState("");
@@ -38,6 +39,16 @@ export default function LoginScreen() {
 
     setLoading(true);
     const result = await logIn(trimmed, password);
+
+    if (!result.ok && result.reason === "email_not_confirmed" && result.email) {
+      // The password was right but the email is not confirmed: send a fresh code and open the
+      // verify-email screen. A failed resend is ignored; that screen has its own Resend button.
+      await resendSignupCode(result.email);
+      setLoading(false);
+      router.replace({ pathname: "/verify-email", params: { email: result.email, from: "login" } });
+      return;
+    }
+
     setLoading(false);
 
     if (result.ok) {
