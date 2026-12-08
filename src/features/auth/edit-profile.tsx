@@ -2,10 +2,10 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { TextField } from "@/components/ui/text-field";
+import { AvatarEditor } from "@/features/auth/avatar-editor";
 import {
   BIO_MAX,
   DISPLAY_NAME_MAX,
@@ -91,6 +91,9 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
   const [nameError, setNameError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [avatarPath, setAvatarPath] = useState(initial.avatarPath);
+  // True while the picture is uploading or being removed.
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   async function save() {
     if (saving) return;
@@ -127,11 +130,16 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
       automaticallyAdjustKeyboardInsets
     >
       <View className="w-full max-w-[420px] self-center">
-        <View className="items-center">
-          <Avatar name={displayName} path={initial.avatarPath} />
-        </View>
+        <AvatarEditor
+          userId={userId}
+          name={displayName}
+          path={avatarPath}
+          onPathChange={setAvatarPath}
+          busy={photoBusy}
+          onBusyChange={setPhotoBusy}
+        />
 
-        <View className="mt-7">
+        <View className="mt-3">
           <TextField
             label="Display name"
             value={displayName}
@@ -167,7 +175,7 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
               <FormError message={saveError} />
             </View>
           ) : null}
-          <Button label="Save changes" onPress={save} loading={saving} />
+          <Button label="Save changes" onPress={save} loading={saving} disabled={photoBusy} />
         </View>
       </View>
     </ScrollView>
