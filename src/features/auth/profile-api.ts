@@ -8,6 +8,8 @@ export type OwnProfile = {
   bio: string | null;
   // ISO timestamp of when the profile was created.
   createdAt: string;
+  // File path in the avatars bucket. Null when there is no picture.
+  avatarPath: string | null;
 };
 
 // Same limits as the profiles table constraints (display name 1 to 40, bio up to 300).
@@ -31,7 +33,7 @@ export async function fetchOwnProfile(userId: string): Promise<OwnProfile | null
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("username, display_name, bio, created_at")
+      .select("username, display_name, bio, created_at, avatar_path")
       .eq("id", userId)
       .maybeSingle();
     if (error || !data) return null;
@@ -40,6 +42,7 @@ export async function fetchOwnProfile(userId: string): Promise<OwnProfile | null
       displayName: data.display_name,
       bio: data.bio,
       createdAt: data.created_at,
+      avatarPath: data.avatar_path,
     };
   } catch {
     return null;
@@ -70,8 +73,8 @@ export function normalizeBio(raw: string): string | null {
   return trimmed.length === 0 ? null : trimmed;
 }
 
-// Saves the display name and bio of the signed-in person. Only these two columns are updatable
-// by the app (column grant), and RLS limits the update to the person's own row. A blocked update
+// Saves the display name and bio of the signed-in person. It changes only these two columns
+// (the picture is saved in avatar-api.ts), and RLS limits the update to the person's own row. A blocked update
 // matches zero rows without an error, so the result must contain exactly one row.
 export async function updateOwnProfile(
   userId: string,
