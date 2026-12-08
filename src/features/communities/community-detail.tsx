@@ -13,6 +13,7 @@ import {
 } from "./community-detail-api";
 import { memberCountLabel } from "./community-card";
 import { BAND_HEIGHT, COVER_HEIGHT, CommunityCover, EMBLEM_SIZE } from "./community-cover";
+import { CommunityPeople } from "./community-people";
 import { MemberCircles } from "./member-circles";
 
 // Tailwind gray-200 and gray-300, for the loading skeleton (same values as the list screen).
@@ -113,7 +114,18 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
       </View>
     );
   } else {
-    body = <DetailCard detail={state.detail} />;
+    body = (
+      <View>
+        <DetailCard detail={state.detail} />
+        <CommunityPeople
+          communityId={state.detail.id}
+          ownerId={state.detail.ownerId}
+          isOwner={state.detail.relation === "owner"}
+          memberCount={state.detail.memberCount}
+          reloadKey={attempt}
+        />
+      </View>
+    );
   }
 
   return (

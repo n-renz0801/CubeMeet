@@ -9,6 +9,8 @@ export type CommunityDetail = {
   id: string;
   name: string;
   description: string | null;
+  // Who owns the community (the Members group lists the owner first).
+  ownerId: string;
   membershipType: MembershipType;
   // Members only (the owner included), never pending requests.
   memberCount: number;
@@ -99,6 +101,7 @@ export async function loadCommunityDetail(
         id: community.data.id,
         name: community.data.name,
         description: community.data.description,
+        ownerId: community.data.owner_id,
         membershipType: membershipTypeOf({ membership_type: community.data.membership_type }),
         memberCount: count.count ?? 0,
         firstMembers,
