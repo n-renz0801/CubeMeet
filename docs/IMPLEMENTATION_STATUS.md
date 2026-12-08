@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 11: b55918a (the handoff commit comes after it). Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 12: 0e6b19f (the handoff commit comes after it). Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -53,8 +53,10 @@ Last commit before handoff 11: b55918a (the handoff commit comes after it). Last
 
 - Existing-account email, server side (7 Dec 2026, commits 5b58fb5, 7ccc1cb, b55918a, plus uncommitted function files at handoff): the verify-email wording for an address that may already have an account is committed (5b58fb5). New migrations `20261207090000_account_email_cooldown.sql` (table `account_email_sends` with RLS and no grants, keeps only a SHA-256 hash of the address and the kind `signup_existing` or `forgot_username`; function `claim_account_email`, one email per address and kind per hour) and `20261207100000_account_for_email.sql` (function `account_for_email`, returns the username of a confirmed, non-deleted account); both only executable by `service_role`; pgTAP tests `account_email_cooldown.test.sql` (17) and `account_for_email.test.sql` (8); local `npx supabase test db` passes (6 files, 65 tests). Both migrations were pushed to HOSTED on 7 Dec 2026 after a dry run listed exactly them. Edge Function `supabase/functions/account-email` (nodemailer 10.6.1, answers `{ok:true}` after at least 600 ms in every case, sends in the background, never logs the address) plus its `supabase/config.jsonc` entry exist but are NOT deployed and NOT called by the app. NOT verified: that SMTP port 465 works from a hosted Edge Function (ports 25 and 587 are blocked according to a third-party source), a real email to the account owner, and the sign-up wiring
 
+- Account-email Edge Function deployed and wired (7 Dec 2026, commits 99b1c9e and 0e6b19f): deployed to HOSTED with `--no-verify-jwt`, secrets `SMTP_USER` and `SMTP_PASS` set; Gmail port 465 works from the hosted function. Hosted test: three calls answered `{"ok":true}`, exactly one email (to the confirmed address, in the Inbox), a repeat within the hour sent nothing. The sign-up code calls `notifyAccountOwner(email)` after every `signUp` outcome (not awaited, errors ignored). Checked on web only; Android and iOS untested. A warm timing comparison was not done and `SMTP_FROM` is not set. See "Decisions made at handoff 12" in `docs/DECISIONS_AND_OPEN_ITEMS.md` for the reported facts and one defect (outdated unconfirmed log-in message)
+
 ## In progress
-- The `account-email` Edge Function is written but NOT deployed to hosted and NOT called by the sign-up screen. See `docs/handoffs/handoff-11.md` for the exact state and the next steps (secrets, hosted deploy and test, wiring the sign-up screen). The sentence "Still to do in this step" under Next step 3 below is superseded by that handoff.
+- Nothing half-built. Next: check the sign-up wiring on Android, then forgot-username (see `docs/handoffs/handoff-12.md`).
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
@@ -64,6 +66,7 @@ Last commit before handoff 11: b55918a (the handoff commit comes after it). Last
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
+- Hosted test accounts to delete before the app is shared (auth user AND leftover profile row each): `testcuber0801`, `signup_check_1`, `renz0801` and `jkgdfjkasdjfk`
 - Email confirmation is ON on the hosted project (7 Dec 2026), with Gmail SMTP. Before the app is shared: delete the test accounts (including the one created for the confirmation check) and move to a domain-verified sender (open item 15)
 - profiles deliberately has NO foreign key to the auth users table (confirmed 7 Dec 2026 by reading the whole migration), so deleting an auth user leaves the profile row behind. Account deletion is a soft delete done by one privileged function (clear username, set deleted_at, anonymize, then delete the auth user), built later
 - Second test account `signup_check_1` exists on hosted (created 7 Dec 2026 through the sign-up screen). Delete its auth user and its leftover profile row before the app is shared, together with testcuber0801 below
