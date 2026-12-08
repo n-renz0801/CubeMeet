@@ -44,7 +44,7 @@ CubeMeet is a platform for organizing speedcubing competitions and meetups, for 
 Before the app is shared: delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, `jkgdfjkasdjfk`, `unconf_test`; auth user AND leftover profile row for each), review the legal drafts against the built features (open item 13), buy a domain and move email to a domain-verified provider (open item 15).
 
 ## Still open
-- NOT verified on a device: "Try again" on the Profile tab after the lint refactor (Renz skipped it, then folded it into Settings check 9 and answered "all worked" without detail). Ask for one line on it, or run it with airplane mode on, then off.
+- "Try again" on the Profile tab after the lint refactor: Renz skipped it at first, then it was part of Settings check 9 and he answered "all worked" without detail. It is reported as working but was not described; ask for one line if it matters.
 - The hosted `config diff` rule stands: NEVER run `config push` without reading the diff (17 differences, the SMTP block exists only on hosted).
 - Open items 9, 10, 13, 15 (open item 6 is designed, not built); the unseen unread badge; iOS untested for everything; web untested for the new screens and for the unconfirmed log-in redirect.
 - Not decided: whether older screens (help rows, auth screens, outlined secondary button) should be softened to match the new tonal style.

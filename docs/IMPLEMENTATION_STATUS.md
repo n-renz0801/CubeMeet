@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 8 Dec 2026
-Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -69,14 +69,14 @@ Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last
 
 ## In progress
 - Decisions of 8 Dec 2026 (handoff 15): a password reset does not sign out other sessions and the `password_changed` email is not enabled, both deferred by the owner (see `docs/DECISIONS_AND_OPEN_ITEMS.md`).
-- Next: profile picture upload (see `docs/handoffs/handoff-15.md`). Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
+- Next: profile picture upload (see `docs/handoffs/handoff-16.md`). Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
-3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Forgot-password with a code DONE (commit efb07e6; a real code is untested until the SMTP step). Legal screens DONE as drafts (commit 071959d). Still to do in this step, in order: SMTP provider with the hosted and local email templates, forgot-username (needs the SMTP provider; the temporary stub exists), then email confirmation on
-4. Profile and settings screens (edit display name and bio, sign out, account deletion design)
-5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
+3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Forgot-password with a code DONE (commit efb07e6; a real code is untested until the SMTP step). Legal screens DONE as drafts (commit 071959d). This step is fully DONE: SMTP provider and templates, forgot-username, email confirmation on, and the password-reset decisions (see Done above and handoff 15)
+4. Profile and settings screens: DONE (slice 4a Profile tab and Edit profile, slice 4b Settings, slice 4c account deletion design; Android checked, web and iOS untested)
+5. NEXT: Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
 - Hosted test account `unconf_test` exists (created 8 Dec 2026 through the sign-up screen with a Gmail plus-address of the owner's inbox, then confirmed with a code; it is signed in on the Android emulator). Delete its auth user and its leftover profile row before the app is shared, together with the other four test accounts
@@ -97,6 +97,8 @@ Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last
 - `/legal/terms` and `/legal/privacy` are plain-language DRAFTS, not reviewed by a lawyer; they must be reviewed by the owner and checked against the built features before the public release
 - Log out (this device only) and Sign out other devices are in the Settings screen. Another device can keep working until its access token expires, because an access token cannot be revoked (Supabase docs)
 - Typed routes: after adding a new route, restart `npx expo start -c` so `tsc` knows it
+- The Profile tab, Edit profile and Settings were checked on Android only. The owner answered "all worked" without per-check details, so the look of the icon tiles and dividers, and "Try again" offline then online, are reported as working but were not described. Web and iOS are untested for these screens
+- Local `npx supabase test db` was last run before slice 4a (6 files, 65 tests PASS); no database change since
 
 ## Not started
-Phases 2 to 13 (see ROADMAP.md).
+Phases 3 to 13 (see ROADMAP.md). Phase 2 is almost done: only the profile picture upload remains.
