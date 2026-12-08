@@ -1,6 +1,6 @@
 begin;
 
-select plan(29);
+select plan(35);
 
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice_t', 'Alice', 'test'),
@@ -67,6 +67,14 @@ select set_config('request.jwt.claims',
 select is(public.join_community((select id from public.communities where name = 'Bobs Club')),
   'member', 'Alice joins Bobs Club');
 
+-- Alice and Dave have a profile picture, Bob and Carol have none (as the test owner)
+reset role;
+update public.profiles set avatar_path = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/abcdef12.jpg'
+  where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+update public.profiles set avatar_path = 'dddddddd-dddd-dddd-dddd-dddddddddddd/abcdef12.jpg'
+  where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+set local role authenticated;
+
 -- Dave reads the list (any logged-in user can)
 select set_config('request.jwt.claims',
   '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","role":"authenticated"}', true);
@@ -83,6 +91,23 @@ select is((select first_members from public.list_communities() where name = 'Bob
   array['Bob', 'Alice'], 'the owner comes first even when another member sorts earlier');
 select is((select first_members from public.list_communities() where name = 'Approval Club'),
   array['Alice'], 'a community with only its owner shows one name');
+
+-- Avatars: same people, same order, null where there is no picture
+select is((select first_member_avatars from public.list_communities() where name = 'Open Club'),
+  array['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/abcdef12.jpg', null],
+  'Open Club avatars: Alice has a picture, Bob has none (null)');
+select is((select first_member_avatars from public.list_communities() where name = 'Bobs Club'),
+  array[null, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/abcdef12.jpg'],
+  'Bobs Club avatars follow first_members order (Bob null, then Alice)');
+select is((select first_member_avatars from public.list_communities() where name = 'Approval Club'),
+  array['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/abcdef12.jpg'],
+  'a community with only its owner has one avatar entry');
+select is((select first_member_avatars from public.list_communities() where name = 'Under_Score'),
+  array['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/abcdef12.jpg', null],
+  'Under_Score avatars before the deletion: Alice, then Carol (null)');
+select is((select count(*) from public.list_communities()
+    where cardinality(first_member_avatars) <> cardinality(first_members)),
+  0::bigint, 'first_member_avatars always has as many entries as first_members');
 
 -- Search
 select is((select count(*) from public.list_communities('open')), 1::bigint,
@@ -103,7 +128,7 @@ select is(array(select name from public.list_communities()),
   array['Open Club', 'Under_Score', 'Bobs Club', 'Approval Club'],
   'the list is ordered by member count, then name');
 
--- A deleted account is skipped in the first members
+-- A deleted account is skipped in the first members and in the avatars
 reset role;
 update public.profiles set deleted_at = now() where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 set local role authenticated;
@@ -111,6 +136,10 @@ select set_config('request.jwt.claims',
   '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","role":"authenticated"}', true);
 select is((select first_members from public.list_communities() where name = 'Under_Score'),
   array['Alice', 'Dave'], 'a deleted account is not shown as a member');
+select is((select first_member_avatars from public.list_communities() where name = 'Under_Score'),
+  array['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/abcdef12.jpg',
+        'dddddddd-dddd-dddd-dddd-dddddddddddd/abcdef12.jpg'],
+  'a deleted account is skipped in the avatars too');
 
 select * from finish();
 rollback;
