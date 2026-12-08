@@ -61,7 +61,8 @@ Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last
 - Unconfirmed log-in fixed (8 Dec 2026, commit e9848f1): the `login` Edge Function (redeployed to HOSTED with `--no-verify-jwt`) adds the account's `email` to its 403 `email_not_confirmed` answer, only after Auth accepted the password. `login-api.ts` reads it (optional `email` on the failed `LoginResult`; the fallback message now says to check the inbox for the 6-digit code). `login.tsx` calls `resendSignupCode` and then `router.replace` to `/verify-email` with `email` and `from: "login"`. `verify-email.tsx` shows "Your email isn't confirmed yet. We sent a 6-digit code to [email]." and hides the sign-up links when `from` is `login`. Checked on ANDROID with a new unconfirmed hosted account: a wrong password gave the generic message, the correct password opened the verify-email screen, two code emails existed, the links were hidden, the code signed the account in and the Profile tab showed `@unconf_test`. Web and iOS untested for this flow. tsc, expo lint and Prettier clean
 
 ## In progress
-- Next: optional hardening of `account-email` (timing check, `SMTP_FROM`), the sign-out-other-sessions and `password_changed` decisions, then the profile and settings screens (see `docs/handoffs/handoff-14.md`).
+- Decisions of 8 Dec 2026 (handoff 15): a password reset does not sign out other sessions and the `password_changed` email is not enabled, both deferred by the owner (see `docs/DECISIONS_AND_OPEN_ITEMS.md`).
+- Next: the profile and settings screens (Phase 2 step 4). Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)

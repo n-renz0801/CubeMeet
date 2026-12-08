@@ -218,3 +218,10 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Open item 14 (sign-up and log-in messages with confirmation on) is RESOLVED: every behavior is known and the one defect is fixed.
 - Hosted test accounts to delete before the app is shared (auth user AND leftover profile row each): `testcuber0801`, `signup_check_1`, `renz0801`, `jkgdfjkasdjfk` and `unconf_test` (created 8 Dec 2026 for the unconfirmed log-in check, now confirmed).
 - Not tested: the unconfirmed log-in redirect on web and iOS; the lost-connection state of the forgot-username screen (skipped by the owner).
+
+## Decisions made at handoff 15 (8 Dec 2026)
+- A successful password reset does NOT sign out the other sessions for now (owner decision; possible future update). The reset flow stays as built.
+- The `password_changed` security notification email is NOT enabled for now (owner decision; possible future update). The hosted dashboard toggle was not checked.
+- Contradiction to revisit before the public release: PRD section 15 lists security notifications and session revocation, and these two deferrals leave part of that unbuilt. "Sign out other sessions" in the settings screen (Phase 2 step 4) covers session revocation; the security notification emails stay open.
+- Note for later: for `auth.email.notification.*` entries in `supabase/config.jsonc`, a CLI bug report says `content_path` is resolved from the `supabase` folder, not from the project root as for `auth.email.template.*` entries. Check this before adding a notification template.
+- Phase 2 step 3 (password reset follow-ups) is closed. Optional `account-email` hardening (warm timing check, `SMTP_FROM`) stays open and can be done any time before the app is shared.
