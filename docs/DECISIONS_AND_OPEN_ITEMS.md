@@ -427,3 +427,14 @@ This section wins over "Phase 3 screens design, finished" where they differ.
 5. The two first member names are the two earliest `member` rows (the owner joins first); the database does not enforce this order.
 6. Still unconfirmed with the owner: the list order (most members first, then name).
 7. Permanent rule recorded in `CLAUDE.md` (section "UI work") and `docs/RECOVERY.md`: before building any screen, open the pictures in `docs/design/` and follow the written rules where they differ. The README questions are answered (own heading row on the list; 68 px emblem on list and detail) and must not be asked again.
+
+## Phase 3 form screen, step (b) built (8 Dec 2026, slice 3c)
+This section wins over "Phase 3 screens design, finished" where they differ.
+1. Routes: `src/app/communities/new.tsx` (create) and `src/app/communities/edit/[id].tsx` (edit). Claude chose `edit/[id]` and not `[id]/edit` so that a file and a folder both named `[id]` do not sit next to each other.
+2. One form (`community-form.tsx`) for both modes, built from picture 04 and the written rules: live preview card (name 22 px, empty name shows a gray "Your community", the pill follows the choice), Details, Who can join (two radio tiles with a check mark), one primary button ("Create community" or "Save changes"). The character counters sit UNDER the fields, like Edit profile; picture 04 shows them beside the labels. The shared TextField was not changed.
+3. The device checks only the name length (3 to 50 after trimming and collapsing spaces). The allowed characters are left to the database, so the app copy must not promise "any language" until non-English names are tested on hosted. Error messages are mapped in `community-form-api.ts`: `name_taken` and `communities_name_valid` show under the Name field; the others show in the form error above the button.
+4. After creating, the form is REPLACED by the new community's detail screen (Back returns to the list). After a saved edit the screen goes back, and the detail screen reloads quietly when it regains focus. A failed quiet reload keeps the card that is on screen.
+5. "New" and "Create community" on the list and "Edit community" on the detail screen are wired. The other detail buttons stay inert until slice 3d.
+6. The Delete community section on the edit form is NOT built: its confirmation dialog is slice 3d and needs a mockup first.
+7. Written by Claude, NOT yet seen or approved by the owner: the edit screen's loading skeleton, its load-error state, "Community not found", and "Only the owner can edit" (shown to a signed-in person who is not the owner).
+8. Open question for the owner (not built, not in the approved design): when the owner switches an approval community to open, the database accepts all pending requests at once. The form does not say so. A one-line note could be added.
