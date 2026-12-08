@@ -11,6 +11,7 @@ import type { MembershipType } from "./communities-api";
 import { memberCountLabel } from "./community-card";
 import type { CommunityDetail } from "./community-detail-api";
 import { CommunityCover } from "./community-cover";
+import { DeleteCommunity } from "./community-delete";
 import {
   DESCRIPTION_MAX,
   NAME_MAX,
@@ -165,6 +166,7 @@ export function CommunityForm(props: CommunityFormProps) {
             loading={saving}
           />
         </View>
+        {editing ? <DeleteCommunity communityId={editing.id} /> : null}
       </View>
     </ScrollView>
   );
