@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 7 Dec 2026
-Last commit before handoff 12: 0e6b19f (the handoff commit comes after it). Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 13: 0e551eb (the handoff commit comes after it). Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -55,8 +55,10 @@ Last commit before handoff 12: 0e6b19f (the handoff commit comes after it). Last
 
 - Account-email Edge Function deployed and wired (7 Dec 2026, commits 99b1c9e and 0e6b19f): deployed to HOSTED with `--no-verify-jwt`, secrets `SMTP_USER` and `SMTP_PASS` set; Gmail port 465 works from the hosted function. Hosted test: three calls answered `{"ok":true}`, exactly one email (to the confirmed address, in the Inbox), a repeat within the hour sent nothing. The sign-up code calls `notifyAccountOwner(email)` after every `signUp` outcome (not awaited, errors ignored). Checked on web only; Android and iOS untested. A warm timing comparison was not done and `SMTP_FROM` is not set. See "Decisions made at handoff 12" in `docs/DECISIONS_AND_OPEN_ITEMS.md` for the reported facts and one defect (outdated unconfirmed log-in message)
 
+- Forgot-username (8 Dec 2026, commit 0e551eb): `account-email` accepts `kind` (`signup_existing` default, `forgot_username`) and sends a second email "Your CubeMeet username"; new `src/features/auth/forgot-username-api.ts` and the real screen `src/app/(auth)/forgot-username.tsx` (replaces the stub; same confirmation for every address, errors only for network or server failures). tsc, expo lint and Prettier clean. The new function version is NOT deployed to hosted and the screen has not been run on any platform. Android check of the sign-up wiring passed (owner email in the Inbox, screen identical to a new sign-up)
+
 ## In progress
-- Nothing half-built. Next: check the sign-up wiring on Android, then forgot-username (see `docs/handoffs/handoff-12.md`).
+- Next: deploy the new `account-email` to hosted, test it, then try the forgot-username screen (see `docs/handoffs/handoff-13.md`).
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
