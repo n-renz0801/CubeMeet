@@ -418,3 +418,12 @@ This section wins over "Phase 3 screens design, finished" where they differ.
 6. The list has a load-error state (FormError with a "Try again" button). The detail screen has no load-error design yet.
 7. New, Create community and the card press are inert until the detail and form routes exist.
 8. The pictures in `docs/design/` are reference only. The note under the members list in picture 3 ("The list continues until every member is shown (no paging)") is a design annotation, not app text.
+
+## Phase 3 detail screen, step (a) built (8 Dec 2026, slice 3c)
+1. APPROVED by the owner: the DETAIL screen follows the list sizes: the community name is 22 px (line height 28) extrabold, the member circles are 44 px (3 px white border, overlap 14, initials 14 px, "+n" 12 px). This replaces the 26 px name and 56 px circles in "Phase 3 screens design, finished". The emblem stays 68 px with a 4 px ring.
+2. Built read only. The detail screen reads with four small queries (the community by id with `maybeSingle`, the member count, the two earliest member rows with `profiles(display_name)`, and the person's own membership row). No new database function: the tables have a read policy for logged-in users. A malformed id counts as "not found".
+3. The button follows the person's state: owner "Edit community", member "Leave community", pending "Cancel request" (all tonal); not a member "Join community" (open) or "Request to join" (approval) (primary). Every button is inert until the form (Edit) and slice 3d (the rest).
+4. Written by Claude, NOT yet seen or approved by the owner: a static gray skeleton (no pulse), the "Community not found" state (title "Community not found", line "It may have been deleted. Go back to the list to find another one."), and the load-error state (FormError "Couldn't load this community. Check your connection and try again." plus a tonal "Try again").
+5. The two first member names are the two earliest `member` rows (the owner joins first); the database does not enforce this order.
+6. Still unconfirmed with the owner: the list order (most members first, then name).
+7. Permanent rule recorded in `CLAUDE.md` (section "UI work") and `docs/RECOVERY.md`: before building any screen, open the pictures in `docs/design/` and follow the written rules where they differ. The README questions are answered (own heading row on the list; 68 px emblem on list and detail) and must not be asked again.

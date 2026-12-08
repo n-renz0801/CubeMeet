@@ -1,6 +1,6 @@
 # Recovery: continuing CubeMeet in another Claude account or session
 
-1. Read in this order: `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/PRD.md`, then the newest `docs/handoffs/handoff-NN.md`. Older handoffs are history; their still-valid working notes are in `CLAUDE.md` and in the working notes of the newest handoff.
+1. Read in this order: `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/PRD.md`, then the newest `docs/handoffs/handoff-NN.md`. Before any screen work, also open the design pictures in `docs/design/` (see `CLAUDE.md`, section "UI work"). Older handoffs are history; their still-valid working notes are in `CLAUDE.md` and in the working notes of the newest handoff.
 2. Ask the owner for `git status` and `git log --oneline -5` (two separate commands) to confirm the current state.
 3. Continue from the first unfinished item in `IMPLEMENTATION_STATUS.md`. Do not redo finished steps.
 4. Follow the working rules in `CLAUDE.md`: one small step at a time, exact commands, wait for results, verify versions in current docs, never ask for secrets.
