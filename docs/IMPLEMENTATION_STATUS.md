@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 7 Dec 2026
+Last updated: 8 Dec 2026
 Last commit before handoff 13: 0e551eb (the handoff commit comes after it). Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
@@ -57,8 +57,9 @@ Last commit before handoff 13: 0e551eb (the handoff commit comes after it). Last
 
 - Forgot-username (8 Dec 2026, commit 0e551eb): `account-email` accepts `kind` (`signup_existing` default, `forgot_username`) and sends a second email "Your CubeMeet username"; new `src/features/auth/forgot-username-api.ts` and the real screen `src/app/(auth)/forgot-username.tsx` (replaces the stub; same confirmation for every address, errors only for network or server failures). tsc, expo lint and Prettier clean. The new function version is NOT deployed to hosted and the screen has not been run on any platform. Android check of the sign-up wiring passed (owner email in the Inbox, screen identical to a new sign-up)
 
+- Forgot-username deployed and checked (8 Dec 2026): the new `account-email` (field `kind`) is deployed to HOSTED with `--no-verify-jwt`. Hosted script test with a confirmed and an unknown address: (a) `forgot_username` for the confirmed address answered `{"ok":true}` and one email "Your CubeMeet username" arrived in the Inbox, naming `@renz0801`; (b) the same call again sent nothing; (c) an unknown address answered `{"ok":true}` and sent nothing; (d) a call without `kind` sent "Someone tried to sign up with your CubeMeet email" (separate cooldown); (e) an invalid `kind` answered 400. The forgot-username screen was checked on WEB and ANDROID: empty field "Enter your email.", invalid address "Enter a valid email address.", a real send shows the confirmation and the email arrives, "Use a different email" returns to the form with the address still filled in, "Back to log in" lands on the log-in screen and its back arrow goes to the help screen. The lost-connection check was skipped by the owner. iOS untested
 ## In progress
-- Next: deploy the new `account-email` to hosted, test it, then try the forgot-username screen (see `docs/handoffs/handoff-13.md`).
+- Next: fix the outdated unconfirmed log-in message (it says link, the app sends a code) and send such a person to the verify-email screen; then profile and settings screens.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)

@@ -204,3 +204,9 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Code committed as 0e551eb; tsc, expo lint and Prettier clean. NOT deployed: the hosted function is still the old version, which ignores `kind`, so the screen must not be tried before `npx supabase functions deploy account-email --no-verify-jwt` (command taken from the CLI help; remote only, uses the linked project). The screen is untested on every platform.
 - Lint finding: `react/no-unescaped-entities` rejects a plain apostrophe in JSX text; use `&apos;`.
 - Still open from handoff 12: the unconfirmed log-in message says "Open the confirmation link", which is wrong now that the app sends a code.
+
+## Findings after handoff 13 (8 Dec 2026)
+- `account-email` with `kind` is deployed to hosted (`--no-verify-jwt`; secrets unchanged). Hosted script test, all as designed: `forgot_username` for a confirmed address sent one "Your CubeMeet username" email (Inbox, names the username, readable); the repeat within the hour sent nothing; an unknown address sent nothing; a call without `kind` still sent the sign-up owner email (its cooldown is separate); an invalid `kind` returned 400. Response times: cold start about 5.2 s, then about 0.8 to 1.1 s; the 400 took 230 ms.
+- The `account_email_sends` cooldown rows were cleared with `delete from public.account_email_sends;` before the screen tests, so each real send could be seen.
+- Forgot-username screen verified on web and Android (see IMPLEMENTATION_STATUS). "Use a different email" keeps the typed address in the field (accepted, it lets the person fix a typo). The lost-connection check was skipped. iOS untested.
+- Still open: the unconfirmed log-in message, optional timing check and `SMTP_FROM`, the password-reset sign-out decision and `password_changed` notification, profile and settings screens.
