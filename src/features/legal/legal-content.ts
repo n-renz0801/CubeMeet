@@ -2,9 +2,9 @@
 // single checkbox. The sign-up call stores it on the profile as `terms_version`. Change it
 // whenever EITHER text changes in a way that needs a new acceptance. The "-draft" ending is
 // dropped when the texts have been reviewed and are published (open item 13).
-export const LEGAL_VERSION = "2026-12-07-draft";
+export const LEGAL_VERSION = "2026-12-08-draft";
 
-export const LEGAL_DRAFT_DATE = "Draft of 7 December 2026";
+export const LEGAL_DRAFT_DATE = "Draft of 8 December 2026";
 
 export const LEGAL_DRAFT_NOTICE =
   "Draft, not legal advice. This text has not been reviewed by a lawyer and may change before CubeMeet opens to the public.";
@@ -129,6 +129,7 @@ export const PRIVACY: LegalContent = {
       heading: "Who can see it",
       paragraphs: [
         "Your display name, username, bio and profile picture can be seen by other people who are logged in. People who are not logged in cannot see profiles.",
+        "Profile pictures are stored in a public location. Anyone who has the exact web address of a picture can open it, even without logging in. The addresses are long and random, and CubeMeet does not list them, but a person who can see your profile could copy the address and share it.",
         "Your email address and password are never shown to other users.",
         "Results from competitions you take part in are visible as part of those competitions.",
       ],
@@ -142,7 +143,8 @@ export const PRIVACY: LegalContent = {
     {
       heading: "How long we keep it",
       paragraphs: [
-        "We keep your account information while your account exists. When you delete your account, your profile is anonymized, your username becomes free for others, and your sign-in details are removed. Competition results can stay under the name \u201cDeleted User\u201d.",
+        "We keep your account information while your account exists. When you delete your account, your profile is anonymized, your profile picture is deleted, your username becomes free for others, and your sign-in details are removed. Competition results can stay under the name \u201cDeleted User\u201d.",
+        "Your profile picture is kept until you replace it, remove it, or delete your account. When that happens the file is deleted, but a copy can stay available at its old address for a short time because of caching, and it can stay on devices that already showed it.",
       ],
     },
     {
