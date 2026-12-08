@@ -272,3 +272,26 @@ Also to do before the public release: the Privacy Policy draft must describe wha
 - Next: profile picture upload, the last Phase 2 step (it may move to the start of Phase 3). A short plan and one question come first. Questions NOT yet decided for it: how `avatar_path` is made updatable (its own column grant or a privileged function), the `avatars` bucket and its Storage policies, whether an Edge Function must validate and optimise the image now (the architecture lists image validation and optimisation as an Edge Function job), and whether to do it in Phase 2 or move it to Phase 3.
 - The account deletion screen and Edge Function are NOT built; they wait for the phases that add the tables they must handle (see "Build timing" in the design section).
 - Still not decided: whether the older screens (help rows, auth screens, outlined secondary button) should be softened to match the tonal style.
+
+## Profile picture upload (8 Dec 2026, handoff 17, database part built and tested locally)
+
+Decided by the owner (answered one by one in chat on 8 Dec 2026):
+- Validation: bucket limits plus an on-device resize. No Edge Function for now. Revisit when Cubemeet cover images (Phase 5) need server-side checks of the real image bytes.
+- The `avatars` bucket is PUBLIC and every upload gets a random file name (a picture loads from a plain URL; the old file is deleted when a picture is replaced).
+- `profiles.avatar_path` is made updatable with a column grant plus a check constraint, not with a privileged function.
+- The work stays in Phase 2.
+
+Designed by Claude inside those decisions (the owner ran and committed the migration, no objection raised; not approved point by point):
+- Bucket: `file_size_limit` 1 MB, `allowed_mime_types` only `image/jpeg` (the app always re-encodes to JPEG).
+- Storage policies for `authenticated`, each limited to the folder named with the caller's own id: insert, select and delete. No update policy, because file names are never reused. The select policy is there because Storage is believed to need it for deletes (not proven).
+- Check constraint `profiles_avatar_path_valid`: `avatar_path` is null or looks like `<own id>/<8 to 64 characters of a-z, 0-9 and dash>.jpg`. It does not check that the file exists.
+- Migration `20261208090000_avatars.sql`, tests `avatars.test.sql` (20 checks), commit a0cfe45. Local only; hosted has NOT received it yet.
+
+Findings:
+- Storage has a protective trigger, `storage.protect_delete()`: a direct SQL delete on `storage.objects` fails with 42501 unless `storage.allow_delete_query` is `true` for the session. The Storage API sets it itself. Avatar files must therefore be removed through the Storage API (client `remove`, or the service role in an Edge Function for account deletion). The tests use `set local storage.allow_delete_query = 'true'`.
+- The size and MIME limits are enforced by the Storage API, not by Postgres, so the SQL tests cannot prove them. A hosted upload check is needed.
+- The local Storage grants let anon run a select on `storage.objects`; the policies return no rows to anon (tested).
+
+Not decided yet (one question each, when the app part starts): library only or also the camera (recommendation: library only); crop (recommendation: 1:1 through the picker); output size and quality (about 512 px, JPEG); where "Change photo" and "Remove photo" sit on Edit profile (new UI pattern: mockup first); how a failure between upload, `avatar_path` update and deleting the old file is handled (recommended order: upload, update the profile, delete the old file as best effort).
+
+Also to do before the public release: the Privacy Policy draft must describe profile pictures (public URL, stored until replaced or the account is deleted).

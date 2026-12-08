@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 8 Dec 2026
-Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 17: a0cfe45 (the handoff commit comes after it). Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -67,16 +67,18 @@ Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last
 
 - Account deletion design (8 Dec 2026, slice 4c, docs only): written in `docs/DECISIONS_AND_OPEN_ITEMS.md`, section "Account deletion design". Owner decisions: deletion is blocked while the person owns a community or created a Cubemeet that is not concluded; confirmation is the password plus a final warning; registrations in unconcluded Cubemeets are withdrawn with the section 6.5 rule. The rest of the design was recommended by Claude and approved by the owner as written. Nothing is built and nothing changed in the database or on hosted. Open item 6 is marked as designed; the build is scheduled with the phases that add the tables it must handle
 
+- Avatar upload, DATABASE part (8 Dec 2026, commit a0cfe45): migration `supabase/migrations/20261208090000_avatars.sql` (public `avatars` bucket, 1 MB limit, image/jpeg only; Storage insert, select and delete policies limited to the caller's own `<user id>/` folder; `profiles.avatar_path` added to the update grant with the check constraint `profiles_avatar_path_valid`) and `supabase/tests/avatars.test.sql` (20 checks). Applied to the LOCAL stack only; `npx supabase test db` passes (7 files, 85 tests). NOT pushed to hosted. The bucket size and type limits are enforced by the Storage API and are not covered by the SQL tests. Finding: Storage blocks direct SQL deletes on `storage.objects` (trigger `storage.protect_delete()`) unless `storage.allow_delete_query` is `true`; the API sets it itself. No app code changed, types not regenerated.
+
 ## In progress
 - Decisions of 8 Dec 2026 (handoff 15): a password reset does not sign out other sessions and the `password_changed` email is not enabled, both deferred by the owner (see `docs/DECISIONS_AND_OPEN_ITEMS.md`).
-- Next: profile picture upload (see `docs/handoffs/handoff-16.md`). Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
+- Next: finish the profile picture upload (see `docs/handoffs/handoff-17.md`): hosted push and a hosted check of the Storage rules, then the app code. Optional `account-email` hardening (timing check, `SMTP_FROM`) can wait until before the app is shared.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
 2. Secure session storage and the log-in screen: DONE and VERIFIED on 7 Dec 2026 (commits f8baff1 and 547e7eb); a real log-in works (see Done)
 3. Help screen: DONE (commit cae4f04). username_available is on hosted and the types are regenerated (DONE). sign-up screen DONE (commit 7880453, checked on web and Android; iOS untested), password checklist DONE (commit 403ec96). Forgot-password with a code DONE (commit efb07e6; a real code is untested until the SMTP step). Legal screens DONE as drafts (commit 071959d). This step is fully DONE: SMTP provider and templates, forgot-username, email confirmation on, and the password-reset decisions (see Done above and handoff 15)
 4. Profile and settings screens: DONE (slice 4a Profile tab and Edit profile, slice 4b Settings, slice 4c account deletion design; Android checked, web and iOS untested)
-5. NEXT: Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
+5. IN PROGRESS: Profile picture upload with the avatars bucket (last Phase 2 step). Database part done locally (commit a0cfe45); hosted push, hosted check and the app code remain
 
 ## Pending
 - Hosted test account `unconf_test` exists (created 8 Dec 2026 through the sign-up screen with a Gmail plus-address of the owner's inbox, then confirmed with a code; it is signed in on the Android emulator). Delete its auth user and its leftover profile row before the app is shared, together with the other four test accounts
@@ -98,7 +100,7 @@ Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last
 - Log out (this device only) and Sign out other devices are in the Settings screen. Another device can keep working until its access token expires, because an access token cannot be revoked (Supabase docs)
 - Typed routes: after adding a new route, restart `npx expo start -c` so `tsc` knows it
 - The Profile tab, Edit profile and Settings were checked on Android only. The owner answered "all worked" without per-check details, so the look of the icon tiles and dividers, and "Try again" offline then online, are reported as working but were not described. Web and iOS are untested for these screens
-- Local `npx supabase test db` was last run before slice 4a (6 files, 65 tests PASS); no database change since
+- Local `npx supabase test db` was last run on 8 Dec 2026 after the avatars migration: 7 files, 85 tests PASS (hosted does not have that migration yet)
 
 ## Not started
 Phases 3 to 13 (see ROADMAP.md). Phase 2 is almost done: only the profile picture upload remains.
