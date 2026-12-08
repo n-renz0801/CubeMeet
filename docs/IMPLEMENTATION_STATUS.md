@@ -1,7 +1,7 @@
 # Implementation status
 
 Last updated: 8 Dec 2026
-Last commit before handoff 13: 0e551eb (the handoff commit comes after it). Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
+Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
 - Expo SDK 57 app, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase client (connection verified, HTTP 200), Supabase CLI 3.5.0 linked to the hosted project (Singapore)
@@ -58,8 +58,10 @@ Last commit before handoff 13: 0e551eb (the handoff commit comes after it). Last
 - Forgot-username (8 Dec 2026, commit 0e551eb): `account-email` accepts `kind` (`signup_existing` default, `forgot_username`) and sends a second email "Your CubeMeet username"; new `src/features/auth/forgot-username-api.ts` and the real screen `src/app/(auth)/forgot-username.tsx` (replaces the stub; same confirmation for every address, errors only for network or server failures). tsc, expo lint and Prettier clean. The new function version is NOT deployed to hosted and the screen has not been run on any platform. Android check of the sign-up wiring passed (owner email in the Inbox, screen identical to a new sign-up)
 
 - Forgot-username deployed and checked (8 Dec 2026): the new `account-email` (field `kind`) is deployed to HOSTED with `--no-verify-jwt`. Hosted script test with a confirmed and an unknown address: (a) `forgot_username` for the confirmed address answered `{"ok":true}` and one email "Your CubeMeet username" arrived in the Inbox, naming `@renz0801`; (b) the same call again sent nothing; (c) an unknown address answered `{"ok":true}` and sent nothing; (d) a call without `kind` sent "Someone tried to sign up with your CubeMeet email" (separate cooldown); (e) an invalid `kind` answered 400. The forgot-username screen was checked on WEB and ANDROID: empty field "Enter your email.", invalid address "Enter a valid email address.", a real send shows the confirmation and the email arrives, "Use a different email" returns to the form with the address still filled in, "Back to log in" lands on the log-in screen and its back arrow goes to the help screen. The lost-connection check was skipped by the owner. iOS untested
+- Unconfirmed log-in fixed (8 Dec 2026, commit e9848f1): the `login` Edge Function (redeployed to HOSTED with `--no-verify-jwt`) adds the account's `email` to its 403 `email_not_confirmed` answer, only after Auth accepted the password. `login-api.ts` reads it (optional `email` on the failed `LoginResult`; the fallback message now says to check the inbox for the 6-digit code). `login.tsx` calls `resendSignupCode` and then `router.replace` to `/verify-email` with `email` and `from: "login"`. `verify-email.tsx` shows "Your email isn't confirmed yet. We sent a 6-digit code to [email]." and hides the sign-up links when `from` is `login`. Checked on ANDROID with a new unconfirmed hosted account: a wrong password gave the generic message, the correct password opened the verify-email screen, two code emails existed, the links were hidden, the code signed the account in and the Profile tab showed `@unconf_test`. Web and iOS untested for this flow. tsc, expo lint and Prettier clean
+
 ## In progress
-- Next: fix the outdated unconfirmed log-in message (it says link, the app sends a code) and send such a person to the verify-email screen; then profile and settings screens.
+- Next: optional hardening of `account-email` (timing check, `SMTP_FROM`), the sign-out-other-sessions and `password_changed` decisions, then the profile and settings screens (see `docs/handoffs/handoff-14.md`).
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
@@ -69,6 +71,7 @@ Last commit before handoff 13: 0e551eb (the handoff commit comes after it). Last
 5. Profile picture upload with the avatars bucket (last; may move to the start of Phase 3)
 
 ## Pending
+- Hosted test account `unconf_test` exists (created 8 Dec 2026 through the sign-up screen with a Gmail plus-address of the owner's inbox, then confirmed with a code; it is signed in on the Android emulator). Delete its auth user and its leftover profile row before the app is shared, together with the other four test accounts
 - Hosted test accounts to delete before the app is shared (auth user AND leftover profile row each): `testcuber0801`, `signup_check_1`, `renz0801` and `jkgdfjkasdjfk`
 - Email confirmation is ON on the hosted project (7 Dec 2026), with Gmail SMTP. Before the app is shared: delete the test accounts (including the one created for the confirmation check) and move to a domain-verified sender (open item 15)
 - profiles deliberately has NO foreign key to the auth users table (confirmed 7 Dec 2026 by reading the whole migration), so deleting an auth user leaves the profile row behind. Account deletion is a soft delete done by one privileged function (clear username, set deleted_at, anonymize, then delete the auth user), built later

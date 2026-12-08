@@ -210,3 +210,11 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - The `account_email_sends` cooldown rows were cleared with `delete from public.account_email_sends;` before the screen tests, so each real send could be seen.
 - Forgot-username screen verified on web and Android (see IMPLEMENTATION_STATUS). "Use a different email" keeps the typed address in the field (accepted, it lets the person fix a typo). The lost-connection check was skipped. iOS untested.
 - Still open: the unconfirmed log-in message, optional timing check and `SMTP_FROM`, the password-reset sign-out decision and `password_changed` notification, profile and settings screens.
+
+## Decisions made at handoff 14 (8 Dec 2026)
+- Unconfirmed log-in (owner chose the full fix): the `login` function returns the account's `email` in its 403 `email_not_confirmed` answer. It does so only in that branch, which Auth reaches after the password was accepted; a wrong password still gets the generic 401 answer. Checked through the app on Android: a wrong password for an unconfirmed account showed the generic message. The status codes were not read directly with a script.
+- The app then resends a signup code (`resendSignupCode`, a failure is ignored on purpose) and opens `/verify-email` with `router.replace`, passing `email` and `from: "login"`. A successful verify goes back with `router.back()` or `replace("/")` as before. The verify-email screen uses its own wording for this case ("Your email isn't confirmed yet. We sent a 6-digit code to [email].") and hides "Use a different email" and "Already have an account? Log in", which only fit a sign-up.
+- The hosted `max_frequency` of 1 minute means a resend within a minute of the sign-up mail can fail; the redirect still happens and the person can use Resend on the verify-email screen.
+- Open item 14 (sign-up and log-in messages with confirmation on) is RESOLVED: every behavior is known and the one defect is fixed.
+- Hosted test accounts to delete before the app is shared (auth user AND leftover profile row each): `testcuber0801`, `signup_check_1`, `renz0801`, `jkgdfjkasdjfk` and `unconf_test` (created 8 Dec 2026 for the unconfirmed log-in check, now confirmed).
+- Not tested: the unconfirmed log-in redirect on web and iOS; the lost-connection state of the forgot-username screen (skipped by the owner).
