@@ -22,33 +22,41 @@ type LoadState = { kind: "loading" } | { kind: "ready"; profile: OwnProfile } | 
 
 export function SignedInProfile({ userId }: { userId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  // Changing this number runs the load again (the "Try again" link).
-  const [attempt, setAttempt] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logOutError, setLogOutError] = useState<string | null>(null);
 
-  // Runs when the tab comes into focus, so a saved change on the Edit profile screen shows up
-  // as soon as the person comes back. State is only set in the promise callback.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
+  // Loads the profile. Used when the tab comes into focus and by the "Try again" link.
+  // `isActive` lets the focus effect ignore an answer that arrives after the screen lost focus.
+  // State is only set in the promise callback.
+  const load = useCallback(
+    (isActive: () => boolean) => {
       fetchOwnProfile(userId).then((profile) => {
-        if (!active) return;
+        if (!isActive()) return;
         // If a refresh fails, keep the profile that is already on screen.
         setState((current) => {
           if (profile) return { kind: "ready", profile };
           return current.kind === "ready" ? current : { kind: "error" };
         });
       });
+    },
+    [userId],
+  );
+
+  // Runs when the tab comes into focus, so a saved change on the Edit profile screen shows up
+  // as soon as the person comes back.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      load(() => active);
       return () => {
         active = false;
       };
-    }, [userId, attempt]),
+    }, [load]),
   );
 
   function retry() {
     setState({ kind: "loading" });
-    setAttempt((value) => value + 1);
+    load(() => true);
   }
 
   async function logOut() {
