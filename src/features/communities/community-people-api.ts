@@ -5,6 +5,8 @@ export type PersonRow = {
   userId: string;
   displayName: string;
   username: string;
+  // Path of the profile picture in the avatars bucket, or null when the person has none.
+  avatarPath: string | null;
 };
 
 export type CommunityPeopleData = {
@@ -21,11 +23,15 @@ export const PEOPLE_FAILED_MESSAGE =
 
 // The embedded `profiles` value is one object, or null when the account is deleted and the
 // policy hides the row. Arrays are accepted too, so a change in the generated shape cannot crash.
-function profileOf(profile: unknown): { displayName: string; username: string } | null {
+function profileOf(
+  profile: unknown,
+): { displayName: string; username: string; avatarPath: string | null } | null {
   const one = Array.isArray(profile) ? profile[0] : profile;
   if (one && typeof one === "object" && "display_name" in one && "username" in one) {
     if (typeof one.display_name === "string" && typeof one.username === "string") {
-      return { displayName: one.display_name, username: one.username };
+      const avatarPath =
+        "avatar_path" in one && typeof one.avatar_path === "string" ? one.avatar_path : null;
+      return { displayName: one.display_name, username: one.username, avatarPath };
     }
   }
   return null;
@@ -38,7 +44,7 @@ export async function loadCommunityPeople(communityId: string): Promise<LoadPeop
   try {
     const { data, error } = await supabase
       .from("community_members")
-      .select("user_id, status, profiles(display_name, username)")
+      .select("user_id, status, profiles(display_name, username, avatar_path)")
       .eq("community_id", communityId)
       .in("status", ["member", "pending"])
       .order("created_at", { ascending: true });

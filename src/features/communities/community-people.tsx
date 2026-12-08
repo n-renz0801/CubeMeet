@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { Children, useEffect, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { avatarInitial } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
+import { avatarUrl } from "@/features/auth/avatar-api";
 
 import {
   PEOPLE_FAILED_MESSAGE,
@@ -271,12 +273,19 @@ function PersonItem({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="h-11 w-11 items-center justify-center rounded-xl bg-primary"
+        className="h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-primary"
       >
         {/* Fixed size on purpose: the initial must stay inside the tile at any font scale. */}
         <Text allowFontScaling={false} className="font-heading text-lg text-on-primary">
           {avatarInitial(person.displayName)}
         </Text>
+        {person.avatarPath ? (
+          <Image
+            source={avatarUrl(person.avatarPath)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
+        ) : null}
       </View>
       <View className="ml-3 flex-1 pr-2">
         <Text
