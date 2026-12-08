@@ -10,7 +10,7 @@ export default function ProfileScreen() {
 
   return (
     <View className="flex-1 bg-white">
-      <ScreenHeader title="Profile" />
+      <ScreenHeader title="Profile" showSettings={!isLoading && Boolean(session)} />
       {isLoading ? null : session ? (
         <SignedInProfile userId={session.user.id} />
       ) : (

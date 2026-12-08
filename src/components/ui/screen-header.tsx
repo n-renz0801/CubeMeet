@@ -9,9 +9,11 @@ const INK = "#151A24";
 type ScreenHeaderProps = {
   title: string;
   unreadCount?: number;
+  // Shows a gear next to the bell that opens the Settings screen (signed-in Profile tab).
+  showSettings?: boolean;
 };
 
-export function ScreenHeader({ title, unreadCount = 0 }: ScreenHeaderProps) {
+export function ScreenHeader({ title, unreadCount = 0, showSettings = false }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   const label = unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications";
 
@@ -23,22 +25,35 @@ export function ScreenHeader({ title, unreadCount = 0 }: ScreenHeaderProps) {
       <Text accessibilityRole="header" className="font-heading text-2xl text-ink">
         {title}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={() => router.push("/notifications")}
-        hitSlop={8}
-        className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
-      >
-        <Ionicons name="notifications-outline" size={24} color={INK} />
-        {unreadCount > 0 ? (
-          <View className="absolute right-0.5 top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1">
-            <Text className="font-body-semibold text-xs text-on-primary">
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </Text>
-          </View>
+      <View className="flex-row items-center gap-1">
+        {showSettings ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            onPress={() => router.push("/settings")}
+            hitSlop={2}
+            className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
+          >
+            <Ionicons name="settings-outline" size={24} color={INK} />
+          </Pressable>
         ) : null}
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={() => router.push("/notifications")}
+          hitSlop={2}
+          className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
+        >
+          <Ionicons name="notifications-outline" size={24} color={INK} />
+          {unreadCount > 0 ? (
+            <View className="absolute right-0.5 top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1">
+              <Text className="font-body-semibold text-xs text-on-primary">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
     </View>
   );
 }

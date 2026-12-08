@@ -7,11 +7,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import {
-  LOG_OUT_FAILED_MESSAGE,
   PROFILE_LOAD_FAILED_MESSAGE,
   fetchOwnProfile,
   formatJoined,
-  logOutThisDevice,
   type OwnProfile,
 } from "@/features/auth/profile-api";
 
@@ -22,8 +20,6 @@ type LoadState = { kind: "loading" } | { kind: "ready"; profile: OwnProfile } | 
 
 export function SignedInProfile({ userId }: { userId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logOutError, setLogOutError] = useState<string | null>(null);
 
   // Loads the profile. Used when the tab comes into focus and by the "Try again" link.
   // `isActive` lets the focus effect ignore an answer that arrives after the screen lost focus.
@@ -57,19 +53,6 @@ export function SignedInProfile({ userId }: { userId: string }) {
   function retry() {
     setState({ kind: "loading" });
     load(() => true);
-  }
-
-  async function logOut() {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    setLogOutError(null);
-    const ok = await logOutThisDevice();
-    // On success the session becomes null and this screen is replaced, so only a failure
-    // needs to update anything here.
-    if (!ok) {
-      setLogOutError(LOG_OUT_FAILED_MESSAGE);
-      setLoggingOut(false);
-    }
   }
 
   const joined = state.kind === "ready" ? formatJoined(state.profile.createdAt) : null;
@@ -136,16 +119,6 @@ export function SignedInProfile({ userId }: { userId: string }) {
             </Pressable>
           </View>
         ) : null}
-
-        {/* TEMPORARY: Log out moves into the Settings screen in the next slice (4b). */}
-        <View className="mt-10">
-          {logOutError ? (
-            <View className="mb-3">
-              <FormError message={logOutError} />
-            </View>
-          ) : null}
-          <Button label="Log out" variant="secondary" onPress={logOut} loading={loggingOut} />
-        </View>
       </View>
     </View>
   );
