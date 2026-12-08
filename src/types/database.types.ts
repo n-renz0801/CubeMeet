@@ -124,6 +124,11 @@ isOneToOne: false
 "leave_community":
 { Args: { "p_community_id": string }; Returns: undefined
                            },
+"list_communities":
+{ Args: { "p_search"?: string }; Returns: {
+              "first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
+            }[]
+                           },
 "release_user_communities":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
