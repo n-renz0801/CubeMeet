@@ -5,8 +5,8 @@ import { Text, View } from "react-native";
 const TINT = "#DCE9FF";
 const COUNT_BG = "#E5E7EB";
 
-const CIRCLE = 56;
-const OVERLAP = 20;
+const CIRCLE = 44;
+const OVERLAP = 14;
 
 // Up to two letters: the first letter of the first word and of the last word ("Renz Dela Cruz"
 // gives "RC"). One word gives one letter. Array.from keeps an emoji or accented letter whole.
@@ -53,7 +53,7 @@ export function MemberCircles({ names, total }: MemberCirclesProps) {
           }}
         >
           {/* Fixed size on purpose: the letters must stay inside the circle at any font scale. */}
-          <Text allowFontScaling={false} className="font-body-semibold text-lg text-primary">
+          <Text allowFontScaling={false} className="font-body-semibold text-sm text-primary">
             {memberInitials(name)}
           </Text>
         </View>
@@ -73,7 +73,7 @@ export function MemberCircles({ names, total }: MemberCirclesProps) {
             allowFontScaling={false}
             numberOfLines={1}
             adjustsFontSizeToFit
-            className="font-body-semibold text-base text-gray-600"
+            className="font-body-semibold text-xs text-gray-600"
             style={{ fontVariant: ["tabular-nums"] }}
           >
             {"+" + extra.toLocaleString("en-US")}

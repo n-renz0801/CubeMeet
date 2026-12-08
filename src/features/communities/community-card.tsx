@@ -34,7 +34,7 @@ export function CommunityCard({ community, onPress }: CommunityCardProps) {
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
-            className="font-heading-extrabold text-[26px] leading-[32px] text-ink"
+            className="font-heading-extrabold text-[22px] leading-[28px] text-ink"
           >
             {community.name}
           </Text>
