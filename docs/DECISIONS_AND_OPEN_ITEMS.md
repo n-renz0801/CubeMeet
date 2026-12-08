@@ -341,3 +341,12 @@ Still open for this step: how the random file name is made (check the `expo-cryp
 - Account deletion design applies: deletion is blocked while the person owns a community; memberships of a non-owner are removed. The timing of adding this rule is an open question.
 - Proposed slices: 3a database, 3b hosted push, 3c screens (list, discovery, detail, create, edit), 3d membership flows, 3e invitations and ownership transfer (after the notifications decision), 3f picture, shareable link, QR (needs a community images bucket decision and a link scheme decision; there is no domain yet).
 - Questions to ask the owner one at a time: (1) the notifications dependency; (2) community fields and name rules, because the PRD gives no field list; (3) who can see the member list; (4) whether the owner also has a member row (recommended yes); (5) what happens to pending requests when approval changes to open; (6) the account deletion hook timing.
+
+## Phase 3 decisions (8 Dec 2026, handoff 21, answered by the owner)
+- Order (option A): the community core (communities, membership, member list, settings) is built in Phase 3. Invitations and ownership transfer are built right after the Phase 4 notifications, as slice 3e. No notifications table is added in Phase 3.
+- Names: unique ignoring upper and lower case; 3 to 50 characters after trimming; letters in any language, digits, spaces and the symbols . , ' & - _ ! only; runs of spaces collapse to one. The description is optional, up to 300 characters.
+- Member list: any logged-in user can see the member list and pending join requests (anon sees nothing). The owner said this may change later; it is one read policy on `community_members`, so a later change is a small migration.
+- The owner also has a `community_members` row (status `member`), created in the same function that creates the community. The owner is identified by `communities.owner_id`.
+- When the owner changes membership from approval to open, all pending requests become members at once.
+- Account deletion: the Phase 3 migration adds a tested helper that implements the approved rule (blocked while the person owns a community; a non-owner's memberships are removed), with its pgTAP test in the same migration. The avatar-file deletion promise from the Privacy Policy stays with the account deletion build.
+- Not decided yet: the community picture bucket and the link scheme (slice 3f), and the exact screens (mockups first).

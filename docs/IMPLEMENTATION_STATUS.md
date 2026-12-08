@@ -76,7 +76,7 @@ Last commit before handoff 20: d9e85c7 "docs: profile picture verification and p
 
 ## In progress
 - Decisions of 8 Dec 2026 (handoff 15): a password reset does not sign out other sessions and the `password_changed` email is not enabled, both deferred by the owner (see `docs/DECISIONS_AND_OPEN_ITEMS.md`).
-- Next: Phase 3 (Communities). A plan is PROPOSED, not approved: see `docs/handoffs/handoff-20.md` and the section "Phase 3 plan (proposed)" in `docs/DECISIONS_AND_OPEN_ITEMS.md`. Start with its first question (the notifications dependency). Still unverified: the password reset landing screen (test it), the picture flow on iOS, and how long a removed picture stays loadable with the 1 minute cache setting. Optional `account-email` hardening can wait until before the app is shared.
+- Next: Phase 3 (Communities). A plan is PROPOSED, not approved: see `docs/handoffs/handoff-20.md` and the section "Phase 3 plan (proposed)" in `docs/DECISIONS_AND_OPEN_ITEMS.md`. The six planning questions were answered on 8 Dec 2026 (see the section "Phase 3 decisions" in the decisions file). Next: slice 3a, the database migration and its pgTAP tests, to be approved before it is written. Still unverified: the password reset landing screen (test it), the picture flow on iOS, and how long a removed picture stays loadable with the 1 minute cache setting. Optional `account-email` hardening can wait until before the app is shared.
 
 ## Next step: Phase 2 (Authentication and profiles), in this order
 1. Hosted setup: DONE on 7 Dec 2026 (see Done above)
