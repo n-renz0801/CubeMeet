@@ -64,6 +64,7 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 - Security notifications in Phase 2 are email-only (password changed or reset, other sessions signed out). No in-app security notifications until Phase 4.
 
 ## Still to verify in the current docs before the relevant Phase 2 step
+Status on 8 Dec 2026: the SMTP limits and the existing-email behavior are settled (see the SMTP step and handoffs 11 to 14). A password-changed email exists as a Supabase setting (handoff 10); the hosted toggle was not checked. No check of a per-device session list is recorded. What an account owns at deletion is decided in "Account deletion design".
 - Free-tier limits of the chosen SMTP provider.
 - How sign-up and password reset behave when the email already exists (enumeration safety).
 - Whether the security emails are a Supabase project setting.
@@ -113,7 +114,7 @@ Cubemeet discussion boards; participant chat; Cubemeet activity feed; friend act
 
 ## Open items added after handoff 05 (7 Dec 2026)
 13. terms_version has no allow-list in the database (only 1 to 40 characters, not empty). Decide the real version rule before the public release, together with the reviewed Terms and Privacy texts.
-14. With email confirmation on, Auth hides whether an email is already registered. Re-check the sign-up behavior and messages at that point, and decide whether the screen needs different wording.
+14. RESOLVED on 8 Dec 2026 (see "Decisions made at handoff 14"). Original item: With email confirmation on, Auth hides whether an email is already registered. Re-check the sign-up behavior and messages at that point, and decide whether the screen needs different wording.
 
 ## Decisions made after handoff 06 (7 Dec 2026)
 - Terms and Privacy links on the sign-up screen open TEMPORARY "coming soon" stub screens (`/legal/terms`, `/legal/privacy`), replaced when the legal screens are built (approved).

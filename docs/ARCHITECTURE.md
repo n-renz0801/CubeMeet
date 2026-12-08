@@ -1,7 +1,7 @@
 # Architecture
 
 ## Overview
-One Expo app (Android, iOS via web at first, web) talks directly to Supabase. There is no custom API server or background worker.
+One Expo app (Android, iOS and web; iOS is untested so far) talks directly to Supabase. There is no custom API server or background worker.
 
 ## Client
 - Expo SDK 57, Expo Router (routes in `src/app/`), TypeScript strict
@@ -15,7 +15,7 @@ One Expo app (Android, iOS via web at first, web) talks directly to Supabase. Th
 - RPC functions for atomic operations: registration with capacity check, withdrawal/removal cascades, ownership transfer, round advancement, solve entry and recalculation, scramble assignment, conclusion
 - WCA format calculations (Bo1/2/3, Mo3, Ao5, DNF/DNS, ties, competition ranking) implemented in SQL; results always derived from solves
 - Deadline and capacity closing are computed at read time (no scheduled job needed)
-- Edge Functions only for: image validation/optimisation, email, account deletion, scramble proxy
+- Edge Functions only for: login by username or email (`login`), email (`account-email`), image validation/optimisation (not used for avatars for now), account deletion, scramble proxy
 
 ## Scrambles
 - `scrambles` table with a unique constraint on the normalised scramble string, platform-wide and permanent
