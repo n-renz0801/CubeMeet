@@ -544,3 +544,22 @@ This section wins over point 3 of "Phase 3 people groups, step (c) built" (the b
 4. Choices made by Claude and NOT asked: (a) "See all" shows whenever the person has at least one friend, also when the three preview rows already show everyone; (b) no search field and no Add buttons on this screen; (c) the count pill counts the people in the list (deleted accounts are left out), while the pill on the profile uses the profile's own friend count (not checked whether they can differ); (d) the title uses the first word of the display name; (e) no pull to refresh and no reload on focus; (f) the "You" chip uses `text-primary` (about 4.8 to 1 on its fill).
 5. Limits: the friendships query returns at most the default 1000 rows, profiles are fetched in chunks of 100 ids, no paging, plain ScrollView.
 6. Verified: the owner ran prettier, `npx tsc --noEmit`, `npx expo lint` and the Android emulator checks and reported all good, and confirmed in detail that his own row in a friend's list shows the "You" chip and opens the Profile tab. No other per-check details. Web and iOS untested.
+
+## Slice 3e rules and database design (9 Dec 2026, owner decisions)
+Rules answered by the owner:
+1. The owner of a community invites friends first, with a search for anyone else.
+2. Inviting someone who has a pending join request is blocked (the owner approves the request instead).
+3. Ownership can go to any registered user.
+4. When transferring, the owner chooses to LEAVE the community after the transfer or STAY as a regular member (`leave_after`). The PRD was not changed for this choice.
+5. Only the recipient is notified (the owner gets no notification when it is answered).
+6. Invitations and transfers never expire and can be withdrawn. History rows are kept with a status.
+7. Cap of 100 pending invitations per community.
+
+Database design (migration `20261209150000_community_invitations_transfers.sql`):
+- `notifications.community_id` (cascade), category `communities`, types `community_invitation_received` and `community_transfer_received`.
+- Tables `community_invitations` and `community_ownership_transfers`. Partial unique indexes: one pending invitation per person and community, one pending transfer per community. RLS is read-only: an invitation is visible to the invitee and the community's owner, a transfer to the two people.
+- Functions `invite_to_community(community, user)`, `respond_to_community_invitation(community, accept)`, `withdraw_community_invitation(community, user)`, `start_ownership_transfer(community, user, leave_after)`, `respond_to_ownership_transfer(community, accept)`, `withdraw_ownership_transfer(community)`.
+- `release_user_communities` is replaced: it also closes pending invitations and transfers addressed to the deleted person.
+- Error codes: `not_signed_in`, `invalid_argument`, `cannot_invite_self`, `cannot_transfer_to_self`, `community_not_found`, `not_owner`, `user_not_found`, `already_member`, `has_pending_request`, `already_invited`, `too_many_pending`, `no_pending_invitation`, `transfer_pending`, `no_pending_transfer`, `transfer_outdated`.
+
+Known gap: invite, decline, invite again sends a notification each time. Revisit before the app is shared.

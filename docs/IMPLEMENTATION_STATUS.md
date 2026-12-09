@@ -268,3 +268,9 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Phase 4 screens are now all built: Profile tab, Notifications, another person's profile, Friends, See all friends. Pictures received: `p4-01` to `p4-06`; the See all friends screen has no picture.
 - NEXT: slice 3e (community invitations and ownership transfer; it needs friends to invite, which now exist). No Phase 4 picture exists for it: ask the owner ONE tappable design question first and show a mockup in chat. Smaller open question: whether member rows on a community's detail screen open that person's profile.
 - Still open: requests sorted by name (needs `friendships.created_at` confirmed for newest first), the anti-spam gap, hosted test data to delete before sharing (including friendships made while testing).
+
+## Slice 3e database state (9 Dec 2026, handoff 35)
+- The migration `20261209150000_community_invitations_transfers.sql` is WRITTEN and APPLIED ON THE LOCAL database only. The 269 existing tests still pass.
+- NOT done: new pgTAP tests, hosted push, regenerated types, app screens. Do not push to hosted before the new tests pass.
+- Not known when the migration was written: whether the owner has a row in `community_members` (the functions work either way) and whether `communities` has a trigger that blocks changing `owner_id` (the test must show it).
+- NEXT: write `supabase/tests/community_invitations_transfers.test.sql` (coverage list in `docs/handoffs/handoff-35.md`), then the hosted push and types, then a mockup of the app screens for approval.
