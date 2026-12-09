@@ -26,6 +26,7 @@ import { memberCountLabel } from "./community-card";
 import { CommunityEmblem } from "./community-emblem";
 import { InvitationCard } from "./community-invitation-card";
 import { CommunityPeople } from "./community-people";
+import { TransferCard } from "./community-transfer-card";
 import { StickerDecoration } from "./sticker-decoration";
 
 // Tailwind gray-200, for the loading skeleton (same value as the list screen).
@@ -43,6 +44,12 @@ type LoadState =
   | { status: "error" }
   | { status: "not_found" }
   | { status: "ready"; detail: CommunityDetail; version: number };
+
+// The invitation card is shown only when the person has an invitation and no ownership offer
+// (when both exist, only the ownership card is shown).
+function invitationShown(detail: CommunityDetail): boolean {
+  return detail.invitation !== null && detail.transfer === null;
+}
 
 // One full-width button in the first card. The label follows the person's state. The owner gets
 // "Invite people" (Edit is the pencil in the header).
@@ -157,7 +164,17 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
     const detail = state.detail;
     body = (
       <View>
-        {detail.invitation ? (
+        {detail.transfer ? (
+          <View className="mb-4">
+            <TransferCard
+              key={state.version}
+              communityId={detail.id}
+              transfer={detail.transfer}
+              onChanged={reload}
+            />
+          </View>
+        ) : null}
+        {detail.invitation && invitationShown(detail) ? (
           <View className="mb-4">
             <InvitationCard
               key={state.version}
@@ -286,10 +303,10 @@ type DetailCardProps = {
 };
 
 // The first card on the sheet: the description (if any), then one full-width button by state.
-// A person with a pending invitation has no button here: the invitation card above it (Accept
-// and Decline) takes its place. With no description, no button and no error, nothing is drawn.
+// While the invitation card is shown there is no button here: Accept and Decline in that card
+// take its place. With no description, no button and no error, nothing is drawn.
 function DetailCard({ detail, onChanged }: DetailCardProps) {
-  const button = detail.invitation ? null : buttonFor(detail.relation, detail.membershipType);
+  const button = invitationShown(detail) ? null : buttonFor(detail.relation, detail.membershipType);
 
   // `busy` stays on after a success until the reload replaces this card.
   const [busy, setBusy] = useState(false);

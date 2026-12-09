@@ -15,6 +15,12 @@ export type CommunityInvitation = {
   createdAt: string;
 };
 
+// A pending offer of ownership addressed to the signed-in person (a member or not).
+export type CommunityTransfer = {
+  // The current owner's display name ("Someone" when the account is deleted).
+  fromName: string;
+};
+
 export type CommunityDetail = {
   id: string;
   name: string;
@@ -31,6 +37,9 @@ export type CommunityDetail = {
   relation: CommunityRelation;
   // The person's own pending invitation, or null. It replaces the Join or Request button.
   invitation: CommunityInvitation | null;
+  // The person's own pending ownership offer, or null. When it exists, its card is shown and the
+  // invitation card is not.
+  transfer: CommunityTransfer | null;
 };
 
 export type LoadCommunityDetailResult =
@@ -53,9 +62,19 @@ function profileFieldOf(profile: unknown, field: "display_name" | "avatar_path")
   return null;
 }
 
-// Reads one community with five small queries (plus one for the inviter when there is an
-// invitation). No new database function is needed: the `communities` and `community_members`
-// tables have a read policy for logged-in users, and a person can read their own invitation.
+// One person's name and picture path. A deleted account gives no row (data is null).
+function loadPerson(userId: string) {
+  return supabase
+    .from("profiles")
+    .select("display_name, avatar_path")
+    .eq("id", userId)
+    .is("deleted_at", null)
+    .maybeSingle();
+}
+
+// Reads one community with six small queries (plus up to two for the people named on the cards).
+// No new database function is needed: the `communities` and `community_members` tables have a
+// read policy for logged-in users, and a person can read their own invitation and transfer.
 export async function loadCommunityDetail(
   communityId: string,
   userId: string,
@@ -65,7 +84,7 @@ export async function loadCommunityDetail(
   }
 
   try {
-    const [community, count, firstRows, own, invite] = await Promise.all([
+    const [community, count, firstRows, own, invite, offer] = await Promise.all([
       supabase
         .from("communities")
         .select("id, name, description, membership_type, owner_id")
@@ -97,9 +116,24 @@ export async function loadCommunityDetail(
         .eq("invitee_id", userId)
         .eq("status", "pending")
         .maybeSingle(),
+      // At most one pending transfer per community (a unique index in the database).
+      supabase
+        .from("community_ownership_transfers")
+        .select("from_user_id")
+        .eq("community_id", communityId)
+        .eq("to_user_id", userId)
+        .eq("status", "pending")
+        .maybeSingle(),
     ]);
 
-    if (community.error || count.error || firstRows.error || own.error || invite.error) {
+    if (
+      community.error ||
+      count.error ||
+      firstRows.error ||
+      own.error ||
+      invite.error ||
+      offer.error
+    ) {
       return { status: "error" };
     }
     if (!community.data) {
@@ -129,24 +163,29 @@ export async function loadCommunityDetail(
     }
 
     // The invitation matters only to someone who is not in the community yet. (When a person
-    // joins, the database closes the invitation, so this is a safety check.)
-    let invitation: CommunityInvitation | null = null;
-    if ((relation === "none" || relation === "pending") && invite.data) {
-      const inviter = await supabase
-        .from("profiles")
-        .select("display_name, avatar_path")
-        .eq("id", invite.data.inviter_id)
-        .is("deleted_at", null)
-        .maybeSingle();
-      if (inviter.error) {
-        return { status: "error" };
-      }
-      invitation = {
-        inviterName: inviter.data?.display_name || "Someone",
-        inviterAvatarPath: inviter.data?.avatar_path ?? null,
-        createdAt: invite.data.created_at,
-      };
+    // joins, the database closes the invitation, so this is a safety check.) The ownership offer
+    // matters to anyone who is not the owner already.
+    const inviteRow = relation === "none" || relation === "pending" ? invite.data : null;
+    const offerRow = relation === "owner" ? null : offer.data;
+
+    const [inviter, sender] = await Promise.all([
+      inviteRow ? loadPerson(inviteRow.inviter_id) : null,
+      offerRow ? loadPerson(offerRow.from_user_id) : null,
+    ]);
+    if (inviter?.error || sender?.error) {
+      return { status: "error" };
     }
+
+    const invitation: CommunityInvitation | null = inviteRow
+      ? {
+          inviterName: inviter?.data?.display_name || "Someone",
+          inviterAvatarPath: inviter?.data?.avatar_path ?? null,
+          createdAt: inviteRow.created_at,
+        }
+      : null;
+    const transfer: CommunityTransfer | null = offerRow
+      ? { fromName: sender?.data?.display_name || "Someone" }
+      : null;
 
     return {
       status: "ok",
@@ -161,6 +200,7 @@ export async function loadCommunityDetail(
         firstAvatars,
         relation,
         invitation,
+        transfer,
       },
     };
   } catch {
