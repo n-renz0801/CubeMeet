@@ -11,8 +11,9 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Phase 5 design-and-shell (NO database): screens 01 Cubemeets tab and states, 02 Create Basic Details, 03 Location sheet, 04 Dates and time zone sheet, 04b Community sheet, step flow, 05 Review, 06 Created, 07 Your drafts, 08 Delete draft dialog, 09 Leave without saving dialog (no autosave; Save draft only). Android emulator checks reported good for all.
 - Last known test run: local `npx supabase test db` all passing as of slice 3e (older count 268 plus slice 3e tests); newest migration on hosted `20261209170000_list_communities_order_by_name.sql` (check `supabase/migrations` for anything newer).
 
-## Current state (session 52, 9 Dec 2026)
-- Git: check `git status` and `git log --oneline -5` first. Only the untracked `a.out` stays out. Session 53 built screen 09 (`leave-draft-dialog.tsx`, edits to `create-cubemeet-screen.tsx` and `review-step.tsx`).
+## Current state (session 53, 10 Dec 2026)
+- Git: last commit before the handoff `0ba3141` "Document screen 09 decisions and no-autosave drafts" (screen 09 code `a7ebe88`). Check `git status` and `git log --oneline -5` first. Only the untracked `a.out` stays out. Session 53 built screen 09 (`leave-draft-dialog.tsx`, edits to `create-cubemeet-screen.tsx` and `review-step.tsx`).
+- Not verified (screen 09): iOS swipe-back may skip the dialog; "changed since the last save" and resume at the saved step wait for the real build. Renz holds the screen 10 picture and sends it when screen 10 is about to be built.
 - Shell switches, keep ALL at "ready": `SHELL_STATE`, `REVIEW_SHELL_STATE`, `DRAFTS_SHELL_STATE`, `DELETE_SHELL_STATE`, `LEAVE_SHELL_STATE`.
 - Next: screen 10 (Cubemeet page, visitor and participant view), then the remaining Phase 5 screens in `docs/design/README-design-brief-p5.md` (24 screens, five slices), then the real BUILD (slice 1).
 
