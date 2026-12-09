@@ -306,3 +306,8 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - NOT checked: iOS, web, a very long inviter name, a deleted inviter (shows "Someone"), the load error state with a card on screen, an invitation and an offer at the same time on a small screen.
 - Pictures: the owner has sent `p3e-01`, `p3e-02`, `p3e-03` and `p3e-06`. He still holds `p3e-04` (Edit community) and `p3e-05` (transfer confirm dialog) and sends each one only when its screen is about to be built.
 - NEXT: step 4, Edit community groups, the transfer picker and the confirm dialog. Ask the owner for `p3e-04` first, one picture only. Then step 5, the two notification rows (use the lower half of `p3e-06`, already received).
+
+## Handoff 38 state (9 Dec 2026)
+- Handoff 38 written (`docs/handoffs/handoff-38.md`). Slice 3e app steps 1, 2 and 3 are built and checked on Android. Last code commit `78581af`, docs commit `2821a72`. Nothing uncommitted except the untracked `a.out`.
+- Pictures `p3e-01`, `p3e-02`, `p3e-03` and `p3e-06` were sent; the owner holds `p3e-04` and `p3e-05` and sends each one only when its screen is about to be built.
+- NEXT: step 4, Edit community groups, the transfer picker and the confirm dialog (ask for `p3e-04` first, one picture only), then step 5, the two notification rows (the lower half of `p3e-06` is already received).
