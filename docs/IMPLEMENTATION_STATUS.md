@@ -15,7 +15,7 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Git: last commit before the handoff `0ba3141` "Document screen 09 decisions and no-autosave drafts" (screen 09 code `a7ebe88`). Check `git status` and `git log --oneline -5` first. Only the untracked `a.out` stays out. Session 53 built screen 09 (`leave-draft-dialog.tsx`, edits to `create-cubemeet-screen.tsx` and `review-step.tsx`).
 - Not verified (screen 09): iOS swipe-back may skip the dialog; "changed since the last save" and resume at the saved step wait for the real build. Renz holds the screen 10 picture and sends it when screen 10 is about to be built.
 - Shell switches, keep ALL at "ready": `SHELL_STATE`, `REVIEW_SHELL_STATE`, `DRAFTS_SHELL_STATE`, `DELETE_SHELL_STATE`, `LEAVE_SHELL_STATE`.
-- Next: screen 10 (Cubemeet page, visitor and participant view), then the remaining Phase 5 screens in `docs/design/README-design-brief-p5.md` (24 screens, five slices), then the real BUILD (slice 1).
+- Next: screen 10 (Cubemeet page, visitor and participant view) as a shell, THEN the real database for slice 1 (screens 01 to 09) plus the read side of screen 10 (owner, 10 Dec: do not finish all shells first). After that, screens 11 and later, each a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`).
 
 ## Not verified (consolidated; do not repeat per session)
 - iOS and web for almost everything, including Phase 5 shells (`boxShadow`, `borderCurve`, stacked-circle header glow, `Modal`); only Android emulator and the owner's Android phone were checked.
