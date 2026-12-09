@@ -11,6 +11,12 @@ import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header"
 
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
+import {
+  DEFAULT_LOCATION,
+  LocationSheet,
+  formatLocation,
+  type LocationValue,
+} from "./location-sheet";
 
 // Same values as the `primary` token and the header navy (icons need plain color strings).
 const PRIMARY = "#2457F5";
@@ -206,14 +212,17 @@ function CoverImageBlock() {
 // Screen 02 of Phase 5: Create Cubemeet, Basic Details (picture p5-02, shell with local state and
 // NO database). Three groups: Details (name, description), Where and when, Extras (community,
 // cover image), then one primary Next. Name is the only required field. Next works with only the
-// name filled in. Location, Dates and Community open screens that are designed later, so they
-// show an alert and keep their default values. The autosave chip and the Additional notes field
-// were removed on the owner's request (9 Dec 2026, session 44).
+// name filled in. The Location row opens the Location bottom sheet (screen 03) and then shows the
+// chosen value. Dates and Community open screens that are designed later, so they show an alert
+// and keep their default values. The autosave chip and the Additional notes field were removed on
+// the owner's request (9 Dec 2026, session 44).
 export function CreateCubemeetScreen() {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
+  const [location, setLocation] = useState<LocationValue>(DEFAULT_LOCATION);
+  const [locationOpen, setLocationOpen] = useState(false);
 
   // The header is blue behind the status bar, so its icons turn white while this screen is
   // focused.
@@ -286,8 +295,8 @@ export function CreateCubemeetScreen() {
             <FormRow
               icon="location-outline"
               label="Location"
-              value="Not specified"
-              onPress={() => notBuilt("Location")}
+              value={formatLocation(location)}
+              onPress={() => setLocationOpen(true)}
             />
             <Divider />
             <FormRow
@@ -322,6 +331,16 @@ export function CreateCubemeetScreen() {
           <Button label="Next" onPress={onNext} />
         </View>
       </View>
+
+      <LocationSheet
+        visible={locationOpen}
+        initial={location}
+        onClose={() => setLocationOpen(false)}
+        onConfirm={(value) => {
+          setLocation(value);
+          setLocationOpen(false);
+        }}
+      />
     </View>
   );
 }
