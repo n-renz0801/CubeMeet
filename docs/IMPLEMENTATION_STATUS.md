@@ -334,3 +334,7 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Handoff 40 written (`docs/handoffs/handoff-40.md`). Phases 3 and 4 are complete on Android (slice 3e and the inline-action Notifications screen included). Code and docs were committed in the same step as the handoff; confirm with `git status` and `git log --oneline -5`. Only the untracked `a.out` stays uncommitted.
 - No design pictures are pending. The owner sends each later screen picture one at a time, only when that screen is about to be built.
 - NEXT: ask the owner the open design questions listed in handoff 40, then Phase 5 (Cubemeet creation) from `docs/ROADMAP.md`: read the PRD sections on Cubemeet creation first, ask for the picture of the first screen (ONE) and write the rules in the decisions file before any database work.
+
+## Communities list order state (9 Dec 2026, session 41)
+- BUILT and pushed to production (commit 5270cab): the Communities list is ordered A to Z by name. See the decisions file, section "Communities list ordered by name, BUILT".
+- NEXT: ask the remaining open design questions one at a time, then Phase 5 (Cubemeet creation) from `docs/ROADMAP.md`.
