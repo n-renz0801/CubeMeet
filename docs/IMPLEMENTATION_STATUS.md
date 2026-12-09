@@ -8,13 +8,13 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Phase 3 (communities): tables, RPC functions, tests; list, detail, form, people groups, member circle pictures, join, leave, remove, delete, ordering by name, member rows open the profile.
 - Phase 4 (friends, search, notifications): friendships and notifications tables, Profile tab gradient header, notifications screen with inline actions, shared bell, another person's profile, Friends, See all friends.
 - Slice 3e (invitations and ownership transfer): database, community page, Invite people, invitation and transfer cards, Edit community, notification rows.
-- Phase 5 design-and-shell (NO database): screens 01 Cubemeets tab and states, 02 Create Basic Details, 03 Location sheet, 04 Dates and time zone sheet, 04b Community sheet, step flow, 05 Review, 06 Created, 07 Your drafts, 08 Delete draft dialog. Android emulator checks reported good for all.
+- Phase 5 design-and-shell (NO database): screens 01 Cubemeets tab and states, 02 Create Basic Details, 03 Location sheet, 04 Dates and time zone sheet, 04b Community sheet, step flow, 05 Review, 06 Created, 07 Your drafts, 08 Delete draft dialog, 09 Leave without saving dialog (no autosave; Save draft only). Android emulator checks reported good for all.
 - Last known test run: local `npx supabase test db` all passing as of slice 3e (older count 268 plus slice 3e tests); newest migration on hosted `20261209170000_list_communities_order_by_name.sql` (check `supabase/migrations` for anything newer).
 
 ## Current state (session 52, 9 Dec 2026)
-- Git: HEAD `4641412` "Document screen 08 Delete draft dialog" (before it `afa812b`, `f637261`, `4de01f5`, `1b03fc3`). Only the untracked `a.out` stays out. The handoff 52 files and docs of this condensing step are committed by Renz: check `git status` and `git log --oneline -5` first.
-- Screen 08 code (`delete-draft-dialog.tsx`, edits to `your-drafts-screen.tsx` and `drafts-sample-data.ts`) was written in another account and not seen here: read it before relying on the shell behavior after "Delete draft" or on the four-frame preview switch name (keep the default "ready").
-- Next: screen 09 (autosave states), then the remaining Phase 5 screens in `docs/design/README-design-brief-p5.md` (24 screens, five slices), then the real BUILD (slice 1).
+- Git: check `git status` and `git log --oneline -5` first. Only the untracked `a.out` stays out. Session 53 built screen 09 (`leave-draft-dialog.tsx`, edits to `create-cubemeet-screen.tsx` and `review-step.tsx`).
+- Shell switches, keep ALL at "ready": `SHELL_STATE`, `REVIEW_SHELL_STATE`, `DRAFTS_SHELL_STATE`, `DELETE_SHELL_STATE`, `LEAVE_SHELL_STATE`.
+- Next: screen 10 (Cubemeet page, visitor and participant view), then the remaining Phase 5 screens in `docs/design/README-design-brief-p5.md` (24 screens, five slices), then the real BUILD (slice 1).
 
 ## Not verified (consolidated; do not repeat per session)
 - iOS and web for almost everything, including Phase 5 shells (`boxShadow`, `borderCurve`, stacked-circle header glow, `Modal`); only Android emulator and the owner's Android phone were checked.

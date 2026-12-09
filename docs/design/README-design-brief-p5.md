@@ -21,7 +21,7 @@ Written 9 Dec 2026 (session 41). Phase 5 is designed FIRST: Renz draws or approv
 | 06 | 1 | Created | A success state that leads to the new Cubemeet page and to sharing. |
 | 07 | 1 | Your drafts | Several drafts allowed; each row shows its name (or a placeholder for an unnamed draft) and when it was last saved; tap to resume, delete one. Only the creator sees their drafts. Empty and error states. |
 | 08 | 1 | Delete draft dialog | One confirmation, no undo. |
-| 09 | 1 | Autosave states | "Saving", "Saved", "Could not save"; what happens when the person leaves the flow. Drafts save automatically. |
+| 09 | 1 | Leave without saving dialog | Built session 53. No autosave: a draft is saved only by Save draft; the dialog asks when leaving with unsaved values (frames: ready, saving, error). |
 | 10 | 2 | Cubemeet page, visitor and participant view | Cover or the default image, name, status chip (Upcoming, Ongoing, Concluded), dates with the original time zone and the local time, location block (physical, online link, or none), community tag if any, creator and organizers, description, Share. Quiet placeholders for events and participants (later phases). |
 | 11 | 2 | Cubemeet page, creator and organizer view | Adds Edit and "Start Cubemeet" (organizers manage the start). Only the creator can Conclude and Delete. Duplicate names are allowed. |
 | 12 | 2 | Edit Cubemeet | The same fields as screen 02 in the groups style of Edit community. Location and schedule changes notify participants (a one-line hint); description and cover changes do not. |
