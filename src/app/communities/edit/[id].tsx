@@ -1,8 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { View } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
 import { useSession } from "@/features/auth/auth-provider";
 import { EditCommunity } from "@/features/communities/community-edit";
 
@@ -23,10 +21,8 @@ export default function EditCommunityScreen() {
 
   if (isLoading || !session) return null;
 
+  // The screen draws its own gradient header (slice 3e), so there is no BackHeader here.
   return (
-    <View className="flex-1 bg-surface">
-      <BackHeader title="Edit community" />
-      <EditCommunity communityId={typeof id === "string" ? id : ""} userId={session.user.id} />
-    </View>
+    <EditCommunity communityId={typeof id === "string" ? id : ""} userId={session.user.id} />
   );
 }

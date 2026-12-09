@@ -1,15 +1,19 @@
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
+import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 
 import {
   DETAIL_FAILED_MESSAGE,
   loadCommunityDetail,
   type CommunityDetail,
 } from "./community-detail-api";
-import { CommunityForm } from "./community-form";
+import { EditCommunityForm } from "./community-edit-form";
 
 // Tailwind gray-200, for the loading skeleton (same value as the other community screens).
 const GRAY_200 = "#E5E7EB";
@@ -21,9 +25,12 @@ type LoadState =
   | { status: "not_owner" }
   | { status: "ready"; detail: CommunityDetail };
 
-// Loads the community, checks that the person owns it, then shows the form with the current
-// values filled in. The database checks ownership again when the person saves.
+// The Edit community screen (slice 3e): gradient header with a back circle and the title, then
+// the grey sheet. It loads the community, checks that the person owns it, and shows the grouped
+// form with the current values filled in. The database checks ownership again when the person
+// saves.
 export function EditCommunity({ communityId, userId }: { communityId: string; userId: string }) {
+  const insets = useSafeAreaInsets();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
@@ -44,23 +51,37 @@ export function EditCommunity({ communityId, userId }: { communityId: string; us
     };
   }, [communityId, userId, attempt]);
 
+  // The header is blue behind the status bar, so its icons are white while this screen is shown.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("dark");
+    }, []),
+  );
+
   function retry() {
     setState({ status: "loading" });
     setAttempt((n) => n + 1);
   }
 
-  if (state.status === "ready") {
-    return <CommunityForm mode="edit" community={state.detail} />;
+  function goBack() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace({ pathname: "/communities/[id]", params: { id: communityId } });
+    }
   }
 
   let body;
-  if (state.status === "loading") {
+  if (state.status === "ready") {
+    body = <EditCommunityForm community={state.detail} />;
+  } else if (state.status === "loading") {
     body = (
       <View accessible accessibilityLabel="Loading community" accessibilityLiveRegion="polite">
-        <View className="h-[160px] rounded-[20px]" style={{ backgroundColor: GRAY_200 }} />
-        <View className="mt-8 h-6 w-28 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
-        <View className="mt-4 h-12 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
-        <View className="mt-4 h-[112px] rounded-lg" style={{ backgroundColor: GRAY_200 }} />
+        <View className="h-6 w-28 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
+        <View className="mt-4 h-[200px] rounded-2xl" style={{ backgroundColor: GRAY_200 }} />
+        <View className="mt-6 h-6 w-32 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
+        <View className="mt-4 h-[180px] rounded-2xl" style={{ backgroundColor: GRAY_200 }} />
       </View>
     );
   } else if (state.status === "error") {
@@ -92,11 +113,22 @@ export function EditCommunity({ communityId, userId }: { communityId: string; us
   }
 
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 }}
-    >
-      <View className="w-full max-w-[600px] self-center">{body}</View>
-    </ScrollView>
+    <View className="flex-1 bg-surface">
+      <GradientHeader title="Edit community" onBack={goBack} showBell={false} />
+      <ScrollView
+        className="flex-1 bg-surface"
+        style={{
+          marginTop: -HEADER_OVERLAP,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          overflow: "hidden",
+        }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
+      </ScrollView>
+    </View>
   );
 }
