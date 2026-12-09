@@ -2,11 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { BackHandler, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
+import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 
 import {
@@ -15,16 +16,19 @@ import {
   formatCommunity,
   type CommunityChoice,
 } from "./community-sheet";
+import { ComingLaterStep } from "./coming-later-step";
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
 import { DEFAULT_DATES, formatDatesRow, type DatesValue } from "./dates-model";
 import { DatesSheet } from "./dates-sheet";
+import { locationDetail } from "./location-detail";
 import {
   DEFAULT_LOCATION,
   LocationSheet,
   formatLocation,
   type LocationValue,
 } from "./location-sheet";
+import { ReviewStep } from "./review-step";
 
 // Same values as the `primary` token and the header navy (icons need plain color strings).
 const PRIMARY = "#2457F5";
@@ -37,37 +41,12 @@ const ERROR = "#C62828";
 const FIELD_FILL = "#F5F7FF";
 const FIELD_BORDER = "#C3CDEE";
 
-// A soft, wide, blurred drop shadow in the header navy, with no outline (owner request, 9 Dec
-// 2026). It uses the `boxShadow` style (React Native 0.76 and newer), which blurs on Android too,
-// unlike `elevation`. Offset 8, blur 32, 8 percent. To make it fainter, lower the last number.
-const CARD_SHADOW = {
-  boxShadow: "0px 4px 8px rgba(11, 31, 102, 0.08)",
-  borderCurve: "continuous",
-} as const;
-
 const SHEET_RADIUS = 28;
 
 // Shell placeholders: the PRD gives no limits for the name or the description, so these are NOT
 // confirmed (the picture shows 100 and 500). Decide them at the build.
 const NAME_MAX = 100;
 const TEXT_MAX = 500;
-
-// The muted detail line under the Location value: the address when a venue name is the value,
-// "Physical" when the value is only a venue or an address, the meeting link for an online
-// Cubemeet. Nothing when there is nothing more to say.
-function locationDetail(value: LocationValue): string | null {
-  if (value.type === "physical") {
-    const venue = value.venue.trim();
-    const address = value.address.trim();
-    if (venue !== "" && address !== "") return address;
-    return venue !== "" || address !== "" ? "Physical" : null;
-  }
-  if (value.type === "online") {
-    const link = value.link.trim();
-    return link !== "" ? link : null;
-  }
-  return null;
-}
 
 // A group: a small primary icon and a heading above a white card.
 function Group({
@@ -100,7 +79,7 @@ function Group({
 }
 
 // A labelled text box in the style of the reference picture: pale fill, visible border, the
-// character counter inside the box for the tall field and under it for the name.
+// character counter under the box, right-aligned (owner rule, session 47).
 function LabelledInput({
   label,
   value,
@@ -276,17 +255,17 @@ function CoverImageBlock() {
   );
 }
 
-// Screen 02 of Phase 5: Create Cubemeet, Basic Details (picture p5-02, shell with local state and
-// NO database). Three groups: Details (name, description), Where and when, Extras (community,
-// cover image), then one primary Next. Name is the only required field. Next works with only the
-// name filled in. The Location row opens the Location bottom sheet (screen 03), the Dates and
-// time zone row opens the Dates and time zone bottom sheet (screen 04) and the Community row
-// opens the Community bottom sheet (screen 04b); each then shows the chosen value. The autosave
-// chip and the Additional notes field were removed on the owner's request (9 Dec 2026, session
-// 44). The rows have three levels (caption, value, detail) and a date tile once dates are set
-// (owner approved, 9 Dec 2026, session 46).
+// The creation flow of Phase 5 (shell with local state and NO database): ONE route with a step
+// state, 0 to 3. Step 0 is Basic Details (screen 02), steps 1 and 2 are "Coming later"
+// placeholders for Events and Rounds (Phase 7), step 3 is Review (screen 05). The header back
+// circle and the Android Back button go one step back; on step 0 they leave the screen. The step
+// indicator is not tappable. On step 0: three groups, Details (name, description), Where and
+// when, Extras (community, cover image), then one primary Next. Name is the only required field.
+// The Location, Dates and Community rows open bottom sheets (screens 03, 04, 04b).
 export function CreateCubemeetScreen() {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
@@ -300,6 +279,19 @@ export function CreateCubemeetScreen() {
   const locationText = formatLocation(location);
   const communityRow = formatCommunity(community);
 
+  function goTo(next: number) {
+    setStep(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }
+
+  function goBack() {
+    if (step === 0) {
+      router.back();
+      return;
+    }
+    goTo(step - 1);
+  }
+
   // The header is blue behind the status bar, so its icons turn white while this screen is
   // focused.
   useFocusEffect(
@@ -309,28 +301,42 @@ export function CreateCubemeetScreen() {
     }, []),
   );
 
+  // The Android Back button goes one step back instead of leaving the flow.
+  useFocusEffect(
+    useCallback(() => {
+      if (step === 0) return undefined;
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        setStep(step - 1);
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+        return true;
+      });
+      return () => subscription.remove();
+    }, [step]),
+  );
+
   function onNext() {
-    if (name.trim() === "") {
+    if (step === 0 && name.trim() === "") {
       setNameError("Enter a name to continue.");
       return;
     }
-    Alert.alert("Events", "This step is not built yet.");
+    goTo(step + 1);
   }
 
   return (
     <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
       <GradientHeader
-        title="Create Cubemeet"
+        title={step === 3 ? "Review" : "Create Cubemeet"}
         paleBell
-        onBack={() => router.back()}
+        onBack={goBack}
         decoration={<CreateHeaderBackdrop />}
       >
         <View className="mt-8">
-          <CreateStepIndicator current={0} />
+          <CreateStepIndicator current={step} />
         </View>
       </GradientHeader>
 
       <ScrollView
+        ref={scrollRef}
         className="flex-1"
         style={{
           marginTop: -(HEADER_OVERLAP + 8),
@@ -343,76 +349,106 @@ export function CreateCubemeetScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View className="w-full max-w-[420px] self-center px-4 pb-2">
-          <Group icon="create-outline" title="Details">
-            <View className="gap-2">
-              <LabelledInput
-                label="Cubemeet name"
-                value={name}
-                onChangeText={(value) => {
-                  setName(value);
-                  setNameError(null);
-                }}
-                max={NAME_MAX}
-                error={nameError}
-                required
-              />
-              <LabelledInput
-                label="Description (optional)"
-                value={description}
-                onChangeText={setDescription}
-                max={TEXT_MAX}
-                multiline
-              />
-            </View>
-          </Group>
+        {step === 0 ? (
+          <View className="w-full max-w-[420px] self-center px-4 pb-2">
+            <Group icon="create-outline" title="Details">
+              <View className="gap-2">
+                <LabelledInput
+                  label="Cubemeet name"
+                  value={name}
+                  onChangeText={(value) => {
+                    setName(value);
+                    setNameError(null);
+                  }}
+                  max={NAME_MAX}
+                  error={nameError}
+                  required
+                />
+                <LabelledInput
+                  label="Description (optional)"
+                  value={description}
+                  onChangeText={setDescription}
+                  max={TEXT_MAX}
+                  multiline
+                />
+              </View>
+            </Group>
 
-          <Group icon="location-outline" title="Where and when" compact>
-            <FormRow
-              icon="location-outline"
-              label="Location"
-              value={locationText}
-              detail={locationDetail(location)}
-              isSet={locationText !== "Not specified"}
-              onPress={() => setLocationOpen(true)}
-            />
-            <Divider />
-            <FormRow
-              icon="calendar-outline"
-              label="Dates and time zone"
-              value={datesRow.title}
-              detail={datesRow.detail}
-              isSet={datesRow.detail !== null}
-              tile={dateTileOf(dates)}
-              onPress={() => setDatesOpen(true)}
-            />
-          </Group>
+            <Group icon="location-outline" title="Where and when" compact>
+              <FormRow
+                icon="location-outline"
+                label="Location"
+                value={locationText}
+                detail={locationDetail(location)}
+                isSet={locationText !== "Not specified"}
+                onPress={() => setLocationOpen(true)}
+              />
+              <Divider />
+              <FormRow
+                icon="calendar-outline"
+                label="Dates and time zone"
+                value={datesRow.title}
+                detail={datesRow.detail}
+                isSet={datesRow.detail !== null}
+                tile={dateTileOf(dates)}
+                onPress={() => setDatesOpen(true)}
+              />
+            </Group>
 
-          <Group icon="sparkles-outline" title="Extras" compact>
-            <FormRow
-              icon="people-outline"
-              label="Community"
-              value={communityRow.value}
-              detail={communityRow.detail}
-              onPress={() => setCommunityOpen(true)}
-            />
-            <Divider />
-            <CoverImageBlock />
-          </Group>
-        </View>
+            <Group icon="sparkles-outline" title="Extras" compact>
+              <FormRow
+                icon="people-outline"
+                label="Community"
+                value={communityRow.value}
+                detail={communityRow.detail}
+                onPress={() => setCommunityOpen(true)}
+              />
+              <Divider />
+              <CoverImageBlock />
+            </Group>
+          </View>
+        ) : null}
+
+        {step === 1 ? <ComingLaterStep kind="events" /> : null}
+        {step === 2 ? <ComingLaterStep kind="rounds" /> : null}
+
+        {step === 3 ? (
+          <ReviewStep
+            name={name}
+            description={description}
+            location={location}
+            dates={dates}
+            community={community}
+            onEdit={() => goTo(0)}
+            onBack={() => goTo(2)}
+          />
+        ) : null}
       </ScrollView>
 
-      <View
-        className="px-4 pt-3"
-        style={{
-          backgroundColor: CREATE_PAGE_BG,
-          paddingBottom: Math.max(insets.bottom, 12) + 4,
-        }}
-      >
-        <View className="w-full max-w-[420px] self-center">
-          <Button label="Next" onPress={onNext} />
+      {step < 3 ? (
+        <View
+          className="px-4 pt-3"
+          style={{
+            backgroundColor: CREATE_PAGE_BG,
+            paddingBottom: Math.max(insets.bottom, 12) + 4,
+          }}
+        >
+          <View className="w-full max-w-[420px] self-center">
+            {step === 0 ? (
+              <Button label="Next" onPress={onNext} />
+            ) : (
+              <View className="flex-row gap-2">
+                <View className="flex-1">
+                  <Button label="Back" variant="tonal" icon="arrow-back" onPress={goBack} large />
+                </View>
+                <View className="flex-1">
+                  <Button label="Continue" onPress={onNext} />
+                </View>
+              </View>
+            )}
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <LocationSheet
         visible={locationOpen}
