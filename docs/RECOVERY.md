@@ -1,6 +1,6 @@
 # Recovery: continuing CubeMeet in another Claude account or session
 
-1. Read in this order: `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/PRD.md`, then the newest `docs/handoffs/handoff-NN.md`. Before any screen work, also open the design pictures in `docs/design/` (see `CLAUDE.md`, section "UI work"). Older handoffs are history; their still-valid working notes are in `CLAUDE.md` and in the working notes of the newest handoff.
+1. Read in this order: `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/PRD.md`, then the newest `docs/handoffs/handoff-NN.md`. Before screen work, ask for ONE picture only: the screen about to be built, unless it is already in the upload (see `CLAUDE.md`, section "Screen pictures: one at a time"). Do not open pictures of screens already built. Older handoffs are history; their still-valid working notes are in `CLAUDE.md` and in the working notes of the newest handoff.
 2. Ask the owner for `git status` and `git log --oneline -5` (two separate commands) to confirm the current state.
 3. Continue from the first unfinished item in `IMPLEMENTATION_STATUS.md`. Do not redo finished steps.
 4. Follow the working rules in `CLAUDE.md`: one small step at a time, exact commands, wait for results, verify versions in current docs, never ask for secrets.
@@ -20,7 +20,7 @@ Use this when the owner says "handoff" or expects to hit a usage limit. A new se
 1. Ask the owner for `git status` and `git log --oneline -5` (two separate commands).
 2. Update `docs/IMPLEMENTATION_STATUS.md`: what is done, the last commit hash, uncommitted work, and the exact next step.
 3. Record any decision made in chat that is not yet in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
-4. Write a handoff prompt as `docs/handoffs/handoff-NN.md` containing: a short project summary, the read-first list from the top of this file, the current state, the next step, and anything awaiting verification (for example "Android tested, iOS untested"). In Phase 4 it must also say which design pictures the owner has already sent, that he still holds the rest and sends each one only when that screen is about to be built, and which screen is next.
+4. Write a handoff prompt as `docs/handoffs/handoff-NN.md` containing: a short project summary, the read-first list from the top of this file, the current state, the next step, and anything awaiting verification (for example "Android tested, iOS untested"). In a phase with design pictures (Phase 4, Phase 5) it must also say which design pictures the owner has already sent, that he still holds the rest and sends each one only when that screen is about to be built, and which screen is next.
 5. The owner commits these files (the handoff, the docs and `scripts/prepare-upload.ps1` must be committed). Then give him THIS command, unchanged, every time:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1

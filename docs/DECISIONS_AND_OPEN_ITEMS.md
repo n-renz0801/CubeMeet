@@ -872,3 +872,11 @@ The owner looked at the first Review build on his phone and found it plain and d
 
 ## Phase 5 creation flow, Back button on steps 2 and 3 (9 Dec 2026, session 48)
 Owner request: the Events and Rounds placeholder steps (steps 2 and 3) get a Back button at the LEFT of Continue, in one row, both the same width: Back is tonal with an arrow icon, Continue is primary (the shared Button, like Next). Basic details (step 1) has NO Back button, only Next. Review keeps its own row (Back beside Save draft, under the Create pill). Back goes one step back, like the header back circle and the Android Back button.
+
+## Consistency fixes and open questions (9 Dec 2026, session 49)
+A check of all docs against handoff 48 found these points. Newest wins.
+1. Step numbering. In code the creation steps are 0 to 3 (0 Basic Details, 1 Events, 2 Rounds, 3 Review). Some session 48 sections count from 1 ("Basic details (step 1)", "steps 2 and 3" for the placeholders, Review "goes to step 3, Rounds"): add 1 to the code index there. New text names the step instead of numbering it.
+2. In "Phase 5 screen 05, Review, picture compared", item 7, the community line reads "<n> members, then the role" with a separator dot; the file shows a broken character there (an encoding glitch). The older section is history and is not edited.
+3. PRD conflict, drafts: `docs/PRD.md` (section 5, creation) says drafts "save automatically". Screen 02 lost its autosave chip and Review has a "Save draft" button. How a draft is saved and shown is screen 09 and is OPEN. Do not change the PRD until the owner decides; then update that PRD line.
+4. Still open for the next screens (one question at a time, tappable): after "Create Cubemeet", a short success screen (Claude's lean, as the brief says) or straight to the Cubemeet page (screen 10); the title of an unnamed draft (the shell shows "Untitled draft"); what "See all" on Drafts opens; the default cover image; screen 09; the field limits (name 100, description 500, location fields; not confirmed); which communities the real Community sheet offers.
+5. Docs fixed in session 49: `CLAUDE.md` (Button variants and props), `docs/RECOVERY.md` (pictures one at a time, phase wording), `docs/IMPLEMENTATION_STATUS.md` (new "Handoff 48 state" section).
