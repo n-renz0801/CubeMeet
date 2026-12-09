@@ -192,7 +192,7 @@ export function CubemeetCreatedScreen() {
                   numberOfLines={3}
                   className="font-heading-extrabold text-[22px] leading-7 text-ink"
                 >
-                  {trimmedName !== "" ? trimmedName : "Untitled event"}
+                  {trimmedName !== "" ? trimmedName : "Untitled Cubemeet"}
                 </Text>
                 {trimmedDescription !== "" ? (
                   <Text numberOfLines={3} className="mt-1 font-body text-sm text-gray-600">

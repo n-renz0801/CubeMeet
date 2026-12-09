@@ -334,7 +334,7 @@ export function ReviewStep({
                   </Text>
                 ) : (
                   <Text className="font-heading-extrabold text-[22px] leading-7 text-gray-600">
-                    No name yet
+                    Untitled Cubemeet
                   </Text>
                 )}
                 {trimmedDescription !== "" ? (
