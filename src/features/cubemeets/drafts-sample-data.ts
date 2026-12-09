@@ -6,6 +6,13 @@
 export type DraftsShellState = "ready" | "empty" | "loading" | "error";
 export const DRAFTS_SHELL_STATE: DraftsShellState = "ready" as DraftsShellState;
 
+// Screen 08 (Delete draft dialog), shell only. "ready": the trash button opens the question, and
+// Delete draft shows the spinner for a moment, then removes the row from the list on screen (it
+// comes back when the app reloads). "deleting": the dialog opens already in its spinner state.
+// "error": the dialog opens in its error state, and Try again fails again.
+export type DeleteShellState = "ready" | "deleting" | "error";
+export const DELETE_SHELL_STATE: DeleteShellState = "ready" as DeleteShellState;
+
 export type DraftListItem = {
   id: string;
   // A draft may have no name yet (an empty string).

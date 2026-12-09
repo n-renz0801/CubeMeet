@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,8 +11,14 @@ import { GradientHeader } from "@/components/ui/gradient-header";
 
 import { CubemeetCover } from "./cubemeet-cover";
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
+import { DeleteDraftDialog, type DeletePhase } from "./delete-draft-dialog";
 import { DraftsHeaderBackdrop } from "./drafts-header-backdrop";
-import { DRAFTS_SHELL_STATE, SAMPLE_DRAFTS, type DraftListItem } from "./drafts-sample-data";
+import {
+  DELETE_SHELL_STATE,
+  DRAFTS_SHELL_STATE,
+  SAMPLE_DRAFTS,
+  type DraftListItem,
+} from "./drafts-sample-data";
 
 // Plain colors for the skeleton blocks, the state tiles and the trash button (same values as the
 // Cubemeets tab states). Each text and fill pair is above 4.5 to 1.
@@ -31,12 +37,15 @@ const SHEET_RADIUS = 28;
 // One wording everywhere (owner decision, 9 Dec 2026, session 50).
 const UNTITLED = "Untitled Cubemeet";
 
+// Shell only: how long the fake delete runs before it finishes (screen 08).
+const FAKE_DELETE_MS = 900;
+
 // Shell only: the screens these open are designed and built later.
 function notBuilt(title: string, line: string) {
   Alert.alert(title, line);
 }
 
-function DraftRow({ item }: { item: DraftListItem }) {
+function DraftRow({ item, onDelete }: { item: DraftListItem; onDelete: () => void }) {
   const named = item.name.trim() !== "";
   const title = named ? item.name : UNTITLED;
 
@@ -68,9 +77,7 @@ function DraftRow({ item }: { item: DraftListItem }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={"Delete " + title}
-        onPress={() =>
-          notBuilt("Delete draft", "The confirmation dialog is screen 08, not built yet.")
-        }
+        onPress={onDelete}
         style={{ backgroundColor: DANGER_FILL }}
         className="ml-2 h-11 w-11 items-center justify-center rounded-full active:opacity-80"
       >
@@ -147,13 +154,28 @@ function StatePanel({
 
 // Your drafts (screen 07, picture made with another AI, adjusted by Claude and approved by the
 // owner on 9 Dec 2026, session 50). Every draft the person has started and not made live, newest
-// saved first. Tap a row to resume it; the trash button deletes it (confirmation is screen 08).
-// No "Draft" badge (owner request). The header copies the picture: a diagonal blue gradient,
-// a cluster of small squares on the right that dissolves into a fade. The count sits right after
-// the title as a translucent white pill (owner request); the number is bold 19 px, which counts
-// as large text (3 to 1 needed, about 3.8 to 1 measured). Shell: DRAFTS_SHELL_STATE picks the state to draw.
+// saved first. Tap a row to resume it; the trash button deletes it after ONE confirmation
+// (screen 08, DeleteDraftDialog). No "Draft" badge (owner request). The header copies the
+// picture: a diagonal blue gradient, a cluster of small squares on the right that dissolves into
+// a fade. The count sits right after the title as a translucent white pill (owner request); the
+// number is bold 19 px, which counts as large text (3 to 1 needed, about 3.8 to 1 measured).
+// Shell: DRAFTS_SHELL_STATE picks the state to draw, DELETE_SHELL_STATE the delete dialog state.
 export function YourDraftsScreen() {
   const insets = useSafeAreaInsets();
+
+  // Shell only: the list lives in state so a delete can remove the row. With a database this
+  // becomes the loaded list, and "Delete draft" calls the delete and then reloads it.
+  const [items, setItems] = useState<DraftListItem[]>(SAMPLE_DRAFTS);
+  const [target, setTarget] = useState<DraftListItem | null>(null);
+  const [phase, setPhase] = useState<DeletePhase>("ready");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   // The header is blue behind the status bar, so its icons turn white while this screen is shown.
   useFocusEffect(
@@ -163,12 +185,37 @@ export function YourDraftsScreen() {
     }, []),
   );
 
-  const drafts = DRAFTS_SHELL_STATE === "ready" ? SAMPLE_DRAFTS : [];
+  const drafts = DRAFTS_SHELL_STATE === "ready" ? items : [];
   const kind = DRAFTS_SHELL_STATE === "ready" && drafts.length === 0 ? "empty" : DRAFTS_SHELL_STATE;
 
   function goBack() {
     if (router.canGoBack()) router.back();
     else router.replace("/");
+  }
+
+  function openDelete(item: DraftListItem) {
+    setPhase(DELETE_SHELL_STATE);
+    setTarget(item);
+  }
+
+  function closeDelete() {
+    if (timer.current) clearTimeout(timer.current);
+    setTarget(null);
+  }
+
+  // Shell: a fake delete that runs for a moment. "error" fails every time; otherwise the row goes.
+  function confirmDelete() {
+    if (!target) return;
+    const doomed = target;
+    setPhase("deleting");
+    timer.current = setTimeout(() => {
+      if (DELETE_SHELL_STATE === "error") {
+        setPhase("error");
+        return;
+      }
+      setItems((list) => list.filter((draft) => draft.id !== doomed.id));
+      setTarget(null);
+    }, FAKE_DELETE_MS);
   }
 
   // The count shows when the list is known; it is hidden while loading and on error.
@@ -222,7 +269,7 @@ export function YourDraftsScreen() {
     body = (
       <View className="gap-3">
         {drafts.map((item) => (
-          <DraftRow key={item.id} item={item} />
+          <DraftRow key={item.id} item={item} onDelete={() => openDelete(item)} />
         ))}
       </View>
     );
@@ -261,6 +308,15 @@ export function YourDraftsScreen() {
       >
         <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
       </ScrollView>
+
+      <DeleteDraftDialog
+        visible={target !== null}
+        name={target ? target.name : ""}
+        savedLabel={target ? target.savedLabel : ""}
+        phase={phase}
+        onCancel={closeDelete}
+        onConfirm={confirmDelete}
+      />
     </View>
   );
 }
