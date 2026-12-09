@@ -287,3 +287,8 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 ## Handoff 36 state (9 Dec 2026)
 - Design approved. No app code for slice 3e yet. Last code commit `f818e2b`.
 - NEXT: build the community page with the gradient header (step 1 of `docs/handoffs/handoff-36.md`).
+
+## Slice 3e step 1 state (9 Dec 2026)
+- BUILT and checked on the Android emulator by the owner (commit `3fe5a7f`): the community page with the gradient header (step 1 of `docs/handoffs/handoff-36.md`). Picture `p3e-01` received. Changed: `community-detail.tsx` (draws the whole screen: header with back circle, pencil for the owner, 68 px emblem in a white ring, full name, chips for members and Open or Approval; sheet with the description card and the state button), `community-people.tsx` (section titles 18 px with one blue icon and a gray count pill), `gradient-header.tsx` (new optional `decoration` prop, clips to its edges), `src/app/communities/[id].tsx` (no BackHeader). New: `sticker-decoration.tsx`.
+- The owner has no button in the first card yet: "Invite people" comes with step 2. The card is hidden for an owner without a description.
+- NEXT: step 2, the Invite people screen (ask the owner for `p3e-02-invite-people.png`, one picture only) and the Invited section.

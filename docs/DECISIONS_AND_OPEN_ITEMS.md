@@ -572,3 +572,8 @@ Known gap: invite, decline, invite again sends a notification each time. Revisit
 1. APPROVED by the owner: Invite lives on the community page, Transfer ownership on the edit screen.
 2. APPROVED mockup with gradient headers and grouped sections. The complete description is in `docs/handoffs/handoff-36.md`, section "Approved design (complete)"; pictures are `docs/design/p3e-*`. It replaces the community page card of Phase 3 (`03-detail-screen.png`) and regroups the edit screen.
 3. Owner request: on Invite people, someone who asked to join gets an Accept button (not the text "Asked to join").
+
+## Slice 3e community page, BUILT (9 Dec 2026)
+1. Built in step 1 (choices made by Claude, not asked): the owner's first card has no button until the Invite people screen exists; the card is hidden when the owner has no description. The Join requests heading uses the `person-add-outline` icon. The emblem reuses `CommunityEmblem` (60 px inside the 68 px ring). Section titles are 18 px extrabold with one blue icon and a gray count pill (this replaces the 22 px titles of Phase 3).
+2. `GradientHeader` has an optional `decoration` slot and now clips to its own edges (used by the sticker grid).
+3. The shared `Button` has 8 px corners, the mockup about 12 px. Not changed; the owner has not asked.
