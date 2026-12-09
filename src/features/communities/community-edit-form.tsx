@@ -1,8 +1,9 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { TextField } from "@/components/ui/text-field";
@@ -17,12 +18,22 @@ import {
   updateCommunity,
   validateName,
 } from "./community-form-api";
+import {
+  loadPendingTransfer,
+  withdrawOwnershipTransfer,
+  type LoadPendingTransferResult,
+  type PendingTransfer,
+} from "./community-transfers-api";
+import { RadioCard } from "./radio-card";
 
 // Same values as the `primary`, `ink` tokens in tailwind.config.js and Tailwind gray-500
 // (icons and placeholders need plain color strings).
 const PRIMARY = "#2457F5";
 const INK = "#151A24";
 const PLACEHOLDER = "#6B7280";
+
+const PENDING_FAILED_MESSAGE =
+  "Couldn\u2019t check for a waiting request. Check your connection and try again.";
 
 // After a saved edit: back to the community page (which reloads when it comes into focus).
 function leaveEdit(communityId: string) {
@@ -33,8 +44,21 @@ function leaveEdit(communityId: string) {
   }
 }
 
+// What the Ownership group knows about an open ownership request.
+type PendingState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; transfer: PendingTransfer | null };
+
+// A reload that fails keeps what is already on screen (a first load that fails shows the error).
+function nextPending(previous: PendingState, result: LoadPendingTransferResult): PendingState {
+  if (result.ok) return { status: "ready", transfer: result.transfer };
+  return previous.status === "ready" ? previous : { status: "error" };
+}
+
 // The grouped form of picture p3e-04: Details, Who can join, Save changes, Ownership, and the
-// Delete community button set apart at the bottom.
+// Delete community button set apart at the bottom. While an ownership request is open, the
+// Ownership row is replaced by the person's row with "Waiting for an answer" and Withdraw.
 export function EditCommunityForm({ community }: { community: CommunityDetail }) {
   const [name, setName] = useState(community.name);
   const [description, setDescription] = useState(community.description ?? "");
@@ -42,6 +66,46 @@ export function EditCommunityForm({ community }: { community: CommunityDetail })
   const [nameError, setNameError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const [pending, setPending] = useState<PendingState>({ status: "loading" });
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawError, setWithdrawError] = useState<string | null>(null);
+
+  // Reads the open request every time this screen comes into focus (also when the person returns
+  // from the picker after sending one). A failed reload keeps what is already on screen. The
+  // form fields above are not touched: only this group changes.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      loadPendingTransfer(community.id).then((result) => {
+        if (cancelled) return;
+        setPending((previous) => nextPending(previous, result));
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [community.id]),
+  );
+
+  function retryPending() {
+    setPending({ status: "loading" });
+    loadPendingTransfer(community.id).then((result) => {
+      setPending((previous) => nextPending(previous, result));
+    });
+  }
+
+  async function withdraw() {
+    if (withdrawing) return;
+    setWithdrawError(null);
+    setWithdrawing(true);
+    const result = await withdrawOwnershipTransfer(community.id);
+    setWithdrawing(false);
+    if (result.ok) {
+      setPending({ status: "ready", transfer: null });
+    } else {
+      setWithdrawError(result.message);
+    }
+  }
 
   async function save() {
     if (saving) return;
@@ -75,6 +139,47 @@ export function EditCommunityForm({ community }: { community: CommunityDetail })
       return;
     }
     leaveEdit(community.id);
+  }
+
+  let ownership: ReactNode;
+  if (pending.status === "loading") {
+    ownership = (
+      <View className="min-h-[64px] items-center justify-center">
+        <ActivityIndicator accessibilityLabel="Loading" color={PRIMARY} />
+      </View>
+    );
+  } else if (pending.status === "error") {
+    ownership = (
+      <View className="p-4">
+        <FormError message={PENDING_FAILED_MESSAGE} />
+        <View className="mt-3">
+          <Button label="Try again" variant="tonal" onPress={retryPending} />
+        </View>
+      </View>
+    );
+  } else if (pending.transfer) {
+    ownership = (
+      <PendingRow transfer={pending.transfer} withdrawing={withdrawing} onWithdraw={withdraw} />
+    );
+  } else {
+    ownership = (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Transfer ownership. The new owner has to accept."
+        onPress={() =>
+          router.push({ pathname: "/transfer-ownership", params: { id: community.id } })
+        }
+        className="min-h-[64px] flex-row items-center px-4 py-3 active:bg-ink/5"
+      >
+        <View className="flex-1">
+          <Text className="font-body-medium text-base text-ink">Transfer ownership</Text>
+          <Text className="mt-0.5 font-body text-[15px] leading-5 text-gray-600">
+            The new owner has to accept.
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={22} color={INK} />
+      </Pressable>
+    );
   }
 
   return (
@@ -119,13 +224,13 @@ export function EditCommunityForm({ community }: { community: CommunityDetail })
         icon={<Ionicons name="lock-open-outline" size={22} color={PRIMARY} />}
       />
       <View accessibilityRole="radiogroup" className="gap-2 rounded-2xl bg-card p-4">
-        <JoinChoice
+        <RadioCard
           title="Open"
           description="Anyone can join."
           selected={type === "open"}
           onPress={() => setType("open")}
         />
-        <JoinChoice
+        <RadioCard
           title="Approval"
           description="You approve each request."
           selected={type === "approval"}
@@ -146,24 +251,12 @@ export function EditCommunityForm({ community }: { community: CommunityDetail })
         title="Ownership"
         icon={<MaterialCommunityIcons name="crown-outline" size={22} color={PRIMARY} />}
       />
-      <View className="overflow-hidden rounded-2xl bg-card">
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            router.push({ pathname: "/transfer-ownership", params: { id: community.id } })
-          }
-          accessibilityLabel="Transfer ownership. The new owner has to accept."
-          className="min-h-[64px] flex-row items-center px-4 py-3 active:bg-ink/5"
-        >
-          <View className="flex-1">
-            <Text className="font-body-medium text-base text-ink">Transfer ownership</Text>
-            <Text className="mt-0.5 font-body text-[15px] leading-5 text-gray-600">
-              The new owner has to accept.
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={22} color={INK} />
-        </Pressable>
-      </View>
+      <View className="overflow-hidden rounded-2xl bg-card">{ownership}</View>
+      {withdrawError ? (
+        <View className="mt-3">
+          <FormError message={withdrawError} />
+        </View>
+      ) : null}
 
       <DeleteCommunity communityId={community.id} />
     </View>
@@ -195,38 +288,29 @@ function GroupTitle({
   );
 }
 
-type JoinChoiceProps = {
-  title: string;
-  description: string;
-  selected: boolean;
-  onPress: () => void;
+type PendingRowProps = {
+  transfer: PendingTransfer;
+  withdrawing: boolean;
+  onWithdraw: () => void;
 };
 
-// One of two stacked radio cards. The selected card has a light blue fill, a 2 px blue border and
-// a filled radio dot (so color is never the only signal). The other card has a transparent 2 px
-// border, so nothing moves when the choice changes.
-function JoinChoice({ title, description, selected, onPress }: JoinChoiceProps) {
+// The person the request was sent to: 44 px picture, name, "Waiting for an answer" and a tonal
+// Withdraw. A deleted account shows as "Someone". Withdraw acts at once, with no dialog (the
+// owner can send the request again).
+function PendingRow({ transfer, withdrawing, onWithdraw }: PendingRowProps) {
+  const name = transfer.person?.displayName ?? "Someone";
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected, selected }}
-      accessibilityLabel={`${title}. ${description}`}
-      onPress={onPress}
-      className={`min-h-[64px] flex-row items-center rounded-xl border-2 px-4 py-3 ${
-        selected
-          ? "border-primary bg-primary/10"
-          : "border-transparent bg-surface active:bg-primary/5"
-      }`}
-    >
-      <Ionicons
-        name={selected ? "radio-button-on" : "radio-button-off"}
-        size={24}
-        color={selected ? PRIMARY : INK}
-      />
-      <View className="ml-3 flex-1">
-        <Text className="font-body-medium text-[17px] leading-6 text-ink">{title}</Text>
-        <Text className="font-body text-[15px] leading-5 text-gray-600">{description}</Text>
+    <View className="min-h-[68px] flex-row items-center gap-3 px-4 py-3">
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Avatar name={name} path={transfer.person?.avatarPath ?? null} size={44} />
       </View>
-    </Pressable>
+      <View className="flex-1">
+        <Text numberOfLines={1} className="font-body-medium text-base text-ink">
+          {name}
+        </Text>
+        <Text className="font-body text-sm text-gray-600">Waiting for an answer</Text>
+      </View>
+      <Button label="Withdraw" variant="tonal" onPress={onWithdraw} loading={withdrawing} />
+    </View>
   );
 }

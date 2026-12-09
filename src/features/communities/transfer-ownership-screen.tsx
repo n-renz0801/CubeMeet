@@ -18,6 +18,8 @@ import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header"
 import { searchPeople, type Person, type SearchResult } from "@/features/friends/friends-list-api";
 import { ErrorBlock, StateBlock } from "@/features/friends/friends-screen";
 
+import { startOwnershipTransfer } from "./community-transfers-api";
+import { TransferConfirmDialog } from "./transfer-confirm-dialog";
 import { loadTransferPickerData, type TransferPickerData } from "./transfer-ownership-api";
 
 // Same values as the `primary` and `ink` tokens (icons and the spinner need plain strings).
@@ -45,8 +47,9 @@ type TransferOwnershipScreenProps = {
 
 // The "pick the new owner" screen (slice 3e, drawn like Invite people, picture p3e-02), owner
 // only. With the search field empty it lists your friends; with 2 or more letters it lists search
-// results. Any registered person can be chosen, a member or not. The Choose button is inert until
-// the confirm dialog exists (step 4c).
+// results. Any registered person can be chosen, a member or not. Choose opens the confirm dialog
+// (picture p3e-05); Send request starts the transfer and returns to the Edit screen, which then
+// shows the person with "Waiting for an answer".
 export function TransferOwnershipScreen({ communityId, userId }: TransferOwnershipScreenProps) {
   const insets = useSafeAreaInsets();
   const [attempt, setAttempt] = useState(0);
@@ -56,6 +59,11 @@ export function TransferOwnershipScreen({ communityId, userId }: TransferOwnersh
   const [searchState, setSearchState] = useState<SearchState | null>(null);
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<TextInput>(null);
+  // The person whose confirm dialog is open, whether the request is being sent, and the error
+  // line of a request that failed.
+  const [chosen, setChosen] = useState<Person | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -106,6 +114,21 @@ export function TransferOwnershipScreen({ communityId, userId }: TransferOwnersh
     }
   }
 
+  async function confirmTransfer(leaveAfter: boolean) {
+    if (!chosen || starting) return;
+    setActionError(null);
+    setStarting(true);
+    const result = await startOwnershipTransfer(communityId, chosen.id, leaveAfter);
+    if (result.ok) {
+      // The spinner stays on until this screen is gone; the Edit screen shows the waiting row.
+      goBack();
+      return;
+    }
+    setStarting(false);
+    setChosen(null);
+    setActionError(result.message);
+  }
+
   function retry() {
     setState({ status: "loading" });
     setAttempt((n) => n + 1);
@@ -133,7 +156,15 @@ export function TransferOwnershipScreen({ communityId, userId }: TransferOwnersh
     return (
       <View className="overflow-hidden rounded-2xl bg-card">
         {people.map((person, index) => (
-          <ChooseRow key={person.id} person={person} isFirst={index === 0} />
+          <ChooseRow
+            key={person.id}
+            person={person}
+            isFirst={index === 0}
+            onChoose={() => {
+              setActionError(null);
+              setChosen(person);
+            }}
+          />
         ))}
       </View>
     );
@@ -278,15 +309,38 @@ export function TransferOwnershipScreen({ communityId, userId }: TransferOwnersh
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
+        <View className="w-full max-w-[420px] self-center px-4 pt-5">
+          {actionError ? (
+            <Text accessibilityRole="alert" className="mb-3 px-1 font-body text-sm text-error">
+              {actionError}
+            </Text>
+          ) : null}
+          {body}
+        </View>
       </ScrollView>
+      {chosen ? (
+        <TransferConfirmDialog
+          key={chosen.id}
+          person={chosen}
+          loading={starting}
+          onCancel={() => setChosen(null)}
+          onConfirm={(leaveAfter) => void confirmTransfer(leaveAfter)}
+        />
+      ) : null}
     </View>
   );
 }
 
-// One person: 44 px picture, name, @username and the primary Choose button. The button does
-// nothing yet (step 4c adds the confirm dialog).
-function ChooseRow({ person, isFirst }: { person: Person; isFirst: boolean }) {
+// One person: 44 px picture, name, @username and the primary Choose button.
+function ChooseRow({
+  person,
+  isFirst,
+  onChoose,
+}: {
+  person: Person;
+  isFirst: boolean;
+  onChoose: () => void;
+}) {
   return (
     <View
       className={
@@ -310,6 +364,7 @@ function ChooseRow({ person, isFirst }: { person: Person; isFirst: boolean }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={"Choose " + person.displayName + " as the new owner"}
+        onPress={onChoose}
         className="min-h-[44px] min-w-[88px] items-center justify-center rounded-lg bg-primary px-4 active:opacity-90"
       >
         <Text className="font-body-medium text-base text-on-primary">Choose</Text>
