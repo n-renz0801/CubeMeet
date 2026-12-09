@@ -244,3 +244,8 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Pictures received so far: `p4-01-profile-tab.png`, `p4-02-notifications.png`, `p4-03-notifications-clear-all.png`, `p4-04-other-profile.png`. The owner still holds: user search, the Friends screen (Received and Sent switch, See all friends with two edge cases), the error lines and loading states.
 - Not done on purpose: "See all" on another person's profile is hidden until slice 4d.
 - NEXT: slice 4c part 2, user search. Ask the owner for its picture first (one picture at a time) and ask where search is reached from. Then slice 4d (the Friends screen: the Friends tile on the Profile tab must open it, and "See all" on another person's profile), then slice 3e.
+
+## Handoff 33 state (Phase 4, 9 Dec 2026)
+- Last commit `4e54c2d` ("feat(friends): another person's profile with friend buttons"). Nothing uncommitted except the untracked `a.out` (never committed). Slice 4c part 1 is done and checked on the Android emulator (see "Slice 4c part 1 state"). Web and iOS untested.
+- Pictures received: `p4-01` to `p4-04`. The owner still holds user search, the Friends screen (Received and Sent switch, See all friends with two edge cases), the error lines and loading states, and sends each one only when that screen is about to be built.
+- NEXT: slice 4c part 2, user search. Ask the owner for its picture first and ask where search is reached from (open question). Then slice 4d (the Friends screen and "See all" on another person's profile), then slice 3e. Handoff file: `docs/handoffs/handoff-33.md`.
