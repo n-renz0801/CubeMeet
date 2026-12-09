@@ -311,3 +311,14 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Handoff 38 written (`docs/handoffs/handoff-38.md`). Slice 3e app steps 1, 2 and 3 are built and checked on Android. Last code commit `78581af`, docs commit `2821a72`. Nothing uncommitted except the untracked `a.out`.
 - Pictures `p3e-01`, `p3e-02`, `p3e-03` and `p3e-06` were sent; the owner holds `p3e-04` and `p3e-05` and sends each one only when its screen is about to be built.
 - NEXT: step 4, Edit community groups, the transfer picker and the confirm dialog (ask for `p3e-04` first, one picture only), then step 5, the two notification rows (the lower half of `p3e-06` is already received).
+
+## Slice 3e step 4 state (9 Dec 2026)
+- BUILT and checked on the Android emulator by the owner: step 4a (commit 1e005d8, the Edit community screen), step 4b (commit 8c287fe, the transfer picker) and step 4c (commit 7284526, the confirm dialog, start and withdraw, the pending row). Pictures `p3e-04` and `p3e-05` received. New files: `community-edit-form.tsx`, `radio-card.tsx`, `transfer-confirm-dialog.tsx`, `transfer-ownership-screen.tsx`, `transfer-ownership-api.ts`, `src\app\transfer-ownership.tsx`. Changed: `community-edit.tsx`, `community-delete.tsx`, `community-transfers-api.ts`, `src\app\communities\edit\[id].tsx`.
+- NOT checked: iOS, web, long names, the error and loading states of the picker and the Ownership group, a pending request to a deleted account, the old owner after "Leave the community" is accepted.
+- NOT built: step 5, the two notification rows (types `community_invitation_received` and `community_transfer_received`, a tap marks read and opens `/communities/<id>`).
+- NEXT: step 5. No new picture is needed (the lower half of `p3e-06` was received). Ask the owner for the notification screen source files first.
+
+## Handoff 39 state (9 Dec 2026)
+- Handoff 39 written (`docs/handoffs/handoff-39.md`). Slice 3e app steps 1 to 4 are built and checked on Android. Last code commit 7284526. Nothing uncommitted except the untracked `a.out`.
+- All six `p3e-` pictures were sent. The owner sends each later screen picture one at a time, only when that screen is about to be built.
+- NEXT: step 5, the two notification rows, then ask what comes after slice 3e (see `docs/ROADMAP.md`).
