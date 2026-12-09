@@ -372,3 +372,18 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - `npx tsc --noEmit` and `npx expo lint` were clean for the final screen 02 files (start of session 45). NOT run for the screen 03 code. The five emulator checks were not reported. Likely `tsc` points: the icon name `map-marker-question-outline` and the `pointerEvents` prop on `KeyboardAvoidingView`.
 - Commits: ask for `git status` and `git log --oneline -5`. The screen 03 code, these docs and handoff 45 are expected uncommitted. Only the untracked `a.out` stays uncommitted. The picture `docs/design/p5-02-create-basic-details.png` may still be missing from the repo; the reference picture for screen 03 must be saved as `docs/design/p5-03-location.png`.
 - Next: handoff 45. Check git, `tsc`, lint and the emulator checks; then design and shell screen 04 (Dates and time zone), starting with the question whether it is also a bottom sheet; then the Community picker and screens 05 to 09; settle the Additional notes conflict (ONE question).
+
+## Phase 5 screen 04 shell state (9 Dec 2026, session 46)
+
+- Supersedes "Phase 5 screen 03 shell state" for the next step. Phase 5 screen 04 (Dates and time zone) is BUILT as a modal bottom sheet over Create Cubemeet, with local state and NO database: new `dates-sheet.tsx`, `dates-model.ts`, `time-zones.ts`, `picker-panel.tsx` and `picker-panel.web.tsx` in `src/features/cubemeets/`, and a changed `create-cubemeet-screen.tsx`. Rules: decisions file, section "Phase 5 screen 04, Dates and time zone bottom sheet, shell BUILT". Screen 03 is committed (1d95937) and was `tsc` and lint clean.
+- No new package: the pickers come from `@expo/ui/community/datetime-picker`.
+- `npx tsc --noEmit` and `npx expo lint` were NOT run for the screen 04 files. Likely `tsc` points: the props of the web `createElement("input", ...)`, and the `display` and `themeVariant` props of the picker.
+- The picture `docs/design/p5-04-dates-time-zone.png` must be saved by the owner. The p5-02 and p5-03 pictures may still be missing from the repo.
+- Next: check `tsc`, lint and the emulator checks of screen 04; then the Community picker and screens 05 to 09; settle the Additional notes conflict (ONE question).
+
+## Phase 5 screen 04 final state (9 Dec 2026, session 46)
+- Supersedes "Phase 5 screen 04 shell state". Screen 04 (Dates and time zone bottom sheet) is DONE as a shell and COMMITTED (c5d294f, "Add Dates and time zone bottom sheet and caption-first rows to Create Cubemeet"), together with the screen 03 follow-ups in `location-sheet.tsx`. `npx tsc --noEmit` and `npx expo lint` are clean. Owner checked Android. Rules: decisions file, sections "Phase 5 screen 04, Dates and time zone bottom sheet, shell BUILT" and "Phase 5 screen 04, final state after polish".
+- Files: `src/features/cubemeets/dates-sheet.tsx`, `dates-model.ts`, `time-zones.ts`, `picker-panel.tsx`, `picker-panel.web.tsx` and the changed `create-cubemeet-screen.tsx` (caption-first rows, date tile).
+- Not committed yet: the docs files (decisions, status, `README-design-reference-p5.md`) and the untracked `a.out` (never commit it).
+- Not verified: iOS, web, day change across zones, screen readers, small screens. The Location row has no detail line yet.
+- Next: the Community picker (the Community row still shows the alert; ask the owner for its picture, ONE at a time), then screens 05 to 09, then settle the Additional notes conflict (ONE question).

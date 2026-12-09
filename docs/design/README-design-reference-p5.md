@@ -19,3 +19,9 @@ Pictures are made or approved by the owner in the Phase 5 design session and sav
 | File | Shows | Rules that win over the picture |
 |---|---|---|
 | `p5-03-location.png` | Screen 03, Location (made with another AI from a written brief), four frames: Physical (venue name, address, finding instructions), Online (platform, meeting link, a callout), Not specified (a map pin with a question mark, "Location not set") and Online with a link error. A deep blue header that fades to white with faint cubes, a white switch card with three rounded pills, icons left of the labels, a "Confirm Location" button. | Built as a modal BOTTOM SHEET with a PLAIN header (no blue band). Every field is optional (no "(optional)" labels, one line "All fields are optional."). One fixed icon per switch pill. "Confirm location" in sentence case. The link error shows only for a typed link that does not start with https://. Border `#C3CDEE` as in the picture. See the decisions file, section "Phase 5 screen 03, Location bottom sheet, shell BUILT". |
+
+## Screen 04 (session 46)
+
+| File | Shows | Rules that win over the picture |
+|---|---|---|
+| `p5-04-dates-time-zone.png` | Screen 04, Dates and time zone (made with another AI from a written brief), four frames: empty, filled (with the "How others will see it" card), the time zone search, and the end-before-start error. | Built as a modal BOTTOM SHEET; the time zone search swaps the content of the same sheet. The preview shows the viewer's local time and a second line with the original zone only when the offsets differ. Offsets are calculated for the start date. Clear on both Start and End. A chevron-down on all four fields, the 44 px close circle, Confirm disabled while the end is not after the start. See the decisions file, section "Phase 5 screen 04, Dates and time zone bottom sheet, shell BUILT". |
