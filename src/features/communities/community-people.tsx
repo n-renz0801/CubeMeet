@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { Children, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -51,6 +52,11 @@ type LoadState =
 
 // The owner action that is running, and on whom. While one runs, every control is disabled.
 type BusyAction = { userId: string; kind: "approve" | "decline" | "remove" | "withdraw" };
+
+// A tap on a member opens that person's profile.
+function openProfile(userId: string) {
+  router.push({ pathname: "/users/[id]", params: { id: userId } });
+}
 
 // The Join requests group (only while requests are pending) and the Members group, under the
 // first card of the community page.
@@ -298,6 +304,7 @@ export function CommunityPeople({
               interactive={controls}
               expanded={expanded}
               trailing={trailing}
+              onOpen={() => openProfile(person.userId)}
             />
           );
         })}
@@ -362,6 +369,9 @@ type PersonItemProps = {
   // While expanded, a long name is cut with an ellipsis to leave room for the buttons.
   expanded?: boolean;
   trailing?: ReactNode;
+  // When set, the picture and the names are one button that opens the person's profile. The
+  // trailing controls stay separate buttons.
+  onOpen?: () => void;
 };
 
 function PersonItem({
@@ -370,17 +380,12 @@ function PersonItem({
   interactive,
   expanded = false,
   trailing,
+  onOpen,
 }: PersonItemProps) {
-  return (
-    <View
-      accessible={!interactive}
-      accessibilityLabel={
-        interactive
-          ? undefined
-          : `${person.displayName}, @${person.username}${isOwnerRow ? ", owner" : ""}`
-      }
-      className="min-h-[68px] flex-row items-center px-4 py-3"
-    >
+  const sentence = `${person.displayName}, @${person.username}${isOwnerRow ? ", owner" : ""}`;
+
+  const identity = (
+    <>
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -410,6 +415,28 @@ function PersonItem({
           {"@" + person.username}
         </Text>
       </View>
+    </>
+  );
+
+  return (
+    <View
+      accessible={!interactive && !onOpen}
+      accessibilityLabel={interactive || onOpen ? undefined : sentence}
+      className="min-h-[68px] flex-row items-center px-4 py-3"
+    >
+      {onOpen ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={sentence}
+          accessibilityHint="Opens profile"
+          onPress={onOpen}
+          className="min-h-[44px] flex-1 flex-row items-center active:opacity-70"
+        >
+          {identity}
+        </Pressable>
+      ) : (
+        <View className="flex-1 flex-row items-center">{identity}</View>
+      )}
       {trailing}
     </View>
   );
