@@ -17,12 +17,17 @@ export const HEADER_OVERLAP = 24;
 type GradientHeaderProps = {
   // Optional: another person's profile has a back circle and no title.
   title?: string;
+  // A bigger, heavier title for top-level tabs (the Cubemeets tab). Off by default.
+  large?: boolean;
   // Draws a 44 px back circle at the left of the title row.
   onBack?: () => void;
   unreadCount?: number;
   showSettings?: boolean;
   // Set to false on screens that draw no bell (another person's profile).
   showBell?: boolean;
+  // A pale circle with a navy bell and a red badge (the Cubemeets tab, owner request 9 Dec 2026).
+  // Off by default: the other headers keep the white badge.
+  paleBell?: boolean;
   // Extra content at the right end of the title row, left of the gear and the bell (the count
   // pill of the Friends screen).
   right?: ReactNode;
@@ -38,9 +43,11 @@ type GradientHeaderProps = {
 // unread badge is white with blue text, because a blue badge would vanish on the blue header.
 export function GradientHeader({
   title,
+  large = false,
   unreadCount: unreadCountProp,
   showSettings = false,
   showBell = true,
+  paleBell = false,
   onBack,
   right,
   decoration,
@@ -80,7 +87,9 @@ export function GradientHeader({
               className={
                 onBack
                   ? "ml-3 flex-1 font-heading text-2xl text-on-primary"
-                  : "font-heading text-2xl text-on-primary"
+                  : large
+                    ? "font-heading-extrabold text-[34px] leading-[40px] text-on-primary"
+                    : "font-heading text-2xl text-on-primary"
               }
             >
               {title}
@@ -99,7 +108,9 @@ export function GradientHeader({
               </Pressable>
             ) : null}
             {right}
-            {showBell ? <BellButton onGradient unreadCount={unreadCountProp} /> : null}
+            {showBell ? (
+              <BellButton onGradient pale={paleBell} unreadCount={unreadCountProp} />
+            ) : null}
           </View>
         </View>
         {children}
