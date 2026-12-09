@@ -890,3 +890,29 @@ Owner decisions and the build of screen 06. Newest wins.
 5. Shared code: `review-step.tsx` now exports `dateTileOf`, `InfoRow`, `Hairline` and `PillButton`. Move them to a shared file when a third screen needs them.
 6. Size learned: NativeWind `h-12 w-12` renders about 42 px in this project, so tiles are 42 px; the emblem on this screen is 42. On Review the emblem is 44 and the "Independent" tile (`h-11 w-11`) renders about 38: a 6 px mismatch between the two states, still open (offer one small edit).
 7. Open: the wording of an unnamed Cubemeet ("Untitled draft" on the tab, "No name yet" on Review, "Untitled event" here); the screen scrolls on the owner's phone because the three bottom buttons take about 190 px (offer a smaller cover or side by side buttons only if he asks); the picture `p5-06-created.png` must be saved in `docs/design/` and a row added to `README-design-reference-p5.md`.
+
+## Phase 5 screen 07, Your drafts, shell BUILT (header still being tuned)
+
+Owner decisions (9 Dec 2026, session 50, asked one at a time):
+- "See all" on the Drafts heading of the Cubemeets tab opens a NEW "Your drafts" screen with its own header (not a drafts-only filter of the tab, not a bottom sheet).
+- An unnamed Cubemeet or draft is called "Untitled Cubemeet" everywhere (tab, Your drafts, Review, Created). It replaces "Untitled draft", "Untitled event" and "No name yet". Done on the tab and Your drafts; still to change on the Created and Review screens.
+- Delete is a trash button at the right of each draft row; a tap on the row resumes the draft. No orange "Draft" badge on the rows of Your drafts (owner request). The draft cards on the Cubemeets tab still show the chip: whether they should lose it is NOT asked yet.
+
+Screen 07 was built from a picture Renz made with another AI (p5-07-your-drafts.png, four frames: with drafts, empty, error, loading) from a written brief (function and content only). Differences from the picture, decided by Claude and approved by the owner:
+1. No Draft badge (owner request).
+2. Row icon: the tab's CubemeetCover (draft colors, 56 px) instead of the picture's different icons (no such data).
+3. Right side of the row: a 44 px pale-red trash circle (#FDECEC fill, #B91C1C icon) instead of a chevron; spoken "Delete <name>". The row is a separate button spoken "Resume <name>. Last saved <time>".
+4. Long names stop at 2 lines with an ellipsis (the picture wraps to 3).
+5. Rows follow the corner scale (16 px) and the shared CARD_SHADOW.
+6. The count is hidden while loading and on error (the picture shows 0).
+7. Empty and error frames use the app's icon tiles (like the Cubemeets tab states) instead of the picture's 3D cube and warning triangle; the empty frame's "Create Cubemeet" opens the create flow.
+8. Newest saved first.
+9. The delete confirmation is screen 08 (not built): in the shell the trash button and the row show alerts.
+
+Header (owner request: copy the reference picture; he tuned it over several rounds and is still adjusting it; newest wins):
+- Layout like the reference: the back circle alone on the first row; under it the title "Your drafts" (28 px) with the count as a TRANSLUCENT white pill (rgba(255,255,255,0.22), bold 19 px white number; about 3.8 to 1 measured, accepted as large text, the owner preferred it to a solid white pill) and under that the subtitle "Pick up where you left off.", all at one left edge. No bell.
+- Backdrop (drafts-header-backdrop.tsx): diagonal blue gradient #1239C4, #2457EA, #3F7DF6; 14 small flat squares on the right (list BLOCKS, fewer than the first try at the owner's request); a CIRCULAR white glow in the lower right made of 20 stacked, nearly transparent circles with one center (constants GLOW_RADIUS 150, GLOW_CENTER_RIGHT 20, GLOW_CENTER_BOTTOM -30, GLOW_STRENGTH 0.92); a 44 px fade into the pale page color #F3F6FE. A truly circular blue gradient needs an SVG library (react-native-svg was not checked).
+- The list sheet is pulled up by SHEET_PULL 16 and has 28 px top corners, background #F3F6FE.
+- The shared GradientHeader was NOT changed (an optional titleSuffix was tried and reverted). create-header-backdrop.tsx got an optional extraBelowTitle prop that screen 07 no longer uses.
+
+Shell only (delete at the build): drafts-sample-data.ts (DRAFTS_SHELL_STATE must stay "ready"). At the build Your drafts loads the person's drafts from the database, newest saved first; the autosave rule of screen 09 is still open.

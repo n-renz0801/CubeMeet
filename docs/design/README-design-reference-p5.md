@@ -25,3 +25,10 @@ Pictures are made or approved by the owner in the Phase 5 design session and sav
 | File | Shows | Rules that win over the picture |
 |---|---|---|
 | `p5-04-dates-time-zone.png` | Screen 04, Dates and time zone (made with another AI from a written brief), four frames: empty, filled (with the "How others will see it" card), the time zone search, and the end-before-start error. | Built as a modal BOTTOM SHEET; the time zone search swaps the content of the same sheet. The preview shows the viewer's local time and a second line with the original zone only when the offsets differ. Offsets are calculated for the start date. Clear on both Start and End. A chevron-down on all four fields, the 44 px close circle, Confirm disabled while the end is not after the start. See the decisions file, section "Phase 5 screen 04, Dates and time zone bottom sheet, shell BUILT". |
+
+## Screens 06 and 07 (session 49 and 50)
+
+| File | Shows | Rules that win over the picture |
+|---|---|---|
+| `p5-06-created.png` | Screen 06, Cubemeet created (made with another AI from a written brief), two frames: complete and minimal. | Built with eight adjustments, no close circle, the success mark lower and the content pulled up. See the decisions file, section "Phase 5 screen 06, Cubemeet created, shell BUILT". |
+| `p5-07-your-drafts.png` | Screen 07, Your drafts (made with another AI from a written brief), four frames: five drafts, empty, error and loading. A blue header with the count next to the title, pixel-like squares at the top right and a white fade; draft rows with different icons, a name, "Last saved ..." and a chevron. | No Draft badge. One cover icon for all rows, a trash button instead of the chevron, names cut at 2 lines, no count while loading or on error. The header was copied closely from the picture and tuned by the owner (translucent count pill, fewer squares, a circular white glow in the lower right). See the decisions file, section "Phase 5 screen 07, Your drafts, shell BUILT (header still being tuned)". |

@@ -413,3 +413,11 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - `npx tsc --noEmit` and `npx expo lint` were clean after the first build of screen 06; they were NOT reported after the later edits of the session: run both first. NOT checked: iOS, web, the Android Back button on the new screen, the minimal frame, long names, small screens, screen readers.
 - Commits: see `git log --oneline -5`. The screen 06 code, the docs of this step, the pictures and handoff 49 are expected to be committed by the owner at the end of the session. Only the untracked `a.out` stays uncommitted (never commit it).
 - Next: handoff 49. Screen 07 (Your drafts), then 08 (Delete draft dialog) and 09 (autosave states); settle the open questions listed in the decisions sections of session 49; add the `p5-06-created.png` row to `docs/design/README-design-reference-p5.md`.
+
+## Handoff 50 state (session 50)
+
+- Phase 5 design-and-shell pass: screens 01 to 06 were already built. New in session 50: screen 07, Your drafts, built as a shell (fixed sample data, no database). Android emulator check by Renz: list, rows, trash button and "See all" from the tab all good; the header look was changed in several rounds at his request and he is still adjusting it.
+- New files in src\features\cubemeets\: your-drafts-screen.tsx, drafts-sample-data.ts (shell only, delete at the build), drafts-header-backdrop.tsx; new route src\app\your-drafts.tsx. Edited: cubemeets-screen.tsx (See all opens /your-drafts; placeholder "Untitled Cubemeet"), create-header-backdrop.tsx (optional prop extraBelowTitle, unused now).
+- Last commit known at the start of session 50: 0caba11 (Document screen 06 and handoff 49). The screen 07 code, the docs of this step and handoff 50 are committed by Renz at the end of session 50: check git log --oneline -5 and git status. Only the untracked a.out stays uncommitted.
+- tsc and lint were clean after the second build of screen 07. NOT reported after the later header rounds: run both first.
+- Next: ask whether the screen 07 header is final, apply "Untitled Cubemeet" to the Created screen (still "Untitled event") and the Review screen (still "No name yet"), then screen 08 (Delete draft dialog) and 09 (autosave states). No database work has started.
