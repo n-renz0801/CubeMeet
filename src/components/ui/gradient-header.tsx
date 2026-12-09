@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
+
 // Drawn top to bottom, between the first (too light) and second (too dark) versions, set by the
 // owner on 9 Dec 2026. White text on the lightest end is about 4.5:1; do not go lighter without darkening the text.
 export const HEADER_START = "#1B3FB8";
@@ -25,11 +27,13 @@ type GradientHeaderProps = {
 // unread badge is white with blue text, because a blue badge would vanish on the blue header.
 export function GradientHeader({
   title,
-  unreadCount = 0,
+  unreadCount: unreadCountProp,
   showSettings = false,
   children,
 }: GradientHeaderProps) {
   const insets = useSafeAreaInsets();
+  const liveUnread = useUnreadNotifications().unreadCount;
+  const unreadCount = unreadCountProp ?? liveUnread;
   const bellLabel = unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications";
 
   return (

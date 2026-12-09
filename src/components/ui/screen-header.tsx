@@ -3,6 +3,8 @@ import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
+
 // Same value as the `ink` token in tailwind.config.js (Ionicons needs a plain color string).
 const INK = "#151A24";
 
@@ -13,8 +15,14 @@ type ScreenHeaderProps = {
   showSettings?: boolean;
 };
 
-export function ScreenHeader({ title, unreadCount = 0, showSettings = false }: ScreenHeaderProps) {
+export function ScreenHeader({
+  title,
+  unreadCount: unreadCountProp,
+  showSettings = false,
+}: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
+  const liveUnread = useUnreadNotifications().unreadCount;
+  const unreadCount = unreadCountProp ?? liveUnread;
   const label = unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications";
 
   return (
