@@ -916,3 +916,18 @@ Header (owner request: copy the reference picture; he tuned it over several roun
 - The shared GradientHeader was NOT changed (an optional titleSuffix was tried and reverted). create-header-backdrop.tsx got an optional extraBelowTitle prop that screen 07 no longer uses.
 
 Shell only (delete at the build): drafts-sample-data.ts (DRAFTS_SHELL_STATE must stay "ready"). At the build Your drafts loads the person's drafts from the database, newest saved first; the autosave rule of screen 09 is still open.
+
+## Phase 5 screen 07, header final, wording applied, screen 08 brief (9 Dec 2026, session 51)
+
+Owner decisions and work (9 Dec 2026, session 51). Newest wins over the screen 07 section above where they differ.
+- The Your drafts header is FINAL (owner). The glow showed visible rings on his phone, so GLOW_RINGS in drafts-header-backdrop.tsx went from 20 to 80; the strength per ring is computed from the ring count, so the look is the same but smooth (Claude's choice over a blur filter, which works only on newer Android and not on iOS). Final constants: GLOW_RADIUS 150, GLOW_CENTER_RIGHT 20, GLOW_CENTER_BOTTOM -30, GLOW_STRENGTH 0.92, GLOW_RINGS 80. Commit 1b03fc3.
+- "Untitled Cubemeet" is now applied on all four places: the Cubemeets tab, Your drafts, Review (replaces "No name yet") and Created (replaces "Untitled event"). Commit 4de01f5. The open-wording lines of the earlier sections are history.
+- The owner does not want the screen 07 picture saved in docs/design. The row for p5-07-your-drafts.png in README-design-reference-p5.md names a file that is not there: known and accepted.
+- Handoff 50 was corrected after a check against the docs: the migration note now names 20261209170000_list_communities_order_by_name.sql as the newest, and the GradientHeader titleSuffix change is confirmed reverted.
+
+Screen 08, Delete draft dialog: brief written in session 51 for another AI (function and content only). The owner has the picture and sends it in the next session; compare it with this brief.
+- Opens from the trash button on a draft row of Your drafts. ONE confirmation, no undo: deleting a draft removes it for good. The person must see WHICH draft is deleted. The safe choice (Cancel) is easy to reach and does not look like the dangerous one.
+- Content: title "Delete this draft?"; the draft (small cover tile like the 3 by 3 dot grid, its name, "Last saved 2m ago"); the message "This draft will be deleted for good. You can't undo this."; buttons "Delete draft" (destructive, red) and "Cancel".
+- Four frames asked: default ("Spring Speedcube Championship", saved "2m ago"); unnamed ("Untitled Cubemeet" in muted gray) and a very long name that stops at 2 lines with an ellipsis; deleting (spinner on the Delete draft button, label "Deleting...", both buttons disabled); error ("Couldn't delete the draft. Try again." inside the dialog, the destructive button reads "Try again").
+- Not wanted: no "don't ask again", no undo, no archive.
+- Claude's lean for the build, NOT asked: its own Modal component like the transfer dialog (the shared ConfirmDialog is red-action only and cannot show the draft), 16 px card corners, CARD_SHADOW, a preview switch for the four frames (default "ready"). Open: what the shell does after Delete draft; whether the tab's draft card also gets a delete. Still to check: that docs/design/README-design-brief-p5.md says one confirmation and no undo (handoff 50 cited it).
