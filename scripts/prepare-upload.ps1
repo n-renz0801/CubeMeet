@@ -1,8 +1,9 @@
 # Copies the files to upload to a new Claude session into Downloads\cubemeet-uploadN,
 # where N is one more than the highest existing number. Run it from anywhere:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1
-# It takes the NEWEST handoff and EVERY design picture, readme and reference page in docs\design,
-# so it never needs editing when a phase adds pictures.
+# It copies ONLY the four files a session needs: CLAUDE.md, the status file, the decisions file
+# and the NEWEST handoff. Design pictures, design readmes, PRD, ARCHITECTURE, ROADMAP and
+# RECOVERY are read on demand (the owner pastes a section or sends one picture when needed).
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -22,11 +23,7 @@ $files = New-Object System.Collections.Generic.List[string]
 foreach ($rel in @(
     'CLAUDE.md',
     'docs\IMPLEMENTATION_STATUS.md',
-    'docs\DECISIONS_AND_OPEN_ITEMS.md',
-    'docs\ROADMAP.md',
-    'docs\ARCHITECTURE.md',
-    'docs\RECOVERY.md',
-    'docs\PRD.md'
+    'docs\DECISIONS_AND_OPEN_ITEMS.md'
   )) {
   $full = Join-Path $root $rel
   if (Test-Path -LiteralPath $full) { $files.Add($full) } else { Write-Host "MISSING: $rel" }
@@ -37,14 +34,7 @@ $handoffs = Get-ChildItem -LiteralPath (Join-Path $root 'docs\handoffs') -Filter
 $newest = $handoffs | Select-Object -Last 1
 if ($newest) { $files.Add($newest.FullName) } else { Write-Host 'MISSING: any handoff file' }
 
-$designFolder = Join-Path $root 'docs\design'
-if (Test-Path -LiteralPath $designFolder) {
-  Get-ChildItem -LiteralPath $designFolder -File | Where-Object {
-    $_.Extension -in '.png', '.html' -or $_.Name -like 'README-design-*.md'
-  } | ForEach-Object { $files.Add($_.FullName) }
-} else {
-  Write-Host 'MISSING: docs\design'
-}
+# Design pictures and readmes are NOT copied: the owner sends one picture when its screen is built.
 
 foreach ($file in $files) { Copy-Item -LiteralPath $file -Destination $dest -Force }
 

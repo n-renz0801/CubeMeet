@@ -25,4 +25,4 @@ Use this when the owner says "handoff" or expects to hit a usage limit. A new se
 
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1
 
-   It copies `CLAUDE.md`, the docs, the newest handoff and every design picture, readme and reference page in `docs/design` into a new numbered folder `Downloads\cubemeet-uploadN` and prints the file list and the count. He uploads every file of that folder to the new session and pastes the handoff prompt. Do not write a different upload command or file list by hand.
+   It copies ONLY `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md` and the newest handoff into a new numbered folder `Downloads\cubemeet-uploadN` and prints the file list and the count. He uploads every file of that folder to the new session and pastes the handoff prompt; the picture of the next screen is sent separately, alone, when that screen is about to be built. Do not write a different upload command or file list by hand.
