@@ -300,3 +300,9 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 
 ## Handoff 37 state (9 Dec 2026)
 - Handoff 37 written. Pictures `p3e-01` and `p3e-02` were sent; the owner holds `p3e-03` to `p3e-06` and sends each one only when its screen is about to be built. Next screen: the invited person (screen 3).
+
+## Slice 3e step 3 state (9 Dec 2026)
+- BUILT and checked on the Android emulator by the owner: the invitation card (commit `5946fc3`) and the new owner's transfer card (commit `78581af`). Pictures `p3e-03` and `p3e-06` received. New files: `community-invitation-card.tsx`, `community-transfer-card.tsx`, `community-transfers-api.ts`. Changed: `community-detail.tsx`, `community-detail-api.ts` (new `invitation` and `transfer` fields), `community-invitations-api.ts` (new `respondToCommunityInvitation`).
+- NOT checked: iOS, web, a very long inviter name, a deleted inviter (shows "Someone"), the load error state with a card on screen, an invitation and an offer at the same time on a small screen.
+- Pictures: the owner has sent `p3e-01`, `p3e-02`, `p3e-03` and `p3e-06`. He still holds `p3e-04` (Edit community) and `p3e-05` (transfer confirm dialog) and sends each one only when its screen is about to be built.
+- NEXT: step 4, Edit community groups, the transfer picker and the confirm dialog. Ask the owner for `p3e-04` first, one picture only. Then step 5, the two notification rows (use the lower half of `p3e-06`, already received).
