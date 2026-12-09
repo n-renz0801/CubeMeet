@@ -46,7 +46,10 @@ const FIELD_FILL = "#EEF2FF";
 // Same subtle border as the Location sheet (owner choice, 9 Dec 2026). Focus and error are 2 px.
 const FIELD_BORDER = "#C3CDEE";
 const CALLOUT_FILL = "#E3EAFB";
-const CARD_SHADOW = { boxShadow: "0px 6px 16px rgba(11, 31, 102, 0.08)" } as const;
+const CARD_SHADOW = {
+  boxShadow: "0px 6px 16px rgba(11, 31, 102, 0.08)",
+  borderCurve: "continuous",
+} as const;
 const SHEET_RADIUS = 28;
 // The time field only needs room for "10:25"; everything else goes to the date.
 const TIME_FIELD_WIDTH = 116;
@@ -90,7 +93,8 @@ function PickerField({
         gap: 8,
         paddingHorizontal: 12,
         backgroundColor: FIELD_FILL,
-        borderRadius: 14,
+        borderRadius: 10,
+        borderCurve: "continuous",
         borderWidth: active || hasError ? 2 : 1,
         borderColor: hasError ? ERROR : active ? PRIMARY : FIELD_BORDER,
       }}
@@ -310,7 +314,8 @@ export function DatesSheet({
                       gap: 8,
                       paddingLeft: 12,
                       backgroundColor: FIELD_FILL,
-                      borderRadius: 14,
+                      borderRadius: 10,
+                      borderCurve: "continuous",
                       borderWidth: 1,
                       borderColor: FIELD_BORDER,
                     }}
@@ -355,7 +360,7 @@ export function DatesSheet({
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode="on-drag"
                 >
-                  <View style={CARD_SHADOW} className="overflow-hidden rounded-[22px] bg-card">
+                  <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
                     {matches.length === 0 ? (
                       <Text className="px-4 py-6 text-center font-body text-sm text-gray-600">
                         No time zone matches that.
@@ -447,7 +452,7 @@ export function DatesSheet({
                   contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 }}
                   keyboardShouldPersistTaps="handled"
                 >
-                  <View style={CARD_SHADOW} className="rounded-[22px] bg-card p-4">
+                  <View style={CARD_SHADOW} className="rounded-2xl bg-card p-4">
                     <GroupHeading
                       title="Start"
                       canClear={value.startDate !== null || value.startTime !== null}
@@ -549,7 +554,8 @@ export function DatesSheet({
                         gap: 8,
                         paddingHorizontal: 12,
                         backgroundColor: FIELD_FILL,
-                        borderRadius: 14,
+                        borderRadius: 10,
+                        borderCurve: "continuous",
                         borderWidth: 1,
                         borderColor: FIELD_BORDER,
                       }}
@@ -568,7 +574,7 @@ export function DatesSheet({
                   {hasError ? null : preview.kind === "ready" ? (
                     <View
                       style={{ backgroundColor: CALLOUT_FILL }}
-                      className="mt-4 rounded-[20px] p-4"
+                      className="mt-4 rounded-2xl p-4"
                     >
                       <View className="flex-row items-center gap-2">
                         <Ionicons name="eye-outline" size={18} color={NAVY} />
@@ -596,7 +602,7 @@ export function DatesSheet({
                   ) : (
                     <View
                       style={{ backgroundColor: CALLOUT_FILL }}
-                      className="mt-4 flex-row items-start gap-3 rounded-[20px] p-4"
+                      className="mt-4 flex-row items-start gap-3 rounded-2xl p-4"
                     >
                       <Ionicons name="information-circle-outline" size={22} color={NAVY} />
                       <View className="flex-1">

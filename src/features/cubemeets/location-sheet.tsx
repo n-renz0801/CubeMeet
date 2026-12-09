@@ -113,7 +113,7 @@ function TypeSegment({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={{ flex: 1, borderRadius: 11, overflow: "hidden" }}
+      style={{ flex: 1, borderRadius: 9, overflow: "hidden" }}
     >
       {selected ? (
         <LinearGradient colors={[NAVY, "#2F5FE0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
@@ -167,7 +167,7 @@ function SheetField({
         <View
           style={{
             backgroundColor: FIELD_FILL,
-            borderRadius: 16,
+            borderRadius: 10,
             borderWidth: focused || hasError ? 2 : 1,
             borderColor: hasError ? ERROR : focused ? PRIMARY : FIELD_BORDER,
           }}
@@ -308,7 +308,7 @@ export function LocationSheet({
                 accessibilityRole="tablist"
                 style={{
                   backgroundColor: TRACK_FILL,
-                  borderRadius: 14,
+                  borderRadius: 12,
                   padding: 3,
                   flexDirection: "row",
                   gap: 2,
@@ -342,7 +342,7 @@ export function LocationSheet({
               keyboardDismissMode="on-drag"
             >
               {value.type === "physical" ? (
-                <View style={CARD_SHADOW} className="gap-4 rounded-[22px] bg-card p-4">
+                <View style={CARD_SHADOW} className="gap-4 rounded-2xl bg-card p-4">
                   <SheetField
                     icon="business-outline"
                     label="Venue name"
@@ -372,7 +372,7 @@ export function LocationSheet({
               ) : null}
 
               {value.type === "online" ? (
-                <View style={CARD_SHADOW} className="gap-4 rounded-[22px] bg-card p-4">
+                <View style={CARD_SHADOW} className="gap-4 rounded-2xl bg-card p-4">
                   <SheetField
                     icon="desktop-outline"
                     label="Platform"
@@ -397,7 +397,7 @@ export function LocationSheet({
                   />
                   <View
                     style={{ backgroundColor: CALLOUT_FILL }}
-                    className="flex-row items-start gap-2.5 rounded-2xl p-3"
+                    className="flex-row items-start gap-2.5 rounded-[10px] p-3"
                   >
                     <Ionicons name="information-circle-outline" size={20} color={NAVY} />
                     <Text className="flex-1 font-body text-sm" style={{ color: NAVY }}>
@@ -408,11 +408,11 @@ export function LocationSheet({
               ) : null}
 
               {value.type === "none" ? (
-                <View style={CARD_SHADOW} className="items-center rounded-[22px] bg-card px-4 py-6">
+                <View style={CARD_SHADOW} className="items-center rounded-2xl bg-card px-4 py-6">
                   <View
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
-                    className="h-14 w-14 items-center justify-center rounded-2xl bg-primary/10"
+                    className="h-14 w-14 items-center justify-center rounded-xl bg-primary/10"
                   >
                     <MaterialCommunityIcons
                       name="map-marker-question-outline"

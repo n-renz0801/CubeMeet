@@ -34,7 +34,10 @@ const FIELD_BORDER = "#C3CDEE";
 // A soft, wide, blurred drop shadow in the header navy, with no outline (owner request, 9 Dec
 // 2026). It uses the `boxShadow` style (React Native 0.76 and newer), which blurs on Android too,
 // unlike `elevation`. Offset 8, blur 32, 8 percent. To make it fainter, lower the last number.
-const CARD_SHADOW = { boxShadow: "0px 4px 8px rgba(11, 31, 102, 0.08)" } as const;
+const CARD_SHADOW = {
+  boxShadow: "0px 4px 8px rgba(11, 31, 102, 0.08)",
+  borderCurve: "continuous",
+} as const;
 
 const SHEET_RADIUS = 28;
 
@@ -49,7 +52,17 @@ function notBuilt(title: string) {
 }
 
 // A group: a small primary icon and a heading above a white card.
-function Group({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
+function Group({
+  icon,
+  title,
+  compact = false,
+  children,
+}: {
+  icon: string;
+  title: string;
+  compact?: boolean;
+  children: ReactNode;
+}) {
   return (
     <View className="mt-6">
       <View className="mb-2 flex-row items-center gap-2">
@@ -58,7 +71,10 @@ function Group({ icon, title, children }: { icon: string; title: string; childre
           {title}
         </Text>
       </View>
-      <View style={CARD_SHADOW} className="rounded-[20px] bg-card p-4">
+      <View
+        style={CARD_SHADOW}
+        className={compact ? "rounded-2xl bg-card px-4 py-1" : "rounded-2xl bg-card p-4"}
+      >
         {children}
       </View>
     </View>
@@ -94,7 +110,8 @@ function LabelledInput({
       <View
         style={{
           backgroundColor: FIELD_FILL,
-          borderRadius: 14,
+          borderRadius: 10,
+          borderCurve: "continuous",
           borderWidth: focused || hasError ? 2 : 1,
           borderColor: hasError ? ERROR : focused ? PRIMARY : FIELD_BORDER,
         }}
@@ -177,12 +194,12 @@ function FormRow({
       accessibilityRole="button"
       accessibilityLabel={label + ", " + value + (detail ? ", " + detail : "")}
       onPress={onPress}
-      className="min-h-[64px] flex-row items-center gap-3 py-1 active:opacity-80"
+      className="min-h-[56px] flex-row items-center gap-3 py-2 active:opacity-80"
     >
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="h-12 w-12 items-center justify-center rounded-xl bg-primary/10"
+        className="h-12 w-12 items-center justify-center rounded-[11px] bg-primary/10"
       >
         {tile ? (
           <>
@@ -227,7 +244,7 @@ function CoverImageBlock() {
     <View
       accessible
       accessibilityLabel="Cover image, default image. Choosing your own comes later."
-      className="mt-3"
+      className="mt-3 pb-3"
     >
       <Text className="font-body-medium text-base text-ink">Cover image</Text>
       <LinearGradient
@@ -237,7 +254,8 @@ function CoverImageBlock() {
         style={{
           marginTop: 8,
           height: 96,
-          borderRadius: 16,
+          borderRadius: 10,
+          borderCurve: "continuous",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -317,7 +335,7 @@ export function CreateCubemeetScreen() {
       >
         <View className="w-full max-w-[420px] self-center px-4 pb-2">
           <Group icon="create-outline" title="Details">
-            <View className="gap-4">
+            <View className="gap-2">
               <LabelledInput
                 label="Cubemeet name"
                 value={name}
@@ -339,7 +357,7 @@ export function CreateCubemeetScreen() {
             </View>
           </Group>
 
-          <Group icon="location-outline" title="Where and when">
+          <Group icon="location-outline" title="Where and when" compact>
             <FormRow
               icon="location-outline"
               label="Location"
@@ -359,7 +377,7 @@ export function CreateCubemeetScreen() {
             />
           </Group>
 
-          <Group icon="sparkles-outline" title="Extras">
+          <Group icon="sparkles-outline" title="Extras" compact>
             <FormRow
               icon="people-outline"
               label="Community"
