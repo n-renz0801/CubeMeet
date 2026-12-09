@@ -106,7 +106,7 @@ function notBuilt(title: string) {
 
 // A draft may have no name. The placeholder text is still an open design question.
 function cubemeetTitle(item: CubemeetListItem): string {
-  return item.name.trim() === "" ? "Untitled draft" : item.name;
+  return item.name.trim() === "" ? "Untitled Cubemeet" : item.name;
 }
 
 function StatusChip({ status }: { status: CubemeetStatus }) {
@@ -472,7 +472,7 @@ export function CubemeetsScreen() {
               status="draft"
               title={DRAFTS_TITLE}
               count={drafts.length}
-              onSeeAll={() => notBuilt("See all drafts")}
+              onSeeAll={() => router.push("/your-drafts")}
             />
             <View className="gap-3">
               {drafts.slice(0, MAX_PER_SECTION).map((item) => (

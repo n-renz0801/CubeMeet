@@ -86,10 +86,10 @@ function Diamond({ size, style, opacity }: { size: number; style: ViewStyle; opa
   );
 }
 
-export function CreateHeaderBackdrop() {
+export function CreateHeaderBackdrop({ extraBelowTitle = 0 }: { extraBelowTitle?: number }) {
   const insets = useSafeAreaInsets();
   // Bottom of the title row, measured from the top of the header.
-  const titleBottom = insets.top + 8 + TITLE_ROW;
+  const titleBottom = insets.top + 8 + TITLE_ROW + extraBelowTitle;
   const height = titleBottom + FADE_BELOW_TITLE;
   const locations: [number, number, number, number] = [
     0,
