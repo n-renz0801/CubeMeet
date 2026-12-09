@@ -21,6 +21,7 @@ type GradientHeaderProps = {
   large?: boolean;
   // Draws a 44 px back circle at the left of the title row.
   onBack?: () => void;
+  solidBack?: boolean;
   unreadCount?: number;
   showSettings?: boolean;
   // Set to false on screens that draw no bell (another person's profile).
@@ -47,6 +48,7 @@ export function GradientHeader({
   unreadCount: unreadCountProp,
   showSettings = false,
   showBell = true,
+  solidBack = false,
   paleBell = false,
   onBack,
   right,
@@ -75,9 +77,13 @@ export function GradientHeader({
               accessibilityLabel="Back"
               onPress={onBack}
               hitSlop={2}
-              className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
+              className={
+                solidBack
+                  ? "h-11 w-11 items-center justify-center rounded-full bg-white active:bg-white/90"
+                  : "h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
+              }
             >
-              <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+              <Ionicons name="arrow-back" size={24} color={solidBack ? HEADER_START : "#FFFFFF"} />
             </Pressable>
           ) : null}
           {title ? (

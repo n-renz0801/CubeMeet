@@ -114,7 +114,7 @@ export function CubemeetCreatedScreen() {
   }
 
   function onView() {
-    Alert.alert("View Cubemeet", "The Cubemeet page is not built yet.");
+    router.replace({ pathname: "/cubemeet", params: { id: "created" } });
   }
 
   function onShare() {
