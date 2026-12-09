@@ -283,3 +283,7 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Migrations `20261209150000` and `20261209160000` are ON HOSTED (the migration list matches local and remote). Local tests: 395 pass. Types regenerated from the local database.
 - The app screens for invitations and ownership transfer are NOT built. This replaces the "NOT done" and "NEXT" lines of the two slice 3e sections above.
 - NEXT: read the design skills named in `CLAUDE.md`, show a mockup of the invite and transfer screens in chat, get one approval, then build.
+
+## Handoff 36 state (9 Dec 2026)
+- Design approved. No app code for slice 3e yet. Last code commit `f818e2b`.
+- NEXT: build the community page with the gradient header (step 1 of `docs/handoffs/handoff-36.md`).

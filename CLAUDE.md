@@ -90,3 +90,9 @@ When the owner says "handoff" (or a usage limit is near), follow the "Handoff pr
 - Renz's PowerShell history is shared with other projects (PisoPulse), so old `delete-account` deploys and `pnpm` lines in it are not CubeMeet.
 - 6 npm audit vulnerabilities exist from the Expo template; never run `npm audit fix --force`.
 - Emulator-only: a "Bluetooth keeps stopping" prompt and a flickering wallpaper on Medium_Phone. If `npx supabase start` fails pulling `postgrest:v17.1`, see `docs/ARCHITECTURE.md`.
+
+## Standing design brief
+Owner request (9 Dec 2026), applies to every NEW design or redesign by default, without being asked again. His words: "make it modern/colored to avoid looking plain/dull. get inspiration from modern apps. still use your design skills. make sure to use hierarchy, grouped categories for organization, icons (but dont overuse icons). you can use gradients."
+- In practice: use the colored gradient header, clear hierarchy and grouped sections.
+- Where it differs from the older tonal style above (for example the ink line under a header), this brief wins for new designs. Contrast 4.5:1 and the other UI rules still apply.
+- Show the mockup in chat first and get approval. Already built screens are not restyled without being asked.

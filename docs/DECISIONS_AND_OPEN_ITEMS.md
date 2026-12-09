@@ -567,3 +567,8 @@ Known gap: invite, decline, invite again sends a notification each time. Revisit
 ## Slice 3e invitations close on joining (9 Dec 2026)
 1. Choice made by Claude and NOT asked: when an invited person becomes a member by any path (Join, an approved request, the community switching to open, an accepted transfer), the pending invitation is closed as `accepted` and its notification is marked read. Migration `20261209160000_close_invitations_on_join.sql` (a trigger on `community_members`).
 2. A join request alone does not close the invitation. If the owner declines that request, the invitation stays open and can still be accepted until it is withdrawn.
+
+## Slice 3e screen design, APPROVED (9 Dec 2026, handoff 36)
+1. APPROVED by the owner: Invite lives on the community page, Transfer ownership on the edit screen.
+2. APPROVED mockup with gradient headers and grouped sections. The complete description is in `docs/handoffs/handoff-36.md`, section "Approved design (complete)"; pictures are `docs/design/p3e-*`. It replaces the community page card of Phase 3 (`03-detail-screen.png`) and regroups the edit screen.
+3. Owner request: on Invite people, someone who asked to join gets an Accept button (not the text "Asked to join").
