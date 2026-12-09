@@ -292,3 +292,11 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - BUILT and checked on the Android emulator by the owner (commit `3fe5a7f`): the community page with the gradient header (step 1 of `docs/handoffs/handoff-36.md`). Picture `p3e-01` received. Changed: `community-detail.tsx` (draws the whole screen: header with back circle, pencil for the owner, 68 px emblem in a white ring, full name, chips for members and Open or Approval; sheet with the description card and the state button), `community-people.tsx` (section titles 18 px with one blue icon and a gray count pill), `gradient-header.tsx` (new optional `decoration` prop, clips to its edges), `src/app/communities/[id].tsx` (no BackHeader). New: `sticker-decoration.tsx`.
 - The owner has no button in the first card yet: "Invite people" comes with step 2. The card is hidden for an owner without a description.
 - NEXT: step 2, the Invite people screen (ask the owner for `p3e-02-invite-people.png`, one picture only) and the Invited section.
+
+## Slice 3e step 2 state (9 Dec 2026)
+- BUILT and checked on the Android emulator by the owner (last code commit abd4d67): the Invite people screen (picture `p3e-02` received) at `/invite-people?id=`, the Invited section on the community page and the "Invite people" button on the owner's card. New files: `src/app/invite-people.tsx`, `invite-people-screen.tsx`, `invite-people-api.ts`, `community-invitations-api.ts`. Changed: `community-people.tsx` (Invited section with Withdraw, owner only), `community-detail.tsx` (owner button).
+- NOT built: steps 3, 4 and 5 of `docs/handoffs/handoff-37.md` (invited person and new owner cards, Edit community groups with the transfer picker and dialog, the two notification rows). iOS and web are not checked.
+- NEXT: step 3, the invitation and transfer cards on the community page. Ask the owner for the picture of screen 3 (the invited person), one picture only.
+
+## Handoff 37 state (9 Dec 2026)
+- Handoff 37 written. Pictures `p3e-01` and `p3e-02` were sent; the owner holds `p3e-03` to `p3e-06` and sends each one only when its screen is about to be built. Next screen: the invited person (screen 3).

@@ -577,3 +577,11 @@ Known gap: invite, decline, invite again sends a notification each time. Revisit
 1. Built in step 1 (choices made by Claude, not asked): the owner's first card has no button until the Invite people screen exists; the card is hidden when the owner has no description. The Join requests heading uses the `person-add-outline` icon. The emblem reuses `CommunityEmblem` (60 px inside the 68 px ring). Section titles are 18 px extrabold with one blue icon and a gray count pill (this replaces the 22 px titles of Phase 3).
 2. `GradientHeader` has an optional `decoration` slot and now clips to its own edges (used by the sticker grid).
 3. The shared `Button` has 8 px corners, the mockup about 12 px. Not changed; the owner has not asked.
+
+## Slice 3e Invite people screen, BUILT (9 Dec 2026)
+1. Built from picture `p3e-02`. The friends list on the screen is the signed-in person's own friends; with 2 or more letters it shows `search_users` results (same rule as the Friends screen). Only the owner can open it; anyone else sees "Only the owner can invite".
+2. Row states: primary Invite, gray text Invited, gray text Member, primary Accept for someone who asked to join (it approves the request with `respond_to_join_request` and then shows Member). After an action the row changes at once and the three groups reload quietly.
+3. Error lines are mapped for every code of `invite_to_community` and `withdraw_community_invitation`. The codes `already_member`, `already_invited` and `no_pending_invitation` count as success (the screen then shows the real state). `has_pending_request` says "They already asked to join. Accept their request instead." `too_many_pending` says the owner has 100 open invitations.
+4. The pending invitations are read in two queries (the table has two links to `profiles`); people without a username or with a deleted account are skipped. The Invited section is read only for the owner.
+5. The owner's card always has the primary "Invite people" button (person-add icon). The pencil in the header is the only Edit entry.
+6. The anti-spam gap (invite, decline, invite again) is still open.
