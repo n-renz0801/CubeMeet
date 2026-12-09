@@ -40,7 +40,7 @@ if ($newest) { $files.Add($newest.FullName) } else { Write-Host 'MISSING: any ha
 $designFolder = Join-Path $root 'docs\design'
 if (Test-Path -LiteralPath $designFolder) {
   Get-ChildItem -LiteralPath $designFolder -File | Where-Object {
-    $_.Extension -in '.png', '.html' -or $_.Name -like 'README-design-reference*.md'
+    $_.Extension -in '.png', '.html' -or $_.Name -like 'README-design-*.md'
   } | ForEach-Object { $files.Add($_.FullName) }
 } else {
   Write-Host 'MISSING: docs\design'
