@@ -338,3 +338,11 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 ## Communities list order state (9 Dec 2026, session 41)
 - BUILT and pushed to production (commit 5270cab): the Communities list is ordered A to Z by name. See the decisions file, section "Communities list ordered by name, BUILT".
 - NEXT: ask the remaining open design questions one at a time, then Phase 5 (Cubemeet creation) from `docs/ROADMAP.md`.
+
+## Member rows open the profile state (9 Dec 2026, session 41)
+- BUILT (commit 728ddaf): member rows on the community page open that person's profile. See the decisions file, section "Community member rows open the profile, BUILT". Emulator checks of the three member-row cases not reported yet.
+- BUILT (commit 9bd69e1): one-line note under the Open card on the Edit community form (Android checked).
+
+## Phase 5 planning state (9 Dec 2026, session 41)
+- Phase 5 is planned but NOT designed or built. Next: a design session (handoff 41) using `docs/design/README-design-brief-p5.md`. After the pictures are approved, a build session starts with slice 1 (Create and drafts): write the rules in the decisions file first, then the migration, then the screens.
+- Last app commit this session: 9bd69e1. Hosted database: migrations up to `20261209170000_list_communities_order_by_name.sql` are pushed.

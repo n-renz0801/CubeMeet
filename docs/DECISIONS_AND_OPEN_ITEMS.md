@@ -626,3 +626,20 @@ Known gap: invite, decline, invite again sends a notification each time. Revisit
 3. Pushed to the real CubeMeet project (nkajmynmcusknfmgwlgj) on 9 Dec 2026 with `npx supabase db push --remote`; the dry run listed only this migration.
 4. "Your communities" on the Profile tab was already sorted by name in the app (`my-communities-api.ts`, `localeCompare`); not changed.
 5. Not checked: whether the app re-sorts the rows after loading (`communities-api.ts` not read). Emulator check of the list order: not reported yet. iOS and web NOT checked.
+
+## Community member rows open the profile, BUILT (9 Dec 2026, session 41)
+1. Owner decision: tapping a member row on a community page opens that person's profile (`/users/[id]`).
+2. Built (commit 728ddaf, no migration): in `community-people.tsx` the picture and the names of a member row are one button. The owner's "...", Remove, Cancel and the Owner tag stay separate and never open a profile. The spoken label is "Name, @username", hint "Opens profile".
+3. Not changed: the Join requests and Invited rows are not tappable (the owner was asked about members only). Making them tappable would help the owner check who is asking: not asked yet.
+4. Verified: prettier, `npx tsc --noEmit` and `npx expo lint` clean. The three Android emulator checks (tap opens the profile, owner controls do not, own row opens the Profile tab): not reported yet. iOS and web NOT checked.
+
+## Edit community note and notification button labels (9 Dec 2026, session 41)
+1. Owner decision: one gray line under the Open card of the Edit community form: "Switching to Open accepts all pending requests at once." It always shows, whichever card is selected. Built in `community-edit-form.tsx` (commit 9bd69e1, 3 added lines, no migration). Android emulator checks passed (reported by the owner). iOS and web NOT checked.
+2. Owner decision: Accept and Decline in a notification row keep their plain spoken labels (no person or community name added for screen readers). No code change. Revisit in Phase 13 (accessibility) if wanted.
+3. Still open and not asked again: friend requests are sorted by name (newest first would need a check of the `friendships` columns), and a declined friend request reads "Request closed" after a reload (it would need a database change).
+
+## Phase 5 plan: design first (9 Dec 2026, session 41)
+1. Owner decision: Phase 5 is DESIGNED first. The owner draws or approves the screens in a new Claude account before any database or app work. The screen list is `docs/design/README-design-brief-p5.md` (24 screens in five proposed slices). The slice order is proposed, not approved.
+2. Scope note: the PRD creation workflow has four steps (Basic Details, Events, Rounds, Review), but events and rounds are Phase 7 in `docs/ROADMAP.md`, so Phase 5 builds Basic Details and Review only. Whether the flow shows the later steps is a design question in the brief.
+3. Rule from handoff 40 still holds: no Phase 5 database work until the rules are answered one question at a time and written in this file.
+4. The next session is handoff 41: a design session. Pictures come back to the build sessions one at a time.
