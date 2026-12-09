@@ -22,7 +22,7 @@ const GLOW_RADIUS = 150;
 const GLOW_CENTER_RIGHT = 20;
 const GLOW_CENTER_BOTTOM = -30;
 const GLOW_STRENGTH = 0.92;
-const GLOW_RINGS = 20;
+const GLOW_RINGS = 80;
 // Each ring adds a little white; together they reach GLOW_STRENGTH at the center.
 const RING_ALPHA = 1 - Math.pow(1 - GLOW_STRENGTH, 1 / GLOW_RINGS);
 const RINGS = Array.from({ length: GLOW_RINGS }, (_, i) => {
