@@ -225,3 +225,10 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - NOT built: the Notifications screen. `src/app/notifications.tsx` is still the old placeholder and `_layout.tsx` still gives that route a native header (set `headerShown: false` when the screen is built).
 - Test data on hosted: notification rows made from the dashboard for the owner's account. Delete them with the other test data before sharing.
 - NEXT: slice 4b-3, the Notifications screen (pictures p4-02 and p4-03, decisions section "Phase 4 notifications screen: decisions before the build"), then the Communities bell, then ask the owner for the picture of slice 4c.
+
+## Slice 4b-3 state (Phase 4, 9 Dec 2026, handoff 31 session)
+- BUILT and checked on the Android emulator by the owner: the Notifications screen (pictures p4-02 and p4-03). New files: `src/features/notifications/notifications-screen.tsx`, `notification-row.tsx`, `notification-time.ts`. Changed: `src/app/notifications.tsx` (now only renders the screen) and `src/app/_layout.tsx` (the notifications route has `headerShown: false`). `tsc` and lint clean. Web and iOS untested.
+- Not done on purpose: a tap on a row only marks it read (opening the sender's profile is slice 4c).
+- UNDONE: the Communities list bell is drawn by hand and still shows no badge (see Slice 4b state above).
+- Test data on hosted: notification rows made from the dashboard. Delete them before the app is shared.
+- NEXT: fix the Communities bell (one shared bell button with the badge, used by `ScreenHeader`, `GradientHeader` and the Communities list; check other screens for hand-drawn bells), then ask the owner for the picture of slice 4c (another person's profile and user search).

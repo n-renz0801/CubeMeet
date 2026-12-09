@@ -49,10 +49,7 @@ export default function RootLayout() {
       <NotificationsProvider>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="notifications"
-            options={{ headerShown: true, title: "Notifications" }}
-          />
+          <Stack.Screen name="notifications" options={{ headerShown: false }} />
         </Stack>
       </NotificationsProvider>
     </AuthProvider>
