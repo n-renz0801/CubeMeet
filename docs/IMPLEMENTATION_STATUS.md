@@ -387,3 +387,8 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Not committed yet: the docs files (decisions, status, `README-design-reference-p5.md`) and the untracked `a.out` (never commit it).
 - Not verified: iOS, web, day change across zones, screen readers, small screens. The Location row has no detail line yet.
 - Next: the Community picker (the Community row still shows the alert; ask the owner for its picture, ONE at a time), then screens 05 to 09, then settle the Additional notes conflict (ONE question).
+
+## Handoff 46 state (9 Dec 2026, session 46)
+- Phase 5 design-and-shell pass: screens 01, 02, 03 and 04 are built and committed. Last commits: 9a8495c (docs, screen 04 final state), c5d294f (Dates and time zone sheet and caption-first rows), eec2baf, 5b0ca0f, 1d95937. `npx tsc --noEmit` and `npx expo lint` clean at c5d294f; Android confirmed by the owner. Only the untracked `a.out` was left (never commit it); the handoff 46 files and the docs of this step are expected uncommitted until he commits them.
+- Next: the Community picker as a bottom sheet shell. The owner has the picture (made with another AI from the session 46 brief) and sends it in the new session. Rules: decisions file, section "Phase 5 Community picker sheet, brief written". Then screens 05 to 09, the Additional notes conflict (ONE question), the open questions listed in `docs/handoffs/handoff-46.md`.
+- No database work has started.
