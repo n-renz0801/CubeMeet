@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
+import { BellButton } from "./bell-button";
 
 // Same value as the `ink` token in tailwind.config.js (Ionicons needs a plain color string).
 const INK = "#151A24";
@@ -21,9 +21,6 @@ export function ScreenHeader({
   showSettings = false,
 }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
-  const liveUnread = useUnreadNotifications().unreadCount;
-  const unreadCount = unreadCountProp ?? liveUnread;
-  const label = unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications";
 
   return (
     <View
@@ -45,22 +42,7 @@ export function ScreenHeader({
             <Ionicons name="settings-outline" size={24} color={INK} />
           </Pressable>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          onPress={() => router.push("/notifications")}
-          hitSlop={2}
-          className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
-        >
-          <Ionicons name="notifications-outline" size={24} color={INK} />
-          {unreadCount > 0 ? (
-            <View className="absolute right-0.5 top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1">
-              <Text className="font-body-semibold text-xs text-on-primary">
-                {unreadCount > 99 ? "99+" : unreadCount}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
+        <BellButton unreadCount={unreadCountProp} />
       </View>
     </View>
   );

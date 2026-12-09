@@ -232,3 +232,9 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - UNDONE: the Communities list bell is drawn by hand and still shows no badge (see Slice 4b state above).
 - Test data on hosted: notification rows made from the dashboard. Delete them before the app is shared.
 - NEXT: fix the Communities bell (one shared bell button with the badge, used by `ScreenHeader`, `GradientHeader` and the Communities list; check other screens for hand-drawn bells), then ask the owner for the picture of slice 4c (another person's profile and user search).
+
+## Slice 4b-4 state (Phase 4, 9 Dec 2026, handoff 32)
+- BUILT: the shared bell `src/components/ui/bell-button.tsx` (`BellButton`, prop `onGradient`, optional `unreadCount`), used by `ScreenHeader`, `GradientHeader` and the Communities list (`communities-list.tsx`). The hand-drawn bells are gone. This resolves the UNDONE item of "Slice 4b state" (the Communities bell had no badge). Checked on the Android emulator: the Communities bell shows its badge. `tsc` and lint clean. Web and iOS untested.
+- Notifications screen: DONE, commit 45c482e (see "Slice 4b-3 state"). The Notifications screen has its own empty-state bell icon, which is not a button.
+- Test data on hosted: notification rows made from the dashboard. Delete them before the app is shared.
+- NEXT: slice 4c, another person's profile and user search. Ask the owner for its picture first (he sends one picture at a time). Also: a tap on a notification row then opens the sender's profile (`handleOpen` in `notifications-screen.tsx`, `item.actor?.id`).

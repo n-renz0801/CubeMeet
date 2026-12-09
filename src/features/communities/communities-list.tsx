@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BellButton } from "@/components/ui/bell-button";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { SearchField } from "@/components/ui/search-field";
@@ -20,9 +21,8 @@ import { LIST_FAILED_MESSAGE, listCommunities, type CommunityListItem } from "./
 import { CommunityCard } from "./community-card";
 import { BAND_HEIGHT, COVER_HEIGHT, EMBLEM_SIZE } from "./community-cover";
 
-// Same values as the `ink` and `primary` tokens in tailwind.config.js (Ionicons needs plain
-// color strings), and Tailwind gray-200 and gray-300 for the loading skeleton.
-const INK = "#151A24";
+// Same value as the `primary` token in tailwind.config.js (Ionicons needs a plain color
+// string), and Tailwind gray-200 and gray-300 for the loading skeleton.
 const PRIMARY = "#2457F5";
 const GRAY_200 = "#E5E7EB";
 const GRAY_300 = "#D1D5DB";
@@ -156,14 +156,7 @@ export function CommunitiesList() {
               <Ionicons name="add" size={22} color={PRIMARY} />
               <Text className="ml-1 font-body-medium text-base text-primary">New</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Notifications"
-              onPress={() => router.push("/notifications")}
-              className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
-            >
-              <Ionicons name="notifications-outline" size={24} color={INK} />
-            </Pressable>
+            <BellButton />
           </View>
           <View className="mt-4">
             <SearchField

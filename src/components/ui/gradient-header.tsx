@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
+import { BellButton } from "./bell-button";
 
 // Drawn top to bottom, between the first (too light) and second (too dark) versions, set by the
 // owner on 9 Dec 2026. White text on the lightest end is about 4.5:1; do not go lighter without darkening the text.
@@ -32,9 +32,6 @@ export function GradientHeader({
   children,
 }: GradientHeaderProps) {
   const insets = useSafeAreaInsets();
-  const liveUnread = useUnreadNotifications().unreadCount;
-  const unreadCount = unreadCountProp ?? liveUnread;
-  const bellLabel = unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications";
 
   return (
     <LinearGradient
@@ -60,22 +57,7 @@ export function GradientHeader({
                 <Ionicons name="settings-outline" size={24} color="#FFFFFF" />
               </Pressable>
             ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={bellLabel}
-              onPress={() => router.push("/notifications")}
-              hitSlop={2}
-              className="h-11 w-11 items-center justify-center rounded-full active:bg-white/15"
-            >
-              <Ionicons name="notifications-outline" size={24} color="#FFFFFF" />
-              {unreadCount > 0 ? (
-                <View className="absolute right-0.5 top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-card px-1">
-                  <Text className="font-body-semibold text-xs text-primary">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
+            <BellButton onGradient unreadCount={unreadCountProp} />
           </View>
         </View>
         {children}
