@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import { useState, type ComponentProps } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +9,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
 
 import { formatCommunity, type CommunityChoice } from "./community-sheet";
+import { setCreatedCubemeet } from "./created-cubemeet-store";
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
 import { formatLocation, type LocationValue } from "./location-sheet";
@@ -40,7 +42,7 @@ const REVIEW_SHELL_STATE = "ready" as ReviewShellState;
 const ERROR_TEXT = "Could not create the Cubemeet. Try again.";
 
 // The same little calendar tile as the Create rows: the start month over the start day.
-function dateTileOf(value: DatesValue): { month: string; day: string } | null {
+export function dateTileOf(value: DatesValue): { month: string; day: string } | null {
   const date = value.startDate ?? value.endDate;
   if (!date) return null;
   const noon = Date.UTC(date.y, date.m - 1, date.d, 12);
@@ -84,7 +86,7 @@ function GroupHead({
 }
 
 // One row of a card: a 48 px tile (a calendar tile or an icon), the main line and a muted detail.
-function InfoRow({
+export function InfoRow({
   icon,
   tile,
   main,
@@ -134,14 +136,14 @@ function InfoRow({
   );
 }
 
-function Hairline() {
+export function Hairline() {
   return <View className="ml-[60px] h-px bg-ink/10" />;
 }
 
 // A fully rounded button. "primary" is the gradient pill of the sheets, "tonal" a pale blue pill.
 // It can show a spinner next to its label while loading. Not the shared Button (that one has 8 px
 // corners and hides its label while loading).
-function PillButton({
+export function PillButton({
   label,
   onPress,
   variant,
@@ -272,7 +274,14 @@ export function ReviewStep({
       return;
     }
     setHint(null);
-    Alert.alert("Create Cubemeet", "Creating is not built yet. It comes with the database.");
+    setCreatedCubemeet({
+      name: trimmedName,
+      description: trimmedDescription,
+      location,
+      dates,
+      community,
+    });
+    router.replace("/cubemeet-created");
   }
 
   function onSaveDraft() {
