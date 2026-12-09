@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { avatarUrl } from "@/features/auth/avatar-api";
 
+import { loadPendingInvitations, withdrawCommunityInvitation } from "./community-invitations-api";
 import {
   removeCommunityMember,
   respondToJoinRequest,
@@ -44,10 +45,12 @@ type CommunityPeopleProps = {
 };
 
 type LoadState =
-  { status: "loading" } | { status: "error" } | { status: "ready"; people: CommunityPeopleData };
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; people: CommunityPeopleData; invited: PersonRow[] };
 
 // The owner action that is running, and on whom. While one runs, every control is disabled.
-type BusyAction = { userId: string; kind: "approve" | "decline" | "remove" };
+type BusyAction = { userId: string; kind: "approve" | "decline" | "remove" | "withdraw" };
 
 // The Join requests group (only while requests are pending) and the Members group, under the
 // first card of the community page.
@@ -68,10 +71,17 @@ export function CommunityPeople({
 
   useEffect(() => {
     let cancelled = false;
-    loadCommunityPeople(communityId).then((result) => {
+    // Only the owner can read the invitations, so everyone else skips that query.
+    const noInvitations = Promise.resolve({ ok: true as const, invited: [] as PersonRow[] });
+    Promise.all([
+      loadCommunityPeople(communityId),
+      isOwner ? loadPendingInvitations(communityId) : noInvitations,
+    ]).then(([result, invitations]) => {
       if (cancelled) return;
       setState((previous) => {
-        if (result.ok) return { status: "ready", people: result.people };
+        if (result.ok && invitations.ok) {
+          return { status: "ready", people: result.people, invited: invitations.invited };
+        }
         // A failed quiet reload keeps the groups that are already on screen.
         return previous.status === "ready" ? previous : { status: "error" };
       });
@@ -82,7 +92,7 @@ export function CommunityPeople({
     return () => {
       cancelled = true;
     };
-  }, [communityId, reloadKey, attempt]);
+  }, [communityId, isOwner, reloadKey, attempt]);
 
   function retry() {
     setState({ status: "loading" });
@@ -116,6 +126,7 @@ export function CommunityPeople({
   }
 
   const { requests, members } = state.people;
+  const invited = state.invited;
   // The owner first, then everyone else in the order they joined.
   const ordered = [
     ...members.filter((person) => person.userId === ownerId),
@@ -171,6 +182,46 @@ export function CommunityPeople({
                         />
                       </View>
                     ) : null
+                  }
+                />
+              );
+            })}
+          </PeopleGroup>
+        </>
+      ) : null}
+
+      {invited.length > 0 ? (
+        <>
+          <SectionTitle title="Invited" count={invited.length} icon="send-outline" />
+          <PeopleGroup>
+            {invited.map((person) => {
+              const withdrawing = busy?.userId === person.userId && busy.kind === "withdraw";
+              return (
+                <PersonItem
+                  key={person.userId}
+                  person={person}
+                  interactive
+                  trailing={
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Withdraw the invitation to ${person.displayName}`}
+                      accessibilityState={{ disabled: anyBusy, busy: withdrawing }}
+                      disabled={anyBusy}
+                      onPress={() =>
+                        void perform({ userId: person.userId, kind: "withdraw" }, () =>
+                          withdrawCommunityInvitation(communityId, person.userId),
+                        )
+                      }
+                      className={`min-h-[44px] min-w-[88px] items-center justify-center rounded-lg bg-primary/10 px-4 active:bg-primary/20 ${
+                        anyBusy && !withdrawing ? "opacity-60" : ""
+                      }`}
+                    >
+                      {withdrawing ? (
+                        <ActivityIndicator size="small" color={PRIMARY} />
+                      ) : (
+                        <Text className="font-body-medium text-base text-primary">Withdraw</Text>
+                      )}
+                    </Pressable>
                   }
                 />
               );

@@ -43,15 +43,15 @@ type LoadState =
   | { status: "not_found" }
   | { status: "ready"; detail: CommunityDetail; version: number };
 
-// One full-width button in the first card. The label follows the person's state. The owner has no
-// button here yet: Edit is the pencil in the header, and "Invite people" arrives with its screen.
+// One full-width button in the first card. The label follows the person's state. The owner gets
+// "Invite people" (Edit is the pencil in the header).
 function buttonFor(
   relation: CommunityRelation,
   type: CommunityDetail["membershipType"],
-): { label: string; variant: "primary" | "tonal" } | null {
+): { label: string; variant: "primary" | "tonal"; icon?: "person-add-outline" } {
   switch (relation) {
     case "owner":
-      return null;
+      return { label: "Invite people", variant: "primary", icon: "person-add-outline" };
     case "member":
       return { label: "Leave community", variant: "tonal" };
     case "pending":
@@ -61,11 +61,6 @@ function buttonFor(
         ? { label: "Join community", variant: "primary" }
         : { label: "Request to join", variant: "primary" };
   }
-}
-
-// The first card exists when there is a description or a button.
-function hasCard(detail: CommunityDetail): boolean {
-  return Boolean(detail.description) || buttonFor(detail.relation, detail.membershipType) !== null;
 }
 
 type CommunityDetailViewProps = {
@@ -162,17 +157,14 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
     body = (
       <View>
         <DetailCard key={state.version} detail={detail} onChanged={reload} />
-        {/* Without a card the first section title would sit too low: pull it up. */}
-        <View className={hasCard(detail) ? undefined : "-mt-8"}>
-          <CommunityPeople
-            communityId={detail.id}
-            ownerId={detail.ownerId}
-            isOwner={detail.relation === "owner"}
-            memberCount={detail.memberCount}
-            reloadKey={attempt}
-            onChanged={reload}
-          />
-        </View>
+        <CommunityPeople
+          communityId={detail.id}
+          ownerId={detail.ownerId}
+          isOwner={detail.relation === "owner"}
+          memberCount={detail.memberCount}
+          reloadKey={attempt}
+          onChanged={reload}
+        />
       </View>
     );
   }
@@ -306,6 +298,9 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
 
   function onPress() {
     switch (detail.relation) {
+      case "owner":
+        router.push({ pathname: "/invite-people", params: { id: detail.id } });
+        break;
       case "member":
         setError(null);
         setLeaveOpen(true);
@@ -320,8 +315,6 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
         break;
     }
   }
-
-  if (!hasCard(detail)) return null;
 
   const leaveMessage =
     detail.membershipType === "open"
@@ -343,6 +336,7 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
           <Button
             label={button.label}
             variant={button.variant}
+            icon={button.icon}
             loading={busy && !leaveOpen}
             onPress={onPress}
             large
