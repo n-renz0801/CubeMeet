@@ -326,3 +326,11 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 ## Slice 3e step 5 state (9 Dec 2026, session 40)
 - BUILT and checked on the Android emulator by the owner: step 5, the two notification rows (`notification-row.tsx`, `notifications-api.ts`, `notifications-screen.tsx`). Slice 3e APP is now complete on Android. NOT checked: iOS, web, a very long community name in a row, a row whose sender account is deleted, the bold community name against `p3e-06`.
 - NEXT: ask the owner the open design questions listed in handoff 39 (member rows opening a profile, the approval-to-open note on the edit form, the community list order, Friends requests order), then decide the next slice from `docs/ROADMAP.md` (not uploaded in session 40: ask for it) and ask for its picture, ONE only.
+
+## Notifications inline actions state (9 Dec 2026, session 40)
+- BUILT and checked on the Android emulator by the owner: the Notifications screen with sections, type badges, Accept and Decline inside the rows and status chips (`notifications-api.ts`, `notification-row.tsx`, `notifications-screen.tsx`). See the decisions file, section "Notifications inline actions, BUILT". NOT checked: iOS, web, long names, a deleted sender, a failed state lookup, the 100 row limit.
+
+## Handoff 40 state (9 Dec 2026)
+- Handoff 40 written (`docs/handoffs/handoff-40.md`). Phases 3 and 4 are complete on Android (slice 3e and the inline-action Notifications screen included). Code and docs were committed in the same step as the handoff; confirm with `git status` and `git log --oneline -5`. Only the untracked `a.out` stays uncommitted.
+- No design pictures are pending. The owner sends each later screen picture one at a time, only when that screen is about to be built.
+- NEXT: ask the owner the open design questions listed in handoff 40, then Phase 5 (Cubemeet creation) from `docs/ROADMAP.md`: read the PRD sections on Cubemeet creation first, ask for the picture of the first screen (ONE) and write the rules in the decisions file before any database work.
