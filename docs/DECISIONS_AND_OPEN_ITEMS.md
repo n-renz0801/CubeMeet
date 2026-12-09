@@ -688,3 +688,24 @@ Owner approved the mockup of the loading, empty and error states "as drawn" (cha
 6. Owner chose to design each remaining Phase 5 screen and then BUILD IT AS A SHELL right after (sample data, no database), as with screen 01.
 7. Still open: how the original time zone is shown to others (screens 04 and 10), the title of an unnamed draft, the default cover image (screen 24), what "See all" on Drafts opens (screen 07). Screens 03 to 09 are not designed. No database work until the rules are answered one question at a time and written here.
 
+## Phase 5 screen 02, Create Cubemeet Basic Details, shell BUILT (9 Dec 2026, session 44)
+Owner sent the picture `docs/design/p5-02-create-basic-details.png` (made with another AI from a written brief). It was compared with the rules in "Phase 5 Create Cubemeet flow, owner decisions"; where they differ, the written rules win. Differences found and how they were settled:
+1. Additional notes was missing in the picture: it is added (PRD section 5 lists it).
+2. Autosave: the picture has a green line at the bottom. The rules win: a chip in the header with Saving, Saved, Could not save. Before the first edit the chip is not shown (its space is kept).
+3. Buttons: the picture has Back and Next. Built with ONE primary Next (the back circle in the header goes back).
+4. Grouping: built as the three groups of the rules (Details, Where and when, Extras). The cover image sits in Extras with Community, not between Description and Location.
+5. Community defaults to Independent (the picture shows "Cube Club"). Location shows "Not specified", Dates and time zone shows "Not set".
+6. Header (owner chose, asked as a tappable question): the picture's lighter blue with floating cubes, drawn in `create-header-backdrop.tsx`. It covers the header gradient on this screen only. The stepper and the chip sit on it; the stop numbers `BACKDROP_STOPS` tune where the dark part ends.
+7. Bell: kept as on the Cubemeets tab (pale circle, navy bell, red badge), as the picture shows. Claude's choice, not asked.
+8. Counters: 100 for the name and 500 for the text fields come from the picture. The PRD gives no limits, so they are NOT confirmed placeholders.
+9. Next with an empty name shows the error "Enter a name to continue." under the field (Claude's choice; the rules say Next works with only the name filled in).
+10. Cover image: a plain placeholder with "Default image. Choosing your own comes later." and no action until slice 5. The default image is still open (screen 24).
+11. Step indicator: four steps, current step 1, the others dimmed, NOT tappable, with a spoken label "Step 1 of 4". Events and Rounds are "later" placeholder steps.
+12. Files: `src/features/cubemeets/create-cubemeet-screen.tsx`, `create-step-indicator.tsx`, `create-header-backdrop.tsx`; the route `src/app/create-cubemeet.tsx`. The Create Cubemeet card on the tab opens it. State is local only: NO database. Tapping the chip cycles its three states (shell only).
+13. Still open: how the original time zone is shown to others, the title of an unnamed draft, the default cover image, what "See all" on Drafts opens, and the screens 03 to 09.
+
+## Phase 5 screen 02, autosave chip removed (9 Dec 2026, session 44)
+Owner checked the screen 02 shell on the emulator (all checks passed) and asked to REMOVE the autosave chip. This replaces point 2 of the screen 02 differences above and point 4 of "Phase 5 Create Cubemeet flow, owner decisions" (the chip with Saving, Saved, Could not save):
+1. The Create Cubemeet screen shows no autosave chip and no autosave line. The shell has no timer or save state.
+2. Drafts still save automatically at the build (PRD). How the person learns it saved, and what happens when saving fails, is NOT designed: screen 09 (autosave states) is open again and must be decided with the owner before the build.
+3. The header now holds the title row and the step indicator only.
