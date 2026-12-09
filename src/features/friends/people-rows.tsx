@@ -234,16 +234,19 @@ export function SentRow({
 export function FriendRow({
   person,
   isFirst,
+  isYou = false,
   onOpen,
 }: {
   person: Person;
   isFirst: boolean;
+  // The row is the signed-in person (in someone else's list of friends): shows a "You" chip.
+  isYou?: boolean;
   onOpen: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={describe(person)}
+      accessibilityLabel={isYou ? describe(person) + ", you" : describe(person)}
       accessibilityHint="Opens their profile"
       onPress={onOpen}
       className={
@@ -253,6 +256,11 @@ export function FriendRow({
     >
       <Avatar name={person.displayName} path={person.avatarPath} size={44} />
       <Names person={person} />
+      {isYou ? (
+        <View className="rounded-full bg-primary/10 px-2.5 py-0.5">
+          <Text className="font-body-medium text-sm text-primary">You</Text>
+        </View>
+      ) : null}
       <Ionicons name="chevron-forward" size={20} color={GRAY} />
     </Pressable>
   );

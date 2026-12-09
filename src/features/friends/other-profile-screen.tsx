@@ -203,13 +203,27 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         <FriendButtonArea relationship={data.relationship} busy={busy} onAction={handleAction} />
         {actionError ? <FormError message={actionError} /> : null}
 
-        <View className="mb-3 mt-7 flex-row items-center gap-3">
-          <Text accessibilityRole="header" className="font-heading text-xl text-ink">
-            Friends
-          </Text>
-          <View className="rounded-full bg-gray-200 px-2.5 py-0.5">
-            <Text className="font-body-medium text-sm text-ink">{data.friendCount}</Text>
+        <View className="mb-1 mt-5 flex-row items-center justify-between">
+          <View className="flex-row items-center gap-3">
+            <Text accessibilityRole="header" className="font-heading text-xl text-ink">
+              Friends
+            </Text>
+            <View className="rounded-full bg-gray-200 px-2.5 py-0.5">
+              <Text className="font-body-medium text-sm text-ink">{data.friendCount}</Text>
+            </View>
           </View>
+          {data.friendCount > 0 ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={
+                "See all of " + firstName(data.profile.displayName) + "\u2019s friends"
+              }
+              onPress={() => router.push({ pathname: "/their-friends", params: { id: userId } })}
+              className="min-h-[44px] justify-center px-1"
+            >
+              <Text className="font-body-semibold text-base text-primary">See all</Text>
+            </Pressable>
+          ) : null}
         </View>
         {data.friends.length === 0 ? (
           <StateCard>

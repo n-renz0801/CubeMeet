@@ -177,3 +177,52 @@ export function applyFriendAction(
       return { ...data, friends: without(data.friends) };
   }
 }
+
+export type PersonFriendsResult =
+  { kind: "ok"; displayName: string; people: Person[] } | { kind: "not_found" } | { kind: "error" };
+
+// Loads every accepted friend of ONE person (the See all friends screen), sorted by name. Row
+// level security shows accepted friendships to every logged-in user. A friend whose account was
+// deleted is left out. A person who is missing or deleted gives "not_found". The friendships query
+// returns at most the default 1000 rows.
+export async function fetchFriendsOf(personId: string): Promise<PersonFriendsResult> {
+  // The id comes from the address of the screen; checking it keeps it safe to put into the filter.
+  if (!UUID.test(personId)) return { kind: "not_found" };
+  try {
+    const profile = await supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", personId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (profile.error) return { kind: "error" };
+    if (!profile.data) return { kind: "not_found" };
+
+    const { data, error } = await supabase
+      .from("friendships")
+      .select("requester_id, addressee_id")
+      .eq("status", "accepted")
+      .or("requester_id.eq." + personId + ",addressee_id.eq." + personId);
+    if (error) return { kind: "error" };
+
+    const ids = Array.from(
+      new Set(
+        (data ?? []).map((row) =>
+          row.requester_id === personId ? row.addressee_id : row.requester_id,
+        ),
+      ),
+    );
+    const profiles = await fetchProfiles(ids);
+    if (!profiles) return { kind: "error" };
+
+    const people = ids
+      .flatMap((id) => {
+        const person = profiles.get(id);
+        return person ? [person] : [];
+      })
+      .sort(compareByName);
+    return { kind: "ok", displayName: profile.data.display_name, people };
+  } catch {
+    return { kind: "error" };
+  }
+}

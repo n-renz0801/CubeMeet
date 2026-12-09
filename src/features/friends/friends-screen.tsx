@@ -86,7 +86,7 @@ function letterOf(name: string): string {
   return /\p{L}/u.test(first) ? first.toLocaleUpperCase() : "#";
 }
 
-function groupByLetter(people: Person[]): { letter: string; people: Person[] }[] {
+export function groupByLetter(people: Person[]): { letter: string; people: Person[] }[] {
   const groups = new Map<string, Person[]>();
   for (const person of people) {
     const letter = letterOf(person.displayName);
@@ -104,7 +104,7 @@ function groupByLetter(people: Person[]): { letter: string; people: Person[] }[]
 }
 
 // A short state on the sheet itself (empty, nothing found, hint, error): centered, no card.
-function StateBlock({
+export function StateBlock({
   icon,
   title,
   line,
@@ -133,7 +133,7 @@ function StateBlock({
   );
 }
 
-function ErrorBlock({ onRetry }: { onRetry: () => void }) {
+export function ErrorBlock({ onRetry }: { onRetry: () => void }) {
   return (
     <StateBlock>
       <View className="flex-row items-center gap-2">

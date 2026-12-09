@@ -67,6 +67,7 @@ export function GradientHeader({
           {title ? (
             <Text
               accessibilityRole="header"
+              numberOfLines={onBack ? 1 : undefined}
               className={
                 onBack
                   ? "ml-3 flex-1 font-heading text-2xl text-on-primary"
