@@ -29,7 +29,6 @@ const FIELD_FILL = "#EEF2FF";
 const FIELD_BORDER = "#C3CDEE";
 const CALLOUT_FILL = "#E3EAFB";
 const CARD_SHADOW = { boxShadow: "0px 6px 16px rgba(11, 31, 102, 0.08)" } as const;
-const THUMB_SHADOW = { boxShadow: "0px 2px 6px rgba(11, 31, 102, 0.22)" } as const;
 const SHEET_RADIUS = 28;
 
 // Shell placeholders: the PRD gives no limits for these fields, so they are NOT confirmed.
@@ -82,22 +81,20 @@ function isValidLink(link: string): boolean {
   return /^https:\/\/[^\s/]+\.[^\s/]+\S*$/i.test(trimmed);
 }
 
-// One segment of the type switch. The selected segment is a raised, coloured blue thumb with white
-// text; the others are plain navy text on the pale track (owner choice, 9 Dec 2026).
+// One segment of the type switch, text only. The selected segment is a coloured blue thumb with
+// white text; the others are plain navy text on the pale track (owner choice, 9 Dec 2026). No
+// shadow: the Android box shadow drew a square halo around the rounded thumb.
 function TypeSegment({
   label,
-  icon,
   selected,
   onPress,
 }: {
   label: string;
-  icon: IoniconName;
   selected: boolean;
   onPress: () => void;
 }) {
   const content = (
-    <View className="min-h-[44px] flex-row items-center justify-center gap-1.5 px-2">
-      <Ionicons name={icon} size={16} color={selected ? "#FFFFFF" : NAVY} />
+    <View className="min-h-[44px] items-center justify-center px-2">
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -116,19 +113,15 @@ function TypeSegment({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={{ flex: 1 }}
+      style={{ flex: 1, borderRadius: 11, overflow: "hidden" }}
     >
-      <View style={[{ borderRadius: 11 }, selected ? THUMB_SHADOW : null]}>
-        <View style={{ borderRadius: 11, overflow: "hidden" }}>
-          {selected ? (
-            <LinearGradient colors={[NAVY, "#2F5FE0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-              {content}
-            </LinearGradient>
-          ) : (
-            content
-          )}
-        </View>
-      </View>
+      {selected ? (
+        <LinearGradient colors={[NAVY, "#2F5FE0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+          {content}
+        </LinearGradient>
+      ) : (
+        content
+      )}
     </Pressable>
   );
 }
@@ -323,19 +316,16 @@ export function LocationSheet({
               >
                 <TypeSegment
                   label="Physical"
-                  icon="location-outline"
                   selected={value.type === "physical"}
                   onPress={() => set({ type: "physical" })}
                 />
                 <TypeSegment
                   label="Online"
-                  icon="desktop-outline"
                   selected={value.type === "online"}
                   onPress={() => set({ type: "online" })}
                 />
                 <TypeSegment
                   label="Not specified"
-                  icon="ban-outline"
                   selected={value.type === "none"}
                   onPress={() => set({ type: "none" })}
                 />

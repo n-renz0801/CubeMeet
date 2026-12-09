@@ -11,6 +11,8 @@ import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header"
 
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
+import { DEFAULT_DATES, formatDatesRow, type DatesValue } from "./dates-model";
+import { DatesSheet } from "./dates-sheet";
 import {
   DEFAULT_LOCATION,
   LocationSheet,
@@ -137,37 +139,77 @@ function LabelledInput({
   );
 }
 
-// A tappable row that opens a picker screen and then shows the chosen value.
+// The little calendar tile of a set date: the start month over the start day.
+type DateTile = { month: string; day: string };
+
+function dateTileOf(value: DatesValue): DateTile | null {
+  const date = value.startDate ?? value.endDate;
+  if (!date) return null;
+  const noon = Date.UTC(date.y, date.m - 1, date.d, 12);
+  return {
+    month: new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" }).format(noon),
+    day: String(date.d),
+  };
+}
+
+// A tappable row that opens a picker and then shows the chosen value. Three levels: a small gray
+// caption (the field name), the value in medium weight (gray while nothing is set), and an
+// optional muted detail line. A row with a `tile` shows a calendar tile instead of the icon.
 function FormRow({
   icon,
   label,
   value,
+  detail,
+  isSet = true,
+  tile,
   onPress,
 }: {
   icon: string;
   label: string;
   value: string;
+  detail?: string | null;
+  isSet?: boolean;
+  tile?: DateTile | null;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label + ", " + value}
+      accessibilityLabel={label + ", " + value + (detail ? ", " + detail : "")}
       onPress={onPress}
-      className="min-h-[56px] flex-row items-center gap-3 active:opacity-80"
+      className="min-h-[64px] flex-row items-center gap-3 py-1 active:opacity-80"
     >
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10"
+        className="h-12 w-12 items-center justify-center rounded-xl bg-primary/10"
       >
-        <Ionicons name={icon as "location-outline"} size={22} color={PRIMARY} />
+        {tile ? (
+          <>
+            <Text className="font-body-medium text-xs leading-4 text-primary">{tile.month}</Text>
+            <Text className="font-heading-extrabold text-xl leading-6 text-primary">
+              {tile.day}
+            </Text>
+          </>
+        ) : (
+          <Ionicons name={icon as "location-outline"} size={22} color={PRIMARY} />
+        )}
       </View>
       <View className="flex-1">
-        <Text className="font-body-medium text-base text-ink">{label}</Text>
-        <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+        <Text className="font-body text-sm text-gray-600">{label}</Text>
+        <Text
+          numberOfLines={1}
+          className={
+            isSet ? "font-body-medium text-base text-ink" : "font-body text-base text-gray-600"
+          }
+        >
           {value}
         </Text>
+        {detail ? (
+          <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+            {detail}
+          </Text>
+        ) : null}
       </View>
       <Ionicons name="chevron-forward" size={20} color={GRAY} />
     </Pressable>
@@ -175,7 +217,7 @@ function FormRow({
 }
 
 function Divider() {
-  return <View className="ml-[52px] h-px bg-ink/10" />;
+  return <View className="ml-[60px] h-px bg-ink/10" />;
 }
 
 // The cover image row. Choosing a picture is slice 5, so for now it only shows the default image.
@@ -212,10 +254,12 @@ function CoverImageBlock() {
 // Screen 02 of Phase 5: Create Cubemeet, Basic Details (picture p5-02, shell with local state and
 // NO database). Three groups: Details (name, description), Where and when, Extras (community,
 // cover image), then one primary Next. Name is the only required field. Next works with only the
-// name filled in. The Location row opens the Location bottom sheet (screen 03) and then shows the
-// chosen value. Dates and Community open screens that are designed later, so they show an alert
-// and keep their default values. The autosave chip and the Additional notes field were removed on
-// the owner's request (9 Dec 2026, session 44).
+// name filled in. The Location row opens the Location bottom sheet (screen 03) and the Dates and
+// time zone row opens the Dates and time zone bottom sheet (screen 04); each then shows the chosen
+// value. Community opens a screen that is designed later, so it shows an alert and keeps its
+// default value. The autosave chip and the Additional notes field were removed on the owner's
+// request (9 Dec 2026, session 44). The rows have three levels (caption, value, detail) and a
+// date tile once dates are set (owner approved, 9 Dec 2026, session 46).
 export function CreateCubemeetScreen() {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState("");
@@ -223,6 +267,10 @@ export function CreateCubemeetScreen() {
   const [nameError, setNameError] = useState<string | null>(null);
   const [location, setLocation] = useState<LocationValue>(DEFAULT_LOCATION);
   const [locationOpen, setLocationOpen] = useState(false);
+  const [dates, setDates] = useState<DatesValue>(DEFAULT_DATES);
+  const [datesOpen, setDatesOpen] = useState(false);
+  const datesRow = formatDatesRow(dates);
+  const locationText = formatLocation(location);
 
   // The header is blue behind the status bar, so its icons turn white while this screen is
   // focused.
@@ -295,15 +343,19 @@ export function CreateCubemeetScreen() {
             <FormRow
               icon="location-outline"
               label="Location"
-              value={formatLocation(location)}
+              value={locationText}
+              isSet={locationText !== "Not specified"}
               onPress={() => setLocationOpen(true)}
             />
             <Divider />
             <FormRow
               icon="calendar-outline"
               label="Dates and time zone"
-              value="Not set"
-              onPress={() => notBuilt("Dates and time zone")}
+              value={datesRow.title}
+              detail={datesRow.detail}
+              isSet={datesRow.detail !== null}
+              tile={dateTileOf(dates)}
+              onPress={() => setDatesOpen(true)}
             />
           </Group>
 
@@ -339,6 +391,16 @@ export function CreateCubemeetScreen() {
         onConfirm={(value) => {
           setLocation(value);
           setLocationOpen(false);
+        }}
+      />
+
+      <DatesSheet
+        visible={datesOpen}
+        initial={dates}
+        onClose={() => setDatesOpen(false)}
+        onConfirm={(value) => {
+          setDates(value);
+          setDatesOpen(false);
         }}
       />
     </View>
