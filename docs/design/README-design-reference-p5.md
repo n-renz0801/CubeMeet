@@ -1,0 +1,11 @@
+# CubeMeet Phase 5 (Cubemeet creation, roles, sharing, cover images): approved screen designs (reference pictures)
+
+Pictures are made or approved by the owner in the Phase 5 design session and saved as `docs/design/p5-NN-name.png`. During the BUILD the owner sends ONE picture at a time, only when that screen is about to be built. The screen list is `README-design-brief-p5.md`; the binding rules are in `docs/PRD.md` section 5 and `docs/DECISIONS_AND_OPEN_ITEMS.md`. Where a picture and the written rules differ, the written rules win.
+
+| File | Shows | Rules that win over the picture |
+|---|---|---|
+| `p5-01-cubemeets-tab.png` | Screen 01, the Cubemeets tab: gradient header with the title and the bell; a search field "Search your Cubemeets"; a "Create Cubemeet" card (cube icon, "Start a new meetup or competition.", round arrow button); sections Drafts, Ongoing, Upcoming, Concluded, each with "See all"; one card each: a draft (name, "Last saved 2m ago", orange "Draft" chip, "Resume Draft" button), an Ongoing, an Upcoming (Creator chip) and a Concluded Cubemeet, with a square cover, name, status chip, dates, location and a role chip (Organizer or Creator). | The built header gradient wins: top to bottom `#1B3FB8` to `#3E6CF0`. The bell badge is white with blue text, not red (shared bell button). The Drafts heading gets a gray count pill (the brief asks for a count; the picture has none). A plain participant has no role chip. Covers in the picture are placeholders: the default image is still open (screen 24). See the decisions file, section "Phase 5 screen 01". |
+
+## Updates (session 42)
+- New row: `p5-01b-header-reference.png` shows only the header and the top of the sheet of the Cubemeets tab: the owner's reference for the header look (large title, cobalt backdrop with a left glow and a lower-right wave, pale bell circle with a red badge, a pale search pill). The rules that win over it are in the decisions file, section "Phase 5 screen 01, Cubemeets tab shell, BUILT".
+- The row of `p5-01-cubemeets-tab.png` is partly out of date: the header and bell rules in its last column were replaced by the owner's later requests (header copied from `p5-01b`, red badge on a pale bell circle, search pill on the sheet, a switch for the status groups, very faint card shadows, sheet corners 28 px). Newest wins.

@@ -643,3 +643,48 @@ Known gap: invite, decline, invite again sends a notification each time. Revisit
 2. Scope note: the PRD creation workflow has four steps (Basic Details, Events, Rounds, Review), but events and rounds are Phase 7 in `docs/ROADMAP.md`, so Phase 5 builds Basic Details and Review only. Whether the flow shows the later steps is a design question in the brief.
 3. Rule from handoff 40 still holds: no Phase 5 database work until the rules are answered one question at a time and written in this file.
 4. The next session is handoff 41: a design session. Pictures come back to the build sessions one at a time.
+
+## Phase 5 screen 01, Cubemeets tab, APPROVED (9 Dec 2026, session 42)
+Owner approved the picture `docs/design/p5-01-cubemeets-tab.png` as screen 01. Written rules (they win over the picture):
+1. The Cubemeets tab hosts "Create Cubemeet" and the drafts. This settles the first design question of `README-design-brief-p5.md`.
+2. Order on the tab: search field, Create Cubemeet card, then the sections Drafts, Ongoing, Upcoming, Concluded, each with "See all".
+3. Header: the built gradient `#1B3FB8` to `#3E6CF0` (not the lighter blue of the picture). The bell badge is white with blue text (shared bell button), not red.
+4. Drafts heading gets a gray count pill (design choice of Claude: the brief asks for a count and the picture has none). A draft card shows its name (or the placeholder for an unnamed draft, still open), "Last saved ...", a "Draft" chip and a "Resume Draft" button. Only the creator sees drafts.
+5. Status chips always carry the word (Ongoing, Upcoming, Concluded, Draft): color is never the only signal.
+6. Role chips: Creator and Organizer. A plain participant has no chip (as in the picture).
+7. The search field "Search your Cubemeets" comes from the picture and is not in the PRD. It looks only through the person's own list; Discover (screen 20) is the search of all Cubemeets. When it is built is decided at the build.
+8. Cover squares in the picture are placeholders. The default cover image is still open (screen 24).
+9. Not yet designed for this tab: loading, empty (no Cubemeets and no drafts) and error states, and what "See all" opens. A section with nothing in it is not shown (Claude's assumption, to confirm with the empty state).
+
+## Phase 5 screen 01, Cubemeets tab shell, BUILT (9 Dec 2026, session 42)
+Built with fixed sample data and NO database (owner chose "shell first"). These rules are newer than the approval section above and than the picture p5-01: where they differ, this section wins.
+1. Files: `src/features/cubemeets/cubemeets-screen.tsx`, `cubemeet-cover.tsx`, `cubemeets-sample-data.ts`; the route `src/app/(tabs)/cubemeets.tsx` renders the screen. Delete the sample file when slice 1 gives real data.
+2. Switch (owner request): All, Ongoing, Upcoming, Concluded, under Drafts, same look as the Received and Sent switch on the Friends screen, no counts on the labels. Drafts are NOT part of the switch. All shows the three groups with headings and count pills, up to 3 cards each; "See all" on a group selects that tab. A single status shows every Cubemeet of that status. The switch shows whenever the person has any Cubemeet besides drafts. An empty tab reads "No ongoing Cubemeets" and so on; while searching it reads "No match". A group with nothing in it is not shown.
+3. Draft card: "Resume Draft" is full width under the row of cover and name, so one-line and two-line names look the same; the text column beside the cover has a minimum height of 84 px.
+4. Header (owner: copy the reference photo `p5-01b-header-reference.png`): large 34 px extra-bold title; a backdrop painted through the `decoration` prop of `GradientHeader` with colors measured from the photo: cobalt `#0B46D2` to `#0D4DE4`, a left glow `#4793FD`, a lower-right wave `#5EA3FD`, one thin light arc. It covers the approved navy gradient on THIS screen only. The first letter of the title sits on the glow at about 3.6 to 1, accepted because it is large bold text (3 to 1). Constants in the screen file: `HEADER_EXTRA` 24 (extra header height), `SHEET_RADIUS` 28 (sheet corners, the owner found 40 too round).
+5. Bell, OWNER EXCEPTION to the white-badge rule: on this header the bell is a pale circle (`#E8EDFC`) with a navy bell and a RED badge (`#DC2626`, white text, about 4.8 to 1). `BellButton` has the new prop `pale`; `GradientHeader` has the new props `paleBell` and `large`. All three are off by default, so every other screen keeps the white badge.
+6. Search "Search your Cubemeets" is a pale pill at the top of the sheet (not inside the header), with a primary border while focused. It filters the person's own list by name; Discover (screen 20) searches everything.
+7. Shadows (owner asked twice for fainter): the Create card and the draft and Cubemeet cards have 20 px corners and a barely-there shadow (navy, 3.5 percent opacity, blur 24, offset 8, Android elevation 1). The selected switch segment and the arrow button have small shadows. Keep them very faint. Android cannot blur this softly.
+8. Status chips (plain hex constants, no new tokens): Draft `#FFEDD5` with `#9A3412`; Ongoing `#DCFCE7` with `#166534`; Upcoming purple `#EDE9FE` with `#6D28D9`, as in the picture; Concluded `#F3F4F6` with `#4B5563`. The covers are placeholders (a gradient with a 3 by 3 sticker grid per status); the default cover is still open (screen 24). A plain participant has no role chip.
+9. Temporary: Create Cubemeet, Resume Draft and "See all" on Drafts show the alert "This screen is not built yet." Cards open nothing (the Cubemeet page is screen 10). Signed out, the tab shows "Log in to see your Cubemeets" and a Log in button.
+10. Still open: the title of an unnamed draft (the shell shows "Untitled draft"), loading, empty and error states of the tab as a design, what "See all" on Drafts opens (screen 07). The Cubemeets tab bar icon is still the trophy, the picture shows a calendar; not changed.
+
+## Phase 5 screen 01, Cubemeets tab states, APPROVED (9 Dec 2026, session 43)
+Owner approved the mockup of the loading, empty and error states "as drawn" (chat mockup, no PNG saved). Rules:
+1. The Create Cubemeet card is shown in all three states.
+2. Loading: the search pill and the switch are not shown; the Create card is followed by gray skeleton blocks (a switch bar, a heading line, two card skeletons with a square cover and three text lines).
+3. Empty (no Cubemeets and no drafts): the search and switch are not shown. Under the Create card: a purple-tint rounded square with a calendar icon, the headline "Start your first Cubemeet" and the body "Cubemeets you create or help run show up here, with your drafts."
+4. Error: a red-tint rounded square with a wifi-off icon, the headline "Couldn't load your Cubemeets", the body "Check your connection and try again." and a tonal "Try again" button. Same pattern as `ErrorBlock` on the Friends screen.
+5. Copy follows the sentence-case rules; no terminal punctuation on headlines, a period on body lines.
+6. Still open: what "See all" on Drafts opens (screen 07), the title of an unnamed draft.
+
+
+## Phase 5 Create Cubemeet flow, owner decisions (9 Dec 2026, session 43)
+1. Creation steps (owner chose option B): the flow shows ALL FOUR PRD steps from the start: Basic Details, Events, Rounds, Review. Events and Rounds are not built until Phase 7, so in Phase 5 they are dimmed "later" placeholder steps. A Cubemeet may be created with no events or rounds, so Review never blocks on them. Review lists them as "Later".
+2. Claude's design choices for these steps (drawn in chat, NOT yet confirmed by the owner): the step indicator is not tappable (the flow moves with Next and Back only); the Events and Rounds screens each hold a short "Coming later" note and a Continue button.
+3. Basic Details layout (owner chose): ONE screen in groups; the date and location pickers are their own screens (3 and 4 of the brief). The Location and "Dates and time zone" rows open those screens and then show the chosen value on the row.
+4. Content of screen 02 (from the chat mockup, which the owner did not approve as drawn): header with back circle, title "Create Cubemeet", an autosave chip (Saving, Saved, Could not save) and the four-segment step indicator. Groups: Details (Name is the ONLY required field, Description, Additional notes), Where and when (Location, Dates and time zone), Extras (Community, default Independent; Cover image, default image, active only in slice 5). One primary "Next", which works with only the name filled in. Autosave, no manual Save button on this screen ("Save draft" belongs to Review, screen 05).
+5. The visual design of screen 02 came from ANOTHER AI: the owner gave it a brief written in chat (function and content only, no layout) and holds the generated picture. The picture is sent to the build session one at a time. Rules in this section and in the PRD win over the picture; the built header gradient and shared look still apply (contrast 4.5 to 1, 44 px targets, light mode). Fonts: Bricolage Grotesque headings, Instrument Sans body.
+6. Owner chose to design each remaining Phase 5 screen and then BUILD IT AS A SHELL right after (sample data, no database), as with screen 01.
+7. Still open: how the original time zone is shown to others (screens 04 and 10), the title of an unnamed draft, the default cover image (screen 24), what "See all" on Drafts opens (screen 07). Screens 03 to 09 are not designed. No database work until the rules are answered one question at a time and written here.
+

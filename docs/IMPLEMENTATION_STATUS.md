@@ -346,3 +346,18 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 ## Phase 5 planning state (9 Dec 2026, session 41)
 - Phase 5 is planned but NOT designed or built. Next: a design session (handoff 41) using `docs/design/README-design-brief-p5.md`. After the pictures are approved, a build session starts with slice 1 (Create and drafts): write the rules in the decisions file first, then the migration, then the screens.
 - Last app commit this session: 9bd69e1. Hosted database: migrations up to `20261209170000_list_communities_order_by_name.sql` are pushed.
+
+## Phase 5 screen 01 shell built (9 Dec 2026, session 42)
+- Supersedes "Phase 5 planning state" for the next step. Phase 5 screen 01 (the Cubemeets tab) is approved and BUILT as a shell with sample data: no database, no migration. `npx tsc --noEmit` and `npx expo lint` are clean.
+- Files: `src/features/cubemeets/` (screen, cover, sample data), the route `src/app/(tabs)/cubemeets.tsx`; shared files `src/components/ui/gradient-header.tsx` (props `large`, `paleBell`) and `src/components/ui/bell-button.tsx` (prop `pale`). Every rule is in the decisions file, section "Phase 5 screen 01, Cubemeets tab shell, BUILT".
+- Last commits: see `git log --oneline -5` ("Add Cubemeets tab shell with sample data and premium header", then "Document Phase 5 screen 01 and handoff 42"). Uncommitted: only `a.out`.
+- Awaiting verification: the last look (p5h: fainter shadows, taller header, 28 px corners) was not reported on the emulator; iOS and web were not checked; empty, signed-out and long-name states were not checked.
+- Next: handoff 42. Design the loading, empty and error states of the tab, then screen 02 (Create, Basic Details) and the rest of slice 1. No database work until the rules are written one question at a time.
+
+## Phase 5 design and shell state (9 Dec 2026, session 43)
+- Supersedes "Phase 5 screen 01 shell built" for the next step. The Cubemeets tab now also has its loading, empty and error states, built as a shell (`cubemeets-states.tsx`; `SHELL_STATE` in `cubemeets-sample-data.ts` picks the state to draw, default "ready"). Checked by the owner on an Android phone with Expo Go ("all three look good"). `npx tsc --noEmit` and `npx expo lint` clean. NOT checked: iOS, web.
+- Decisions written: "Phase 5 screen 01, Cubemeets tab states, APPROVED" and "Phase 5 Create Cubemeet flow, owner decisions" in the decisions file.
+- Screen 02 (Create, Basic Details) is designed: the owner generated a picture with another AI from a brief and will send it to the next session, which builds it as a shell. It is not built.
+- Commits: see `git log --oneline -5`. Expected: a commit for the tab shell, header and states, then a docs commit for handoff 43. Only the untracked `a.out` stays uncommitted.
+- Next: handoff 43. Ask for the screen 02 picture (ONE), check it against the written rules, build screen 02 as a shell (route, step indicator, grouped form, autosave chip with sample behavior, no database), then continue with screens 03 to 09.
+
