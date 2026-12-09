@@ -429,3 +429,12 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Last commit before this docs step: 4de01f5. Handoff 51 and the docs of this step are expected to be committed by the owner right after: check git log --oneline -5 and git status. Only the untracked a.out stays uncommitted (never commit it).
 - tsc and lint: reported good after the glow change. NOT reported after the two "Untitled Cubemeet" edits: run both first. NOT checked: iOS, web, Review and Created with an empty name on the emulator. Full list: handoff 51, "Session 51 additions to Awaiting verification".
 - Next: screen 08 (Delete draft dialog) from the picture, compared with the brief in the decisions file, then screen 09 (autosave states). The screen 07 picture is NOT saved in docs/design (owner decision), although README-design-reference-p5.md names p5-07-your-drafts.png.
+
+## Phase 5 screen 08, Delete draft dialog, shell BUILT (9 Dec 2026, session 52)
+
+- Supersedes "Handoff 51 state" for the screen 08 part. Phase 5 design-and-shell pass: screens 01 to 04, 04b, 05, 06, 07 and now 08 (Delete draft dialog) are built. No database work has started.
+- Screen 08 was built in the previous Claude account (session 52, new files prefixed s52-) before that account hit its usage limit, so no handoff was written there. This section was written afterwards from the owner's console log. Files: new `src/features/cubemeets/delete-draft-dialog.tsx`; edited `your-drafts-screen.tsx` (the trash button opens the dialog instead of the alert) and `drafts-sample-data.ts`.
+- Checks reported by the owner (9 Dec 2026): `npx prettier --write` ran on the three files, `npx tsc --noEmit` printed nothing, `npx expo lint` printed nothing (clean). On the Android emulator the dialog looked right in all four frames (default, unnamed or long name, deleting, error).
+- Git: HEAD was f637261 ("Document session 51 and handoff 51") when the console log was taken. The three screen 08 files and this docs step are not committed yet. Only the untracked `a.out` stays out (never commit it).
+- NOT checked: iOS, web. Not recorded in this section: the exact shell behavior after "Delete draft" (close and remove the row, or only close) and the name of the preview switch for the four frames; read `delete-draft-dialog.tsx` and `drafts-sample-data.ts` before relying on either.
+- Next: commit, then screen 09 (autosave states). Read the screen list in `docs/design/README-design-brief-p5.md` first; the check that it says one confirmation and no undo for screen 08 is still open.
