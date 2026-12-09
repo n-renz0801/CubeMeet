@@ -26,6 +26,9 @@ type GradientHeaderProps = {
   // Extra content at the right end of the title row, left of the gear and the bell (the count
   // pill of the Friends screen).
   right?: ReactNode;
+  // Drawn behind everything and cut off by the header's edges (the sticker grid of the community
+  // page). The caller positions it absolutely and hides it from screen readers.
+  decoration?: ReactNode;
   // Content under the title row (for example the person's picture and name).
   children?: ReactNode;
 };
@@ -40,6 +43,7 @@ export function GradientHeader({
   showBell = true,
   onBack,
   right,
+  decoration,
   children,
 }: GradientHeaderProps) {
   const insets = useSafeAreaInsets();
@@ -49,8 +53,13 @@ export function GradientHeader({
       colors={[HEADER_START, HEADER_END]}
       start={{ x: 0, y: 0 }}
       end={{ x: 0, y: 1 }}
-      style={{ paddingTop: insets.top + 8, paddingBottom: HEADER_OVERLAP + 16 }}
+      style={{
+        paddingTop: insets.top + 8,
+        paddingBottom: HEADER_OVERLAP + 16,
+        overflow: "hidden",
+      }}
     >
+      {decoration}
       <View className="w-full max-w-[420px] self-center px-5">
         <View className="flex-row items-center justify-between">
           {onBack ? (

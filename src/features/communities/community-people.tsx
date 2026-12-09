@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { Children, useEffect, useState, type ReactNode } from "react";
+import { Children, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { avatarInitial } from "@/components/ui/avatar";
@@ -26,18 +26,20 @@ const INK = "#151A24";
 const PRIMARY = "#2457F5";
 const GRAY_200 = "#E5E7EB";
 
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
 type CommunityPeopleProps = {
   communityId: string;
   ownerId: string;
   // True when the signed-in person owns the community: they get the approve, decline and remove
   // controls. Everyone else sees names only.
   isOwner: boolean;
-  // The member count shown in the Members pill (the same number as the card).
+  // The member count shown in the Members pill (the same number as the header chip).
   memberCount: number;
   // Changes when the screen reloads (for example after coming back from the edit form).
   reloadKey: number;
-  // Called after an owner action worked: the screen reloads, so the card's member count and both
-  // groups show the new state.
+  // Called after an owner action worked: the screen reloads, so the header's member count and
+  // both groups show the new state.
   onChanged: () => void;
 };
 
@@ -48,7 +50,7 @@ type LoadState =
 type BusyAction = { userId: string; kind: "approve" | "decline" | "remove" };
 
 // The Join requests group (only while requests are pending) and the Members group, under the
-// community card.
+// first card of the community page.
 export function CommunityPeople({
   communityId,
   ownerId,
@@ -131,7 +133,7 @@ export function CommunityPeople({
 
       {requests.length > 0 ? (
         <>
-          <SectionTitle title="Join requests" count={requests.length} tone="blue" />
+          <SectionTitle title="Join requests" count={requests.length} icon="person-add-outline" />
           <PeopleGroup>
             {requests.map((person) => {
               const rowKind = busy?.userId === person.userId ? busy.kind : null;
@@ -177,7 +179,7 @@ export function CommunityPeople({
         </>
       ) : null}
 
-      <SectionTitle title="Members" count={memberCount} tone="gray" />
+      <SectionTitle title="Members" count={memberCount} icon="people-outline" />
       <PeopleGroup>
         {ordered.map((person) => {
           const isOwnerRow = person.userId === ownerId;
@@ -253,33 +255,27 @@ export function CommunityPeople({
   );
 }
 
-// A section title (22 px extrabold) with a count pill beside it, 32 px above it.
-function SectionTitle({
-  title,
-  count,
-  tone,
-}: {
-  title: string;
-  count: number;
-  tone: "blue" | "gray";
-}) {
+// A section title (approved design p3e-01): ONE small blue icon, the title in 18 px extrabold and
+// a gray count pill, 32 px above it. The icon and the pill are decoration; the title is the header.
+function SectionTitle({ title, count, icon }: { title: string; count: number; icon: IconName }) {
   return (
     <View className="mb-3 mt-8 flex-row items-center">
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Ionicons name={icon} size={22} color={PRIMARY} />
+      </View>
       <Text
         accessibilityRole="header"
-        className="font-heading-extrabold text-[22px] leading-7 text-ink"
+        className="ml-2 font-heading-extrabold text-[18px] leading-6 text-ink"
       >
         {title}
       </Text>
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className={`ml-2 min-w-[28px] items-center rounded-full px-2 py-0.5 ${
-          tone === "blue" ? "bg-primary/10" : "bg-gray-200"
-        }`}
+        className="ml-2 min-w-[28px] items-center rounded-full bg-gray-200 px-2 py-0.5"
       >
         <Text
-          className={`font-body-semibold text-sm ${tone === "blue" ? "text-primary" : "text-ink"}`}
+          className="font-body-semibold text-sm text-ink"
           style={{ fontVariant: ["tabular-nums"] }}
         >
           {count.toLocaleString("en-US")}
@@ -417,7 +413,7 @@ function RoundButton({
 function PeopleSkeleton() {
   return (
     <View accessible accessibilityLabel="Loading members" className="mt-8">
-      <View className="h-7 w-32 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
+      <View className="h-6 w-32 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
       <View className="mt-3 overflow-hidden rounded-2xl bg-card">
         {[0, 1, 2].map((index) => (
           <View key={index} className="min-h-[68px] flex-row items-center px-4 py-3">

@@ -1,8 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { View } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
 import { useSession } from "@/features/auth/auth-provider";
 import { CommunityDetailView } from "@/features/communities/community-detail";
 
@@ -24,13 +22,11 @@ export default function CommunityDetailScreen() {
 
   if (isLoading || !session) return null;
 
+  // The page draws its own gradient header (slice 3e), so there is no BackHeader here.
   return (
-    <View className="flex-1 bg-surface">
-      <BackHeader />
-      <CommunityDetailView
-        communityId={typeof id === "string" ? id : ""}
-        userId={session.user.id}
-      />
-    </View>
+    <CommunityDetailView
+      communityId={typeof id === "string" ? id : ""}
+      userId={session.user.id}
+    />
   );
 }

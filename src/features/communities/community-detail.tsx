@@ -1,10 +1,14 @@
-import { router, useNavigation } from "expo-router";
-import { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect, useNavigation } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
+import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 
 import {
   DETAIL_FAILED_MESSAGE,
@@ -19,13 +23,17 @@ import {
   type MembershipResult,
 } from "./community-membership-api";
 import { memberCountLabel } from "./community-card";
-import { BAND_HEIGHT, COVER_HEIGHT, CommunityCover, EMBLEM_SIZE } from "./community-cover";
+import { CommunityEmblem } from "./community-emblem";
 import { CommunityPeople } from "./community-people";
-import { MemberCircles } from "./member-circles";
+import { StickerDecoration } from "./sticker-decoration";
 
-// Tailwind gray-200 and gray-300, for the loading skeleton (same values as the list screen).
+// Tailwind gray-200, for the loading skeleton (same value as the list screen).
 const GRAY_200 = "#E5E7EB";
-const GRAY_300 = "#D1D5DB";
+// The chips on the gradient: navy at 30 percent with white text (same fill as the Friends count
+// pill and the Friends chip on another person's profile).
+const CHIP_FILL = "rgba(11,31,102,0.30)";
+const EMBLEM_SIZE = 68;
+const EMBLEM_RING = 4;
 
 // `version` goes up every time a reload finishes. The card is keyed by it, so its own state (a
 // running action, an open dialog, an error) starts fresh with the new data.
@@ -35,14 +43,15 @@ type LoadState =
   | { status: "not_found" }
   | { status: "ready"; detail: CommunityDetail; version: number };
 
-// One full-width button under the info. The label follows the person's state.
+// One full-width button in the first card. The label follows the person's state. The owner has no
+// button here yet: Edit is the pencil in the header, and "Invite people" arrives with its screen.
 function buttonFor(
   relation: CommunityRelation,
   type: CommunityDetail["membershipType"],
-): { label: string; variant: "primary" | "tonal" } {
+): { label: string; variant: "primary" | "tonal" } | null {
   switch (relation) {
     case "owner":
-      return { label: "Edit community", variant: "tonal" };
+      return null;
     case "member":
       return { label: "Leave community", variant: "tonal" };
     case "pending":
@@ -54,12 +63,19 @@ function buttonFor(
   }
 }
 
+// The first card exists when there is a description or a button.
+function hasCard(detail: CommunityDetail): boolean {
+  return Boolean(detail.description) || buttonFor(detail.relation, detail.membershipType) !== null;
+}
+
 type CommunityDetailViewProps = {
   communityId: string;
   userId: string;
 };
 
+// The whole community page: gradient header, then the sheet with the card and the people groups.
 export function CommunityDetailView({ communityId, userId }: CommunityDetailViewProps) {
+  const insets = useSafeAreaInsets();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
@@ -93,6 +109,14 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
   const navigation = useNavigation();
   useEffect(() => navigation.addListener("focus", () => setAttempt((n) => n + 1)), [navigation]);
 
+  // The header is blue behind the status bar, so its icons are white while this screen is shown.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("dark");
+    }, []),
+  );
+
   function reload() {
     setAttempt((n) => n + 1);
   }
@@ -100,6 +124,11 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
   function retry() {
     setState({ status: "loading" });
     setAttempt((n) => n + 1);
+  }
+
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/communities");
   }
 
   let body;
@@ -129,28 +158,120 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
       </View>
     );
   } else {
+    const detail = state.detail;
     body = (
       <View>
-        <DetailCard key={state.version} detail={state.detail} onChanged={reload} />
-        <CommunityPeople
-          communityId={state.detail.id}
-          ownerId={state.detail.ownerId}
-          isOwner={state.detail.relation === "owner"}
-          memberCount={state.detail.memberCount}
-          reloadKey={attempt}
-          onChanged={reload}
-        />
+        <DetailCard key={state.version} detail={detail} onChanged={reload} />
+        {/* Without a card the first section title would sit too low: pull it up. */}
+        <View className={hasCard(detail) ? undefined : "-mt-8"}>
+          <CommunityPeople
+            communityId={detail.id}
+            ownerId={detail.ownerId}
+            isOwner={detail.relation === "owner"}
+            memberCount={detail.memberCount}
+            reloadKey={attempt}
+            onChanged={reload}
+          />
+        </View>
       </View>
     );
   }
 
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 }}
+    <View className="flex-1 bg-surface">
+      <DetailHeader detail={state.status === "ready" ? state.detail : null} onBack={goBack} />
+      <ScrollView
+        className="flex-1 bg-surface"
+        style={{
+          marginTop: -HEADER_OVERLAP,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          overflow: "hidden",
+        }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
+      </ScrollView>
+    </View>
+  );
+}
+
+type DetailHeaderProps = {
+  // null while loading or after an error: the header then shows only the back circle.
+  detail: CommunityDetail | null;
+  onBack: () => void;
+};
+
+// Back circle, a pencil circle for the owner, the emblem in a white ring, the full name and two
+// chips (member count, Open or Approval). The sticker grid is decoration behind them.
+function DetailHeader({ detail, onBack }: DetailHeaderProps) {
+  const editButton =
+    detail && detail.relation === "owner" ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Edit community"
+        onPress={() =>
+          router.push({ pathname: "/communities/edit/[id]", params: { id: detail.id } })
+        }
+        hitSlop={2}
+        className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
+      >
+        <Ionicons name="pencil" size={22} color="#FFFFFF" />
+      </Pressable>
+    ) : null;
+
+  const countLabel = detail ? memberCountLabel(detail.memberCount) : "";
+  const open = detail?.membershipType === "open";
+
+  return (
+    <GradientHeader
+      onBack={onBack}
+      showBell={false}
+      right={editButton}
+      decoration={<StickerDecoration />}
     >
-      <View className="w-full max-w-[600px] self-center">{body}</View>
-    </ScrollView>
+      {detail ? (
+        <View className="mt-4 flex-row items-center">
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="rounded-[20px] bg-card"
+            style={{ width: EMBLEM_SIZE, height: EMBLEM_SIZE, padding: EMBLEM_RING }}
+          >
+            <CommunityEmblem name={detail.name} size={EMBLEM_SIZE - EMBLEM_RING * 2} />
+          </View>
+          <View className="ml-4 flex-1">
+            <Text
+              accessibilityRole="header"
+              className="font-heading-extrabold text-[22px] leading-7 text-on-primary"
+            >
+              {detail.name}
+            </Text>
+            <View
+              accessible
+              accessibilityLabel={`${countLabel}, ${open ? "open to join" : "approval needed to join"}`}
+              className="mt-2 flex-row flex-wrap gap-2"
+            >
+              <Chip label={countLabel} tabular />
+              <Chip label={open ? "Open" : "Approval"} />
+            </View>
+          </View>
+        </View>
+      ) : null}
+    </GradientHeader>
+  );
+}
+
+function Chip({ label, tabular = false }: { label: string; tabular?: boolean }) {
+  return (
+    <View className="rounded-full px-3 py-1" style={{ backgroundColor: CHIP_FILL }}>
+      <Text
+        className="font-body-medium text-sm text-on-primary"
+        style={tabular ? { fontVariant: ["tabular-nums"] } : undefined}
+      >
+        {label}
+      </Text>
+    </View>
   );
 }
 
@@ -161,9 +282,8 @@ type DetailCardProps = {
   onChanged: () => void;
 };
 
+// The first card on the sheet: the description (if any), then one full-width button by state.
 function DetailCard({ detail, onChanged }: DetailCardProps) {
-  const countLabel = memberCountLabel(detail.memberCount);
-  const joinLabel = detail.membershipType === "open" ? "open to join" : "approval needed to join";
   const button = buttonFor(detail.relation, detail.membershipType);
 
   // `busy` stays on after a success until the reload replaces this card.
@@ -186,9 +306,6 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
 
   function onPress() {
     switch (detail.relation) {
-      case "owner":
-        router.push({ pathname: "/communities/edit/[id]", params: { id: detail.id } });
-        break;
       case "member":
         setError(null);
         setLeaveOpen(true);
@@ -196,10 +313,15 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
       case "pending":
         void perform(() => cancelJoinRequest(detail.id));
         break;
-      default:
+      case "none":
         void perform(() => joinCommunity(detail.id));
+        break;
+      default:
+        break;
     }
   }
+
+  if (!hasCard(detail)) return null;
 
   const leaveMessage =
     detail.membershipType === "open"
@@ -207,51 +329,26 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
       : "You\u2019ll need to send a request to join again.";
 
   return (
-    <View className="overflow-hidden rounded-[20px] bg-card">
-      {/* The cover is decoration; the pill's meaning is spoken with the member count below. */}
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <CommunityCover name={detail.name} membershipType={detail.membershipType} />
-      </View>
-      <View className="flex-row items-center px-4 pt-3">
-        <View className="flex-1 pr-3">
-          <Text
-            accessibilityRole="header"
-            className="font-heading-extrabold text-[22px] leading-[28px] text-ink"
-          >
-            {detail.name}
-          </Text>
-          <Text
-            accessibilityLabel={`${countLabel}, ${joinLabel}`}
-            className="mt-1 font-body text-sm text-gray-600"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
-            {countLabel}
-          </Text>
-        </View>
-        <MemberCircles
-          names={detail.firstMembers}
-          avatarPaths={detail.firstAvatars}
-          total={detail.memberCount}
-        />
-      </View>
+    <View className="rounded-2xl bg-card p-4">
       {detail.description ? (
-        <Text className="px-4 pt-4 font-body text-[15px] leading-[22px] text-ink">
-          {detail.description}
-        </Text>
+        <Text className="font-body text-[15px] leading-[22px] text-ink">{detail.description}</Text>
       ) : null}
-      <View className="px-4 pb-4 pt-4">
-        {error ? (
-          <View className="mb-3">
-            <FormError message={error} />
-          </View>
-        ) : null}
-        <Button
-          label={button.label}
-          variant={button.variant}
-          loading={busy && !leaveOpen}
-          onPress={onPress}
-        />
-      </View>
+      {error ? (
+        <View className={detail.description ? "mt-4" : undefined}>
+          <FormError message={error} />
+        </View>
+      ) : null}
+      {button ? (
+        <View className={detail.description || error ? "mt-4" : undefined}>
+          <Button
+            label={button.label}
+            variant={button.variant}
+            loading={busy && !leaveOpen}
+            onPress={onPress}
+            large
+          />
+        </View>
+      ) : null}
       <ConfirmDialog
         visible={leaveOpen}
         title="Leave this community?"
@@ -265,34 +362,13 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
   );
 }
 
-// A gray card in the shape of the real one. It does not pulse (the list skeleton does); a static
-// shape is enough for a single card.
+// A gray card in the shape of the real one. It does not pulse; a static shape is enough.
 function DetailSkeleton() {
   return (
-    <View
-      accessible
-      accessibilityLabel="Loading community"
-      className="overflow-hidden rounded-[20px] bg-card"
-    >
-      <View style={{ height: COVER_HEIGHT }}>
-        <View style={{ height: BAND_HEIGHT, backgroundColor: GRAY_200 }} />
-        <View
-          className="absolute left-4 rounded-[20px] bg-card p-1"
-          style={{ top: BAND_HEIGHT - EMBLEM_SIZE / 2, width: EMBLEM_SIZE, height: EMBLEM_SIZE }}
-        >
-          <View className="flex-1 rounded-2xl" style={{ backgroundColor: GRAY_300 }} />
-        </View>
-      </View>
-      <View className="px-4 pb-4 pt-3">
-        <View
-          className="h-6 w-[220px] max-w-full rounded-lg"
-          style={{ backgroundColor: GRAY_200 }}
-        />
-        <View className="mt-2 h-3 w-20 rounded-md" style={{ backgroundColor: GRAY_200 }} />
-        <View className="mt-4 h-4 w-full rounded-md" style={{ backgroundColor: GRAY_200 }} />
-        <View className="mt-2 h-4 w-2/3 rounded-md" style={{ backgroundColor: GRAY_200 }} />
-        <View className="mt-4 h-11 w-full rounded-lg" style={{ backgroundColor: GRAY_200 }} />
-      </View>
+    <View accessible accessibilityLabel="Loading community" className="rounded-2xl bg-card p-4">
+      <View className="h-4 w-full rounded-md" style={{ backgroundColor: GRAY_200 }} />
+      <View className="mt-2 h-4 w-2/3 rounded-md" style={{ backgroundColor: GRAY_200 }} />
+      <View className="mt-4 h-12 w-full rounded-lg" style={{ backgroundColor: GRAY_200 }} />
     </View>
   );
 }
