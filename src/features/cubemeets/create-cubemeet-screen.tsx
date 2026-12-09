@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -21,6 +21,12 @@ import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
 import { DEFAULT_DATES, formatDatesRow, type DatesValue } from "./dates-model";
 import { DatesSheet } from "./dates-sheet";
+import {
+  FAKE_SAVE_MS,
+  LEAVE_SHELL_STATE,
+  LeaveDraftDialog,
+  type LeavePhase,
+} from "./leave-draft-dialog";
 import { locationDetail } from "./location-detail";
 import {
   DEFAULT_LOCATION,
@@ -279,13 +285,57 @@ export function CreateCubemeetScreen() {
   const locationText = formatLocation(location);
   const communityRow = formatCommunity(community);
 
+  // Leaving asks first when the person has set something; the defaults do not count. Shell: there
+  // is no saved copy yet, so every value the person set counts as unsaved. With a database this
+  // compares with the saved draft.
+  const hasUnsaved =
+    name.trim() !== "" ||
+    description.trim() !== "" ||
+    locationText !== "Not specified" ||
+    datesRow.detail !== null ||
+    community !== DEFAULT_COMMUNITY;
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [draftPhase, setDraftPhase] = useState<LeavePhase>("ready");
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    },
+    [],
+  );
+
+  function openLeave() {
+    setDraftPhase(LEAVE_SHELL_STATE);
+    setLeaveOpen(true);
+  }
+
+  // Shell: a fake save that runs for a moment, then leaves for the Cubemeets tab ("error" fails
+  // every time). The Review button and the leave dialog both use it.
+  function saveDraft() {
+    setDraftPhase("saving");
+    saveTimer.current = setTimeout(() => {
+      if (LEAVE_SHELL_STATE === "error") {
+        setDraftPhase("error");
+        return;
+      }
+      setLeaveOpen(false);
+      router.replace("/cubemeets");
+    }, FAKE_SAVE_MS);
+  }
+
   function goTo(next: number) {
     setStep(next);
+    setDraftPhase("ready");
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }
 
   function goBack() {
     if (step === 0) {
+      if (hasUnsaved) {
+        openLeave();
+        return;
+      }
       router.back();
       return;
     }
@@ -304,14 +354,19 @@ export function CreateCubemeetScreen() {
   // The Android Back button goes one step back instead of leaving the flow.
   useFocusEffect(
     useCallback(() => {
-      if (step === 0) return undefined;
+      if (step === 0 && !hasUnsaved) return undefined;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (step === 0) {
+          setDraftPhase(LEAVE_SHELL_STATE);
+          setLeaveOpen(true);
+          return true;
+        }
         setStep(step - 1);
         scrollRef.current?.scrollTo({ y: 0, animated: false });
         return true;
       });
       return () => subscription.remove();
-    }, [step]),
+    }, [step, hasUnsaved]),
   );
 
   function onNext() {
@@ -421,6 +476,8 @@ export function CreateCubemeetScreen() {
             community={community}
             onEdit={() => goTo(0)}
             onBack={() => goTo(2)}
+            onSaveDraft={saveDraft}
+            draftPhase={draftPhase}
           />
         ) : null}
       </ScrollView>
@@ -449,6 +506,18 @@ export function CreateCubemeetScreen() {
           </View>
         </View>
       ) : null}
+
+      <LeaveDraftDialog
+        visible={leaveOpen}
+        name={name}
+        phase={draftPhase}
+        onSave={saveDraft}
+        onKeepEditing={() => setLeaveOpen(false)}
+        onLeave={() => {
+          setLeaveOpen(false);
+          router.back();
+        }}
+      />
 
       <LocationSheet
         visible={locationOpen}

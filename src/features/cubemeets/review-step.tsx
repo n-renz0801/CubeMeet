@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState, type ComponentProps } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
@@ -40,6 +40,7 @@ export type ReviewShellState = "ready" | "creating" | "error";
 const REVIEW_SHELL_STATE = "ready" as ReviewShellState;
 
 const ERROR_TEXT = "Could not create the Cubemeet. Try again.";
+const DRAFT_ERROR_TEXT = "Couldn't save the draft. Try again.";
 
 // The same little calendar tile as the Create rows: the start month over the start day.
 export function dateTileOf(value: DatesValue): { month: string; day: string } | null {
@@ -233,6 +234,8 @@ export function ReviewStep({
   community,
   onEdit,
   onBack,
+  onSaveDraft,
+  draftPhase,
 }: {
   name: string;
   description: string;
@@ -242,12 +245,17 @@ export function ReviewStep({
   // "Edit" returns to Basic Details; "Back" goes to the step before Review.
   onEdit: () => void;
   onBack: () => void;
+  // Save draft: the screen saves (shell: a fake save) and leaves; `draftPhase` is its state.
+  onSaveDraft: () => void;
+  draftPhase: "ready" | "saving" | "error";
 }) {
   const insets = useSafeAreaInsets();
   const state = REVIEW_SHELL_STATE;
   const creating = state === "creating";
+  const saving = draftPhase === "saving";
   const [hint, setHint] = useState<string | null>(null);
-  const message = hint ?? (state === "error" ? ERROR_TEXT : null);
+  const message =
+    hint ?? (state === "error" ? ERROR_TEXT : draftPhase === "error" ? DRAFT_ERROR_TEXT : null);
 
   const trimmedName = name.trim();
   const trimmedDescription = description.trim();
@@ -284,8 +292,9 @@ export function ReviewStep({
     router.replace("/cubemeet-created");
   }
 
-  function onSaveDraft() {
-    Alert.alert("Save draft", "Saving drafts is not built yet. It comes with the database.");
+  function onSaveDraftPress() {
+    setHint(null);
+    onSaveDraft();
   }
 
   return (
@@ -483,6 +492,7 @@ export function ReviewStep({
           variant="primary"
           icon="checkmark-circle-outline"
           loading={creating}
+          disabled={saving}
         />
         <View className="flex-row gap-2">
           <PillButton
@@ -490,13 +500,14 @@ export function ReviewStep({
             onPress={onBack}
             variant="tonal"
             icon="arrow-back"
-            disabled={creating}
+            disabled={creating || saving}
             grow
           />
           <PillButton
-            label="Save draft"
-            onPress={onSaveDraft}
+            label={saving ? "Saving\u2026" : "Save draft"}
+            onPress={onSaveDraftPress}
             variant="tonal"
+            loading={saving}
             disabled={creating}
             grow
           />
