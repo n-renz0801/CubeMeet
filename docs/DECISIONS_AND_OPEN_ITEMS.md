@@ -837,3 +837,6 @@ Owner decision: the Additional notes field is DROPPED from CubeMeet, not only fr
 1. `docs/PRD.md` (section 5, the Cubemeet details and the list of editable fields) and `docs/design/README-design-brief-p5.md` (screens 02, 10 and 12) no longer mention additional notes. A Cubemeet has: name (required), description, location, dates and time zone, community, cover image.
 2. Nothing else changes: the description stays the one free-text field. Screens 10 and 12 show and edit the description only. The note that description and cover changes do not notify participants stays.
 3. Remove "the Additional notes conflict" from every "Still open" list above (the older sections are history and are not edited).
+
+## Character counter placement (9 Dec 2026, session 47)
+Owner noticed that on Create Cubemeet the Cubemeet name counter was under its box and the Description counter inside its box. DECIDED (Claude's choice, he asked for consistency): both counters sit UNDER the box, right-aligned, in the muted 14 px gray; the tall Description box lost its extra bottom padding. This replaces the earlier rule "counter inside the box for the tall field" (screen 02 sections), which came from the reference picture. New text fields follow the same rule unless the owner says otherwise. The shared `TextField` was never changed.

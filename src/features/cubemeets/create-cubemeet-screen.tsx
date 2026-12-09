@@ -147,19 +147,10 @@ function LabelledInput({
           returnKeyType={multiline ? "default" : "next"}
           className={
             multiline
-              ? "min-h-[104px] px-3.5 pb-8 pt-3 font-body text-base text-ink"
+              ? "min-h-[104px] px-3.5 py-3 font-body text-base text-ink"
               : "h-12 px-3.5 py-0 font-body text-base text-ink"
           }
         />
-        {multiline ? (
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            className="absolute bottom-2 right-3 font-body text-sm text-gray-600"
-          >
-            {counter}
-          </Text>
-        ) : null}
       </View>
       {error ? (
         <View className="mt-1.5 flex-row items-start gap-1.5">
@@ -167,9 +158,7 @@ function LabelledInput({
           <Text className="flex-1 font-body text-sm text-error">{error}</Text>
         </View>
       ) : null}
-      {!multiline ? (
-        <Text className="mt-1.5 text-right font-body text-sm text-gray-600">{counter}</Text>
-      ) : null}
+      <Text className="mt-1.5 text-right font-body text-sm text-gray-600">{counter}</Text>
     </View>
   );
 }
