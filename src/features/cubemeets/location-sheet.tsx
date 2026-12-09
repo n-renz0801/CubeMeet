@@ -22,13 +22,14 @@ const NAVY = "#1B3FB8";
 const INK_BLUE = "#0B1F66";
 const GRAY = "#5B6478";
 const ERROR = "#C62828";
-const PILL_FILL = "#EEF2FF";
+const TRACK_FILL = "#E3EAFB";
 const FIELD_FILL = "#EEF2FF";
 // The reference picture's pale, subtle border (about 1.6 to 1 on white), chosen by the owner
 // over the stricter 3 to 1 rule (9 Dec 2026). Focus and error outlines stay 2 px.
 const FIELD_BORDER = "#C3CDEE";
 const CALLOUT_FILL = "#E3EAFB";
 const CARD_SHADOW = { boxShadow: "0px 6px 16px rgba(11, 31, 102, 0.08)" } as const;
+const THUMB_SHADOW = { boxShadow: "0px 2px 6px rgba(11, 31, 102, 0.22)" } as const;
 const SHEET_RADIUS = 28;
 
 // Shell placeholders: the PRD gives no limits for these fields, so they are NOT confirmed.
@@ -81,8 +82,9 @@ function isValidLink(link: string): boolean {
   return /^https:\/\/[^\s/]+\.[^\s/]+\S*$/i.test(trimmed);
 }
 
-// One pill of the type switch. The selected pill is a deep blue gradient, the others pale blue.
-function TypePill({
+// One segment of the type switch. The selected segment is a raised, coloured blue thumb with white
+// text; the others are plain navy text on the pale track (owner choice, 9 Dec 2026).
+function TypeSegment({
   label,
   icon,
   selected,
@@ -114,20 +116,19 @@ function TypePill({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={{
-        flex: 1,
-        borderRadius: 999,
-        overflow: "hidden",
-        backgroundColor: selected ? undefined : PILL_FILL,
-      }}
+      style={{ flex: 1 }}
     >
-      {selected ? (
-        <LinearGradient colors={[NAVY, "#2F5FE0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-          {content}
-        </LinearGradient>
-      ) : (
-        content
-      )}
+      <View style={[{ borderRadius: 11 }, selected ? THUMB_SHADOW : null]}>
+        <View style={{ borderRadius: 11, overflow: "hidden" }}>
+          {selected ? (
+            <LinearGradient colors={[NAVY, "#2F5FE0"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+              {content}
+            </LinearGradient>
+          ) : (
+            content
+          )}
+        </View>
+      </View>
     </Pressable>
   );
 }
@@ -219,7 +220,7 @@ function SheetField({
 }
 
 // Screen 03 of Phase 5: Location, as a modal bottom sheet over Create Cubemeet (owner decisions,
-// 9 Dec 2026, session 45). A plain header (title and close circle), a three-pill type switch, the
+// 9 Dec 2026, session 45). A plain header (title and close circle), a segmented type switch, the
 // fields of the chosen type, and one confirm button. Every field is optional. The sheet keeps
 // what was typed when it is closed; only "Confirm location" hands the value to the Location row.
 // Shell: local state only, NO database.
@@ -312,22 +313,27 @@ export function LocationSheet({
             <View className="px-4">
               <View
                 accessibilityRole="tablist"
-                style={CARD_SHADOW}
-                className="flex-row gap-1.5 rounded-[22px] bg-card p-1.5"
+                style={{
+                  backgroundColor: TRACK_FILL,
+                  borderRadius: 14,
+                  padding: 3,
+                  flexDirection: "row",
+                  gap: 2,
+                }}
               >
-                <TypePill
+                <TypeSegment
                   label="Physical"
                   icon="location-outline"
                   selected={value.type === "physical"}
                   onPress={() => set({ type: "physical" })}
                 />
-                <TypePill
+                <TypeSegment
                   label="Online"
                   icon="desktop-outline"
                   selected={value.type === "online"}
                   onPress={() => set({ type: "online" })}
                 />
-                <TypePill
+                <TypeSegment
                   label="Not specified"
                   icon="ban-outline"
                   selected={value.type === "none"}
