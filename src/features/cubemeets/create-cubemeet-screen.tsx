@@ -9,6 +9,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 
+import {
+  CommunitySheet,
+  DEFAULT_COMMUNITY,
+  formatCommunity,
+  type CommunityChoice,
+} from "./community-sheet";
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
 import { DEFAULT_DATES, formatDatesRow, type DatesValue } from "./dates-model";
@@ -46,9 +52,21 @@ const SHEET_RADIUS = 28;
 const NAME_MAX = 100;
 const TEXT_MAX = 500;
 
-// Shell only: the screens these rows open are designed and built later.
-function notBuilt(title: string) {
-  Alert.alert(title, "This screen is not built yet.");
+// The muted detail line under the Location value: the address when a venue name is the value,
+// "Physical" when the value is only a venue or an address, the meeting link for an online
+// Cubemeet. Nothing when there is nothing more to say.
+function locationDetail(value: LocationValue): string | null {
+  if (value.type === "physical") {
+    const venue = value.venue.trim();
+    const address = value.address.trim();
+    if (venue !== "" && address !== "") return address;
+    return venue !== "" || address !== "" ? "Physical" : null;
+  }
+  if (value.type === "online") {
+    const link = value.link.trim();
+    return link !== "" ? link : null;
+  }
+  return null;
 }
 
 // A group: a small primary icon and a heading above a white card.
@@ -272,12 +290,12 @@ function CoverImageBlock() {
 // Screen 02 of Phase 5: Create Cubemeet, Basic Details (picture p5-02, shell with local state and
 // NO database). Three groups: Details (name, description), Where and when, Extras (community,
 // cover image), then one primary Next. Name is the only required field. Next works with only the
-// name filled in. The Location row opens the Location bottom sheet (screen 03) and the Dates and
-// time zone row opens the Dates and time zone bottom sheet (screen 04); each then shows the chosen
-// value. Community opens a screen that is designed later, so it shows an alert and keeps its
-// default value. The autosave chip and the Additional notes field were removed on the owner's
-// request (9 Dec 2026, session 44). The rows have three levels (caption, value, detail) and a
-// date tile once dates are set (owner approved, 9 Dec 2026, session 46).
+// name filled in. The Location row opens the Location bottom sheet (screen 03), the Dates and
+// time zone row opens the Dates and time zone bottom sheet (screen 04) and the Community row
+// opens the Community bottom sheet (screen 04b); each then shows the chosen value. The autosave
+// chip and the Additional notes field were removed on the owner's request (9 Dec 2026, session
+// 44). The rows have three levels (caption, value, detail) and a date tile once dates are set
+// (owner approved, 9 Dec 2026, session 46).
 export function CreateCubemeetScreen() {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState("");
@@ -287,8 +305,11 @@ export function CreateCubemeetScreen() {
   const [locationOpen, setLocationOpen] = useState(false);
   const [dates, setDates] = useState<DatesValue>(DEFAULT_DATES);
   const [datesOpen, setDatesOpen] = useState(false);
+  const [community, setCommunity] = useState<CommunityChoice>(DEFAULT_COMMUNITY);
+  const [communityOpen, setCommunityOpen] = useState(false);
   const datesRow = formatDatesRow(dates);
   const locationText = formatLocation(location);
+  const communityRow = formatCommunity(community);
 
   // The header is blue behind the status bar, so its icons turn white while this screen is
   // focused.
@@ -362,6 +383,7 @@ export function CreateCubemeetScreen() {
               icon="location-outline"
               label="Location"
               value={locationText}
+              detail={locationDetail(location)}
               isSet={locationText !== "Not specified"}
               onPress={() => setLocationOpen(true)}
             />
@@ -381,8 +403,9 @@ export function CreateCubemeetScreen() {
             <FormRow
               icon="people-outline"
               label="Community"
-              value="Independent"
-              onPress={() => notBuilt("Community")}
+              value={communityRow.value}
+              detail={communityRow.detail}
+              onPress={() => setCommunityOpen(true)}
             />
             <Divider />
             <CoverImageBlock />
@@ -419,6 +442,16 @@ export function CreateCubemeetScreen() {
         onConfirm={(value) => {
           setDates(value);
           setDatesOpen(false);
+        }}
+      />
+
+      <CommunitySheet
+        visible={communityOpen}
+        initial={community}
+        onClose={() => setCommunityOpen(false)}
+        onConfirm={(choice) => {
+          setCommunity(choice);
+          setCommunityOpen(false);
         }}
       />
     </View>
