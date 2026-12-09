@@ -11,4 +11,4 @@ Pictures: the files in this folder whose names start with `p3e-`. They are copie
 | 5 | Transfer confirm dialog |
 | 6 | New owner card and the two notification rows |
 
-Full written description: `docs/DECISIONS_AND_OPEN_ITEMS.md` points to `docs/handoffs/handoff-36.md`, section "Approved design (complete)". Written rules win over the pictures. Known difference: on screen 2, "Asked to join" is now an Accept button.
+Full written description: `docs/DECISIONS_AND_OPEN_ITEMS.md` points to `docs/handoffs/handoff-36.md`, section "Approved design (complete)". Written rules win over the pictures. The pictures already show the Accept button on screen 2.

@@ -17,8 +17,7 @@ CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web
 - Slice 3e APP is NOT started. The design is APPROVED (below). No further mockup approval is needed for what is described here.
 
 ## Design pictures
-- Renz is adding PNG copies of the approved mockup to `docs/design/` with names starting `p3e-`. He holds no other pending pictures. If none are in the upload, ask him once; the description below is complete without them.
-- The pictures show "Asked to join" on the invite screen. That is OUT OF DATE: it is now an Accept button.
+- The approved mockup is in `docs/design/` as `p3e-01` to `p3e-06` (rendered from the mockup in session 36, with the Accept button). Renz holds no other pending pictures.
 - `03-detail-screen.png` (Phase 3) is superseded for the community page by this design.
 
 ## Approved design (complete)
