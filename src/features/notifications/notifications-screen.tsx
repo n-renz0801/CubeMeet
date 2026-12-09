@@ -40,7 +40,7 @@ function StateCard({ children }: { children: ReactNode }) {
 }
 
 // The Notifications screen (approved pictures p4-02 and p4-03, slice 4b-3). A tap on a row only
-// marks it read; opening the sender's profile comes with slice 4c.
+// marks it read and opens the sender's profile (slice 4c).
 export function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useSession();
@@ -104,6 +104,9 @@ export function NotificationsScreen() {
 
   async function handleOpen(item: NotificationItem) {
     setExpandedId(null);
+    // A deleted account has no id: then the tap only marks the row read.
+    const senderId = item.actor?.id ?? null;
+    if (senderId) router.push({ pathname: "/users/[id]", params: { id: senderId } });
     if (item.readAt !== null) return;
     setActionError(null);
     const now = new Date().toISOString();

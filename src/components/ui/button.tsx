@@ -1,4 +1,6 @@
-import { ActivityIndicator, Pressable, Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 // Same values as the `ink`, `on-primary`, `primary` and `error` tokens in tailwind.config.js
 // (ActivityIndicator needs plain color strings).
@@ -8,6 +10,7 @@ const PRIMARY = "#2457F5";
 const ERROR = "#C62828";
 
 type Variant = "primary" | "secondary" | "tonal" | "danger";
+type IconName = ComponentProps<typeof Ionicons>["name"];
 
 type ButtonProps = {
   label: string;
@@ -19,6 +22,10 @@ type ButtonProps = {
   loading?: boolean;
   // Dimmed and not pressable (for example a resend button during its cooldown).
   disabled?: boolean;
+  // An icon left of the label, drawn in the label color.
+  icon?: IconName;
+  // 48 px minimum height for every variant, so buttons of different variants line up in a row.
+  large?: boolean;
 };
 
 const SHAPE: Record<Variant, string> = {
@@ -50,9 +57,11 @@ export function Button({
   variant = "primary",
   loading = false,
   disabled = false,
+  icon,
+  large = false,
 }: ButtonProps) {
   const inactive = loading || disabled;
-  const shape = SHAPE[variant];
+  const shape = large ? SHAPE[variant].replace("min-h-[44px]", "min-h-[48px]") : SHAPE[variant];
 
   return (
     <Pressable
@@ -65,7 +74,10 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={SPINNER[variant]} />
       ) : (
-        <Text className={LABEL[variant]}>{label}</Text>
+        <View className="flex-row items-center justify-center gap-2">
+          {icon ? <Ionicons name={icon} size={20} color={SPINNER[variant]} /> : null}
+          <Text className={LABEL[variant]}>{label}</Text>
+        </View>
       )}
     </Pressable>
   );

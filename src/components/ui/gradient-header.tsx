@@ -15,9 +15,14 @@ export const HEADER_END = "#3E6CF0";
 export const HEADER_OVERLAP = 24;
 
 type GradientHeaderProps = {
-  title: string;
+  // Optional: another person's profile has a back circle and no title.
+  title?: string;
+  // Draws a 44 px back circle at the left of the title row.
+  onBack?: () => void;
   unreadCount?: number;
   showSettings?: boolean;
+  // Set to false on screens that draw no bell (another person's profile).
+  showBell?: boolean;
   // Content under the title row (for example the person's picture and name).
   children?: ReactNode;
 };
@@ -29,6 +34,8 @@ export function GradientHeader({
   title,
   unreadCount: unreadCountProp,
   showSettings = false,
+  showBell = true,
+  onBack,
   children,
 }: GradientHeaderProps) {
   const insets = useSafeAreaInsets();
@@ -42,9 +49,29 @@ export function GradientHeader({
     >
       <View className="w-full max-w-[420px] self-center px-5">
         <View className="flex-row items-center justify-between">
-          <Text accessibilityRole="header" className="font-heading text-2xl text-on-primary">
-            {title}
-          </Text>
+          {onBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={onBack}
+              hitSlop={2}
+              className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
+            >
+              <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
+          {title ? (
+            <Text
+              accessibilityRole="header"
+              className={
+                onBack
+                  ? "ml-3 flex-1 font-heading text-2xl text-on-primary"
+                  : "font-heading text-2xl text-on-primary"
+              }
+            >
+              {title}
+            </Text>
+          ) : null}
           <View className="flex-row items-center gap-1">
             {showSettings ? (
               <Pressable
@@ -57,7 +84,7 @@ export function GradientHeader({
                 <Ionicons name="settings-outline" size={24} color="#FFFFFF" />
               </Pressable>
             ) : null}
-            <BellButton onGradient unreadCount={unreadCountProp} />
+            {showBell ? <BellButton onGradient unreadCount={unreadCountProp} /> : null}
           </View>
         </View>
         {children}
