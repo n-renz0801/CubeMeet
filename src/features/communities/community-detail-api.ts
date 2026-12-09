@@ -5,6 +5,16 @@ import { membershipTypeOf, type MembershipType } from "./communities-api";
 // How the signed-in person relates to one community. It decides the button on the detail screen.
 export type CommunityRelation = "owner" | "member" | "pending" | "none";
 
+// A pending invitation addressed to the signed-in person (only read for a person who is neither
+// the owner nor a member).
+export type CommunityInvitation = {
+  // The inviter's display name ("Someone" when the account is deleted).
+  inviterName: string;
+  inviterAvatarPath: string | null;
+  // ISO time the invitation was sent.
+  createdAt: string;
+};
+
 export type CommunityDetail = {
   id: string;
   name: string;
@@ -19,6 +29,8 @@ export type CommunityDetail = {
   // Profile picture paths of the same people, in the same order (null where there is no picture).
   firstAvatars: (string | null)[];
   relation: CommunityRelation;
+  // The person's own pending invitation, or null. It replaces the Join or Request button.
+  invitation: CommunityInvitation | null;
 };
 
 export type LoadCommunityDetailResult =
@@ -41,8 +53,9 @@ function profileFieldOf(profile: unknown, field: "display_name" | "avatar_path")
   return null;
 }
 
-// Reads one community with four small queries. No new database function is needed: the
-// `communities` and `community_members` tables have a read policy for logged-in users.
+// Reads one community with five small queries (plus one for the inviter when there is an
+// invitation). No new database function is needed: the `communities` and `community_members`
+// tables have a read policy for logged-in users, and a person can read their own invitation.
 export async function loadCommunityDetail(
   communityId: string,
   userId: string,
@@ -52,7 +65,7 @@ export async function loadCommunityDetail(
   }
 
   try {
-    const [community, count, firstRows, own] = await Promise.all([
+    const [community, count, firstRows, own, invite] = await Promise.all([
       supabase
         .from("communities")
         .select("id, name, description, membership_type, owner_id")
@@ -76,9 +89,17 @@ export async function loadCommunityDetail(
         .eq("community_id", communityId)
         .eq("user_id", userId)
         .maybeSingle(),
+      // At most one pending invitation per person and community (a unique index in the database).
+      supabase
+        .from("community_invitations")
+        .select("inviter_id, created_at")
+        .eq("community_id", communityId)
+        .eq("invitee_id", userId)
+        .eq("status", "pending")
+        .maybeSingle(),
     ]);
 
-    if (community.error || count.error || firstRows.error || own.error) {
+    if (community.error || count.error || firstRows.error || own.error || invite.error) {
       return { status: "error" };
     }
     if (!community.data) {
@@ -107,6 +128,26 @@ export async function loadCommunityDetail(
       relation = "pending";
     }
 
+    // The invitation matters only to someone who is not in the community yet. (When a person
+    // joins, the database closes the invitation, so this is a safety check.)
+    let invitation: CommunityInvitation | null = null;
+    if ((relation === "none" || relation === "pending") && invite.data) {
+      const inviter = await supabase
+        .from("profiles")
+        .select("display_name, avatar_path")
+        .eq("id", invite.data.inviter_id)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (inviter.error) {
+        return { status: "error" };
+      }
+      invitation = {
+        inviterName: inviter.data?.display_name || "Someone",
+        inviterAvatarPath: inviter.data?.avatar_path ?? null,
+        createdAt: invite.data.created_at,
+      };
+    }
+
     return {
       status: "ok",
       detail: {
@@ -119,6 +160,7 @@ export async function loadCommunityDetail(
         firstMembers,
         firstAvatars,
         relation,
+        invitation,
       },
     };
   } catch {

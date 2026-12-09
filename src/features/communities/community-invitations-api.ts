@@ -8,9 +8,12 @@ export const INVITE_FAILED_MESSAGE =
   "Couldn\u2019t send the invitation. Check your connection and try again.";
 export const WITHDRAW_FAILED_MESSAGE =
   "Couldn\u2019t withdraw the invitation. Check your connection and try again.";
+export const RESPOND_FAILED_MESSAGE =
+  "Couldn\u2019t answer the invitation. Check your connection and try again.";
 
-// These codes mean the person is already where the owner wanted them (a second tap, or the person
-// answered a moment ago). They count as success: the screen shows the real state afterwards.
+// These codes mean the person is already where the caller wanted them (a second tap, the person
+// answered a moment ago, or the owner withdrew the invitation). They count as success: the
+// screen reloads and shows the real state afterwards.
 const ALREADY_THERE = ["already_member", "already_invited", "no_pending_invitation"];
 
 // The database functions raise errors whose message text is the code (SQLSTATE P0001).
@@ -69,6 +72,23 @@ export async function withdrawCommunityInvitation(
     return error ? mapError(error, WITHDRAW_FAILED_MESSAGE) : { ok: true };
   } catch {
     return { ok: false, message: WITHDRAW_FAILED_MESSAGE };
+  }
+}
+
+// The invited person accepts or declines their own invitation (the function takes no user id: it
+// uses the signed-in person). Accepting makes them a member.
+export async function respondToCommunityInvitation(
+  communityId: string,
+  accept: boolean,
+): Promise<MembershipResult> {
+  try {
+    const { error } = await supabase.rpc("respond_to_community_invitation", {
+      p_community_id: communityId,
+      p_accept: accept,
+    });
+    return error ? mapError(error, RESPOND_FAILED_MESSAGE) : { ok: true };
+  } catch {
+    return { ok: false, message: RESPOND_FAILED_MESSAGE };
   }
 }
 

@@ -24,6 +24,7 @@ import {
 } from "./community-membership-api";
 import { memberCountLabel } from "./community-card";
 import { CommunityEmblem } from "./community-emblem";
+import { InvitationCard } from "./community-invitation-card";
 import { CommunityPeople } from "./community-people";
 import { StickerDecoration } from "./sticker-decoration";
 
@@ -35,7 +36,7 @@ const CHIP_FILL = "rgba(11,31,102,0.30)";
 const EMBLEM_SIZE = 68;
 const EMBLEM_RING = 4;
 
-// `version` goes up every time a reload finishes. The card is keyed by it, so its own state (a
+// `version` goes up every time a reload finishes. The cards are keyed by it, so their own state (a
 // running action, an open dialog, an error) starts fresh with the new data.
 type LoadState =
   | { status: "loading" }
@@ -68,7 +69,7 @@ type CommunityDetailViewProps = {
   userId: string;
 };
 
-// The whole community page: gradient header, then the sheet with the card and the people groups.
+// The whole community page: gradient header, then the sheet with the cards and the people groups.
 export function CommunityDetailView({ communityId, userId }: CommunityDetailViewProps) {
   const insets = useSafeAreaInsets();
   const [attempt, setAttempt] = useState(0);
@@ -156,6 +157,16 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
     const detail = state.detail;
     body = (
       <View>
+        {detail.invitation ? (
+          <View className="mb-4">
+            <InvitationCard
+              key={state.version}
+              communityId={detail.id}
+              invitation={detail.invitation}
+              onChanged={reload}
+            />
+          </View>
+        ) : null}
         <DetailCard key={state.version} detail={detail} onChanged={reload} />
         <CommunityPeople
           communityId={detail.id}
@@ -275,8 +286,10 @@ type DetailCardProps = {
 };
 
 // The first card on the sheet: the description (if any), then one full-width button by state.
+// A person with a pending invitation has no button here: the invitation card above it (Accept
+// and Decline) takes its place. With no description, no button and no error, nothing is drawn.
 function DetailCard({ detail, onChanged }: DetailCardProps) {
-  const button = buttonFor(detail.relation, detail.membershipType);
+  const button = detail.invitation ? null : buttonFor(detail.relation, detail.membershipType);
 
   // `busy` stays on after a success until the reload replaces this card.
   const [busy, setBusy] = useState(false);
@@ -320,6 +333,10 @@ function DetailCard({ detail, onChanged }: DetailCardProps) {
     detail.membershipType === "open"
       ? "You can join again any time."
       : "You\u2019ll need to send a request to join again.";
+
+  if (!detail.description && !button && !error) {
+    return null;
+  }
 
   return (
     <View className="rounded-2xl bg-card p-4">
