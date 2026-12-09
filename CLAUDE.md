@@ -96,3 +96,6 @@ Owner request (9 Dec 2026), applies to every NEW design or redesign by default, 
 - In practice: use the colored gradient header, clear hierarchy and grouped sections.
 - Where it differs from the older tonal style above (for example the ink line under a header), this brief wins for new designs. Contrast 4.5:1 and the other UI rules still apply.
 - Show the mockup in chat first and get approval. Already built screens are not restyled without being asked.
+
+## Screen pictures: one at a time
+Owner rule (9 Dec 2026), for every phase and slice: the owner sends screen pictures ONE AT A TIME. Ask for the picture of the screen about to be built, build it, get his confirmation and the commit, then ask for the next. This avoids spending tokens on all pictures at once and overrides any instruction to upload or open them all.

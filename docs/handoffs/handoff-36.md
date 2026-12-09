@@ -104,3 +104,9 @@ Delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, 
 - Never ask for secrets. Check current Supabase and Expo docs before writing an auth, Storage, picker, Realtime or database call.
 - The first hosted CLI call fails with `TransportError` most of the time: Renz reruns the same command.
 - The status bar: Profile, Notifications, another person's profile, the Friends screen and the See all friends screen set the icons to white while focused and back to dark on leaving.
+
+## Pictures come one at a time (owner rule)
+This replaces anything above or in `docs/RECOVERY.md` that says to upload or open all pictures.
+- Renz does NOT upload the `p3e-` pictures at the start, although they are in `docs/design/`. He sends ONE picture at a time, to save tokens.
+- Build in picture order, `p3e-01` to `p3e-06`. Ask for `p3e-01-community-owner.png` first. Build that screen, wait until he confirms it works and it is committed, then ask for the next picture.
+- Never ask for several pictures at once, and do not open the pictures of screens already built unless one is needed.
