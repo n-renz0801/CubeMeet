@@ -1,15 +1,19 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, View, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // The header backdrop of the Create Cubemeet screen, copied from the owner's picture
 // p5-02-create-basic-details.png (chosen by the owner on 9 Dec 2026, session 44): cobalt at the
-// top, a lighter blue in the middle and a pale fade into the sheet at the bottom, with floating
-// 3D cubes at the top right. It covers the header gradient on THIS screen only. Decoration only.
-// The white title and the autosave chip sit on the dark part; the step labels sit on the pale part.
-// To tune where the dark part ends, change the numbers in BACKDROP_STOPS (0 is the top of the
-// header, 1 is the bottom).
-const BACKDROP_COLORS = ["#0B4BE0", "#1D66F5", "#A9C7FF", "#F3F6FE"] as const;
-const BACKDROP_STOPS = [0, 0.52, 0.72, 0.88] as const;
+// top, a lighter blue in the middle and a pale fade, with floating 3D cubes at the top right.
+// It covers the header gradient on THIS screen only. Decoration only.
+// The blue part ends where the title row ends and the fade is finished before the step
+// indicator starts, so the steps sit on the pale part, as in the picture. The sizes below follow
+// the layout of the header (status bar, 8 px, a 44 px title row, then the steps 32 px lower).
+export const CREATE_PAGE_BG = "#F3F6FE";
+
+const TITLE_ROW = 44;
+// How far under the title row the fade reaches (the steps start 32 px under the title row).
+const FADE_BELOW_TITLE = 30;
 
 const CUBE_TOP = "#D6E6FF";
 const CUBE_LEFT = "#4C86F5";
@@ -83,27 +87,36 @@ function Diamond({ size, style, opacity }: { size: number; style: ViewStyle; opa
 }
 
 export function CreateHeaderBackdrop() {
+  const insets = useSafeAreaInsets();
+  // Bottom of the title row, measured from the top of the header.
+  const titleBottom = insets.top + 8 + TITLE_ROW;
+  const height = titleBottom + FADE_BELOW_TITLE;
+  const locations: [number, number, number, number] = [
+    0,
+    (titleBottom - 8) / height,
+    (titleBottom + 12) / height,
+    1,
+  ];
+
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, { backgroundColor: CREATE_PAGE_BG }]}
     >
       <LinearGradient
-        colors={BACKDROP_COLORS}
-        locations={BACKDROP_STOPS}
+        colors={["#0B4BE0", "#1D66F5", "#A9C7FF", CREATE_PAGE_BG]}
+        locations={locations}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
-        style={StyleSheet.absoluteFill}
+        style={{ position: "absolute", left: 0, right: 0, top: 0, height }}
       />
-      <Diamond size={26} opacity={0.12} style={{ left: 28, top: 118 }} />
-      <Diamond size={14} opacity={0.18} style={{ left: 150, top: 40 }} />
-      <Diamond size={18} opacity={0.14} style={{ right: 14, top: 150 }} />
-      <Cube e={22} opacity={0.5} style={{ right: 168, top: 44 }} />
-      <Cube e={30} opacity={0.6} style={{ right: 12, top: 96 }} />
-      <Cube e={52} opacity={0.75} style={{ right: 96, top: 30 }} />
-      <Cube e={18} opacity={0.45} style={{ right: 70, top: 128 }} />
+      <Diamond size={14} opacity={0.18} style={{ right: 250, top: 20 }} />
+      <Diamond size={18} opacity={0.14} style={{ right: 120, top: 8 }} />
+      <Cube e={16} opacity={0.45} style={{ right: 204, top: 10 }} />
+      <Cube e={26} opacity={0.55} style={{ right: 176, top: 34 }} />
+      <Cube e={44} opacity={0.75} style={{ right: 84, top: 12 }} />
     </View>
   );
 }

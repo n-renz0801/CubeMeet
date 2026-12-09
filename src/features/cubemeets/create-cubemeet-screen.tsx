@@ -3,33 +3,34 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
-import { TextField } from "@/components/ui/text-field";
 
-import { CreateHeaderBackdrop } from "./create-header-backdrop";
+import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
 
 // Same values as the `primary` token and the header navy (icons need plain color strings).
 const PRIMARY = "#2457F5";
 const NAVY = "#1B3FB8";
 const GRAY = "#5B6478";
+const ERROR = "#C62828";
+// The input boxes copy the reference picture: a pale blue fill. The border is darker than the
+// picture's (about 3.4 to 1 on white) so the box stays visible, as the owner's text-field rule
+// asks (a visible border, non-text contrast of 3 to 1).
+const FIELD_FILL = "#F5F7FF";
+const FIELD_BORDER = "#7C8DB5";
 
-// The same barely-there shadow as the cards of the Cubemeets tab (owner asked twice for fainter).
-const CARD_SHADOW = {
-  shadowColor: "#0B1F66",
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.035,
-  shadowRadius: 24,
-  elevation: 1,
-} as const;
+// A soft, wide, blurred drop shadow in the header navy, with no outline (owner request, 9 Dec
+// 2026). It uses the `boxShadow` style (React Native 0.76 and newer), which blurs on Android too,
+// unlike `elevation`. Offset 8, blur 32, 8 percent. To make it fainter, lower the last number.
+const CARD_SHADOW = { boxShadow: "0px 4px 8px rgba(11, 31, 102, 0.08)" } as const;
 
 const SHEET_RADIUS = 28;
 
-// Shell placeholders: the PRD gives no limits for the name or the text fields, so these are NOT
+// Shell placeholders: the PRD gives no limits for the name or the description, so these are NOT
 // confirmed (the picture shows 100 and 500). Decide them at the build.
 const NAME_MAX = 100;
 const TEXT_MAX = 500;
@@ -52,6 +53,80 @@ function Group({ icon, title, children }: { icon: string; title: string; childre
       <View style={CARD_SHADOW} className="rounded-[20px] bg-card p-4">
         {children}
       </View>
+    </View>
+  );
+}
+
+// A labelled text box in the style of the reference picture: pale fill, visible border, the
+// character counter inside the box for the tall field and under it for the name.
+function LabelledInput({
+  label,
+  value,
+  onChangeText,
+  max,
+  multiline = false,
+  error,
+  required = false,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  max: number;
+  multiline?: boolean;
+  error?: string | null;
+  required?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const hasError = Boolean(error);
+  const counter = value.length + "/" + max;
+
+  return (
+    <View>
+      <Text className="mb-1 font-body-medium text-sm text-ink">{label}</Text>
+      <View
+        style={{
+          backgroundColor: FIELD_FILL,
+          borderRadius: 14,
+          borderWidth: focused || hasError ? 2 : 1,
+          borderColor: hasError ? ERROR : focused ? PRIMARY : FIELD_BORDER,
+        }}
+      >
+        <TextInput
+          accessibilityLabel={required ? label + ", required" : label}
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          maxLength={max}
+          multiline={multiline}
+          textAlignVertical={multiline ? "top" : "center"}
+          autoCapitalize={multiline ? "sentences" : "words"}
+          returnKeyType={multiline ? "default" : "next"}
+          className={
+            multiline
+              ? "min-h-[104px] px-3.5 pb-8 pt-3 font-body text-base text-ink"
+              : "h-12 px-3.5 py-0 font-body text-base text-ink"
+          }
+        />
+        {multiline ? (
+          <Text
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="absolute bottom-2 right-3 font-body text-sm text-gray-600"
+          >
+            {counter}
+          </Text>
+        ) : null}
+      </View>
+      {error ? (
+        <View className="mt-1.5 flex-row items-start gap-1.5">
+          <Ionicons name="alert-circle-outline" size={16} color={ERROR} style={{ marginTop: 2 }} />
+          <Text className="flex-1 font-body text-sm text-error">{error}</Text>
+        </View>
+      ) : null}
+      {!multiline ? (
+        <Text className="mt-1.5 text-right font-body text-sm text-gray-600">{counter}</Text>
+      ) : null}
     </View>
   );
 }
@@ -129,15 +204,15 @@ function CoverImageBlock() {
 }
 
 // Screen 02 of Phase 5: Create Cubemeet, Basic Details (picture p5-02, shell with local state and
-// NO database). Name is the only required field. Next works with only the name filled in.
-// Location, Dates and time zone, and Community open screens that are designed later, so they show
-// an alert and keep their default values. The autosave chip was removed on the owner's request
-// (9 Dec 2026, session 44).
+// NO database). Three groups: Details (name, description), Where and when, Extras (community,
+// cover image), then one primary Next. Name is the only required field. Next works with only the
+// name filled in. Location, Dates and Community open screens that are designed later, so they
+// show an alert and keep their default values. The autosave chip and the Additional notes field
+// were removed on the owner's request (9 Dec 2026, session 44).
 export function CreateCubemeetScreen() {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [notes, setNotes] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
 
   // The header is blue behind the status bar, so its icons turn white while this screen is
@@ -158,22 +233,23 @@ export function CreateCubemeetScreen() {
   }
 
   return (
-    <View className="flex-1 bg-surface">
+    <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
       <GradientHeader
         title="Create Cubemeet"
         paleBell
         onBack={() => router.back()}
         decoration={<CreateHeaderBackdrop />}
       >
-        <View className="mt-4">
+        <View className="mt-8">
           <CreateStepIndicator current={0} />
         </View>
       </GradientHeader>
 
       <ScrollView
-        className="flex-1 bg-surface"
+        className="flex-1"
         style={{
           marginTop: -HEADER_OVERLAP,
+          backgroundColor: CREATE_PAGE_BG,
           borderTopLeftRadius: SHEET_RADIUS,
           borderTopRightRadius: SHEET_RADIUS,
           overflow: "hidden",
@@ -185,35 +261,23 @@ export function CreateCubemeetScreen() {
         <View className="w-full max-w-[420px] self-center px-4 pb-2 pt-1">
           <Group icon="create-outline" title="Details">
             <View className="gap-4">
-              <TextField
+              <LabelledInput
                 label="Cubemeet name"
                 value={name}
                 onChangeText={(value) => {
                   setName(value);
                   setNameError(null);
                 }}
-                maxLength={NAME_MAX}
-                autoCapitalize="words"
-                returnKeyType="next"
-                hint="Required"
+                max={NAME_MAX}
                 error={nameError}
-                counter={name.length + "/" + NAME_MAX}
+                required
               />
-              <TextField
+              <LabelledInput
                 label="Description (optional)"
                 value={description}
                 onChangeText={setDescription}
-                maxLength={TEXT_MAX}
+                max={TEXT_MAX}
                 multiline
-                counter={description.length + "/" + TEXT_MAX}
-              />
-              <TextField
-                label="Additional notes (optional)"
-                value={notes}
-                onChangeText={setNotes}
-                maxLength={TEXT_MAX}
-                multiline
-                counter={notes.length + "/" + TEXT_MAX}
               />
             </View>
           </Group>
@@ -248,8 +312,11 @@ export function CreateCubemeetScreen() {
       </ScrollView>
 
       <View
-        className="bg-surface px-4 pt-3"
-        style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}
+        className="px-4 pt-3"
+        style={{
+          backgroundColor: CREATE_PAGE_BG,
+          paddingBottom: Math.max(insets.bottom, 12) + 4,
+        }}
       >
         <View className="w-full max-w-[420px] self-center">
           <Button label="Next" onPress={onNext} />
