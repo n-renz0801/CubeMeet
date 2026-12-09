@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 8 Dec 2026
+Last updated: 9 Dec 2026
 Last commit before handoff 21: 81865e3 "feat: communities and membership tables, functions and tests" (the handoff commit comes after it). Last commit before handoff 20: d9e85c7 "docs: profile picture verification and privacy text" (the handoff commit comes after it). Last commit before handoff 19: "feat: avatar badge and menu on Edit profile" (the handoff commit comes after it). Last commit before handoff 18: 2a46033, then one docs commit for the profile picture app design (see `git log`); the handoff commit comes after them. Last commit before handoff 17: a0cfe45 (the handoff commit comes after it). Last commit before handoff 16: 7b1251e (the handoff commit comes after it). Last commit before handoff 14: e9848f1 (the handoff commit comes after it). Last commit before handoff 13: 0e551eb. Last commit before handoff 12: 0e6b19f. Last commit before handoff 11: b55918a. Last commit before handoff 10: b15e571. Last commit before handoff 09: 5f65d26. Verify-email screen: 2bc2989. Sign out: bbb6fb3. Password redesign: 8202423 and 31285fa. Earlier, the last commit before handoff 08 was 16ce393. Sign-up screen code: 7880453. Password checklist: 403ec96. Types regenerated: f67a0c2
 
 ## Done (Phase 0 and Phase 1)
@@ -414,7 +414,7 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Commits: see `git log --oneline -5`. The screen 06 code, the docs of this step, the pictures and handoff 49 are expected to be committed by the owner at the end of the session. Only the untracked `a.out` stays uncommitted (never commit it).
 - Next: handoff 49. Screen 07 (Your drafts), then 08 (Delete draft dialog) and 09 (autosave states); settle the open questions listed in the decisions sections of session 49; add the `p5-06-created.png` row to `docs/design/README-design-reference-p5.md`.
 
-## Handoff 50 state (session 50)
+## Handoff 50 state (9 Dec 2026, session 50)
 
 - Phase 5 design-and-shell pass: screens 01 to 06 were already built. New in session 50: screen 07, Your drafts, built as a shell (fixed sample data, no database). Android emulator check by Renz: list, rows, trash button and "See all" from the tab all good; the header look was changed in several rounds at his request and he is still adjusting it.
 - New files in src\features\cubemeets\: your-drafts-screen.tsx, drafts-sample-data.ts (shell only, delete at the build), drafts-header-backdrop.tsx; new route src\app\your-drafts.tsx. Edited: cubemeets-screen.tsx (See all opens /your-drafts; placeholder "Untitled Cubemeet"), create-header-backdrop.tsx (optional prop extraBelowTitle, unused now).

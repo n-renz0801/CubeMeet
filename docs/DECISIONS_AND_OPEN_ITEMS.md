@@ -891,7 +891,7 @@ Owner decisions and the build of screen 06. Newest wins.
 6. Size learned: NativeWind `h-12 w-12` renders about 42 px in this project, so tiles are 42 px; the emblem on this screen is 42. On Review the emblem is 44 and the "Independent" tile (`h-11 w-11`) renders about 38: a 6 px mismatch between the two states, still open (offer one small edit).
 7. Open: the wording of an unnamed Cubemeet ("Untitled draft" on the tab, "No name yet" on Review, "Untitled event" here); the screen scrolls on the owner's phone because the three bottom buttons take about 190 px (offer a smaller cover or side by side buttons only if he asks); the picture `p5-06-created.png` must be saved in `docs/design/` and a row added to `README-design-reference-p5.md`.
 
-## Phase 5 screen 07, Your drafts, shell BUILT (header still being tuned)
+## Phase 5 screen 07, Your drafts, shell BUILT (9 Dec 2026, session 50, header still being tuned)
 
 Owner decisions (9 Dec 2026, session 50, asked one at a time):
 - "See all" on the Drafts heading of the Cubemeets tab opens a NEW "Your drafts" screen with its own header (not a drafts-only filter of the tab, not a bottom sheet).
