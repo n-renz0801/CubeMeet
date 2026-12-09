@@ -186,7 +186,7 @@ function CreateCard() {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Create Cubemeet. Start a new meetup or competition."
-      onPress={() => notBuilt("Create Cubemeet")}
+      onPress={() => router.push("/create-cubemeet")}
       style={CARD_SHADOW}
       className="flex-row items-center gap-4 rounded-[20px] bg-card p-4 active:opacity-90"
     >

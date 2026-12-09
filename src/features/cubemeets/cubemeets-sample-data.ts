@@ -8,7 +8,7 @@ export type CubemeetRole = "creator" | "organizer" | "participant";
 // Shell only: which state of the tab to draw. "ready" shows the sample list, "empty" shows no
 // Cubemeets and no drafts, "loading" and "error" show those states.
 export type ShellState = "ready" | "empty" | "loading" | "error";
-export const SHELL_STATE: ShellState = "error" as ShellState;
+export const SHELL_STATE: ShellState = "ready" as ShellState;
 
 export type CubemeetListItem = {
   id: string;
