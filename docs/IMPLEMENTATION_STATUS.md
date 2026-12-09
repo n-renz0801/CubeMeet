@@ -274,3 +274,7 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - NOT done: new pgTAP tests, hosted push, regenerated types, app screens. Do not push to hosted before the new tests pass.
 - Not known when the migration was written: whether the owner has a row in `community_members` (the functions work either way) and whether `communities` has a trigger that blocks changing `owner_id` (the test must show it).
 - NEXT: write `supabase/tests/community_invitations_transfers.test.sql` (coverage list in `docs/handoffs/handoff-35.md`), then the hosted push and types, then a mockup of the app screens for approval.
+
+## Slice 3e test state (9 Dec 2026)
+- Written: the migration `20261209160000_close_invitations_on_join.sql` and `supabase/tests/community_invitations_transfers.test.sql` (126 checks).
+- NEXT: after `npx supabase test db` passes and is committed, the hosted dry run and push, the migration list, then the regenerated types.

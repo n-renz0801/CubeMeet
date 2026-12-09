@@ -563,3 +563,7 @@ Database design (migration `20261209150000_community_invitations_transfers.sql`)
 - Error codes: `not_signed_in`, `invalid_argument`, `cannot_invite_self`, `cannot_transfer_to_self`, `community_not_found`, `not_owner`, `user_not_found`, `already_member`, `has_pending_request`, `already_invited`, `too_many_pending`, `no_pending_invitation`, `transfer_pending`, `no_pending_transfer`, `transfer_outdated`.
 
 Known gap: invite, decline, invite again sends a notification each time. Revisit before the app is shared.
+
+## Slice 3e invitations close on joining (9 Dec 2026)
+1. Choice made by Claude and NOT asked: when an invited person becomes a member by any path (Join, an approved request, the community switching to open, an accepted transfer), the pending invitation is closed as `accepted` and its notification is marked read. Migration `20261209160000_close_invitations_on_join.sql` (a trigger on `community_members`).
+2. A join request alone does not close the invitation. If the owner declines that request, the invitation stays open and can still be accepted until it is withdrawn.
