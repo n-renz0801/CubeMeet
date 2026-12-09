@@ -14,7 +14,7 @@ Written 9 Dec 2026 (session 41). Phase 5 is designed FIRST: Renz draws or approv
 | # | Slice | Screen | What it must show (from the PRD) |
 |---|---|---|---|
 | 01 | 1 | Entry point | Where "Create Cubemeet" lives, plus "Your drafts" with a count. The tab that hosts it is for the design session to choose against the built tabs. |
-| 02 | 1 | Create, Basic Details | Name (the ONLY required field), description, additional notes, location, dates and time zone, optional community, cover image placeholder (slice 5). |
+| 02 | 1 | Create, Basic Details | Name (the ONLY required field), description, location, dates and time zone, optional community, cover image placeholder (slice 5). |
 | 03 | 1 | Location by type | Three types: Physical (venue name, address, optional instructions), Online (optional platform details, meeting link), Not specified (blank allowed). |
 | 04 | 1 | Dates and time zone | Start and end date and time, a time zone picker. The original time zone is stored and stays visible to others; show how other people will see the converted time. |
 | 05 | 1 | Review | A summary of what was entered, "Create Cubemeet" (it goes live at once as Upcoming, no publish step), "Save draft". A Cubemeet may have no events or rounds. |
@@ -22,9 +22,9 @@ Written 9 Dec 2026 (session 41). Phase 5 is designed FIRST: Renz draws or approv
 | 07 | 1 | Your drafts | Several drafts allowed; each row shows its name (or a placeholder for an unnamed draft) and when it was last saved; tap to resume, delete one. Only the creator sees their drafts. Empty and error states. |
 | 08 | 1 | Delete draft dialog | One confirmation, no undo. |
 | 09 | 1 | Autosave states | "Saving", "Saved", "Could not save"; what happens when the person leaves the flow. Drafts save automatically. |
-| 10 | 2 | Cubemeet page, visitor and participant view | Cover or the default image, name, status chip (Upcoming, Ongoing, Concluded), dates with the original time zone and the local time, location block (physical, online link, or none), community tag if any, creator and organizers, description, notes, Share. Quiet placeholders for events and participants (later phases). |
+| 10 | 2 | Cubemeet page, visitor and participant view | Cover or the default image, name, status chip (Upcoming, Ongoing, Concluded), dates with the original time zone and the local time, location block (physical, online link, or none), community tag if any, creator and organizers, description, Share. Quiet placeholders for events and participants (later phases). |
 | 11 | 2 | Cubemeet page, creator and organizer view | Adds Edit and "Start Cubemeet" (organizers manage the start). Only the creator can Conclude and Delete. Duplicate names are allowed. |
-| 12 | 2 | Edit Cubemeet | The same fields as screen 02 in the groups style of Edit community. Location and schedule changes notify participants (a one-line hint); description, notes and cover changes do not. |
+| 12 | 2 | Edit Cubemeet | The same fields as screen 02 in the groups style of Edit community. Location and schedule changes notify participants (a one-line hint); description and cover changes do not. |
 | 13 | 2 | Start, Conclude and Delete dialogs | Conclude is permanent and the page becomes read-only. Delete (creator only) is permanent: it removes events, rounds, registrations and solves, invalidates the link and QR code, and notifies participants. |
 | 14 | 2 | Concluded page | Read-only state, no Edit, no Start; the status chip says Concluded. |
 | 15 | 3 | Organizers | The creator appoints and removes organizers (any registered user, no acceptance needed, a person picker like Invite people). Organizers cannot appoint or remove anyone. Remove needs a confirmation. |

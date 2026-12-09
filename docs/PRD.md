@@ -101,7 +101,7 @@ Creators and organizers may participate without receiving ranking or results adv
 - Declines and withdrawals are recorded in Activity History. The creator can initiate another transfer later.
 ### 5.5 Creation workflow
 Steps: 1. Basic Details, 2. Events, 3. Rounds, 4. Review.
-- Only the Cubemeet name is required. Other details: description, location, start and end dates, cover image, additional notes.
+- Only the Cubemeet name is required. Other details: description, location, start and end dates, cover image.
 - Drafts: save automatically; allow multiple drafts; the creator can resume drafts; only the creator can access and delete their drafts.
 - Completing creation immediately activates the Cubemeet. No separate publishing step or unpublished status.
 - A Cubemeet can be created without events or rounds and begins with Upcoming status.
@@ -130,8 +130,8 @@ Upcoming, Ongoing, Concluded.
 - Conclusion is permanent. Concluded Cubemeets are read-only under the normal management workflow. No reopening.
 - Cancellation is treated as deletion. No separate Cancelled status.
 ### 5.10 Editing details
-Creators and organizers can edit before conclusion: name, description, cover image, location and online details, dates and times, additional notes.
-- Description, notes and cover-image changes are recorded but do not require participant notifications.
+Creators and organizers can edit before conclusion: name, description, cover image, location and online details, dates and times.
+- Description and cover-image changes are recorded but do not require participant notifications.
 - Location and schedule changes notify participants and record old and new values.
 
 ### 5.11 Event and round modifications
