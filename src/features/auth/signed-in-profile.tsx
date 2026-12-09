@@ -169,6 +169,7 @@ export function SignedInProfile({ userId }: { userId: string }) {
                 friends={counts ? counts.friends : null}
                 incoming={counts ? counts.incoming : null}
                 communities={communityCount}
+                onOpenFriends={() => router.push("/friends")}
               />
 
               <Text accessibilityRole="header" className="mb-3 mt-7 font-heading text-xl text-ink">

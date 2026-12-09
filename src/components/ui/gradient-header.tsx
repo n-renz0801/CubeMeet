@@ -23,6 +23,9 @@ type GradientHeaderProps = {
   showSettings?: boolean;
   // Set to false on screens that draw no bell (another person's profile).
   showBell?: boolean;
+  // Extra content at the right end of the title row, left of the gear and the bell (the count
+  // pill of the Friends screen).
+  right?: ReactNode;
   // Content under the title row (for example the person's picture and name).
   children?: ReactNode;
 };
@@ -36,6 +39,7 @@ export function GradientHeader({
   showSettings = false,
   showBell = true,
   onBack,
+  right,
   children,
 }: GradientHeaderProps) {
   const insets = useSafeAreaInsets();
@@ -84,6 +88,7 @@ export function GradientHeader({
                 <Ionicons name="settings-outline" size={24} color="#FFFFFF" />
               </Pressable>
             ) : null}
+            {right}
             {showBell ? <BellButton onGradient unreadCount={unreadCountProp} /> : null}
           </View>
         </View>

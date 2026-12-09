@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 // Same navy as the start of the header gradient. Contrast on the light blue tile is well above
 // 4.5:1.
@@ -10,6 +10,8 @@ type ProfileTilesProps = {
   friends: number | null;
   incoming: number | null;
   communities: number | null;
+  // Opens the Friends screen when the Friends tile is tapped.
+  onOpenFriends?: () => void;
 };
 
 function show(value: number | null): string {
@@ -17,8 +19,8 @@ function show(value: number | null): string {
 }
 
 // The two tiles under the header: Friends (filled blue, with an "n new" pill while requests wait)
-// and Communities (tonal). They are not buttons yet: the Friends screen comes in a later step.
-export function ProfileTiles({ friends, incoming, communities }: ProfileTilesProps) {
+// and Communities (tonal). The Friends tile opens the Friends screen; Communities is not a button yet.
+export function ProfileTiles({ friends, incoming, communities, onOpenFriends }: ProfileTilesProps) {
   const friendsLabel =
     friends === null ? "Friends, not loaded" : `${friends} ${friends === 1 ? "friend" : "friends"}`;
   const requestsLabel = incoming
@@ -31,10 +33,12 @@ export function ProfileTiles({ friends, incoming, communities }: ProfileTilesPro
 
   return (
     <View className="flex-row gap-3">
-      <View
-        accessible
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel={friendsLabel + requestsLabel}
-        className="min-h-[117px] flex-1 justify-between rounded-[20px] bg-primary p-4"
+        accessibilityHint="Opens your friends"
+        onPress={onOpenFriends}
+        className="min-h-[117px] flex-1 justify-between rounded-[20px] bg-primary p-4 active:opacity-90"
       >
         <View className="flex-row items-center justify-between">
           <Ionicons name="people-outline" size={24} color="#FFFFFF" />
@@ -55,7 +59,7 @@ export function ProfileTiles({ friends, incoming, communities }: ProfileTilesPro
           </Text>
           <Text className="font-body-medium text-base text-on-primary">Friends</Text>
         </View>
-      </View>
+      </Pressable>
 
       <View
         accessible
