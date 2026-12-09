@@ -230,6 +230,9 @@ export function EditCommunityForm({ community }: { community: CommunityDetail })
           selected={type === "open"}
           onPress={() => setType("open")}
         />
+        <Text className="px-1 font-body text-sm leading-5 text-gray-600">
+          Switching to Open accepts all pending requests at once.
+        </Text>
         <RadioCard
           title="Approval"
           description="You approve each request."
