@@ -123,10 +123,10 @@ select is((select count(*) from public.list_communities('   ')), 4::bigint,
 select is((select count(*) from public.list_communities(null)), 4::bigint,
   'a null search returns everything');
 
--- Order: most members first, then name
+-- Order: by name only (A to Z)
 select is(array(select name from public.list_communities()),
-  array['Open Club', 'Under_Score', 'Bobs Club', 'Approval Club'],
-  'the list is ordered by member count, then name');
+  array['Approval Club', 'Bobs Club', 'Open Club', 'Under_Score'],
+  'the list is ordered by name, A to Z');
 
 -- A deleted account is skipped in the first members and in the avatars
 reset role;
