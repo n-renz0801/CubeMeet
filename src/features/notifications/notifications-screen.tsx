@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { HEADER_END, HEADER_OVERLAP, HEADER_START } from "@/components/ui/gradient-header";
 import { useSession } from "@/features/auth/auth-provider";
+import { respondToCommunityInvitation } from "@/features/communities/community-invitations-api";
+import { respondToOwnershipTransfer } from "@/features/communities/community-transfers-api";
+import { runFriendAction } from "@/features/friends/people-api";
 
 import { NotificationRow } from "./notification-row";
 import {
@@ -17,8 +20,10 @@ import {
   communityIdToOpen,
   deleteNotification,
   fetchNotifications,
+  isCommunityNotification,
   markAllNotificationsRead,
   markNotificationRead,
+  type ActionStatus,
   type NotificationItem,
 } from "./notifications-api";
 import { useUnreadNotifications } from "./notifications-provider";
@@ -31,6 +36,7 @@ const ERROR = "#C62828";
 const CLEAR_FILL = "rgba(11,31,102,0.30)";
 const DIMMED_FILL = "rgba(255,255,255,0.20)";
 const DIMMED_TEXT = "rgba(255,255,255,0.65)";
+const GENERIC_FAILED = "Couldn\u2019t update. Try again.";
 
 // The list is stored with the user it belongs to, so after a sign-out and a sign-in as someone
 // else the old list is never shown.
@@ -40,9 +46,68 @@ function StateCard({ children }: { children: ReactNode }) {
   return <View className="items-center rounded-[20px] bg-card px-6 py-8">{children}</View>;
 }
 
-// The Notifications screen (approved pictures p4-02 and p4-03, slice 4b-3). A tap on a row marks
-// it read and opens the sender's profile (slice 4c), or the community page for an invitation or
-// an ownership offer (slice 3e).
+type GroupProps = {
+  title: string;
+  icon: ComponentProps<typeof Ionicons>["name"];
+  items: NotificationItem[];
+  expandedId: string | null;
+  onOpen: (item: NotificationItem) => void;
+  onOpenMenu: (id: string) => void;
+  onCloseMenu: () => void;
+  onDelete: (item: NotificationItem) => void;
+  onAnswer: (item: NotificationItem, accept: boolean) => void;
+};
+
+// One section of the list: a heading with one icon and a count, then a white group of rows.
+function NotificationGroup({
+  title,
+  icon,
+  items,
+  expandedId,
+  onOpen,
+  onOpenMenu,
+  onCloseMenu,
+  onDelete,
+  onAnswer,
+}: GroupProps) {
+  if (items.length === 0) return null;
+  return (
+    <View className="mb-5">
+      <View className="mb-2 flex-row items-center gap-2 px-1">
+        <Ionicons name={icon} size={20} color={PRIMARY} />
+        <Text accessibilityRole="header" className="font-heading text-lg text-ink">
+          {title}
+        </Text>
+        <View className="rounded-full bg-ink/10 px-2.5 py-0.5">
+          <Text className="font-body-medium text-xs text-gray-600">
+            {items.length > 99 ? "99+" : items.length}
+          </Text>
+        </View>
+      </View>
+      <View className="overflow-hidden rounded-[20px] bg-card">
+        {items.map((item, index) => (
+          <NotificationRow
+            key={item.id}
+            item={item}
+            isFirst={index === 0}
+            expanded={expandedId === item.id}
+            onOpen={() => onOpen(item)}
+            onOpenMenu={() => onOpenMenu(item.id)}
+            onCloseMenu={onCloseMenu}
+            onDelete={() => onDelete(item)}
+            onAnswer={(accept) => onAnswer(item, accept)}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// The Notifications screen (approved pictures p4-02 and p4-03, slice 4b-3, and the inline-action
+// design approved on 9 Dec 2026). The rows are grouped into Communities and Friends. A row that
+// asks for an answer (friend request, invitation, ownership offer) has Accept and Decline in the
+// row; after the answer a status chip replaces them. A tap on a row marks it read and opens the
+// sender's profile (slice 4c), or the community page for an invitation or an ownership offer.
 export function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useSession();
@@ -56,6 +121,10 @@ export function NotificationsScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [clearing, setClearing] = useState(false);
+  // What the person answered on this screen, by notification id. It wins over the loaded state,
+  // because a declined friend request is deleted by the database and a reload could not say
+  // "Declined" any more.
+  const [answered, setAnswered] = useState<Record<string, ActionStatus>>({});
 
   // The header is blue behind the status bar, so its icons turn white while this screen is shown.
   useFocusEffect(
@@ -88,14 +157,20 @@ export function NotificationsScreen() {
   const items = userId && loaded && loaded.userId === userId ? loaded.items : null;
   const unreadCount = items ? items.filter((item) => item.readAt === null).length : 0;
   const showButtons = items !== null && items.length > 0;
+  const shown = items
+    ? items.map((item) => {
+        const status = answered[item.id];
+        return status && item.action ? { ...item, action: { ...item.action, status } } : item;
+      })
+    : null;
 
   function updateItems(change: (list: NotificationItem[]) => NotificationItem[]) {
     setLoaded((prev) => (prev ? { ...prev, items: change(prev.items) } : prev));
   }
 
   // An action that the database refused: say so and reload the real list.
-  function showUpdateFailed() {
-    setActionError("Couldn't update. Try again.");
+  function showUpdateFailed(message: string = GENERIC_FAILED) {
+    setActionError(message);
     setReloadTick((tick) => tick + 1);
   }
 
@@ -122,6 +197,47 @@ export function NotificationsScreen() {
     const ok = await markNotificationRead(item.id);
     if (ok) refresh();
     else showUpdateFailed();
+  }
+
+  // Accept or Decline inside a row. The row changes at once (the buttons become a status chip and
+  // the row counts as read); a refused answer puts the real state back and says so.
+  async function handleAnswer(item: NotificationItem, accept: boolean) {
+    const action = item.action;
+    if (!action || action.status !== "pending") return;
+    setExpandedId(null);
+    setActionError(null);
+    const next: ActionStatus = accept ? "accepted" : "declined";
+    const now = new Date().toISOString();
+    setAnswered((prev) => ({ ...prev, [item.id]: next }));
+    updateItems((list) =>
+      list.map((row) =>
+        row.id === item.id && row.readAt === null ? { ...row, readAt: now } : row,
+      ),
+    );
+
+    let ok = false;
+    let message: string | null = null;
+    if (action.kind === "invitation" && item.communityId) {
+      ok = (await respondToCommunityInvitation(item.communityId, accept)).ok;
+    } else if (action.kind === "transfer" && item.communityId) {
+      ok = (await respondToOwnershipTransfer(item.communityId, accept)).ok;
+    } else if (action.kind === "friend" && item.actor) {
+      const result = await runFriendAction(accept ? "accept" : "decline", item.actor.id);
+      ok = result.ok;
+      if (!result.ok) message = result.message;
+    }
+
+    if (!ok) {
+      setAnswered((prev) => {
+        const copy = { ...prev };
+        delete copy[item.id];
+        return copy;
+      });
+      showUpdateFailed(message ?? GENERIC_FAILED);
+      return;
+    }
+    if (item.readAt === null) await markNotificationRead(item.id);
+    refresh();
   }
 
   async function handleDelete(item: NotificationItem) {
@@ -175,7 +291,7 @@ export function NotificationsScreen() {
         </Text>
       </StateCard>
     );
-  } else if (items === null && loadFailed) {
+  } else if (shown === null && loadFailed) {
     body = (
       <StateCard>
         <View className="flex-row items-center gap-2">
@@ -189,13 +305,13 @@ export function NotificationsScreen() {
         </View>
       </StateCard>
     );
-  } else if (items === null) {
+  } else if (shown === null) {
     body = (
       <StateCard>
         <ActivityIndicator accessibilityLabel="Loading notifications" color={PRIMARY} />
       </StateCard>
     );
-  } else if (items.length === 0) {
+  } else if (shown.length === 0) {
     body = (
       <StateCard>
         <Ionicons name="notifications-outline" size={28} color={PRIMARY} />
@@ -208,6 +324,14 @@ export function NotificationsScreen() {
       </StateCard>
     );
   } else {
+    const groupProps = {
+      expandedId,
+      onOpen: handleOpen,
+      onOpenMenu: setExpandedId,
+      onCloseMenu: () => setExpandedId(null),
+      onDelete: handleDelete,
+      onAnswer: handleAnswer,
+    };
     body = (
       <>
         {actionError ? (
@@ -215,20 +339,18 @@ export function NotificationsScreen() {
             {actionError}
           </Text>
         ) : null}
-        <View className="overflow-hidden rounded-[20px] bg-card">
-          {items.map((item, index) => (
-            <NotificationRow
-              key={item.id}
-              item={item}
-              isFirst={index === 0}
-              expanded={expandedId === item.id}
-              onOpen={() => handleOpen(item)}
-              onOpenMenu={() => setExpandedId(item.id)}
-              onCloseMenu={() => setExpandedId(null)}
-              onDelete={() => handleDelete(item)}
-            />
-          ))}
-        </View>
+        <NotificationGroup
+          title="Communities"
+          icon="people-outline"
+          items={shown.filter((item) => isCommunityNotification(item.type))}
+          {...groupProps}
+        />
+        <NotificationGroup
+          title="Friends"
+          icon="person-add-outline"
+          items={shown.filter((item) => !isCommunityNotification(item.type))}
+          {...groupProps}
+        />
       </>
     );
   }
