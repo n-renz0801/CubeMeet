@@ -147,9 +147,11 @@ export function EditCommunityForm({ community }: { community: CommunityDetail })
         icon={<MaterialCommunityIcons name="crown-outline" size={22} color={PRIMARY} />}
       />
       <View className="overflow-hidden rounded-2xl bg-card">
-        {/* Inert until the transfer picker exists (step 4b). */}
         <Pressable
           accessibilityRole="button"
+          onPress={() =>
+            router.push({ pathname: "/transfer-ownership", params: { id: community.id } })
+          }
           accessibilityLabel="Transfer ownership. The new owner has to accept."
           className="min-h-[64px] flex-row items-center px-4 py-3 active:bg-ink/5"
         >
