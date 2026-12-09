@@ -21,7 +21,7 @@ const ERROR = "#C62828";
 // picture's (about 3.4 to 1 on white) so the box stays visible, as the owner's text-field rule
 // asks (a visible border, non-text contrast of 3 to 1).
 const FIELD_FILL = "#F5F7FF";
-const FIELD_BORDER = "#7C8DB5";
+const FIELD_BORDER = "#C3CDEE";
 
 // A soft, wide, blurred drop shadow in the header navy, with no outline (owner request, 9 Dec
 // 2026). It uses the `boxShadow` style (React Native 0.76 and newer), which blurs on Android too,
@@ -248,7 +248,7 @@ export function CreateCubemeetScreen() {
       <ScrollView
         className="flex-1"
         style={{
-          marginTop: -HEADER_OVERLAP,
+          marginTop: -(HEADER_OVERLAP + 8),
           backgroundColor: CREATE_PAGE_BG,
           borderTopLeftRadius: SHEET_RADIUS,
           borderTopRightRadius: SHEET_RADIUS,
@@ -258,7 +258,7 @@ export function CreateCubemeetScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View className="w-full max-w-[420px] self-center px-4 pb-2 pt-1">
+        <View className="w-full max-w-[420px] self-center px-4 pb-2">
           <Group icon="create-outline" title="Details">
             <View className="gap-4">
               <LabelledInput
