@@ -322,3 +322,7 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 - Handoff 39 written (`docs/handoffs/handoff-39.md`). Slice 3e app steps 1 to 4 are built and checked on Android. Last code commit 7284526. Nothing uncommitted except the untracked `a.out`.
 - All six `p3e-` pictures were sent. The owner sends each later screen picture one at a time, only when that screen is about to be built.
 - NEXT: step 5, the two notification rows, then ask what comes after slice 3e (see `docs/ROADMAP.md`).
+
+## Slice 3e step 5 state (9 Dec 2026, session 40)
+- BUILT and checked on the Android emulator by the owner: step 5, the two notification rows (`notification-row.tsx`, `notifications-api.ts`, `notifications-screen.tsx`). Slice 3e APP is now complete on Android. NOT checked: iOS, web, a very long community name in a row, a row whose sender account is deleted, the bold community name against `p3e-06`.
+- NEXT: ask the owner the open design questions listed in handoff 39 (member rows opening a profile, the approval-to-open note on the edit form, the community list order, Friends requests order), then decide the next slice from `docs/ROADMAP.md` (not uploaded in session 40: ask for it) and ask for its picture, ONE only.
