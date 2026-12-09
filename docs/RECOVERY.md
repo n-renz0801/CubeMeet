@@ -20,7 +20,7 @@ Use this when the owner says "handoff" or expects to hit a usage limit. A new se
 1. Ask the owner for `git status` and `git log --oneline -5` (two separate commands).
 2. Update `docs/IMPLEMENTATION_STATUS.md`: what is done, the last commit hash, uncommitted work, and the exact next step.
 3. Record any decision made in chat that is not yet in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
-4. Write a handoff prompt as `docs/handoffs/handoff-NN.md` containing: a short project summary, the read-first list from the top of this file, the current state, the next step, and anything awaiting verification (for example "Android tested, iOS untested").
+4. Write a handoff prompt as `docs/handoffs/handoff-NN.md` containing: a short project summary, the read-first list from the top of this file, the current state, the next step, and anything awaiting verification (for example "Android tested, iOS untested"). In Phase 4 it must also say which design pictures the owner has already sent, that he still holds the rest and sends each one only when that screen is about to be built, and which screen is next.
 5. The owner commits these files (the handoff, the docs and `scripts/prepare-upload.ps1` must be committed). Then give him THIS command, unchanged, every time:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1
