@@ -278,3 +278,8 @@ All slice 3c mockups are approved (detail screen, create and edit form with a li
 ## Slice 3e test state (9 Dec 2026)
 - Written: the migration `20261209160000_close_invitations_on_join.sql` and `supabase/tests/community_invitations_transfers.test.sql` (126 checks).
 - NEXT: after `npx supabase test db` passes and is committed, the hosted dry run and push, the migration list, then the regenerated types.
+
+## Slice 3e hosted state (9 Dec 2026)
+- Migrations `20261209150000` and `20261209160000` are ON HOSTED (the migration list matches local and remote). Local tests: 395 pass. Types regenerated from the local database.
+- The app screens for invitations and ownership transfer are NOT built. This replaces the "NOT done" and "NEXT" lines of the two slice 3e sections above.
+- NEXT: read the design skills named in `CLAUDE.md`, show a mockup of the invite and transfer screens in chat, get one approval, then build.

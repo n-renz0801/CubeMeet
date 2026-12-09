@@ -57,6 +57,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"community_invitations": {
+                  Row: {
+                    "community_id": string,"created_at": string,"id": string,"invitee_id": string,"inviter_id": string,"responded_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"id"?: string,"invitee_id": string,"inviter_id": string,"responded_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"id"?: string,"invitee_id"?: string,"inviter_id"?: string,"responded_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_invitations_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_invitations_invitee_id_fkey"
+      columns: ["invitee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_invitations_inviter_id_fkey"
+      columns: ["inviter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"community_members": {
                   Row: {
                     "community_id": string,"created_at": string,"status": string,"user_id": string
@@ -78,6 +110,38 @@ isOneToOne: false
     },{
       foreignKeyName: "community_members_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"community_ownership_transfers": {
+                  Row: {
+                    "community_id": string,"created_at": string,"from_user_id": string,"id": string,"leave_after": boolean,"responded_at": string | null,"status": string,"to_user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "community_id": string,"created_at"?: string,"from_user_id": string,"id"?: string,"leave_after": boolean,"responded_at"?: string | null,"status"?: string,"to_user_id": string
+                  }
+                  Update: {
+                    "community_id"?: string,"created_at"?: string,"from_user_id"?: string,"id"?: string,"leave_after"?: boolean,"responded_at"?: string | null,"status"?: string,"to_user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "community_ownership_transfers_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_ownership_transfers_from_user_id_fkey"
+      columns: ["from_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "community_ownership_transfers_to_user_id_fkey"
+      columns: ["to_user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -111,14 +175,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"category": string,"created_at": string,"id": string,"read_at": string | null,"type": string,"user_id": string
+                    "actor_id": string | null,"category": string,"community_id": string | null,"created_at": string,"id": string,"read_at": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"category": string,"created_at"?: string,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
+                    "actor_id"?: string | null,"category": string,"community_id"?: string | null,"created_at"?: string,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"category"?: string,"created_at"?: string,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"category"?: string,"community_id"?: string | null,"created_at"?: string,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -126,6 +190,12 @@ isOneToOne: false
       columns: ["actor_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_community_id_fkey"
+      columns: ["community_id"]
+isOneToOne: false
+      referencedRelation: "communities"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notifications_user_id_fkey"
@@ -179,6 +249,9 @@ isOneToOne: false
 "delete_notification":
 { Args: { "p_notification_id": string }; Returns: undefined
                            },
+"invite_to_community":
+{ Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "join_community":
 { Args: { "p_community_id": string }; Returns: string
                            },
@@ -208,11 +281,17 @@ isOneToOne: false
 "remove_friend":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"respond_to_community_invitation":
+{ Args: { "p_accept": boolean,"p_community_id": string }; Returns: undefined
+                           },
 "respond_to_friend_request":
 { Args: { "p_accept": boolean,"p_requester_id": string }; Returns: undefined
                            },
 "respond_to_join_request":
 { Args: { "p_approve": boolean,"p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"respond_to_ownership_transfer":
+{ Args: { "p_accept": boolean,"p_community_id": string }; Returns: undefined
                            },
 "search_users":
 { Args: { "p_limit"?: number,"p_search": string }; Returns: {
@@ -222,11 +301,20 @@ isOneToOne: false
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
+"start_ownership_transfer":
+{ Args: { "p_community_id": string,"p_leave_after": boolean,"p_user_id": string }; Returns: undefined
+                           },
 "update_community":
 { Args: { "p_community_id": string,"p_description": string,"p_membership_type": string,"p_name": string }; Returns: undefined
                            },
 "username_available":
 { Args: { "candidate": string }; Returns: boolean
+                           },
+"withdraw_community_invitation":
+{ Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"withdraw_ownership_transfer":
+{ Args: { "p_community_id": string }; Returns: undefined
                            }
           }
           Enums: {
