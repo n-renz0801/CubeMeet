@@ -100,3 +100,6 @@ Owner request (9 Dec 2026), applies to every NEW design or redesign by default, 
 
 ## Screen pictures: one at a time
 Owner rule (9 Dec 2026), for every phase and slice: the owner sends screen pictures ONE AT A TIME. Ask for the picture of the screen about to be built, build it, get his confirmation and the commit, then ask for the next. This avoids spending tokens on all pictures at once and overrides any instruction to upload or open them all.
+
+## Corner radius scale
+Owner rule (9 Dec 2026), for every NEW screen, sheet and dialog, without being asked: sheet top corners 28, cards and groups 16, input boxes and anything nested in a padded card 10, icon tiles about 22 percent of their side, circles and the confirm pill fully rounded; an inner shape is the outer radius minus the padding (concentric). A reference picture with rounder corners does not win. Older screens are restyled only when the owner asks. Details and the list of older radii: `docs/DECISIONS_AND_OPEN_ITEMS.md`, section "Corner radius scale, general rule".

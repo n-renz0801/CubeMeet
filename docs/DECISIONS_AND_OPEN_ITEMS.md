@@ -797,3 +797,18 @@ Not built yet. Decisions and rules gathered in session 46, before the picture ar
 5. Search: Claude asked whether the sheet needs a search field for people in many communities; the owner did not answer and sent the brief without one. Treat "no search" as the working choice, NOT a confirmed decision: ask again only if the picture shows a search field.
 6. Which communities may be offered in the real build (every community the person belongs to, or only those where the person may organize) is not decided: the PRD says a regular member may organize, so the shell lists all memberships. Settle it with the real data rules at the build.
 7. Also open: the Location row has no detail line (Physical or Online) because `LocationValue` was not visible in session 46.
+
+## Corner radius scale, general rule (9 Dec 2026, session 47)
+Owner request: the Apple-style corner rounding of the Create Cubemeet screens, Location sheet and Dates sheet is the rule for ALL screens. He looked at it on the emulator and approved it ("I like the corner rounding now"). Commit `a3c4514`. Newest wins over the older radii written in this file (20 px cards, 8 px shared Button and so on).
+1. The scale (approved, built on screens 02 to 04):
+   - Sheet top corners: 28 (the device-corner style of an iOS sheet).
+   - Cards and groups: 16 (`rounded-2xl`).
+   - Input boxes and anything nested inside a padded card (callouts, fields): 10.
+   - Icon and date tiles: about 22 percent of the side (48 px tile: 11; 56 px tile: 12).
+   - Segmented switch: the thumb radius is the track radius minus the track padding (track 12, thumb 9 with 3 px padding).
+   - Circles (close, header buttons) and the confirm pill: fully rounded.
+2. Why (the reasoning from session 47): an inner shape gets the outer radius minus the padding between them (concentric corners), and one radius on everything regardless of hierarchy looks puffy. Apple uses roughly 10 to 16 for cards, fields and buttons, fully rounded capsules, and the device corner for sheets, drawn as a continuous curve. React Native draws a plain rounded rectangle, so the numbers are an approximation, not the same curve.
+3. Every NEW screen, sheet or dialog follows this scale without being asked. A reference picture with rounder corners (for example the Community picker picture) does NOT win over this scale.
+4. Choices of Claude, not yet seen on a screen: dialog cards 16 (the older dialogs are 20), small row buttons 10, avatars keep their 29 percent corners.
+5. Older screens are NOT restyled until the owner asks. Known older radii: the Communities list and Cubemeets tab cards and the community detail card (20), the Community emblem (16 on a 60 or 68 px square), the dialogs (20), the shared `Button` (8), the Create and Edit community fields. A retrofit is its own small step: ask first, one screen at a time.
+6. Not checked: iOS and web (the numbers are the same, the curve differs).
