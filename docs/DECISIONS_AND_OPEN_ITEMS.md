@@ -840,3 +840,35 @@ Owner decision: the Additional notes field is DROPPED from CubeMeet, not only fr
 
 ## Character counter placement (9 Dec 2026, session 47)
 Owner noticed that on Create Cubemeet the Cubemeet name counter was under its box and the Description counter inside its box. DECIDED (Claude's choice, he asked for consistency): both counters sit UNDER the box, right-aligned, in the muted 14 px gray; the tall Description box lost its extra bottom padding. This replaces the earlier rule "counter inside the box for the tall field" (screen 02 sections), which came from the reference picture. New text fields follow the same rule unless the owner says otherwise. The shared `TextField` was never changed.
+
+## Card shadow, general rule (9 Dec 2026, session 48)
+Owner request: he changed the shadow of the Create Cubemeet cards on his own and made the new value the rule for everything from now on. Newest wins over every older shadow value in this file.
+1. The value: `boxShadow: "0px 2px 5px rgba(11, 31, 102, 0.08)"` (a tight, faint blur in the header navy), with `borderCurve: "continuous"` (iOS only), no outline.
+2. One shared constant: `CARD_SHADOW` in `src/components/ui/card-shadow.ts`. Every new screen, sheet and dialog imports it. Nobody writes a shadow value by hand.
+3. It replaces the older values: screen 02 had `0px 4px 8px`, the Community sheet used `0px 6px 16px`; the Location sheet, the Dates sheet and the Cubemeets tab may have their own. Older screens are NOT restyled until the owner asks (same as the corner scale). Offer one screen at a time.
+4. Earlier rule that stays: no hard offset shadows, no outlines on cards, `elevation` is never used for blur (Android cannot blur with it).
+
+## Phase 5 screen 05, Review, picture compared (9 Dec 2026, session 48)
+The owner sent the Review picture (`p5-05-review.png`, made with another AI from the brief in "Phase 5 creation flow and Review, plan"): four frames (complete, minimal, creating, error). Claude compared it with the written rules. Newest wins.
+1. Step indicator (owner answered, tappable): KEEP it on Review: the title is "Review", the subtitle line, and the four-step indicator with step 4 active. The picture has no indicator.
+2. Subtitle "Check the details. You can still change them later." sits on the sheet in gray 14 px text, not in the header: in the picture it is white over the fading header, which measured 6.8 to 1 on the left, 3.9 to 1 in the middle and 2.0 to 1 on the right, so it fails 4.5 to 1.
+3. The bell stays on every step (the picture has none). Claude's choice.
+4. Corners follow the scale: cards 16, error banner 10, cover preview 10. The shared `Button` is used (like Next), not the picture's full pills.
+5. Dates text uses the app's own helpers (`formatDatesRow`, `buildPreview`), not the picture's wording. The line for other time zones: with a different offset "On this phone: <date>, <time>"; with an equal offset "People in other time zones see this in their own local time."
+6. Cover image card shows the same default as the Create screen (gradient with the cube icon), not the picture's cube artwork or mountain placeholder. It has NO "Edit" until slice 5. The Events and rounds row says "Added later" and is not editable.
+7. "Not set" appears only when both location and dates are empty. "Independent" shows without a role; a community shows "<name> Â· <role>".
+8. Creating frame: summary dimmed, "Edit" and both buttons disabled, the Create button shows its spinner (the shared `Button` hides the label while loading; the spoken label is "Creating..."). Error frame: banner with an alert icon, `#C62828` on `#FDECEC` (4.9 to 1), screen-reader alert role.
+9. The page scrolls with 12 px gaps; the notice and both buttons are at the end of the scroll, not a fixed bar (Claude's choice). Text uses the app's type scale (the picture's text is smaller than the 14 px minimum). Each "Edit" has a 44 px touch area and is spoken as "Edit <heading>".
+10. With an empty name, Create Cubemeet shows "Enter a name to continue." in the same banner; this cannot happen through the flow because Next blocks it, so it is a safety net. Save draft works without a name (unnamed drafts are allowed).
+11. Switch for the preview frames: `REVIEW_SHELL_STATE` in `review-step.tsx` ("ready", "creating", "error"; keep "ready").
+
+## Phase 5 screen 05, Review, hero-card redesign (9 Dec 2026, session 48)
+The owner looked at the first Review build on his phone and found it plain and dull (five identical white cards, nothing leading). Claude read the design skills, drew two chat mockups (flat colors; the real build uses the header gradient). The owner chose the FIRST mockup (hero card), with one change. Newest wins over "Phase 5 screen 05, Review, picture compared" where they differ.
+1. Layout: a hero card leads (default cover banner, a purple "Upcoming" chip on it, the name at 22 px extrabold, the description, a tonal "Edit" pill); then the group heading "Where and when" (icon, 18 px heading, "Edit") over a card with a date tile row and a location row and a pale note about other time zones; then "Community" over a card with the generated emblem, the name and the role tag (or "Independent"); then a flat, quiet "Events and rounds, Added later" row; then the notice as a pale blue callout with a rocket icon; then the buttons. The cover image has no card of its own and no Edit until slice 5. The second mockup (one flowing list) was rejected.
+2. Buttons (owner request): "Create Cubemeet" is the full-width gradient pill (primary); BELOW it, in one row, "Back" (arrow icon, goes to step 3, Rounds) BESIDE "Save draft", both tonal pills. This replaces item 4 and item 9 of the earlier Review section (the shared Button is not used on Review) and, for the Review step only, the older rule of no bottom Back button. Steps 2 and 3 (Coming later) keep only Continue and the header back circle unless the owner asks otherwise. The header back circle stays on every step.
+3. While creating: the summary is dimmed, "Edit", "Back" and "Save draft" are disabled, the Create pill shows a spinner next to "Creating...".
+4. The Review headings follow the first step's group headings (18 px, small primary icon) instead of the 16 px headings inside the cards.
+5. The reason for the redesign (Claude's reading of the screenshot): nothing led, so the name had no more weight than "Added later". Hierarchy now comes from the hero card, the group headings and the quiet placeholder row.
+
+## Phase 5 creation flow, Back button on steps 2 and 3 (9 Dec 2026, session 48)
+Owner request: the Events and Rounds placeholder steps (steps 2 and 3) get a Back button at the LEFT of Continue, in one row, both the same width: Back is tonal with an arrow icon, Continue is primary (the shared Button, like Next). Basic details (step 1) has NO Back button, only Next. Review keeps its own row (Back beside Save draft, under the Create pill). Back goes one step back, like the header back circle and the Android Back button.

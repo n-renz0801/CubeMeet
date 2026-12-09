@@ -103,3 +103,6 @@ Owner rule (9 Dec 2026), for every phase and slice: the owner sends screen pictu
 
 ## Corner radius scale
 Owner rule (9 Dec 2026), for every NEW screen, sheet and dialog, without being asked: sheet top corners 28, cards and groups 16, input boxes and anything nested in a padded card 10, icon tiles about 22 percent of their side, circles and the confirm pill fully rounded; an inner shape is the outer radius minus the padding (concentric). A reference picture with rounder corners does not win. Older screens are restyled only when the owner asks. Details and the list of older radii: `docs/DECISIONS_AND_OPEN_ITEMS.md`, section "Corner radius scale, general rule".
+
+## Card shadow
+Owner rule (9 Dec 2026, session 48), for every NEW card, group and row card, without being asked: `boxShadow: "0px 2px 5px rgba(11, 31, 102, 0.08)"` with `borderCurve: "continuous"`, no outline. Import the shared constant `CARD_SHADOW` from `@/components/ui/card-shadow` instead of writing a new value. Older screens keep their own shadows until the owner asks for a retrofit. Details: `docs/DECISIONS_AND_OPEN_ITEMS.md`, section "Card shadow, general rule".
