@@ -709,3 +709,35 @@ Owner checked the screen 02 shell on the emulator (all checks passed) and asked 
 1. The Create Cubemeet screen shows no autosave chip and no autosave line. The shell has no timer or save state.
 2. Drafts still save automatically at the build (PRD). How the person learns it saved, and what happens when saving fails, is NOT designed: screen 09 (autosave states) is open again and must be decided with the owner before the build.
 3. The header now holds the title row and the step indicator only.
+
+## Phase 5 screen 02, layout copied from the picture (9 Dec 2026, session 44)
+Owner saw the shell on the emulator and asked to copy the picture's header and organization of the inputs. OWNER OVERRIDES of the earlier written rules for screen 02 (this section is newer and wins):
+1. The Details, Where and when and Extras group headings are dropped. Layout is the picture's: one white card per field (Cubemeet name, Description, Cover image), then one card per row (Location, Dates and time zone, Community), then Back and Next side by side.
+2. Back and Next: the picture's two buttons are built, so the "one primary Next" rule (point 3 of the differences above) no longer applies. Back does the same as the back circle in the header (leaves the flow). Review (screen 05) still has "Save draft".
+3. The cover image card follows Description (picture order), not Extras. Its round image button only shows the shell alert until slice 5.
+4. Header: the blue part ends at the title row and the fade finishes before the step indicator, so the four steps sit on the pale part (the picture). The stepper starts 32 px under the title row. The cubes stay in the upper right, away from the steps and the bell.
+5. Input boxes copy the picture: pale blue fill, rounded 14 px, character counter inside the box for Description and Additional notes and under the box for the name. The border is a darker blue-gray (about 3.4 to 1 on white) than the picture's pale one, to keep the owner's rule of a visible text-field border. Not changed: the shared `TextField` component; the screen has its own private `CardInput`.
+6. Kept from the written rules because the picture lacks them: the Additional notes card (PRD section 5 lists it), Community default "Independent", Next showing "Enter a name to continue." when the name is empty, the name field marked required only for screen readers ("Cubemeet name, required"), "Dates and time zone" written with "and".
+7. Not copied: the green line "All changes are saved automatically" (the owner removed the autosave chip; screen 09 is open).
+
+## Phase 5 screen 02, grouped layout back, notes removed, softer shadow (9 Dec 2026, session 44)
+Owner approved the new header (blue part ends at the title row, steps on the pale part) and asked to go back to the earlier ORGANIZATION of the page. This section is newer than "layout copied from the picture" and wins where they differ:
+1. Layout: three groups with headings (Details: name and description; Where and when: Location, Dates and time zone; Extras: Community, Cover image), rows with a tinted icon square and faint dividers, and ONE primary Next. The two-button Back and Next of the picture is dropped again; the cover image is in Extras again, without the round image button.
+2. Additional notes is REMOVED from the Create Cubemeet screen (owner request). CONFLICT to settle before the build: PRD section 5 lists additional notes as a Cubemeet detail (creation and editing), and the brief lists it for screens 02, 10 and 12. Decide whether the PRD loses the field or it comes back elsewhere (for example only on Edit).
+3. Kept from the picture: the header, the pale page background, the pale blue input boxes with the counter (inside the box for Description, under the box for the name), and the darker blue-gray border (about 3.4 to 1) needed for the text-field rule.
+4. Shadow (owner: blur it, subtle): on iOS and web the cards use a very wide faint shadow (opacity 4 percent, blur 40, offset 10). Android cannot blur a shadow, so on Android the cards have NO shadow and a 1 px pale blue border (#E3EAFA). This applies to this screen only; the Cubemeets tab keeps its own shadow.
+
+## Phase 5 screen 02, card shadow is a blurred drop shadow, no outline (9 Dec 2026, session 44)
+Owner rejected the Android hairline border: the cards of the Create Cubemeet screen have NO outline and a subtle, blurred drop shadow on every platform. This replaces point 4 of "grouped layout back, notes removed, softer shadow" (the Android border).
+1. The cards use the `boxShadow` style, "0px 8px 32px rgba(11, 31, 102, 0.08)", which blurs on Android too (React Native 0.76 and newer, Android 9 and newer). The old `shadow*` props and `elevation` are not used on this screen.
+2. To make it fainter, lower the last number of the `CARD_SHADOW` string in `create-cubemeet-screen.tsx`.
+3. NOT checked: Android below 9 and iOS and web. The Cubemeets tab still uses its own `elevation` shadow; move it to `boxShadow` too if the owner wants the same blur there.
+
+## Phase 5 screen 02, final state (9 Dec 2026, session 44)
+Summary of the five screen 02 sections above, with the owner's last choice. Where this differs from them, this section wins.
+1. Header: the picture's lighter blue with floating cubes; the blue part ends at the title row and the fade is finished before the four steps, which sit on the pale part 32 px under the title row. Page background `#F3F6FE`.
+2. Layout: three groups with headings (Details: name and description; Where and when: Location, Dates and time zone; Extras: Community, Cover image), one primary Next. No Back button, no autosave chip, no Additional notes.
+3. Inputs: the picture's pale blue boxes with the counter (inside the box for Description, under the box for the name), with a darker blue-gray border for the visible-border rule. The limits 100 and 500 are NOT confirmed.
+4. Card shadow, chosen by the owner on the emulator: `const CARD_SHADOW = { boxShadow: "0px 4px 8px rgba(11, 31, 102, 0.08)" } as const;` No outline. The Cubemeets tab still uses its own `elevation` shadow (whether to match it is open).
+5. Open: the Additional notes conflict with PRD section 5 and the brief (screens 02, 10, 12); screen 09 (how a draft's saving is shown, now that the chip is gone); the default cover image; the title of an unnamed draft; the original time zone display (screens 04 and 10); what "See all" on Drafts opens.
+6. Not built: Location, Dates and time zone and Community open the alert "This screen is not built yet."; Next shows the alert for Events; no sign-in check; no database.
