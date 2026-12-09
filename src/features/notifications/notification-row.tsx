@@ -10,10 +10,21 @@ import type { NotificationItem } from "./notifications-api";
 const ERROR = "#C62828";
 const GRAY = "#4B5563";
 
-function describe(type: string): string {
-  if (type === "friend_request_received") return "sent you a friend request";
-  if (type === "friend_request_accepted") return "accepted your friend request";
-  return "sent you a notification";
+// The text after the sender's name. `withCommunity` means the community name follows it.
+function describe(type: string): { text: string; withCommunity: boolean } {
+  if (type === "friend_request_received") {
+    return { text: "sent you a friend request", withCommunity: false };
+  }
+  if (type === "friend_request_accepted") {
+    return { text: "accepted your friend request", withCommunity: false };
+  }
+  if (type === "community_invitation_received") {
+    return { text: "invited you to join", withCommunity: true };
+  }
+  if (type === "community_transfer_received") {
+    return { text: "wants to make you the owner of", withCommunity: true };
+  }
+  return { text: "sent you a notification", withCommunity: false };
 }
 
 type NotificationRowProps = {
@@ -21,7 +32,7 @@ type NotificationRowProps = {
   isFirst: boolean;
   // The row is open and shows Delete and Cancel. Only one row is open at a time.
   expanded: boolean;
-  // A tap on the row (marks it read).
+  // A tap on the row (marks it read and opens the sender's profile or the community).
   onOpen: () => void;
   // The "..." button.
   onOpenMenu: () => void;
@@ -29,10 +40,11 @@ type NotificationRowProps = {
   onDelete: () => void;
 };
 
-// One notification (approved picture p4-02): a 44 px picture, the sender's name in bold followed
-// by the text, the time, and for an unread row a tint, a blue dot and a 44 px "..." button. The
-// "..." opens Delete and Cancel inside the row. An open row keeps its tint and hides the dot and
-// the "..." button without giving up their space, so the text does not re-wrap.
+// One notification (approved pictures p4-02 and p3e-06): a 44 px picture, the sender's name in
+// bold followed by the text (and, for the community types, the community name in bold), the
+// time, and for an unread row a tint, a blue dot and a 44 px "..." button. The "..." opens
+// Delete and Cancel inside the row. An open row keeps its tint and hides the dot and the "..."
+// button without giving up their space, so the text does not re-wrap.
 export function NotificationRow({
   item,
   isFirst,
@@ -43,7 +55,8 @@ export function NotificationRow({
   onDelete,
 }: NotificationRowProps) {
   const name = item.actor?.displayName ?? "Someone";
-  const text = describe(item.type);
+  const { text, withCommunity } = describe(item.type);
+  const community = withCommunity ? (item.communityName ?? "a community") : null;
   const time = formatNotificationTime(item.createdAt);
   const unread = item.readAt === null;
   const tone = unread ? "bg-primary/10" : "bg-card";
@@ -54,7 +67,7 @@ export function NotificationRow({
       <View className="flex-row items-center px-4 py-3">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={name + " " + text + ", " + time}
+          accessibilityLabel={name + " " + text + (community ? " " + community : "") + ", " + time}
           accessibilityHint={unread ? "Marks it as read" : undefined}
           onPress={onOpen}
           className="min-h-[44px] flex-1 flex-row items-center gap-3"
@@ -63,6 +76,16 @@ export function NotificationRow({
           <View className="flex-1">
             <Text className="font-body text-base leading-6 text-ink">
               <Text className="font-body-semibold">{name}</Text> {text}
+              {community ? (
+                <>
+                  {" "}
+                  {item.communityName ? (
+                    <Text className="font-body-semibold">{community}</Text>
+                  ) : (
+                    community
+                  )}
+                </>
+              ) : null}
             </Text>
             <Text className="font-body text-sm text-gray-600">{time}</Text>
           </View>

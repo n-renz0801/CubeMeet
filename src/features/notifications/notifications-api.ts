@@ -1,14 +1,18 @@
 import { supabase } from "@/lib/supabase";
 
 // One notification as the Notifications screen needs it. `actor` is the person who caused it
-// (sent or accepted the friend request). It is null when that person's account is deleted,
-// because the profiles policy hides deleted accounts.
+// (sent or accepted the friend request, sent the invitation or the ownership offer). It is null
+// when that person's account is deleted, because the profiles policy hides deleted accounts.
+// `communityId` and `communityName` are set for the community types; a deleted community takes
+// its notifications with it (the column cascades), so a row never points at a missing page.
 export type NotificationItem = {
   id: string;
   type: string;
   createdAt: string;
   readAt: string | null;
   actor: { id: string; displayName: string; avatarPath: string | null } | null;
+  communityId: string | null;
+  communityName: string | null;
 };
 
 type ActorRow = { id: string; display_name: string; avatar_path: string | null };
@@ -17,11 +21,21 @@ type NotificationRow = {
   type: string;
   created_at: string;
   read_at: string | null;
+  community_id: string | null;
   actor: ActorRow | null;
+  community: { name: string } | null;
 };
 
 // How many of the newest notifications the screen loads. There is no paging yet.
 const LIST_LIMIT = 100;
+
+// The types whose row opens a community page (slice 3e).
+const COMMUNITY_TYPES = ["community_invitation_received", "community_transfer_received"];
+
+// The community page a tap on this notification opens, or null when it opens something else.
+export function communityIdToOpen(item: NotificationItem): string | null {
+  return COMMUNITY_TYPES.includes(item.type) ? item.communityId : null;
+}
 
 // Counts unread notifications with a head-only count query (no rows are downloaded). Row level
 // security already limits the rows to the recipient. Returns null on any error, so the bell
@@ -37,12 +51,12 @@ export async function fetchUnreadCount(userId: string): Promise<number | null> {
   return count;
 }
 
-// The newest notifications first, each with its sender. Returns null on any error.
+// The newest notifications first, each with its sender and community. Returns null on any error.
 export async function fetchNotifications(): Promise<NotificationItem[] | null> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, type, created_at, read_at, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path)",
+      "id, type, created_at, read_at, community_id, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name)",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -62,6 +76,8 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
           avatarPath: row.actor.avatar_path,
         }
       : null,
+    communityId: row.community_id,
+    communityName: row.community?.name ?? null,
   }));
 }
 

@@ -14,6 +14,7 @@ import { useSession } from "@/features/auth/auth-provider";
 import { NotificationRow } from "./notification-row";
 import {
   clearAllNotifications,
+  communityIdToOpen,
   deleteNotification,
   fetchNotifications,
   markAllNotificationsRead,
@@ -39,8 +40,9 @@ function StateCard({ children }: { children: ReactNode }) {
   return <View className="items-center rounded-[20px] bg-card px-6 py-8">{children}</View>;
 }
 
-// The Notifications screen (approved pictures p4-02 and p4-03, slice 4b-3). A tap on a row only
-// marks it read and opens the sender's profile (slice 4c).
+// The Notifications screen (approved pictures p4-02 and p4-03, slice 4b-3). A tap on a row marks
+// it read and opens the sender's profile (slice 4c), or the community page for an invitation or
+// an ownership offer (slice 3e).
 export function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useSession();
@@ -104,9 +106,15 @@ export function NotificationsScreen() {
 
   async function handleOpen(item: NotificationItem) {
     setExpandedId(null);
-    // A deleted account has no id: then the tap only marks the row read.
+    // An invitation or an ownership offer opens the community page. Every other type opens the
+    // sender's profile; a deleted account has no id, and then the tap only marks the row read.
+    const communityId = communityIdToOpen(item);
     const senderId = item.actor?.id ?? null;
-    if (senderId) router.push({ pathname: "/users/[id]", params: { id: senderId } });
+    if (communityId) {
+      router.push({ pathname: "/communities/[id]", params: { id: communityId } });
+    } else if (senderId) {
+      router.push({ pathname: "/users/[id]", params: { id: senderId } });
+    }
     if (item.readAt !== null) return;
     setActionError(null);
     const now = new Date().toISOString();
