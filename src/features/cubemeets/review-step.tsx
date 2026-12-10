@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
 import { useState, type ComponentProps } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +8,6 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
 
 import { formatCommunity, type CommunityChoice } from "./community-sheet";
-import { setCreatedCubemeet } from "./created-cubemeet-store";
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
 import { formatLocation, type LocationValue } from "./location-sheet";
@@ -33,14 +31,10 @@ const MIDDLE_DOT = "\u00B7";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-// Shell preview switch (no database yet): "ready" is the normal screen, "creating" the loading
-// frame (buttons disabled, summary dimmed) and "error" the failed frame. The complete and the
-// minimal frames of the picture come from what was typed on step 1. Keep it "ready".
-export type ReviewShellState = "ready" | "creating" | "error";
-const REVIEW_SHELL_STATE = "ready" as ReviewShellState;
+// "creating" is the loading frame (buttons disabled, summary dimmed), "error" the failed frame.
+export type CreatePhase = "ready" | "creating" | "error";
 
 const ERROR_TEXT = "Could not create the Cubemeet. Try again.";
-const DRAFT_ERROR_TEXT = "Couldn't save the draft. Try again.";
 
 // The same little calendar tile as the Create rows: the start month over the start day.
 export function dateTileOf(value: DatesValue): { month: string; day: string } | null {
@@ -236,6 +230,9 @@ export function ReviewStep({
   onBack,
   onSaveDraft,
   draftPhase,
+  onCreateCubemeet,
+  createPhase,
+  errorMessage,
 }: {
   name: string;
   description: string;
@@ -248,14 +245,17 @@ export function ReviewStep({
   // Save draft: the screen saves (shell: a fake save) and leaves; `draftPhase` is its state.
   onSaveDraft: () => void;
   draftPhase: "ready" | "saving" | "error";
+  // Create Cubemeet: the screen saves and publishes; `createPhase` is its state and
+  // `errorMessage` the text of the last failed save (draft or create).
+  onCreateCubemeet: () => void;
+  createPhase: CreatePhase;
+  errorMessage: string | null;
 }) {
   const insets = useSafeAreaInsets();
-  const state = REVIEW_SHELL_STATE;
-  const creating = state === "creating";
+  const creating = createPhase === "creating";
   const saving = draftPhase === "saving";
   const [hint, setHint] = useState<string | null>(null);
-  const message =
-    hint ?? (state === "error" ? ERROR_TEXT : draftPhase === "error" ? DRAFT_ERROR_TEXT : null);
+  const message = hint ?? errorMessage ?? (createPhase === "error" ? ERROR_TEXT : null);
 
   const trimmedName = name.trim();
   const trimmedDescription = description.trim();
@@ -282,14 +282,7 @@ export function ReviewStep({
       return;
     }
     setHint(null);
-    setCreatedCubemeet({
-      name: trimmedName,
-      description: trimmedDescription,
-      location,
-      dates,
-      community,
-    });
-    router.replace("/cubemeet-created");
+    onCreateCubemeet();
   }
 
   function onSaveDraftPress() {

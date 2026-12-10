@@ -1,0 +1,259 @@
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/types/database.types";
+
+import type { DatesValue, Hm, Ymd } from "./dates-model";
+import type { LocationType, LocationValue } from "./location-sheet";
+
+// Database access for Cubemeets and drafts (Phase 5 slice 1). The rules are in
+// docs/DECISIONS_AND_OPEN_ITEMS.md, section 9.
+
+export type CubemeetStatus = "draft" | "upcoming" | "ongoing" | "concluded";
+
+// The generated types mark every argument of save_cubemeet as required and non-null, but the
+// function takes null for "no value" (a new draft, no date, no community). This is the same shape
+// with null allowed; it is cast once, in saveCubemeet.
+type SaveArgs = Database["public"]["Functions"]["save_cubemeet"]["Args"];
+type NullableArgs = { [K in keyof SaveArgs]: SaveArgs[K] | null };
+
+const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
+const NAME_REQUIRED_MESSAGE = "Enter a name to continue.";
+const NOT_OWNER_MESSAGE =
+  "You can only add a Cubemeet to a community you own. Choose another community.";
+const DRAFT_GONE_MESSAGE = "This draft no longer exists.";
+const DATES_ORDER_MESSAGE = "The end must be after the start. Check the dates.";
+const LINK_MESSAGE = "Check the meeting link. It must start with https://.";
+const INVALID_MESSAGE = "Check the details and try again.";
+export const SAVE_FAILED_MESSAGE = "Couldn\u2019t save. Check your connection and try again.";
+export const DELETE_FAILED_MESSAGE =
+  "Couldn\u2019t delete the draft. Check your connection and try again.";
+
+function pad2(n: number): string {
+  return n < 10 ? "0" + n : String(n);
+}
+
+function ymdText(date: Ymd): string {
+  return String(date.y).padStart(4, "0") + "-" + pad2(date.m) + "-" + pad2(date.d);
+}
+
+function hmText(time: Hm): string {
+  return pad2(time.h) + ":" + pad2(time.min);
+}
+
+// "2027-04-12" to a date, "10:00:00" to a time. Null stays null.
+function parseYmd(text: string | null): Ymd | null {
+  if (!text) return null;
+  const parts = text.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) return null;
+  return { y: parts[0], m: parts[1], d: parts[2] };
+}
+
+function parseHm(text: string | null): Hm | null {
+  if (!text) return null;
+  const parts = text.split(":").map(Number);
+  if (parts.length < 2 || parts.some((part) => Number.isNaN(part))) return null;
+  return { h: parts[0], min: parts[1] };
+}
+
+function toLocationType(value: string): LocationType {
+  return value === "physical" || value === "online" ? value : "none";
+}
+
+function toStatus(value: string): CubemeetStatus {
+  return value === "upcoming" || value === "ongoing" || value === "concluded" ? value : "draft";
+}
+
+// ---- Saving ----
+
+export type SaveInput = {
+  // The draft to update, or null to create a new one.
+  id: string | null;
+  // True makes the Cubemeet live as Upcoming; false saves it as a draft.
+  publish: boolean;
+  // The step of the create flow (0 to 3), kept so a draft resumes where it was left.
+  step: number;
+  name: string;
+  description: string;
+  location: LocationValue;
+  dates: DatesValue;
+  communityId: string | null;
+};
+
+export type SaveCubemeetResult = { ok: true; id: string } | { ok: false; message: string };
+
+function failure(message: string): SaveCubemeetResult {
+  return { ok: false, message };
+}
+
+// The database functions raise errors whose message text is the code (SQLSTATE P0001); a bad field
+// value gives SQLSTATE 23514 and the message names the constraint.
+function mapSaveError(error: { message?: string | null }): SaveCubemeetResult {
+  const text = error.message ?? "";
+  if (text.includes("name_required")) return failure(NAME_REQUIRED_MESSAGE);
+  if (text.includes("not_community_owner")) return failure(NOT_OWNER_MESSAGE);
+  if (text.includes("draft_not_found")) return failure(DRAFT_GONE_MESSAGE);
+  if (text.includes("not_signed_in")) return failure(SESSION_MESSAGE);
+  if (text.includes("cubemeets_dates_order")) return failure(DATES_ORDER_MESSAGE);
+  if (text.includes("cubemeets_link_valid")) return failure(LINK_MESSAGE);
+  if (text.includes("cubemeets_") || text.includes("invalid_time_zone")) {
+    return failure(INVALID_MESSAGE);
+  }
+  return failure(SAVE_FAILED_MESSAGE);
+}
+
+// Creates a draft, saves an existing draft, or publishes (see SaveInput). Returns the Cubemeet id.
+export async function saveCubemeet(input: SaveInput): Promise<SaveCubemeetResult> {
+  const { location, dates } = input;
+  const args: NullableArgs = {
+    p_id: input.id,
+    p_publish: input.publish,
+    p_draft_step: input.step,
+    p_name: input.name.trim(),
+    p_description: input.description.trim(),
+    p_location_type: location.type,
+    p_venue: location.venue.trim(),
+    p_address: location.address.trim(),
+    p_instructions: location.instructions.trim(),
+    p_platform: location.platform.trim(),
+    p_link: location.link.trim(),
+    p_start_date: dates.startDate ? ymdText(dates.startDate) : null,
+    p_start_time: dates.startTime ? hmText(dates.startTime) : null,
+    p_end_date: dates.endDate ? ymdText(dates.endDate) : null,
+    p_end_time: dates.endTime ? hmText(dates.endTime) : null,
+    p_time_zone: dates.tzId,
+    p_community_id: input.communityId,
+  };
+
+  try {
+    const { data, error } = await supabase.rpc("save_cubemeet", args as SaveArgs);
+    if (error) return mapSaveError(error);
+    if (typeof data !== "string") return failure(SAVE_FAILED_MESSAGE);
+    return { ok: true, id: data };
+  } catch {
+    return failure(SAVE_FAILED_MESSAGE);
+  }
+}
+
+// ---- Deleting a draft ----
+
+// ok: true means the draft is gone, or already was.
+export type DeleteDraftResult = { ok: true } | { ok: false; message: string };
+
+export async function deleteCubemeetDraft(id: string): Promise<DeleteDraftResult> {
+  try {
+    const { error } = await supabase.rpc("delete_cubemeet_draft", { p_id: id });
+    if (!error) return { ok: true };
+
+    const text = error.message ?? "";
+    if (text.includes("draft_not_found")) return { ok: true };
+    if (text.includes("not_signed_in")) return { ok: false, message: SESSION_MESSAGE };
+    return { ok: false, message: DELETE_FAILED_MESSAGE };
+  } catch {
+    return { ok: false, message: DELETE_FAILED_MESSAGE };
+  }
+}
+
+// ---- Reading one Cubemeet ----
+
+export type CubemeetRecord = {
+  id: string;
+  creatorId: string;
+  status: CubemeetStatus;
+  name: string;
+  description: string;
+  location: LocationValue;
+  dates: DatesValue;
+  community: { id: string; name: string } | null;
+  draftStep: number;
+  updatedAt: string;
+};
+
+export type FetchCubemeetResult =
+  { ok: true; cubemeet: CubemeetRecord } | { ok: false; notFound: boolean };
+
+// Reads one Cubemeet (a published one, or a draft of the person). A draft of someone else reads
+// as not found, because the database does not show it.
+export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
+  try {
+    const { data: row, error } = await supabase
+      .from("cubemeets")
+      .select(
+        "id, creator_id, status, name, description, location_type, venue, address, instructions, platform, link, start_date, start_time, end_date, end_time, time_zone, community_id, draft_step, updated_at, communities(id, name)",
+      )
+      .eq("id", id)
+      .maybeSingle();
+    if (error) return { ok: false, notFound: false };
+    if (!row) return { ok: false, notFound: true };
+
+    const community = row.communities
+      ? { id: row.communities.id, name: row.communities.name }
+      : null;
+
+    return {
+      ok: true,
+      cubemeet: {
+        id: row.id,
+        creatorId: row.creator_id,
+        status: toStatus(row.status),
+        name: row.name,
+        description: row.description ?? "",
+        location: {
+          type: toLocationType(row.location_type),
+          venue: row.venue ?? "",
+          address: row.address ?? "",
+          instructions: row.instructions ?? "",
+          platform: row.platform ?? "",
+          link: row.link ?? "",
+        },
+        dates: {
+          startDate: parseYmd(row.start_date),
+          startTime: parseHm(row.start_time),
+          endDate: parseYmd(row.end_date),
+          endTime: parseHm(row.end_time),
+          // The saved end is final: it must not follow the start again.
+          endEdited: true,
+          tzId: row.time_zone,
+        },
+        community,
+        draftStep: row.draft_step,
+        updatedAt: row.updated_at,
+      },
+    };
+  } catch {
+    return { ok: false, notFound: false };
+  }
+}
+
+// ---- Communities the person may attach a Cubemeet to ----
+
+export type OwnedCommunity = { id: string; name: string; memberCount: number };
+
+export type OwnedCommunitiesResult = { ok: true; items: OwnedCommunity[] } | { ok: false };
+
+// The communities the person owns (today only the owner may attach a Cubemeet), sorted by name,
+// with the number of members (pending requests do not count).
+export async function fetchOwnedCommunities(): Promise<OwnedCommunitiesResult> {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user.id;
+    if (!userId) return { ok: false };
+
+    const { data, error } = await supabase
+      .from("communities")
+      .select("id, name, community_members(count)")
+      .eq("owner_id", userId)
+      .eq("community_members.status", "member")
+      .order("name");
+    if (error || !data) return { ok: false };
+
+    return {
+      ok: true,
+      items: data.map((row) => ({
+        id: row.id,
+        name: row.name,
+        memberCount: row.community_members[0]?.count ?? 1,
+      })),
+    };
+  } catch {
+    return { ok: false };
+  }
+}

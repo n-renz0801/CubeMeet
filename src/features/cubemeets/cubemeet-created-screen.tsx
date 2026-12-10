@@ -1,21 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
 
-import { DEFAULT_COMMUNITY, formatCommunity } from "./community-sheet";
+import { formatCommunity } from "./community-sheet";
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
-import { getCreatedCubemeet, type CreatedCubemeet } from "./created-cubemeet-store";
-import { DEFAULT_DATES, formatDatesRow } from "./dates-model";
+import { fetchCubemeet, type CubemeetRecord } from "./cubemeets-api";
+import { formatDatesRow } from "./dates-model";
 import { locationDetail } from "./location-detail";
-import { DEFAULT_LOCATION, formatLocation } from "./location-sheet";
+import { formatLocation } from "./location-sheet";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./review-step";
 
 // Plain color strings (icons and styles need them). Same family as the Review step.
@@ -31,16 +31,6 @@ const UPCOMING_TEXT = "#4C2FA8";
 const MIDDLE_DOT = "\u00B7";
 
 const SHEET_RADIUS = 28;
-
-// Shown only when the screen is opened without going through Review (for example a deep link in
-// the shell): a Cubemeet with just the default values.
-const EMPTY: CreatedCubemeet = {
-  name: "",
-  description: "",
-  location: DEFAULT_LOCATION,
-  dates: DEFAULT_DATES,
-  community: DEFAULT_COMMUNITY,
-};
 
 // The success mark: a blue disc with a check, in a white ring and a pale halo. Decoration, the
 // heading says what happened.
@@ -94,7 +84,26 @@ function SuccessMark() {
 // It is opened with router.replace, so Back does not return to the form.
 export function CubemeetCreatedScreen() {
   const insets = useSafeAreaInsets();
-  const [data] = useState<CreatedCubemeet>(() => getCreatedCubemeet() ?? EMPTY);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const [data, setData] = useState<CubemeetRecord | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  // Loads the Cubemeet that was just created.
+  useEffect(() => {
+    if (!id) return undefined;
+    let active = true;
+    void fetchCubemeet(id).then((result) => {
+      if (!active) return;
+      if (result.ok) {
+        setData(result.cubemeet);
+      } else {
+        setFailed(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   // The header is blue behind the status bar, so its icons turn white while this screen is
   // focused.
@@ -114,11 +123,44 @@ export function CubemeetCreatedScreen() {
   }
 
   function onView() {
-    router.replace({ pathname: "/cubemeet", params: { id: "created" } });
+    router.replace({ pathname: "/cubemeet", params: { id: id ?? "" } });
   }
 
   function onShare() {
     Alert.alert("Share", "Sharing a link and a QR code is not built yet.");
+  }
+
+  if (!id || failed || !data) {
+    return (
+      <View
+        className="flex-1 items-center justify-center px-6"
+        style={{ backgroundColor: CREATE_PAGE_BG, paddingTop: insets.top }}
+      >
+        {!id || failed ? (
+          <>
+            <Text
+              accessibilityRole="header"
+              className="text-center font-heading-extrabold text-xl text-ink"
+            >
+              {"Couldn\u2019t load this Cubemeet"}
+            </Text>
+            <Text className="mt-2 text-center font-body text-base text-gray-600">
+              It was created, but it could not be shown. Check your connection.
+            </Text>
+            <View className="mt-5 w-full max-w-[420px]">
+              <PillButton
+                label="Back to Cubemeets"
+                onPress={close}
+                variant="primary"
+                icon="arrow-back"
+              />
+            </View>
+          </>
+        ) : (
+          <ActivityIndicator color={PRIMARY} />
+        )}
+      </View>
+    );
   }
 
   const trimmedName = data.name.trim();

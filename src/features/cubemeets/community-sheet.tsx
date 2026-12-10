@@ -2,6 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState, type ReactNode } from "react";
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -15,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
 
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
+import type { OwnedCommunity } from "./cubemeets-api";
 
 // Plain color strings (icons and styles need them). Same family as the other Create sheets.
 const PRIMARY = "#2457F5";
@@ -33,35 +35,18 @@ const CARD_SHADOW = {
 // Corner scale, owner rule 9 Dec 2026: sheet 28, cards 16, nested shapes 10, tiles 12.
 const SHEET_RADIUS = 28;
 
-export type CommunityRole = "Owner" | "Member";
-
-export type SampleCommunity = {
-  id: string;
-  name: string;
-  members: number;
-  role: CommunityRole;
-};
-
-// Shell only, NO database: fixed sample communities. Make this list empty to see the "No
-// communities yet" state. Delete at the build and read the person's real memberships instead.
-// Which communities may be offered (all memberships or only where the person may organize) is
-// still open (decisions file, Community picker, point 6).
-export const SAMPLE_COMMUNITIES: SampleCommunity[] = [
-  { id: "manila-cubers", name: "Manila Cubers", members: 128, role: "Owner" },
-  { id: "cube-club-ph", name: "Cube Club PH", members: 64, role: "Member" },
-  { id: "makati-speedcubing", name: "Makati Speedcubing", members: 212, role: "Member" },
-  { id: "laguna-cubing-circle", name: "Laguna Cubing Circle", members: 37, role: "Member" },
-];
-
-// The choice: null means Independent (the default), otherwise the id of a community.
-export type CommunityChoice = string | null;
+// The choice: null means Independent (the default), otherwise a community the person owns. Only
+// the owner of a community may attach a Cubemeet to it (decisions section 9).
+export type CommunityChoice = { id: string; name: string } | null;
 export const DEFAULT_COMMUNITY: CommunityChoice = null;
+
+// How loading the person's communities went.
+export type CommunitiesState = "loading" | "ready" | "error";
 
 // What the Community row on Create Cubemeet shows: the value and a detail line.
 export function formatCommunity(choice: CommunityChoice): { value: string; detail: string } {
-  const found = choice === null ? undefined : SAMPLE_COMMUNITIES.find((c) => c.id === choice);
-  if (!found) return { value: "Independent", detail: "Not part of any community" };
-  return { value: found.name, detail: found.role };
+  if (choice === null) return { value: "Independent", detail: "Not part of any community" };
+  return { value: choice.name, detail: "Owner" };
 }
 
 function memberText(count: number): string {
@@ -144,18 +129,24 @@ function ChoiceRow({
 export function CommunitySheet({
   visible,
   initial,
+  communities,
+  state,
+  onRetry,
   onClose,
   onConfirm,
 }: {
   visible: boolean;
   initial: CommunityChoice;
+  // The communities the person owns, and how loading them went.
+  communities: OwnedCommunity[];
+  state: CommunitiesState;
+  onRetry: () => void;
   onClose: () => void;
   onConfirm: (choice: CommunityChoice) => void;
 }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [choice, setChoice] = useState<CommunityChoice>(initial);
-  const communities = SAMPLE_COMMUNITIES;
 
   return (
     <Modal
@@ -227,7 +218,41 @@ export function CommunitySheet({
                   </ChoiceRow>
                 </View>
 
-                {communities.length > 0 ? (
+                {state === "loading" ? (
+                  <View
+                    style={CARD_SHADOW}
+                    className="mt-5 items-center rounded-2xl bg-card px-4 py-6"
+                  >
+                    <ActivityIndicator color={PRIMARY} />
+                    <Text className="mt-3 font-body text-sm text-gray-600">
+                      Loading your communities
+                    </Text>
+                  </View>
+                ) : state === "error" ? (
+                  <View
+                    style={CARD_SHADOW}
+                    className="mt-5 items-center rounded-2xl bg-card px-4 py-6"
+                  >
+                    <Text
+                      accessibilityRole="header"
+                      className="font-heading-extrabold text-lg"
+                      style={{ color: INK_BLUE }}
+                    >
+                      {"Couldn\u2019t load your communities"}
+                    </Text>
+                    <Text className="mt-1 text-center font-body text-sm text-gray-600">
+                      Check your connection. You can still choose Independent.
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Try again"
+                      onPress={onRetry}
+                      className="mt-3 min-h-11 items-center justify-center rounded-full bg-primary/10 px-5 active:bg-primary/20"
+                    >
+                      <Text className="font-body-medium text-sm text-primary">Try again</Text>
+                    </Pressable>
+                  </View>
+                ) : communities.length > 0 ? (
                   <>
                     <View className="mb-2 mt-5 flex-row items-center gap-2 px-1">
                       <Text
@@ -247,21 +272,21 @@ export function CommunitySheet({
                         <View key={community.id}>
                           {index > 0 ? <View className="ml-[52px] h-px bg-ink/10" /> : null}
                           <ChoiceRow
-                            selected={choice === community.id}
+                            selected={choice?.id === community.id}
                             label={community.name}
                             accessibilityLabel={
                               community.name +
                               ", " +
-                              community.role +
+                              "Owner" +
                               ", " +
-                              memberText(community.members)
+                              memberText(community.memberCount)
                             }
-                            onPress={() => setChoice(community.id)}
+                            onPress={() => setChoice({ id: community.id, name: community.name })}
                             leading={<CommunityEmblem name={community.name} size={44} />}
-                            tag={community.role}
+                            tag="Owner"
                           >
                             <Text numberOfLines={1} className="font-body text-sm text-gray-600">
-                              {memberText(community.members)}
+                              {memberText(community.memberCount)}
                             </Text>
                           </ChoiceRow>
                         </View>
@@ -288,8 +313,7 @@ export function CommunitySheet({
                       No communities yet
                     </Text>
                     <Text className="mt-1 text-center font-body text-sm text-gray-600">
-                      Join or create a community and it will show up here. This Cubemeet will be
-                      independent.
+                      Communities you own show up here. This Cubemeet will be independent.
                     </Text>
                   </View>
                 )}

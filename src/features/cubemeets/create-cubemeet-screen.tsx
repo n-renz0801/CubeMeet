@@ -14,19 +14,22 @@ import {
   CommunitySheet,
   DEFAULT_COMMUNITY,
   formatCommunity,
+  type CommunitiesState,
   type CommunityChoice,
 } from "./community-sheet";
 import { ComingLaterStep } from "./coming-later-step";
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
+import {
+  fetchOwnedCommunities,
+  saveCubemeet,
+  type OwnedCommunitiesResult,
+  type OwnedCommunity,
+  type SaveInput,
+} from "./cubemeets-api";
 import { DEFAULT_DATES, formatDatesRow, type DatesValue } from "./dates-model";
 import { DatesSheet } from "./dates-sheet";
-import {
-  FAKE_SAVE_MS,
-  LEAVE_SHELL_STATE,
-  LeaveDraftDialog,
-  type LeavePhase,
-} from "./leave-draft-dialog";
+import { LeaveDraftDialog, type LeavePhase } from "./leave-draft-dialog";
 import { locationDetail } from "./location-detail";
 import {
   DEFAULT_LOCATION,
@@ -34,7 +37,7 @@ import {
   formatLocation,
   type LocationValue,
 } from "./location-sheet";
-import { ReviewStep } from "./review-step";
+import { ReviewStep, type CreatePhase } from "./review-step";
 
 // Same values as the `primary` token and the header navy (icons need plain color strings).
 const PRIMARY = "#2457F5";
@@ -281,6 +284,38 @@ export function CreateCubemeetScreen() {
   const [datesOpen, setDatesOpen] = useState(false);
   const [community, setCommunity] = useState<CommunityChoice>(DEFAULT_COMMUNITY);
   const [communityOpen, setCommunityOpen] = useState(false);
+  const [owned, setOwned] = useState<OwnedCommunity[]>([]);
+  const [ownedState, setOwnedState] = useState<CommunitiesState>("loading");
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [createPhase, setCreatePhase] = useState<CreatePhase>("ready");
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // The communities the person owns, for the Community sheet. State is set inside the promise
+  // callback (a lint rule), so the effect and the retry button each carry their own copy.
+  function applyOwned(result: OwnedCommunitiesResult) {
+    if (result.ok) {
+      setOwned(result.items);
+      setOwnedState("ready");
+    } else {
+      setOwnedState("error");
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    void fetchOwnedCommunities().then((result) => {
+      if (!active) return;
+      if (result.ok) {
+        setOwned(result.items);
+        setOwnedState("ready");
+      } else {
+        setOwnedState("error");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const datesRow = formatDatesRow(dates);
   const locationText = formatLocation(location);
   const communityRow = formatCommunity(community);
@@ -296,37 +331,60 @@ export function CreateCubemeetScreen() {
     community !== DEFAULT_COMMUNITY;
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [draftPhase, setDraftPhase] = useState<LeavePhase>("ready");
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-    },
-    [],
-  );
-
   function openLeave() {
-    setDraftPhase(LEAVE_SHELL_STATE);
+    setDraftPhase("ready");
     setLeaveOpen(true);
   }
 
-  // Shell: a fake save that runs for a moment, then leaves for the Cubemeets tab ("error" fails
-  // every time). The Review button and the leave dialog both use it.
-  function saveDraft() {
+  // Everything the form holds, in the shape the database function takes. The step is saved with
+  // a draft so it can resume where it was left.
+  function currentInput(publish: boolean): SaveInput {
+    return {
+      id: draftId,
+      publish,
+      step,
+      name,
+      description,
+      location,
+      dates,
+      communityId: community?.id ?? null,
+    };
+  }
+
+  // Saves the draft (the Review button and the leave dialog), then leaves for the Cubemeets tab.
+  // The draft keeps its id, so a second save in the same visit updates the same row.
+  async function saveDraft() {
     setDraftPhase("saving");
-    saveTimer.current = setTimeout(() => {
-      if (LEAVE_SHELL_STATE === "error") {
-        setDraftPhase("error");
-        return;
-      }
-      setLeaveOpen(false);
-      router.replace("/cubemeets");
-    }, FAKE_SAVE_MS);
+    setActionError(null);
+    const result = await saveCubemeet(currentInput(false));
+    if (!result.ok) {
+      setDraftPhase("error");
+      setActionError(result.message);
+      return;
+    }
+    setDraftId(result.id);
+    setLeaveOpen(false);
+    router.replace("/cubemeets");
+  }
+
+  // Publishes the Cubemeet as Upcoming and opens the Created screen for it.
+  async function createCubemeet() {
+    setCreatePhase("creating");
+    setActionError(null);
+    const result = await saveCubemeet(currentInput(true));
+    if (!result.ok) {
+      setCreatePhase("error");
+      setActionError(result.message);
+      return;
+    }
+    router.replace({ pathname: "/cubemeet-created", params: { id: result.id } });
   }
 
   function goTo(next: number) {
     setStep(next);
     setDraftPhase("ready");
+    setCreatePhase("ready");
+    setActionError(null);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }
 
@@ -357,7 +415,7 @@ export function CreateCubemeetScreen() {
       if (step === 0 && !hasUnsaved) return undefined;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
         if (step === 0) {
-          setDraftPhase(LEAVE_SHELL_STATE);
+          setDraftPhase("ready");
           setLeaveOpen(true);
           return true;
         }
@@ -476,7 +534,10 @@ export function CreateCubemeetScreen() {
             community={community}
             onEdit={() => goTo(0)}
             onBack={() => goTo(2)}
-            onSaveDraft={saveDraft}
+            onSaveDraft={() => void saveDraft()}
+            onCreateCubemeet={() => void createCubemeet()}
+            createPhase={createPhase}
+            errorMessage={actionError}
             draftPhase={draftPhase}
           />
         ) : null}
@@ -511,7 +572,7 @@ export function CreateCubemeetScreen() {
         visible={leaveOpen}
         name={name}
         phase={draftPhase}
-        onSave={saveDraft}
+        onSave={() => void saveDraft()}
         onKeepEditing={() => setLeaveOpen(false)}
         onLeave={() => {
           setLeaveOpen(false);
@@ -542,6 +603,12 @@ export function CreateCubemeetScreen() {
       <CommunitySheet
         visible={communityOpen}
         initial={community}
+        communities={owned}
+        state={ownedState}
+        onRetry={() => {
+          setOwnedState("loading");
+          void fetchOwnedCommunities().then(applyOwned);
+        }}
         onClose={() => setCommunityOpen(false)}
         onConfirm={(choice) => {
           setCommunity(choice);
