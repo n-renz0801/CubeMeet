@@ -163,6 +163,8 @@ export type CubemeetRecord = {
   location: LocationValue;
   dates: DatesValue;
   community: { id: string; name: string } | null;
+  // The creator (the first organizer). Null when the profile cannot be read.
+  creator: { id: string; name: string; avatarPath: string | null } | null;
   draftStep: number;
   updatedAt: string;
 };
@@ -177,7 +179,7 @@ export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
     const { data: row, error } = await supabase
       .from("cubemeets")
       .select(
-        "id, creator_id, status, name, description, location_type, venue, address, instructions, platform, link, start_date, start_time, end_date, end_time, time_zone, community_id, draft_step, updated_at, communities(id, name)",
+        "id, creator_id, status, name, description, location_type, venue, address, instructions, platform, link, start_date, start_time, end_date, end_time, time_zone, community_id, draft_step, updated_at, communities(id, name), profiles!cubemeets_creator_id_fkey(id, display_name, avatar_path)",
       )
       .eq("id", id)
       .maybeSingle();
@@ -214,6 +216,13 @@ export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
           tzId: row.time_zone,
         },
         community,
+        creator: row.profiles
+          ? {
+              id: row.profiles.id,
+              name: row.profiles.display_name,
+              avatarPath: row.profiles.avatar_path,
+            }
+          : null,
         draftStep: row.draft_step,
         updatedAt: row.updated_at,
       },

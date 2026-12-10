@@ -23,19 +23,16 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/ui/avatar";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
 
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
 import { CubeArt, FrostedSquares } from "./cubemeet-cube-art";
-import {
-  loadPageData,
-  PAGE_PREVIEW_ID,
-  PAGE_SHELL_STATE,
-  type CubemeetPageData,
-  type PageStatus,
-} from "./cubemeet-page-sample-data";
+import { fetchCubemeet, type CubemeetRecord, type CubemeetStatus } from "./cubemeets-api";
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
+import { locationDetail } from "./location-detail";
+import { formatLocation } from "./location-sheet";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./review-step";
 import { offsetLabel, offsetMinutes, wallToInstant } from "./time-zones";
 
@@ -51,7 +48,6 @@ const QUIET_FILL = "#E9EEFB";
 const QUIET_TEXT = "#475066";
 const BONE = "#DDE5F7";
 const BONE_ON_BLUE = "rgba(255, 255, 255, 0.25)";
-const FAKE_RETRY_MS = 900;
 const COPIED_MS = 2000;
 // Space between the title row (back and share circles) and the name block in the header.
 const NAME_GAP = 16;
@@ -70,6 +66,57 @@ const MAX_DESCRIPTION_LINES = 5;
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
+type PageStatus = "upcoming" | "ongoing" | "concluded";
+
+// What the page loader is doing.
+type PageState =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "notFound" }
+  | { kind: "ready"; cubemeet: CubemeetRecord };
+
+// The values the page shows, worked out from the saved Cubemeet.
+type CubemeetPageData = {
+  name: string;
+  description: string;
+  status: PageStatus;
+  dates: DatesValue;
+  locationText: string;
+  locationDetail: string | null;
+  locationKind: "physical" | "online" | "none";
+  // The meeting link that a tap copies (online with a link only), otherwise null.
+  copyValue: string | null;
+  communityId: string | null;
+  communityName: string | null;
+  creatorId: string | null;
+  creatorName: string;
+  creatorAvatarPath: string | null;
+};
+
+// A draft has no page (it opens in the create flow), so it has no page status.
+function toPageStatus(status: CubemeetStatus): PageStatus | null {
+  return status === "draft" ? null : status;
+}
+
+function pageDataOf(cubemeet: CubemeetRecord, status: PageStatus): CubemeetPageData {
+  const link = cubemeet.location.link.trim();
+  return {
+    name: cubemeet.name.trim(),
+    description: cubemeet.description.trim(),
+    status,
+    dates: cubemeet.dates,
+    locationText: formatLocation(cubemeet.location),
+    locationDetail: locationDetail(cubemeet.location),
+    locationKind: cubemeet.location.type,
+    copyValue: cubemeet.location.type === "online" && link !== "" ? link : null,
+    communityId: cubemeet.community?.id ?? null,
+    communityName: cubemeet.community?.name ?? null,
+    creatorId: cubemeet.creator?.id ?? null,
+    creatorName: cubemeet.creator?.name ?? "Someone",
+    creatorAvatarPath: cubemeet.creator?.avatarPath ?? null,
+  };
+}
+
 // Status chips: dark text on a pale fill (all above 4.5 to 1), and each carries its word.
 const STATUS_CHIP: Record<
   PageStatus,
@@ -84,13 +131,6 @@ const STATUS_CHIP: Record<
     text: "#374151",
   },
 };
-
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "?";
-  const second = words.length > 1 ? words[1].charAt(0) : "";
-  return (words[0].charAt(0) + second).toUpperCase();
-}
 
 // The original time zone as an offset, for example " (GMT+8)", read at the start moment.
 function zoneSuffix(dates: DatesValue): string {
@@ -257,11 +297,12 @@ function LoadingFrame({ onBack }: { onBack: () => void }) {
 function ErrorFrame({
   onBack,
   onRetry,
-  retrying,
+  notFound,
 }: {
   onBack: () => void;
   onRetry: () => void;
-  retrying: boolean;
+  // True when the Cubemeet is not there for this person: trying again cannot help.
+  notFound: boolean;
 }) {
   return (
     <PageShell onBack={onBack}>
@@ -272,17 +313,15 @@ function ErrorFrame({
       >
         <Ionicons name="alert-circle-outline" size={36} color={ERROR} />
         <Text className="mt-2 text-center font-body-medium text-base" style={{ color: ERROR }}>
-          {"Couldn\u2019t load this Cubemeet. Try again."}
+          {notFound
+            ? "This Cubemeet isn\u2019t available. It may have been deleted."
+            : "Couldn\u2019t load this Cubemeet. Try again."}
         </Text>
-        <View className="mt-4 self-stretch">
-          <PillButton
-            label="Try again"
-            onPress={onRetry}
-            variant="primary"
-            icon="refresh"
-            loading={retrying}
-          />
-        </View>
+        {notFound ? null : (
+          <View className="mt-4 self-stretch">
+            <PillButton label="Try again" onPress={onRetry} variant="primary" icon="refresh" />
+          </View>
+        )}
       </View>
     </PageShell>
   );
@@ -299,18 +338,35 @@ function ErrorFrame({
 // message; wire them at the database step.
 export function CubemeetScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const [retrying, setRetrying] = useState(false);
   const [copied, setCopied] = useState(false);
-  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [page, setPage] = useState<PageState>({ kind: "loading" });
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
     () => () => {
-      if (retryTimer.current) clearTimeout(retryTimer.current);
       if (copyTimer.current) clearTimeout(copyTimer.current);
     },
     [],
   );
+
+  // Loads the Cubemeet. State is set inside the promise callback (a lint rule); the retry button
+  // sets "loading" first and then changes `reloadKey` to run this again.
+  useEffect(() => {
+    if (!id) return undefined;
+    let active = true;
+    void fetchCubemeet(id).then((result) => {
+      if (!active) return;
+      if (result.ok) {
+        setPage({ kind: "ready", cubemeet: result.cubemeet });
+      } else {
+        setPage({ kind: result.notFound ? "notFound" : "error" });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, reloadKey]);
 
   // The header is blue behind the status bar, so its icons turn white while this screen is
   // focused.
@@ -330,8 +386,8 @@ export function CubemeetScreen() {
   }
 
   function onRetry() {
-    setRetrying(true);
-    retryTimer.current = setTimeout(() => setRetrying(false), FAKE_RETRY_MS);
+    setPage({ kind: "loading" });
+    setReloadKey((key) => key + 1);
   }
 
   // Sharing a link and a QR code is slice 4.
@@ -351,13 +407,19 @@ export function CubemeetScreen() {
     }
   }
 
-  const data: CubemeetPageData | null = loadPageData(PAGE_PREVIEW_ID ?? id ?? "created");
-  const state = data === null ? "error" : PAGE_SHELL_STATE;
-
-  if (state === "loading") return <LoadingFrame onBack={goBack} />;
-  if (state === "error" || data === null) {
-    return <ErrorFrame onBack={goBack} onRetry={onRetry} retrying={retrying} />;
+  if (!id || page.kind === "notFound") {
+    return <ErrorFrame onBack={goBack} onRetry={onRetry} notFound />;
   }
+  if (page.kind === "loading") return <LoadingFrame onBack={goBack} />;
+  if (page.kind === "error") {
+    return <ErrorFrame onBack={goBack} onRetry={onRetry} notFound={false} />;
+  }
+
+  const pageStatus = toPageStatus(page.cubemeet.status);
+  if (pageStatus === null) {
+    return <ErrorFrame onBack={goBack} onRetry={onRetry} notFound />;
+  }
+  const data = pageDataOf(page.cubemeet, pageStatus);
 
   const chip = STATUS_CHIP[data.status];
   const datesRow = formatDatesRow(data.dates);
@@ -480,7 +542,7 @@ export function CubemeetScreen() {
             accessibilityRole="button"
             accessibilityLabel={"Community, " + data.communityName + ". Opens the community."}
             onPress={() =>
-              Alert.alert("Community", "The community page opens here once Cubemeets are saved.")
+              router.push({ pathname: "/communities/[id]", params: { id: data.communityId ?? "" } })
             }
             className="min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:opacity-80"
           >
@@ -498,19 +560,14 @@ export function CubemeetScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={data.creatorName + ", creator. Opens the profile."}
-          onPress={() => Alert.alert("Profile", "The profile opens here once Cubemeets are saved.")}
+          onPress={() =>
+            data.creatorId !== null
+              ? router.push({ pathname: "/users/[id]", params: { id: data.creatorId } })
+              : undefined
+          }
           className="min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:opacity-80"
         >
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            className="h-11 w-11 items-center justify-center rounded-full"
-            style={{ backgroundColor: PRIMARY }}
-          >
-            <Text className="font-body-medium text-base text-white">
-              {initialsOf(data.creatorName)}
-            </Text>
-          </View>
+          <Avatar name={data.creatorName} path={data.creatorAvatarPath} size={44} />
           <Text numberOfLines={2} className="flex-1 font-body-medium text-base text-ink">
             {data.creatorName}
           </Text>
