@@ -12,11 +12,12 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Expo Go on the owner's phone works when phone and laptop share the same Wi-Fi.
 
 ## Current state (session 58, 19 Dec 2026)
-- Git: all work is committed and pushed (last commit `e8c9a0b`). Only the untracked `a.out` stays out. Check `git status` and `git log --oneline -5` first.
-- Hosted database: local and remote migration lists match (checked session 57, last migration `20261210090000`).
+- Git: all work is committed and pushed (last code commit `0cc5356`: migration and test; the handoff commit follows it). Only the untracked `a.out` stays out. Check `git status` and `git log --oneline -5` first.
+- Hosted database: local and remote migration lists match (checked session 58, last migration `20261219120000`, `update_cubemeet`).
 - Slice 1 is finished (session 57): the unused shell switch is removed, the shared pieces live in `cubemeet-parts.tsx`, and screen 10 already opens the community and the organizer by id with the shared `Avatar`.
 - Screen 11 (creator tools on the Cubemeet page) is built as a SHELL (`62271b8`, `e8c9a0b`): for the creator of an Upcoming or Ongoing Cubemeet, a card with Edit and Start (or Conclude) and a quiet red Delete row; the buttons only show a message. No captions under the buttons. On this page the section header icons are filled and size 20 (to match the bold headers). Android checked.
-- Next: screen 12 (Edit) as a shell, then screen 13 (Start, Conclude, Delete), each followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built.
+- Screen 12 (Edit Cubemeet) has NO separate design: it reuses the create flow in edit mode (rules in decisions section 9). DONE: database function `update_cubemeet` (migration `20261219120000`, pgTAP test `update_cubemeet.test.sql` with 36 tests, pushed to hosted). NOT DONE: regenerate the types, then the client side (steps in handoff 56).
+- Next: finish screen 12 (client side), then screen 13 (Start, Conclude, Delete) as a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built (screen 12 needs none).
 - Open Phase 5 design questions (one at a time, only when relevant): orange "Draft" chip on tab draft cards; default cover image (placeholder cube now); retrofitting older screens (only on request); a "see more" for long descriptions on screen 10; card dates adding the year when it is not the current year (my choice, unconfirmed).
 
 ## Not verified (consolidated; do not repeat per session)
@@ -32,4 +33,4 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Hosted test accounts and legal drafts: see "Before the app is shared" in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
 
 ## Not started
-Phase 5 screens 12 and later (edit, start, conclude, delete, concluded page, organizers, transfer) and Phases 6 to 13, see `docs/ROADMAP.md`. Events and Rounds screens wait for Phase 7.
+Phase 5 screen 12 client side (edit mode of the create flow) and screens 13 and later (start, conclude, delete, concluded page, organizers, transfer) and Phases 6 to 13, see `docs/ROADMAP.md`. Events and Rounds screens wait for Phase 7.
