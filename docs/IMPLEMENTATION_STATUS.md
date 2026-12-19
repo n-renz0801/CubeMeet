@@ -13,11 +13,11 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Expo Go on the owner's phone works when phone and laptop share the same Wi-Fi.
 
 ## Current state (session 59, 19 Dec 2026)
-- Git: check `git status` and `git log --oneline -5` first. Only the untracked `a.out` stays out.
+- Git: all work is committed and pushed (last code commit `5640930`: edit mode of screen 12; docs commit `5004a53`; the handoff commit follows). Only the untracked `a.out` stays out. Check `git status` and `git log --oneline -5` first.
 - Hosted database: local and remote migration lists match (checked session 58, last migration `20261219120000`, `update_cubemeet`).
 - Slice 1 is finished (session 57): the unused shell switch is removed, the shared pieces live in `cubemeet-parts.tsx`, and screen 10 already opens the community and the organizer by id with the shared `Avatar`.
 - Screen 11 (creator tools on the Cubemeet page) is built as a SHELL (`62271b8`, `e8c9a0b`): for the creator of an Upcoming or Ongoing Cubemeet, a card with Edit and Start (or Conclude) and a quiet red Delete row; Edit now opens screen 12; Start, Conclude and Delete only show a message. No captions under the buttons. On this page the section header icons are filled and size 20 (to match the bold headers). Android checked.
-- Next: screen 13 (Start, Conclude, Delete) as a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built (screen 13's picture comes first).
+- Next: screen 13 (Start, Conclude, Delete) as a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built (screen 13's picture comes first: Renz was making it with another AI from a brief given in session 59, layout left to the AI; ask for it).
 - Open Phase 5 design questions (one at a time, only when relevant): orange "Draft" chip on tab draft cards; default cover image (placeholder cube now); retrofitting older screens (only on request); a "see more" for long descriptions on screen 10; card dates adding the year when it is not the current year (my choice, unconfirmed).
 
 ## Not verified (consolidated; do not repeat per session)
