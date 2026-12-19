@@ -3,7 +3,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BackHandler, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  BackHandler,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
@@ -21,13 +29,15 @@ import { ComingLaterStep } from "./coming-later-step";
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
 import {
+  fetchCubemeet,
   fetchOwnedCommunities,
   saveCubemeet,
+  type CubemeetRecord,
   type OwnedCommunitiesResult,
   type OwnedCommunity,
   type SaveInput,
 } from "./cubemeets-api";
-import { DEFAULT_DATES, formatDatesRow, type DatesValue } from "./dates-model";
+import { DEFAULT_DATES, formatDatesRow, type DatesValue, type Hm, type Ymd } from "./dates-model";
 import { DatesSheet } from "./dates-sheet";
 import { LeaveDraftDialog, type LeavePhase } from "./leave-draft-dialog";
 import { locationDetail } from "./location-detail";
@@ -56,6 +66,50 @@ const SHEET_RADIUS = 28;
 // confirmed (the picture shows 100 and 500). Decide them at the build.
 const NAME_MAX = 100;
 const TEXT_MAX = 500;
+
+const NOT_FOUND_TITLE = "Draft not found";
+const NOT_FOUND_TEXT = "This draft may have been deleted. Go back to your Cubemeets.";
+const LOAD_ERROR_TITLE = "Couldn\u2019t open the draft";
+const LOAD_ERROR_TEXT = "Check your connection and try again.";
+
+// ---- The saved copy ----
+
+function ymdPart(date: Ymd | null): string {
+  return date ? date.y + "-" + date.m + "-" + date.d : "";
+}
+
+function hmPart(time: Hm | null): string {
+  return time ? time.h + ":" + time.min : "";
+}
+
+// Everything the person can change on the form, as one text, written the way it is saved (trimmed).
+// Comparing two of these tells whether the form changed since the last save. The step does not
+// count, and neither does `endEdited` (it is not saved).
+function snapshotOf(values: {
+  name: string;
+  description: string;
+  location: LocationValue;
+  dates: DatesValue;
+  community: CommunityChoice;
+}): string {
+  const { location, dates } = values;
+  return JSON.stringify([
+    values.name.trim(),
+    values.description.trim(),
+    location.type,
+    location.venue.trim(),
+    location.address.trim(),
+    location.instructions.trim(),
+    location.platform.trim(),
+    location.link.trim(),
+    ymdPart(dates.startDate),
+    hmPart(dates.startTime),
+    ymdPart(dates.endDate),
+    hmPart(dates.endTime),
+    dates.tzId,
+    values.community?.id ?? null,
+  ]);
+}
 
 // A group: a small primary icon and a heading above a white card.
 function Group({
@@ -264,31 +318,177 @@ function CoverImageBlock() {
   );
 }
 
-// The creation flow of Phase 5 (shell with local state and NO database): ONE route with a step
-// state, 0 to 3. Step 0 is Basic Details (screen 02), steps 1 and 2 are "Coming later"
-// placeholders for Events and Rounds (Phase 7), step 3 is Review (screen 05). The header back
-// circle and the Android Back button go one step back; on step 0 they leave the screen. The step
-// indicator is not tappable. On step 0: three groups, Details (name, description), Where and
-// when, Extras (community, cover image), then one primary Next. Name is the only required field.
-// The Location, Dates and Community rows open bottom sheets (screens 03, 04, 04b).
-export function CreateCubemeetScreen() {
+// ---- Opening a draft ----
+
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "notFound" }
+  | { kind: "error" }
+  | { kind: "ready"; cubemeet: CubemeetRecord };
+
+// Leaves a screen that has nothing to show: back when there is a screen to go back to, otherwise
+// (for example after a link) the Cubemeets tab.
+function leaveNotice() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/cubemeets");
+}
+
+// What the person sees while a draft loads, or when it cannot be opened: the same header as the
+// create flow, with a spinner, "Draft not found" or a load error. A draft that was deleted
+// elsewhere, a draft of someone else and a Cubemeet that is no longer a draft all read as not found.
+function ResumeNotice({
+  kind,
+  onRetry,
+}: {
+  kind: "loading" | "notFound" | "error";
+  onRetry: () => void;
+}) {
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("dark");
+    }, []),
+  );
+
+  const failed = kind === "error";
+  return (
+    <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
+      <GradientHeader
+        title="Create Cubemeet"
+        paleBell
+        onBack={leaveNotice}
+        decoration={<CreateHeaderBackdrop />}
+      >
+        <View className="mt-8 h-10" />
+      </GradientHeader>
+      <View
+        className="flex-1 items-center justify-center px-6"
+        style={{
+          marginTop: -(HEADER_OVERLAP + 8),
+          backgroundColor: CREATE_PAGE_BG,
+          borderTopLeftRadius: SHEET_RADIUS,
+          borderTopRightRadius: SHEET_RADIUS,
+          overflow: "hidden",
+        }}
+      >
+        {kind === "loading" ? (
+          <ActivityIndicator size="large" color={PRIMARY} accessibilityLabel="Opening the draft" />
+        ) : (
+          <View className="w-full max-w-[360px] items-center">
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              className="h-14 w-14 items-center justify-center rounded-[13px] bg-primary/10"
+            >
+              <Ionicons
+                name={failed ? "cloud-offline-outline" : "document-text-outline"}
+                size={28}
+                color={PRIMARY}
+              />
+            </View>
+            <Text
+              accessibilityRole="header"
+              className="mt-4 text-center font-heading-extrabold text-[22px] leading-7 text-ink"
+            >
+              {failed ? LOAD_ERROR_TITLE : NOT_FOUND_TITLE}
+            </Text>
+            <Text className="mt-2 text-center font-body text-base text-gray-600">
+              {failed ? LOAD_ERROR_TEXT : NOT_FOUND_TEXT}
+            </Text>
+            <View className="mt-6 w-full gap-2">
+              {failed ? <Button label="Try again" onPress={onRetry} /> : null}
+              <Button
+                label="Back"
+                variant={failed ? "tonal" : "primary"}
+                icon="arrow-back"
+                onPress={leaveNotice}
+              />
+            </View>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+// The route's screen: a new Cubemeet when there is no id, otherwise the draft with that id.
+export function CreateCubemeetScreen({ draftId = null }: { draftId?: string | null }) {
+  if (draftId === null) return <CreateCubemeetForm initial={null} />;
+  return <ResumeLoader draftId={draftId} />;
+}
+
+function ResumeLoader({ draftId }: { draftId: string }) {
+  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    void fetchCubemeet(draftId).then((result) => {
+      if (!active) return;
+      if (result.ok) {
+        setState(
+          result.cubemeet.status === "draft"
+            ? { kind: "ready", cubemeet: result.cubemeet }
+            : { kind: "notFound" },
+        );
+      } else {
+        setState(result.notFound ? { kind: "notFound" } : { kind: "error" });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [draftId, attempt]);
+
+  function retry() {
+    setState({ kind: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  if (state.kind === "ready") return <CreateCubemeetForm initial={state.cubemeet} />;
+  return <ResumeNotice kind={state.kind} onRetry={retry} />;
+}
+
+// The creation flow of Phase 5: ONE route with a step state, 0 to 3. Step 0 is Basic Details
+// (screen 02), steps 1 and 2 are "Coming later" placeholders for Events and Rounds (Phase 7),
+// step 3 is Review (screen 05). The header back circle and the Android Back button go one step
+// back; on step 0 they leave the screen. The step indicator is not tappable. On step 0: three
+// groups, Details (name, description), Where and when, Extras (community, cover image), then one
+// primary Next. Name is the only required field. The Location, Dates and Community rows open
+// bottom sheets (screens 03, 04, 04b). With `initial` the form opens a saved draft at its saved
+// step and saves it again under the same id.
+function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [step, setStep] = useState(() =>
+    initial ? Math.min(Math.max(Math.trunc(initial.draftStep), 0), 3) : 0,
+  );
+  const [name, setName] = useState(initial?.name ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
   const [nameError, setNameError] = useState<string | null>(null);
-  const [location, setLocation] = useState<LocationValue>(DEFAULT_LOCATION);
+  const [location, setLocation] = useState<LocationValue>(initial?.location ?? DEFAULT_LOCATION);
   const [locationOpen, setLocationOpen] = useState(false);
-  const [dates, setDates] = useState<DatesValue>(DEFAULT_DATES);
+  const [dates, setDates] = useState<DatesValue>(initial?.dates ?? DEFAULT_DATES);
   const [datesOpen, setDatesOpen] = useState(false);
-  const [community, setCommunity] = useState<CommunityChoice>(DEFAULT_COMMUNITY);
+  const [community, setCommunity] = useState<CommunityChoice>(
+    initial?.community ?? DEFAULT_COMMUNITY,
+  );
   const [communityOpen, setCommunityOpen] = useState(false);
   const [owned, setOwned] = useState<OwnedCommunity[]>([]);
   const [ownedState, setOwnedState] = useState<CommunitiesState>("loading");
-  const [draftId, setDraftId] = useState<string | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(initial?.id ?? null);
   const [createPhase, setCreatePhase] = useState<CreatePhase>("ready");
   const [actionError, setActionError] = useState<string | null>(null);
+  // The form as last saved (or as loaded, or the defaults for a new Cubemeet).
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    snapshotOf({
+      name: initial?.name ?? "",
+      description: initial?.description ?? "",
+      location: initial?.location ?? DEFAULT_LOCATION,
+      dates: initial?.dates ?? DEFAULT_DATES,
+      community: initial?.community ?? DEFAULT_COMMUNITY,
+    }),
+  );
 
   // The communities the person owns, for the Community sheet. State is set inside the promise
   // callback (a lint rule), so the effect and the retry button each carry their own copy.
@@ -320,15 +520,11 @@ export function CreateCubemeetScreen() {
   const locationText = formatLocation(location);
   const communityRow = formatCommunity(community);
 
-  // Leaving asks first when the person has set something; the defaults do not count. Shell: there
-  // is no saved copy yet, so every value the person set counts as unsaved. With a database this
-  // compares with the saved draft.
-  const hasUnsaved =
-    name.trim() !== "" ||
-    description.trim() !== "" ||
-    locationText !== "Not specified" ||
-    datesRow.detail !== null ||
-    community !== DEFAULT_COMMUNITY;
+  // Leaving asks first only when the form differs from the saved copy. A new Cubemeet is compared
+  // with the defaults, so untouched defaults do not count; a resumed draft that was not changed
+  // leaves without asking.
+  const currentSnapshot = snapshotOf({ name, description, location, dates, community });
+  const hasUnsaved = currentSnapshot !== savedSnapshot;
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [draftPhase, setDraftPhase] = useState<LeavePhase>("ready");
   function openLeave() {
@@ -354,6 +550,7 @@ export function CreateCubemeetScreen() {
   // Saves the draft (the Review button and the leave dialog), then leaves for the Cubemeets tab.
   // The draft keeps its id, so a second save in the same visit updates the same row.
   async function saveDraft() {
+    const savedCopy = currentSnapshot;
     setDraftPhase("saving");
     setActionError(null);
     const result = await saveCubemeet(currentInput(false));
@@ -363,6 +560,7 @@ export function CreateCubemeetScreen() {
       return;
     }
     setDraftId(result.id);
+    setSavedSnapshot(savedCopy);
     setLeaveOpen(false);
     router.replace("/cubemeets");
   }

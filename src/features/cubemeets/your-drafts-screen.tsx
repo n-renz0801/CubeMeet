@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
@@ -37,11 +37,6 @@ const SHEET_RADIUS = 28;
 // One wording everywhere (owner decision, 9 Dec 2026, session 50).
 const UNTITLED = "Untitled Cubemeet";
 
-// Resuming a draft opens the Create flow at the saved step: built in its own step.
-function notBuilt(title: string, line: string) {
-  Alert.alert(title, line);
-}
-
 function DraftRow({ item, onDelete }: { item: DraftListItem; onDelete: () => void }) {
   const named = item.name.trim() !== "";
   const title = named ? item.name : UNTITLED;
@@ -51,7 +46,7 @@ function DraftRow({ item, onDelete }: { item: DraftListItem; onDelete: () => voi
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={"Resume " + title + ". Last saved " + item.savedLabel}
-        onPress={() => notBuilt("Resume draft", "Resuming a draft is built in the next step.")}
+        onPress={() => router.push({ pathname: "/create-cubemeet", params: { id: item.id } })}
         className="min-h-[56px] flex-1 flex-row items-center gap-3 active:opacity-80"
       >
         <CubemeetCover status="draft" size={56} />
@@ -151,7 +146,7 @@ function StatePanel({
 
 // Your drafts (screen 07, approved by the owner on 9 Dec 2026, session 50). Every draft the person
 // has started and not made live, newest saved first, loaded from the database (session 56). Tap a
-// row to resume it (built in its own step); the trash button deletes it after ONE confirmation
+// row to resume it; the trash button deletes it after ONE confirmation
 // (screen 08, DeleteDraftDialog), through deleteCubemeetDraft. No "Draft" badge (owner request).
 // The header copies the picture: a diagonal blue gradient, a cluster of small squares on the right
 // that dissolves into a fade. The count sits right after the title as a translucent white pill

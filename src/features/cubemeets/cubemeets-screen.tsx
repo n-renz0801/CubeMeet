@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
@@ -93,11 +93,6 @@ const ROLE_LABEL: Record<CubemeetRole, string | null> = {
   organizer: "Organizer",
   participant: null,
 };
-
-// Shell only: the screens these open are designed and built later.
-function notBuilt(title: string) {
-  Alert.alert(title, "This screen is not built yet.");
-}
 
 // A draft may have no name. The placeholder text is still an open design question.
 function cubemeetTitle(item: CubemeetListItem): string {
@@ -278,7 +273,11 @@ function DraftCard({ item }: { item: CubemeetListItem }) {
         </View>
       </View>
       <View className="mt-3">
-        <Button label="Resume Draft" variant="tonal" onPress={() => notBuilt("Resume draft")} />
+        <Button
+          label="Resume Draft"
+          variant="tonal"
+          onPress={() => router.push({ pathname: "/create-cubemeet", params: { id: item.id } })}
+        />
       </View>
     </View>
   );
