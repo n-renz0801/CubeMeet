@@ -179,6 +179,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cubemeet_ownership_offers": {
+                  Row: {
+                    "created_at": string,"cubemeet_id": string,"from_user_id": string,"id": string,"responded_at": string | null,"status": string,"to_user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"cubemeet_id": string,"from_user_id": string,"id"?: string,"responded_at"?: string | null,"status"?: string,"to_user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"cubemeet_id"?: string,"from_user_id"?: string,"id"?: string,"responded_at"?: string | null,"status"?: string,"to_user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cubemeet_ownership_offers_cubemeet_id_fkey"
+      columns: ["cubemeet_id"]
+isOneToOne: false
+      referencedRelation: "cubemeets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cubemeet_ownership_offers_from_user_id_fkey"
+      columns: ["from_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cubemeet_ownership_offers_to_user_id_fkey"
+      columns: ["to_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cubemeets": {
                   Row: {
                     "address": string | null,"community_id": string | null,"created_at": string,"creator_id": string,"description": string | null,"draft_step": number,"end_date": string | null,"end_time": string | null,"ends_at": string | null,"id": string,"instructions": string | null,"link": string | null,"location_type": string,"name": string,"platform": string | null,"published_at": string | null,"start_date": string | null,"start_time": string | null,"starts_at": string | null,"status": string,"time_zone": string,"updated_at": string,"venue": string | null
@@ -345,6 +377,9 @@ isOneToOne: false
 "mark_notification_read":
 { Args: { "p_notification_id": string }; Returns: undefined
                            },
+"offer_cubemeet_ownership":
+{ Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "release_user_communities":
 { Args: { "p_user_id": string }; Returns: undefined
                            },
@@ -362,6 +397,9 @@ isOneToOne: false
                            },
 "respond_to_community_invitation":
 { Args: { "p_accept": boolean,"p_community_id": string }; Returns: undefined
+                           },
+"respond_to_cubemeet_offer":
+{ Args: { "p_accept": boolean,"p_cubemeet_id": string }; Returns: undefined
                            },
 "respond_to_friend_request":
 { Args: { "p_accept": boolean,"p_requester_id": string }; Returns: undefined
@@ -400,6 +438,9 @@ isOneToOne: false
                            },
 "withdraw_community_invitation":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"withdraw_cubemeet_offer":
+{ Args: { "p_cubemeet_id": string }; Returns: undefined
                            },
 "withdraw_ownership_transfer":
 { Args: { "p_community_id": string }; Returns: undefined
