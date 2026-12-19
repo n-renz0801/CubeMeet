@@ -11,13 +11,14 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Resume Draft and screen 09 for real (session 57): the create route takes `?id=`, loads the draft with `fetchCubemeet`, opens at `draft_step`, saves under the same id; the Leave dialog opens only when the form differs from the saved copy; "Draft not found" (with Back) for a missing draft, a draft of someone else or a published Cubemeet; tab card and Your drafts row open `/create-cubemeet?id=`. Android emulator checks all passed.
 - Screen 12, Edit Cubemeet, for real (session 59): `update_cubemeet` (migration `20261219120000`, 36 pgTAP tests, on hosted), types regenerated, `updateCubemeet` and the edit mode of the create flow (form only, Save changes, Discard changes dialog, the Cubemeet page reloads on focus). Android emulator checks passed.
 - Screen 13, Start, Conclude and Delete, for real (session 60): shared dialog `manage-cubemeet-dialog.tsx` (ready, working, error), migration `20261219140000` (`start_cubemeet`, `conclude_cubemeet`, `delete_cubemeet`, 34 pgTAP tests, on hosted), types regenerated, client functions in `cubemeets-api.ts`. Delete removes only the `cubemeets` row for now. Android emulator checks passed.
+- Screen 14, Concluded Cubemeet page, for real (session 61): the screen 10 page with the status Concluded gets its own look (deeper navy header, laurel wreath around the cube in `cubemeet-wreath.tsx`, a quiet note "This Cubemeet is concluded and can't be changed."). No new route and no migration. Android emulator checks passed.
 - Expo Go on the owner's phone works when phone and laptop share the same Wi-Fi.
 
-## Current state (session 60, 19 Dec 2026)
+## Current state (session 61, 19 Dec 2026)
 - Git: check `git status` and `git log --oneline -5` first. The code is committed (last code commit "Connect Start, Conclude and Delete dialogs to the database (screen 13)"; earlier: dialog shell `aff0cb6`, migration `10ec732`, types `98bc844`); the docs and handoff 58 commit follows. The branch may still be ahead of `origin/main`: push it. Only the untracked `a.out` stays out (never commit it).
 - Hosted database: local and remote migration lists match (checked session 60, last migration `20261219140000`).
-- Slice 1 and screens 11, 12 and 13 are finished. On the Cubemeet page the creator of an Upcoming or Ongoing Cubemeet has Edit, Start (or Conclude) and Delete, all real.
-- Next: the next screen of Phase 5 after 13 (concluded page, organizers, transfer; see the screen list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built: ask which screen is next and for its picture. Build it as a shell first, then its database step.
+- Slice 1 and screens 11 to 14 are finished. On the Cubemeet page the creator of an Upcoming or Ongoing Cubemeet has Edit, Start (or Conclude) and Delete, all real.
+- Next: the next screen of Phase 5 after 14 (organizers or transfer; see the screen list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built: ask which screen is next and for its picture. Build it as a shell first, then its database step.
 - Open Phase 5 design questions (one at a time, only when relevant): orange "Draft" chip on tab draft cards; default cover image (placeholder cube now); retrofitting older screens (only on request); a "see more" for long descriptions on screen 10; card dates adding the year when it is not the current year (my choice, unconfirmed); the body lines of the screen 13 dialogs (my choice, unconfirmed).
 - Later slices must extend `delete_cubemeet` (events, rounds, registrations, solves, link and QR code, participant notifications) and add the Concluded page rules.
 
@@ -34,4 +35,4 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Hosted test accounts and legal drafts: see "Before the app is shared" in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
 
 ## Not started
-Phase 5 screens 14 and later (concluded page, organizers, transfer) and Phases 6 to 13, see `docs/ROADMAP.md`. Events and Rounds screens wait for Phase 7.
+Phase 5 screens 15 and later (organizers, transfer) and Phases 6 to 13, see `docs/ROADMAP.md`. Events and Rounds screens wait for Phase 7.

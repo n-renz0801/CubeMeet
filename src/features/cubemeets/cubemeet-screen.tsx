@@ -30,6 +30,7 @@ import { supabase } from "@/lib/supabase";
 
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
 import { CubeArt, FrostedSquares } from "./cubemeet-cube-art";
+import { ConcludedCubeArt } from "./cubemeet-wreath";
 import {
   concludeCubemeet,
   deleteCubemeet,
@@ -72,6 +73,19 @@ const HEADER_COLORS = [
   CREATE_PAGE_BG,
 ] as const;
 const MAX_DESCRIPTION_LINES = 5;
+// The concluded look: the same header with a deeper navy behind the text, a paler fade (so the
+// note below stays readable on it) and a laurel wreath around the cube.
+type HeaderColors = readonly [string, string, string, string, string, string];
+const CONCLUDED_HEADER_COLORS: HeaderColors = [
+  "#0B1B5E",
+  "#12308F",
+  "#1B3FB8",
+  "#B4C3F0",
+  "#E3E9FA",
+  CREATE_PAGE_BG,
+];
+const NOTE_TEXT = "#2B3566";
+const CONCLUDED_NOTE = "This Cubemeet is concluded and can\u2019t be changed.";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -206,11 +220,13 @@ function PageShell({
   onBack,
   onShare,
   header,
+  colors,
   children,
 }: {
   onBack: () => void;
   onShare?: () => void;
   header?: ReactNode;
+  colors?: HeaderColors;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -236,7 +252,7 @@ function PageShell({
         style={{ paddingTop: insets.top + 8, paddingBottom: FADE, overflow: "hidden" }}
       >
         <LinearGradient
-          colors={HEADER_COLORS}
+          colors={colors ?? HEADER_COLORS}
           locations={locations}
           start={{ x: 0, y: 0 }}
           end={{ x: 0, y: 1 }}
@@ -531,6 +547,7 @@ export function CubemeetScreen() {
     <PageShell
       onBack={goBack}
       onShare={onShare}
+      colors={data.status === "concluded" ? CONCLUDED_HEADER_COLORS : undefined}
       header={
         <View className="flex-row items-start gap-3">
           <View className="flex-1">
@@ -562,10 +579,19 @@ export function CubemeetScreen() {
               </Text>
             ) : null}
           </View>
-          <CubeArt e={52} />
+          {data.status === "concluded" ? <ConcludedCubeArt e={52} /> : <CubeArt e={52} />}
         </View>
       }
     >
+      {data.status === "concluded" ? (
+        <View accessible className="flex-row items-center gap-2 px-1 pb-1">
+          <Ionicons name="checkmark-circle-outline" size={18} color={NOTE_TEXT} />
+          <Text className="flex-1 font-body text-sm" style={{ color: NOTE_TEXT }}>
+            {CONCLUDED_NOTE}
+          </Text>
+        </View>
+      ) : null}
+
       {canManage ? (
         <View style={CARD_SHADOW} className="rounded-2xl bg-card p-3">
           <View className="flex-row items-center gap-2">
