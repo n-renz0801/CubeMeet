@@ -45,6 +45,7 @@ import { formatLocation } from "./location-sheet";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
 import { ManageCubemeetDialog, type ManageKind, type ManagePhase } from "./manage-cubemeet-dialog";
 import { fetchOrganizers, type OrganizerPerson } from "./organizers-api";
+import { RegistrationCard } from "./registration-card";
 import { offsetLabel, offsetMinutes, wallToInstant } from "./time-zones";
 
 // Plain color strings (icons and styles need them). Same family as Review and Created.
@@ -744,6 +745,9 @@ export function CubemeetScreen() {
         onCancel={closeManage}
         onConfirm={() => void confirmManage()}
       />
+
+      <SectionHead icon="person-add" title="Registration" />
+      <RegistrationCard cubemeetId={page.cubemeet.id} refreshKey={reloadKey} />
 
       <SectionHead icon="calendar" title="Where and when" />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-1">

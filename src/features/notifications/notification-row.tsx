@@ -48,6 +48,12 @@ function describe(type: string): { text: string; withCommunity: boolean; withCub
   if (type === "ownership_offer_declined") {
     return { text: "declined your offer for", withCommunity: false, withCubemeet: true };
   }
+  if (type === "registration_confirmed") {
+    return { text: "You\u2019re registered for", withCommunity: false, withCubemeet: true };
+  }
+  if (type === "participant_withdrew") {
+    return { text: "withdrew from", withCommunity: false, withCubemeet: true };
+  }
   return { text: "sent you a notification", withCommunity: false };
 }
 
@@ -87,6 +93,9 @@ function TypeBadge({ type }: { type: string }) {
     fill = NO_TEXT;
   } else if (type === "organizer_appointed") {
     icon = <Ionicons name="ribbon" size={11} color="#FFFFFF" />;
+  } else if (type === "participant_withdrew") {
+    icon = <Ionicons name="exit" size={11} color="#FFFFFF" />;
+    fill = NO_TEXT;
   }
   if (!icon) return null;
   return (
@@ -134,6 +143,8 @@ export function NotificationRow({
   onAnswer,
 }: NotificationRowProps) {
   const name = item.actor?.displayName ?? "Someone";
+  // Your own registration has no sender: the row starts with the text and shows an icon.
+  const noActor = item.type === "registration_confirmed";
   const { text, withCommunity, withCubemeet } = describe(item.type);
   const community = withCommunity ? (item.communityName ?? "a community") : null;
   const cubemeet = withCubemeet ? (item.cubemeetName ?? "a Cubemeet") : null;
@@ -155,8 +166,7 @@ export function NotificationRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            name +
-            " " +
+            (noActor ? "" : name + " ") +
             text +
             (target ? " " + target : "") +
             ", " +
@@ -168,12 +178,23 @@ export function NotificationRow({
           className="min-h-[44px] flex-1 flex-row items-center gap-3"
         >
           <View>
-            <Avatar name={name} path={item.actor?.avatarPath} size={44} />
+            {noActor ? (
+              <View className="h-11 w-11 items-center justify-center rounded-full bg-primary/10">
+                <Ionicons name="ticket" size={22} color={PRIMARY} />
+              </View>
+            ) : (
+              <Avatar name={name} path={item.actor?.avatarPath} size={44} />
+            )}
             <TypeBadge type={item.type} />
           </View>
           <View className="flex-1">
             <Text className="font-body text-base leading-6 text-ink">
-              <Text className="font-body-semibold">{name}</Text> {text}
+              {noActor ? null : (
+                <>
+                  <Text className="font-body-semibold">{name}</Text>{" "}
+                </>
+              )}
+              {text}
               {target ? (
                 <> {targetIsName ? <Text className="font-body-semibold">{target}</Text> : target}</>
               ) : null}

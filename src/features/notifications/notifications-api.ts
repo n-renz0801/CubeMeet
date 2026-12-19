@@ -60,6 +60,8 @@ const CUBEMEET_TYPES = [
   "ownership_offer_received",
   "ownership_offer_accepted",
   "ownership_offer_declined",
+  "registration_confirmed",
+  "participant_withdrew",
 ];
 
 export function isCubemeetNotification(type: string): boolean {
