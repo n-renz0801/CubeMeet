@@ -388,7 +388,7 @@ isOneToOne: false
                            },
 "get_registration":
 { Args: { "p_cubemeet_id": string }; Returns: {
-              "capacity": number,"deadline": string,"is_registered": boolean,"my_registered_at": string,"participant_count": number,"state": string
+              "can_manage": boolean,"capacity": number,"deadline": string,"is_registered": boolean,"manual_override": string,"my_registered_at": string,"participant_count": number,"state": string
             }[]
                            },
 "invite_to_community":
@@ -479,6 +479,9 @@ isOneToOne: false
                            },
 "update_cubemeet":
 { Args: { "p_address": string,"p_community_id": string,"p_description": string,"p_end_date": string,"p_end_time": string,"p_id": string,"p_instructions": string,"p_link": string,"p_location_type": string,"p_name": string,"p_platform": string,"p_start_date": string,"p_start_time": string,"p_time_zone": string,"p_venue": string }; Returns: string
+                           },
+"update_registration_settings":
+{ Args: { "p_capacity": number,"p_cubemeet_id": string,"p_deadline": string,"p_override": string }; Returns: undefined
                            },
 "username_available":
 { Args: { "candidate": string }; Returns: boolean
