@@ -145,7 +145,7 @@ function zoneSuffix(dates: DatesValue): string {
 function SectionHead({ icon, title }: { icon: IconName; title: string }) {
   return (
     <View className="mb-2 mt-6 flex-row items-center gap-2">
-      <Ionicons name={icon} size={18} color={PRIMARY} />
+      <Ionicons name={icon} size={20} color={PRIMARY} />
       <Text accessibilityRole="header" className="flex-1 font-heading-extrabold text-lg text-ink">
         {title}
       </Text>
@@ -534,15 +534,10 @@ export function CubemeetScreen() {
               )}
             </View>
           </View>
-          <Text className="mt-2 text-center font-body text-sm text-gray-600">
-            {data.status === "upcoming"
-              ? "Starting makes the Cubemeet Ongoing."
-              : "Concluding is permanent. The page becomes read-only."}
-          </Text>
         </View>
       ) : null}
 
-      <SectionHead icon="calendar-outline" title="Where and when" />
+      <SectionHead icon="calendar" title="Where and when" />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-1">
         {hasDates ? (
           <InfoRow
@@ -583,7 +578,7 @@ export function CubemeetScreen() {
         ) : null}
       </View>
 
-      <SectionHead icon="people-outline" title="Community" />
+      <SectionHead icon="people" title="Community" />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card">
         {data.communityName === null ? (
           <View className="min-h-[68px] flex-row items-center gap-3 px-4 py-3">
@@ -617,7 +612,7 @@ export function CubemeetScreen() {
         )}
       </View>
 
-      <SectionHead icon="person-outline" title="Organizers" />
+      <SectionHead icon="person" title="Organizers" />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card">
         <Pressable
           accessibilityRole="button"
