@@ -16,14 +16,6 @@ const UNTITLED = "Untitled Cubemeet";
 // dismissed. "error": the save failed; the error box shows and the button says Try again.
 export type LeavePhase = "ready" | "saving" | "error";
 
-// Shell preview switch (no database yet): the state the dialog opens in. "ready" is the normal
-// screen, "saving" opens it already in its spinner state, "error" makes every save fail. Keep it
-// "ready". The frame with no name is the same dialog while the name box is empty.
-export const LEAVE_SHELL_STATE = "ready" as LeavePhase;
-
-// Shell only: how long the fake save runs before it finishes.
-export const FAKE_SAVE_MS = 900;
-
 type LeaveDraftDialogProps = {
   visible: boolean;
   // The name typed so far; an empty string means no name yet.
