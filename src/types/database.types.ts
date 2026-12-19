@@ -339,6 +339,9 @@ isOneToOne: false
 "update_community":
 { Args: { "p_community_id": string,"p_description": string,"p_membership_type": string,"p_name": string }; Returns: undefined
                            },
+"update_cubemeet":
+{ Args: { "p_address": string,"p_community_id": string,"p_description": string,"p_end_date": string,"p_end_time": string,"p_id": string,"p_instructions": string,"p_link": string,"p_location_type": string,"p_name": string,"p_platform": string,"p_start_date": string,"p_start_time": string,"p_time_zone": string,"p_venue": string }; Returns: string
+                           },
 "username_available":
 { Args: { "candidate": string }; Returns: boolean
                            },
