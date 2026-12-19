@@ -334,8 +334,7 @@ function ErrorFrame({
 // status chip and the short description (when there is one). Below sit Where and when,
 // Community, Organizers and two quiet "Added later" rows (Events and rounds, Participants, both
 // Phase 7). Taps: the online link copies, the community opens its page, an organizer opens the
-// profile. The community and profile pages need real ids, so in the shell those two show a
-// message; wire them at the database step.
+// profile, both by id.
 export function CubemeetScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [copied, setCopied] = useState(false);

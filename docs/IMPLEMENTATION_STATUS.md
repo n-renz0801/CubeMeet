@@ -12,10 +12,10 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Expo Go on the owner's phone works when phone and laptop share the same Wi-Fi.
 
 ## Current state (end of session 57, 19 Dec 2026)
-- Git: session 57 changes are in the working tree or just committed: `create-cubemeet.tsx`, `create-cubemeet-screen.tsx`, `cubemeets-screen.tsx`, `your-drafts-screen.tsx`, and the two docs. Handoff 55 commit `f4d57ca` is pushed. Only the untracked `a.out` stays out. Check `git status` and `git log --oneline -5` first.
+- Git: session 57 work is committed (resume drafts `6603d53`, shell switch removed `aabeaf3`, shared parts `b0de3b0`); `aabeaf3` is pushed, push the rest if `git status` says ahead. Only the untracked `a.out` stays out. Check `git status` and `git log --oneline -5` first.
 - Hosted database: local and remote migration lists match (checked session 57, last migration `20261210090000`).
-- Leftovers from slice 1: (1) remove the now unused `LEAVE_SHELL_STATE` and `FAKE_SAVE_MS` from `leave-draft-dialog.tsx` (grep first that nothing imports them); (2) move `InfoRow`, `Hairline`, `PillButton`, `dateTileOf` out of `review-step.tsx` into a shared file and merge the second `dateTileOf` (with its `DateTile` type) in `create-cubemeet-screen.tsx`; (3) screen 10 community card and organizer row links (`/communities/[id]`, `/users/[id]`) and the shared `Avatar` instead of initials: not confirmed done, check `cubemeet-screen.tsx`.
-- Next: the leftovers above; then screens 11 and later, each a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built.
+- Slice 1 is finished (session 57): the unused shell switch is removed, the shared pieces live in `cubemeet-parts.tsx`, and screen 10 already opens the community and the organizer by id with the shared `Avatar`.
+- Next: screens 11 and later, each a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built.
 - Open Phase 5 design questions (one at a time, only when relevant): orange "Draft" chip on tab draft cards; default cover image (placeholder cube now); retrofitting older screens (only on request); a "see more" for long descriptions on screen 10; card dates adding the year when it is not the current year (my choice, unconfirmed).
 
 ## Not verified (consolidated; do not repeat per session)
