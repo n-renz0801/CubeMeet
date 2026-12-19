@@ -211,16 +211,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"cubemeets": {
+                },"cubemeet_participants": {
                   Row: {
-                    "address": string | null,"community_id": string | null,"created_at": string,"creator_id": string,"description": string | null,"draft_step": number,"end_date": string | null,"end_time": string | null,"ends_at": string | null,"id": string,"instructions": string | null,"link": string | null,"location_type": string,"name": string,"platform": string | null,"published_at": string | null,"start_date": string | null,"start_time": string | null,"starts_at": string | null,"status": string,"time_zone": string,"updated_at": string,"venue": string | null
+                    "cubemeet_id": string,"profile_id": string,"registered_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id": string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"id"?: string,"instructions"?: string | null,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
+                    "cubemeet_id": string,"profile_id": string,"registered_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id"?: string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"id"?: string,"instructions"?: string | null,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
+                    "cubemeet_id"?: string,"profile_id"?: string,"registered_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cubemeet_participants_cubemeet_id_fkey"
+      columns: ["cubemeet_id"]
+isOneToOne: false
+      referencedRelation: "cubemeets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cubemeet_participants_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cubemeets": {
+                  Row: {
+                    "address": string | null,"community_id": string | null,"created_at": string,"creator_id": string,"description": string | null,"draft_step": number,"end_date": string | null,"end_time": string | null,"ends_at": string | null,"id": string,"instructions": string | null,"link": string | null,"location_type": string,"name": string,"platform": string | null,"published_at": string | null,"registration_capacity": number | null,"registration_deadline": string | null,"registration_override": string | null,"start_date": string | null,"start_time": string | null,"starts_at": string | null,"status": string,"time_zone": string,"updated_at": string,"venue": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id": string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"id"?: string,"instructions"?: string | null,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"registration_capacity"?: number | null,"registration_deadline"?: string | null,"registration_override"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
+                  }
+                  Update: {
+                    "address"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id"?: string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"id"?: string,"instructions"?: string | null,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"registration_capacity"?: number | null,"registration_deadline"?: string | null,"registration_override"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -345,6 +371,9 @@ isOneToOne: false
 "create_community":
 { Args: { "p_description": string,"p_membership_type"?: string,"p_name": string }; Returns: string
                            },
+"cubemeet_registration_state":
+{ Args: { "p_capacity": number,"p_count": number,"p_deadline": string,"p_override": string,"p_status": string }; Returns: string
+                           },
 "delete_community":
 { Args: { "p_community_id": string }; Returns: undefined
                            },
@@ -356,6 +385,11 @@ isOneToOne: false
                            },
 "delete_notification":
 { Args: { "p_notification_id": string }; Returns: undefined
+                           },
+"get_registration":
+{ Args: { "p_cubemeet_id": string }; Returns: {
+              "capacity": number,"deadline": string,"is_registered": boolean,"my_registered_at": string,"participant_count": number,"state": string
+            }[]
                            },
 "invite_to_community":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
@@ -384,6 +418,9 @@ isOneToOne: false
                            },
 "offer_cubemeet_ownership":
 { Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"register_for_cubemeet":
+{ Args: { "p_cubemeet_id": string }; Returns: undefined
                            },
 "release_user_communities":
 { Args: { "p_user_id": string }; Returns: undefined
@@ -445,6 +482,9 @@ isOneToOne: false
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
                            },
 "withdraw_cubemeet_offer":
+{ Args: { "p_cubemeet_id": string }; Returns: undefined
+                           },
+"withdraw_from_cubemeet":
 { Args: { "p_cubemeet_id": string }; Returns: undefined
                            },
 "withdraw_ownership_transfer":
