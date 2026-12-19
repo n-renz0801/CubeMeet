@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
 import { CubemeetCover } from "./cubemeet-cover";
-import { PillButton } from "./review-step";
+import { PillButton } from "./cubemeet-parts";
 
 // Same values as the `error` token and the error box of screen 08 (#C62828 on #FDECEC is above
 // 4.5 to 1).

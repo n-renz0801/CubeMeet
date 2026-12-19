@@ -33,7 +33,7 @@ import { fetchCubemeet, type CubemeetRecord, type CubemeetStatus } from "./cubem
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
 import { formatLocation } from "./location-sheet";
-import { Hairline, InfoRow, PillButton, dateTileOf } from "./review-step";
+import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
 import { offsetLabel, offsetMinutes, wallToInstant } from "./time-zones";
 
 // Plain color strings (icons and styles need them). Same family as Review and Created.

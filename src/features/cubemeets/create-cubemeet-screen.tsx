@@ -28,6 +28,7 @@ import {
 import { ComingLaterStep } from "./coming-later-step";
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
+import { dateTileOf, type DateTile } from "./cubemeet-parts";
 import {
   fetchCubemeet,
   fetchOwnedCommunities,
@@ -203,19 +204,6 @@ function LabelledInput({
       <Text className="mt-1.5 text-right font-body text-sm text-gray-600">{counter}</Text>
     </View>
   );
-}
-
-// The little calendar tile of a set date: the start month over the start day.
-type DateTile = { month: string; day: string };
-
-function dateTileOf(value: DatesValue): DateTile | null {
-  const date = value.startDate ?? value.endDate;
-  if (!date) return null;
-  const noon = Date.UTC(date.y, date.m - 1, date.d, 12);
-  return {
-    month: new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" }).format(noon),
-    day: String(date.d),
-  };
 }
 
 // A tappable row that opens a picker and then shows the chosen value. Three levels: a small gray
