@@ -97,7 +97,7 @@ export function WithdrawOfferDialog({
             </View>
           ) : (
             <Text className="mt-3 text-center font-body text-[15px] leading-[22px] text-gray-600">
-              {name + " will no longer be able to accept it. You can send a new offer later."}
+              {name + " can no longer accept. You can send a new offer later."}
             </Text>
           )}
 

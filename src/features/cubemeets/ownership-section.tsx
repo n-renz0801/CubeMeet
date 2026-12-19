@@ -1,42 +1,45 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
 import { savedText } from "./cubemeets-list";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
-import {
-  SHELL_DELAY_MS,
-  WITHDRAW_SHELL_RESULT,
-  clearShellOffer,
-  getShellOffer,
-  type ShellOffer,
-} from "./transfer-shell";
+import { fetchPendingOffer, withdrawOffer, type PendingOffer } from "./ownership-offers-api";
 import { WithdrawOfferDialog } from "./withdraw-offer-dialog";
 
 // Plain color strings (icons need them).
 const PRIMARY = "#2457F5";
 const QUIET_TEXT = "#475066";
 
-// Screen 16, frame B, on the Organizers screen (owner choice, session 63): for the creator of an
-// Upcoming or Ongoing Cubemeet, a quiet "Transfer ownership" row that opens the picker; while an
-// offer is pending, a "Pending offer" card with the recipient, a plain sentence, when it was sent
-// and a Withdraw action. SHELL: the offer lives in `transfer-shell.ts` (no database yet), and the
-// picker saves it there before coming back, so the offer is read again each time this screen is
-// focused. The sentence under the row ("Make someone else the creator") is my choice.
+// Screen 16, frame B, on the Organizers screen: for the creator of an Upcoming or Ongoing
+// Cubemeet, a quiet "Transfer ownership" row that opens the picker; while an offer is pending, a
+// "Pending offer" card with the recipient, one plain sentence, when it was sent and a Withdraw
+// action. The offer is read from the database each time this screen is focused (the picker sends
+// it and comes back). If the read fails the plain row is shown; sending then reports a pending
+// offer by itself. All wording was approved by the owner (session 65).
 export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
-  const [offer, setOffer] = useState<ShellOffer | null>(() => getShellOffer(cubemeetId));
+  const [offer, setOffer] = useState<PendingOffer | null>(null);
+  const [checked, setChecked] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [phase, setPhase] = useState<ManagePhase>("ready");
   const [now, setNow] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
-      setOffer(getShellOffer(cubemeetId));
-      setNow(Date.now());
+      let cancelled = false;
+      fetchPendingOffer(cubemeetId).then((result) => {
+        if (cancelled) return;
+        if (result.ok) setOffer(result.offer);
+        setNow(Date.now());
+        setChecked(true);
+      });
+      return () => {
+        cancelled = true;
+      };
     }, [cubemeetId]),
   );
 
@@ -51,20 +54,18 @@ export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
     setPhase("ready");
   }
 
-  // Shell: a fake wait, then the offer is gone (or the failed frame, see WITHDRAW_SHELL_RESULT).
   function confirmWithdraw() {
     if (phase === "working") return;
     setPhase("working");
-    setTimeout(() => {
-      if (WITHDRAW_SHELL_RESULT === "fail") {
+    withdrawOffer(cubemeetId).then((result) => {
+      if (!result.ok) {
         setPhase("error");
         return;
       }
-      clearShellOffer();
       setOffer(null);
       setWithdrawOpen(false);
       setPhase("ready");
-    }, SHELL_DELAY_MS);
+    });
   }
 
   return (
@@ -77,7 +78,16 @@ export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
       </View>
 
       <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
-        {offer ? (
+        {!checked ? (
+          <View
+            accessible
+            accessibilityLabel="Loading"
+            accessibilityState={{ busy: true }}
+            className="min-h-[68px] items-center justify-center"
+          >
+            <ActivityIndicator color={PRIMARY} />
+          </View>
+        ) : offer ? (
           <View className="px-4 py-3">
             <View className="flex-row items-start gap-3">
               <Avatar name={offer.to.name} path={offer.to.avatarPath} size={44} />
@@ -86,7 +96,7 @@ export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
                   {"Offer sent to " + offer.to.name}
                 </Text>
                 <Text className="mt-0.5 font-body text-sm leading-5 text-gray-600">
-                  Waiting for their answer. You stay the creator until they accept.
+                  Waiting for a reply. You are still the creator.
                 </Text>
               </View>
             </View>
@@ -122,7 +132,7 @@ export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
             </View>
             <View className="flex-1">
               <Text className="font-body-medium text-base text-ink">Transfer ownership</Text>
-              <Text className="font-body text-sm text-gray-600">Make someone else the creator</Text>
+              <Text className="font-body text-sm text-gray-600">Choose a new creator</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} />
           </Pressable>

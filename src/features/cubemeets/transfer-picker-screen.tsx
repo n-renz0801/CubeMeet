@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,20 +9,19 @@ import { Avatar } from "@/components/ui/avatar";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import { SearchField } from "@/components/ui/search-field";
+import {
+  fetchFriendsOverview,
+  searchPeople,
+  type Person,
+} from "@/features/friends/friends-list-api";
 
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
 import { PillButton } from "./cubemeet-parts";
+import { currentUserId } from "./cubemeets-api";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
+import { fetchOrganizers, type OrganizerPerson } from "./organizers-api";
+import { sendOffer } from "./ownership-offers-api";
 import { TransferConfirmDialog } from "./transfer-confirm-dialog";
-import {
-  PICKER_SHELL_STATE,
-  SEND_SHELL_RESULT,
-  SHELL_DELAY_MS,
-  SHELL_EVERYONE,
-  SHELL_FRIENDS,
-  setShellOffer,
-  type ShellPerson,
-} from "./transfer-shell";
 
 // Plain color strings (icons and styles need them).
 const PRIMARY = "#2457F5";
@@ -30,6 +29,27 @@ const ERROR = "#C62828";
 const ERROR_FILL = "#FDECEC";
 const QUIET_TEXT = "#475066";
 const MIN_SEARCH_LENGTH = 2;
+const SEARCH_PAUSE_MS = 400;
+
+type Choice = OrganizerPerson & { isOrganizer: boolean };
+
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "ready"; me: string; friends: OrganizerPerson[]; organizerIds: string[] };
+
+// The result of the search for `term`; a result for an older term is ignored.
+type SearchState =
+  { term: string; ok: true; people: OrganizerPerson[] } | { term: string; ok: false };
+
+function toOrganizerPerson(person: Person): OrganizerPerson {
+  return {
+    id: person.id,
+    name: person.displayName,
+    username: person.username ?? "",
+    avatarPath: person.avatarPath,
+  };
+}
 
 function Group({
   icon,
@@ -62,7 +82,7 @@ function ChoiceRow({
   isFirst,
   onPress,
 }: {
-  person: ShellPerson;
+  person: Choice;
   isFirst: boolean;
   onPress: () => void;
 }) {
@@ -105,19 +125,21 @@ function ChoiceRow({
   );
 }
 
-// Screen 16 of Phase 5: Transfer ownership, the picker (route `/cubemeet-transfer?id=`; picture
-// made with another AI, session 63; SHELL with sample people and a fake send, no database).
-// A gradient header like Organizers, a quiet intro line, a search field, then Friends (always)
-// and Everyone (only after 2 letters). A tap on a person opens the confirm popup; Send offer
-// shows a spinner, then the screen goes back to Organizers, which now shows the Pending offer.
-// The picture's Add buttons, its "Loading more users" line and its Signed out frame were NOT
-// used (written decisions win: a tap on the row chooses; there is no paging; a signed-out person
-// cannot reach this screen).
+// Screen 16 of Phase 5: Transfer ownership, the picker (route `/cubemeet-transfer?id=`), connected
+// to the database. A gradient header like Organizers, a quiet intro line, a search field, then
+// Friends (always) and Everyone (only after 2 letters, found with the same `search_users` function
+// as the Friends screen). The person's own row never appears. A tap on a person opens the confirm
+// popup; Send offer sends the offer, then the screen goes back to Organizers, which shows the
+// Pending offer. Any registered user can be chosen, organizers included (PRD 5.4).
 export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
-  const [target, setTarget] = useState<ShellPerson | null>(null);
+  const [load, setLoad] = useState<LoadState>({ kind: "loading" });
+  const [reloadKey, setReloadKey] = useState(0);
+  const [searchState, setSearchState] = useState<SearchState | null>(null);
+  const [target, setTarget] = useState<Choice | null>(null);
   const [phase, setPhase] = useState<ManagePhase>("ready");
+  const [sendError, setSendError] = useState<string | undefined>(undefined);
 
   // The header is blue behind the status bar, so its icons are white while this screen is shown.
   useFocusEffect(
@@ -127,13 +149,73 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
     }, []),
   );
 
+  // The signed-in person, their friends and the organizers load together.
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([currentUserId(), fetchOrganizers(cubemeetId)])
+      .then(async ([me, organizers]) => {
+        const overview = me ? await fetchFriendsOverview(me) : null;
+        return { me, organizers, overview };
+      })
+      .catch(() => null)
+      .then((result) => {
+        if (cancelled) return;
+        if (!result || !result.me || !result.organizers.ok || !result.overview) {
+          setLoad({ kind: "error" });
+          return;
+        }
+        setLoad({
+          kind: "ready",
+          me: result.me,
+          friends: result.overview.friends.map(toOrganizerPerson),
+          organizerIds: result.organizers.items.map((person) => person.id),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cubemeetId, reloadKey]);
+
+  const trimmed = query.trim();
+  const term = trimmed.toLowerCase();
+
+  // Everyone is searched after a short pause in typing.
+  useEffect(() => {
+    if (trimmed.length < MIN_SEARCH_LENGTH) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchPeople(trimmed)
+        .then((result) => {
+          if (cancelled) return;
+          setSearchState(
+            result.ok
+              ? { term: trimmed, ok: true, people: result.people.map(toOrganizerPerson) }
+              : { term: trimmed, ok: false },
+          );
+        })
+        .catch(() => {
+          if (!cancelled) setSearchState({ term: trimmed, ok: false });
+        });
+    }, SEARCH_PAUSE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [trimmed]);
+
   function goBack() {
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: "/cubemeet-organizers", params: { id: cubemeetId } });
   }
 
-  function openConfirm(person: ShellPerson) {
+  function onRetry() {
+    setLoad({ kind: "loading" });
+    setReloadKey((key) => key + 1);
+  }
+
+  function openConfirm(person: Choice) {
     setPhase("ready");
+    setSendError(undefined);
     setTarget(person);
   }
 
@@ -141,49 +223,60 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
     if (phase === "working") return;
     setTarget(null);
     setPhase("ready");
+    setSendError(undefined);
   }
 
-  // Shell: a fake wait, then the offer is saved in the shell store and the screen goes back (or
-  // the failed frame, see SEND_SHELL_RESULT).
   function confirmSend() {
     const person = target;
     if (!person || phase === "working") return;
     setPhase("working");
-    setTimeout(() => {
-      if (SEND_SHELL_RESULT === "fail") {
+    setSendError(undefined);
+    sendOffer(cubemeetId, person.id).then((result) => {
+      if (!result.ok) {
+        setSendError(result.message);
         setPhase("error");
         return;
       }
-      setShellOffer({ cubemeetId, to: person, sentAt: new Date().toISOString() });
       setTarget(null);
       setPhase("ready");
       goBack();
-    }, SHELL_DELAY_MS);
+    });
   }
 
-  const trimmed = query.trim();
-  const term = trimmed.toLowerCase();
-  const searchable = trimmed.length >= MIN_SEARCH_LENGTH;
-  const matches = (person: ShellPerson) =>
-    term === "" || person.name.toLowerCase().includes(term) || person.username.includes(term);
-  const friends = SHELL_FRIENDS.filter(matches);
-  const everyone = searchable ? SHELL_EVERYONE.filter(matches) : [];
-  const needMoreLetters = term.length > 0 && !searchable;
-  const nothingFound = searchable && friends.length === 0 && everyone.length === 0;
+  const me = load.kind === "ready" ? load.me : "";
+  const organizerIds = load.kind === "ready" ? load.organizerIds : [];
+  const friendList = load.kind === "ready" ? load.friends : [];
+  const friendIds = new Set(friendList.map((person) => person.id));
 
-  function rowsOf(people: ShellPerson[]) {
+  const matches = (person: OrganizerPerson) =>
+    term === "" || person.name.toLowerCase().includes(term) || person.username.includes(term);
+  const friends = friendList.filter((person) => person.id !== me && matches(person));
+
+  const searchable = trimmed.length >= MIN_SEARCH_LENGTH;
+  const searchDone = searchable && searchState !== null && searchState.term === trimmed;
+  const searching = searchable && !searchDone;
+  const searchFailed = searchDone && !searchState.ok;
+  const everyone =
+    searchDone && searchState.ok
+      ? searchState.people.filter((person) => person.id !== me && !friendIds.has(person.id))
+      : [];
+  const needMoreLetters = term.length > 0 && !searchable;
+  const nothingFound =
+    searchDone && searchState.ok && friends.length === 0 && everyone.length === 0;
+
+  function rowsOf(people: OrganizerPerson[]) {
     return people.map((person, index) => (
       <ChoiceRow
         key={person.id}
-        person={person}
+        person={{ ...person, isOrganizer: organizerIds.includes(person.id) }}
         isFirst={index === 0}
-        onPress={() => openConfirm(person)}
+        onPress={() => openConfirm({ ...person, isOrganizer: organizerIds.includes(person.id) })}
       />
     ));
   }
 
   let body: ReactNode;
-  if (PICKER_SHELL_STATE === "loading") {
+  if (load.kind === "loading") {
     body = (
       <View
         accessible
@@ -195,7 +288,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
         <ActivityIndicator color={PRIMARY} />
       </View>
     );
-  } else if (PICKER_SHELL_STATE === "error") {
+  } else if (load.kind === "error") {
     body = (
       <View
         accessibilityRole="alert"
@@ -207,12 +300,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
           {"Couldn\u2019t load people. Try again."}
         </Text>
         <View className="mt-4 self-stretch">
-          <PillButton
-            label="Try again"
-            onPress={() => undefined}
-            variant="primary"
-            icon="refresh"
-          />
+          <PillButton label="Try again" onPress={onRetry} variant="primary" icon="refresh" />
         </View>
       </View>
     );
@@ -220,7 +308,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
     body = (
       <>
         <Text className="px-1 font-body text-base leading-6 text-gray-600">
-          Choose who should become the creator.
+          Choose the new creator.
         </Text>
         <View className="mt-4">
           <SearchField
@@ -240,9 +328,24 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
             {rowsOf(everyone)}
           </Group>
         ) : null}
+        {searching ? (
+          <View
+            accessible
+            accessibilityLabel="Searching"
+            accessibilityState={{ busy: true }}
+            className="mt-4 items-center"
+          >
+            <ActivityIndicator color={PRIMARY} />
+          </View>
+        ) : null}
+        {searchFailed ? (
+          <Text className="mt-4 px-1 font-body text-sm text-gray-600">
+            {"Couldn\u2019t search right now. Try again in a moment."}
+          </Text>
+        ) : null}
         {needMoreLetters ? (
           <Text className="mt-4 px-1 font-body text-sm text-gray-600">
-            Type 2 or more letters to search everyone.
+            Type 2 letters to search everyone.
           </Text>
         ) : null}
         {nothingFound ? (
@@ -277,6 +380,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
         visible={target !== null}
         name={target?.name ?? ""}
         phase={phase}
+        failedText={sendError}
         onCancel={closeConfirm}
         onConfirm={confirmSend}
       />

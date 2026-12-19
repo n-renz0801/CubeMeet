@@ -23,12 +23,14 @@ export function TransferConfirmDialog({
   visible,
   name,
   phase,
+  failedText,
   onCancel,
   onConfirm,
 }: {
   visible: boolean;
   name: string;
   phase: ManagePhase;
+  failedText?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -93,13 +95,12 @@ export function TransferConfirmDialog({
             >
               <Ionicons name="alert-circle" size={22} color={ERROR} />
               <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">
-                {FAILED_TEXT}
+                {failedText ?? FAILED_TEXT}
               </Text>
             </View>
           ) : (
             <Text className="mt-3 text-center font-body text-[15px] leading-[22px] text-gray-600">
-              {name +
-                " will be asked to accept. Until they do, you stay the creator. After they accept, you become an organizer."}
+              {name + " must accept first. After that, you become an organizer."}
             </Text>
           )}
 
