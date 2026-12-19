@@ -1,6 +1,6 @@
 begin;
 
-select plan(25);
+select plan(29);
 
 -- Two people (profiles have no link to auth.users, so plain inserts are enough).
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
@@ -9,16 +9,16 @@ insert into public.profiles (id, username, display_name, terms_accepted_version)
 
 -- Permissions (as the test owner)
 select is(
-  has_function_privilege('anon', 'public.discover_cubemeets(text,integer,integer)', 'execute'),
-  false, 'anon cannot execute discover_cubemeets');
+  has_function_privilege('anon', 'public.list_cubemeets(text,text,integer,integer)', 'execute'),
+  false, 'anon cannot execute list_cubemeets');
 select is(
-  has_function_privilege('authenticated', 'public.discover_cubemeets(text,integer,integer)', 'execute'),
-  true, 'authenticated can execute discover_cubemeets');
+  has_function_privilege('authenticated', 'public.list_cubemeets(text,text,integer,integer)', 'execute'),
+  true, 'authenticated can execute list_cubemeets');
 
 -- Signed out (anon)
 set local role anon;
 select throws_ok(
-  $$select * from public.discover_cubemeets('x')$$,
+  $$select * from public.list_cubemeets(null, 'x')$$,
   '42501', null, 'anon cannot list Cubemeets');
 
 -- Alice creates a community and publishes the Cubemeets (every test name starts with "Dz" so the
@@ -61,57 +61,74 @@ reset role;
 update public.cubemeets set status = 'ongoing' where name = 'Dz Running Now';
 update public.cubemeets set status = 'concluded' where name in ('Dz Old Done A', 'Dz Old Done B');
 
--- Alice's own draft never shows in Discover
+-- Alice's own draft never shows in the list
 set local role authenticated;
 select is(
-  (select count(*)::int from public.discover_cubemeets('DZ') where name = 'Dz Hidden Draft'),
-  0, 'the creator does not see her own draft in Discover');
+  (select count(*)::int from public.list_cubemeets(null, 'DZ') where name = 'Dz Hidden Draft'),
+  0, 'the creator does not see her own draft in the list');
 
 -- Bob reads the list
 select set_config('request.jwt.claims',
   '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
 select is(
-  (select array_agg(name) from public.discover_cubemeets('DZ')),
+  (select array_agg(name) from public.list_cubemeets(null, 'DZ')),
   array['Dz Running Now', 'Dz Alpha Upcoming', 'Dz Zeta Upcoming', 'Dz Sale 50% Off',
     'Dz Sale 500 Off', 'Dz Undated Upcoming', 'Dz Old Done B', 'Dz Old Done A']::text[],
   'Ongoing first, then Upcoming by start (undated last), then Concluded by newest end');
 select is(
-  (select count(*)::int from public.discover_cubemeets('DZ') where name = 'Dz Hidden Draft'),
+  (select count(*)::int from public.list_cubemeets(null, 'DZ') where name = 'Dz Hidden Draft'),
   0, 'another person does not see the draft');
+
+-- Status filter
+select is(
+  (select array_agg(name) from public.list_cubemeets('ongoing', 'DZ')),
+  array['Dz Running Now']::text[], 'the Ongoing filter lists only Ongoing Cubemeets');
+select is(
+  (select array_agg(name) from public.list_cubemeets('upcoming', 'DZ')),
+  array['Dz Alpha Upcoming', 'Dz Zeta Upcoming', 'Dz Sale 50% Off', 'Dz Sale 500 Off',
+    'Dz Undated Upcoming']::text[],
+  'the Upcoming filter lists only Upcoming Cubemeets, soonest first');
+select is(
+  (select array_agg(name) from public.list_cubemeets('concluded', 'DZ')),
+  array['Dz Old Done B', 'Dz Old Done A']::text[],
+  'the Concluded filter lists only Concluded Cubemeets, newest end first');
+select is(
+  (select count(*)::int from public.list_cubemeets('draft', 'DZ')),
+  0, 'the draft status returns nothing');
 
 -- Search
 select is(
-  (select array_agg(name) from public.discover_cubemeets('Dz Sale 50%')),
+  (select array_agg(name) from public.list_cubemeets(null, 'Dz Sale 50%')),
   array['Dz Sale 50% Off']::text[],
   'a percent sign in the search is a plain character, not a wildcard');
 select is(
-  (select count(*)::int from public.discover_cubemeets('dz_')),
+  (select count(*)::int from public.list_cubemeets(null, 'dz_')),
   0, 'an underscore in the search is a plain character, not a wildcard');
 select is(
-  (select count(*) from public.discover_cubemeets('   ')) =
-    (select count(*) from public.discover_cubemeets(null)),
+  (select count(*) from public.list_cubemeets(null, '   ')) =
+    (select count(*) from public.list_cubemeets(null, null)),
   true, 'a blank search lists everything, like no search');
 
 -- Paging
 select is(
-  (select array_agg(name) from public.discover_cubemeets('DZ', 2, 0)),
+  (select array_agg(name) from public.list_cubemeets(null, 'DZ', 2, 0)),
   array['Dz Running Now', 'Dz Alpha Upcoming']::text[], 'the first page of two');
 select is(
-  (select array_agg(name) from public.discover_cubemeets('DZ', 2, 2)),
+  (select array_agg(name) from public.list_cubemeets(null, 'DZ', 2, 2)),
   array['Dz Zeta Upcoming', 'Dz Sale 50% Off']::text[], 'the second page of two');
 select is(
-  (select count(*)::int from public.discover_cubemeets('DZ', 0, 0)),
+  (select count(*)::int from public.list_cubemeets(null, 'DZ', 0, 0)),
   1, 'a limit of 0 is raised to 1');
 select is(
-  (select name from public.discover_cubemeets('DZ', 1, -5)),
+  (select name from public.list_cubemeets(null, 'DZ', 1, -5)),
   'Dz Running Now', 'a negative offset counts as 0');
 
 -- Community name
 select is(
-  (select community_name from public.discover_cubemeets('Dz Zeta')),
+  (select community_name from public.list_cubemeets(null, 'Dz Zeta')),
   'Dz Alice Club', 'the community name is returned');
 select is(
-  (select community_name from public.discover_cubemeets('Dz Alpha')),
+  (select community_name from public.list_cubemeets(null, 'Dz Alpha')),
   null, 'an independent Cubemeet has no community name');
 
 select * from finish();

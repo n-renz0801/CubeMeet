@@ -357,11 +357,6 @@ isOneToOne: false
 "delete_notification":
 { Args: { "p_notification_id": string }; Returns: undefined
                            },
-"discover_cubemeets":
-{ Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: {
-              "community_id": string,"community_name": string,"end_date": string,"end_time": string,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
-            }[]
-                           },
 "invite_to_community":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -374,6 +369,11 @@ isOneToOne: false
 "list_communities":
 { Args: { "p_search"?: string }; Returns: {
               "first_member_avatars": (string)[],"first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
+            }[]
+                           },
+"list_cubemeets":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
+              "community_id": string,"community_name": string,"end_date": string,"end_time": string,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
             }[]
                            },
 "mark_all_notifications_read":
