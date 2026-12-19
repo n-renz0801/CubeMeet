@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "@/components/ui/avatar";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
+import { supabase } from "@/lib/supabase";
 
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
 import { CubeArt, FrostedSquares } from "./cubemeet-cube-art";
@@ -73,7 +74,7 @@ type PageState =
   | { kind: "loading" }
   | { kind: "error" }
   | { kind: "notFound" }
-  | { kind: "ready"; cubemeet: CubemeetRecord };
+  | { kind: "ready"; cubemeet: CubemeetRecord; viewerId: string | null };
 
 // The values the page shows, worked out from the saved Cubemeet.
 type CubemeetPageData = {
@@ -327,6 +328,21 @@ function ErrorFrame({
   );
 }
 
+// The id of the signed-in person (the profile id equals the Auth id today), or null. The page
+// compares it with the creator to decide whether to show the management tools.
+async function viewerIdOf(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Screen 11 (session 57, shell): the creator of an Upcoming or Ongoing Cubemeet also sees a card
+// with Edit and Start (Upcoming) or Conclude (Ongoing), and a quiet red Delete row at the bottom.
+// The buttons only show a message until screens 12 and 13 exist.
+
 // Screen 10 of Phase 5: the Cubemeet page, visitor and participant view (owner picture p5-10 and
 // the written brief, session 54, shell with sample data and NO database). Query-parameter route
 // `/cubemeet?id=...`. The header is a cobalt-to-pale gradient with frosted squares and a 3D cube:
@@ -354,10 +370,10 @@ export function CubemeetScreen() {
   useEffect(() => {
     if (!id) return undefined;
     let active = true;
-    void fetchCubemeet(id).then((result) => {
+    void Promise.all([fetchCubemeet(id), viewerIdOf()]).then(([result, viewerId]) => {
       if (!active) return;
       if (result.ok) {
-        setPage({ kind: "ready", cubemeet: result.cubemeet });
+        setPage({ kind: "ready", cubemeet: result.cubemeet, viewerId });
       } else {
         setPage({ kind: result.notFound ? "notFound" : "error" });
       }
@@ -394,6 +410,11 @@ export function CubemeetScreen() {
     Alert.alert("Share", "Sharing a link and a QR code is not built yet.");
   }
 
+  // Edit is screen 12; Start, Conclude and Delete are screen 13.
+  function onManage(title: string) {
+    Alert.alert(title, "This is not built yet.");
+  }
+
   async function onCopy(value: string) {
     try {
       await Clipboard.setStringAsync(value);
@@ -419,6 +440,11 @@ export function CubemeetScreen() {
     return <ErrorFrame onBack={goBack} onRetry={onRetry} notFound />;
   }
   const data = pageDataOf(page.cubemeet, pageStatus);
+
+  const isCreator = page.viewerId !== null && page.viewerId === page.cubemeet.creatorId;
+  // Edit, Start, Conclude and Delete: the creator only for now (organizers come in slice 3), and
+  // not on a Concluded page.
+  const canManage = isCreator && data.status !== "concluded";
 
   const chip = STATUS_CHIP[data.status];
   const datesRow = formatDatesRow(data.dates);
@@ -479,6 +505,43 @@ export function CubemeetScreen() {
         </View>
       }
     >
+      {canManage ? (
+        <View style={CARD_SHADOW} className="rounded-2xl bg-card p-3">
+          <View className="flex-row items-center gap-2">
+            <View style={{ flex: 1 }}>
+              <PillButton
+                label="Edit"
+                icon="pencil-outline"
+                variant="tonal"
+                onPress={() => onManage("Edit Cubemeet")}
+              />
+            </View>
+            <View style={{ flex: 2 }}>
+              {data.status === "upcoming" ? (
+                <PillButton
+                  label="Start Cubemeet"
+                  icon="play"
+                  variant="primary"
+                  onPress={() => onManage("Start Cubemeet")}
+                />
+              ) : (
+                <PillButton
+                  label="Conclude Cubemeet"
+                  icon="checkmark-circle-outline"
+                  variant="primary"
+                  onPress={() => onManage("Conclude Cubemeet")}
+                />
+              )}
+            </View>
+          </View>
+          <Text className="mt-2 text-center font-body text-sm text-gray-600">
+            {data.status === "upcoming"
+              ? "Starting makes the Cubemeet Ongoing."
+              : "Concluding is permanent. The page becomes read-only."}
+          </Text>
+        </View>
+      ) : null}
+
       <SectionHead icon="calendar-outline" title="Where and when" />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-1">
         {hasDates ? (
@@ -615,6 +678,20 @@ export function CubemeetScreen() {
           </Text>
         </View>
       </View>
+
+      {canManage ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete Cubemeet"
+          onPress={() => onManage("Delete Cubemeet")}
+          className="mt-8 min-h-11 flex-row items-center justify-center gap-2 active:opacity-70"
+        >
+          <Ionicons name="trash-outline" size={20} color={ERROR} />
+          <Text className="font-body-medium text-base" style={{ color: ERROR }}>
+            Delete Cubemeet
+          </Text>
+        </Pressable>
+      ) : null}
     </PageShell>
   );
 }
