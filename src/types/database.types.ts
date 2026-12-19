@@ -266,11 +266,17 @@ isOneToOne: false
 "clear_notifications":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"conclude_cubemeet":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "create_community":
 { Args: { "p_description": string,"p_membership_type"?: string,"p_name": string }; Returns: string
                            },
 "delete_community":
 { Args: { "p_community_id": string }; Returns: undefined
+                           },
+"delete_cubemeet":
+{ Args: { "p_id": string }; Returns: string
                            },
 "delete_cubemeet_draft":
 { Args: { "p_id": string }; Returns: undefined
@@ -332,6 +338,9 @@ isOneToOne: false
                            },
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"start_cubemeet":
+{ Args: { "p_id": string }; Returns: string
                            },
 "start_ownership_transfer":
 { Args: { "p_community_id": string,"p_leave_after": boolean,"p_user_id": string }; Returns: undefined
