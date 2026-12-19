@@ -859,20 +859,6 @@ export function CubemeetScreen() {
             Added later
           </Text>
         </View>
-        <View className="h-px bg-ink/10" />
-        <View
-          accessible
-          accessibilityLabel="Participants, added later"
-          className="min-h-[56px] flex-row items-center gap-3 py-3"
-        >
-          <Ionicons name="people-outline" size={22} color={QUIET_TEXT} />
-          <Text className="flex-1 font-body-medium text-base" style={{ color: QUIET_TEXT }}>
-            Participants
-          </Text>
-          <Text className="font-body text-sm" style={{ color: QUIET_TEXT }}>
-            Added later
-          </Text>
-        </View>
       </View>
 
       {canDelete ? (

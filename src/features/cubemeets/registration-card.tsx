@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { AccessibilityInfo, Text, View, type DimensionValue } from "react-native";
+import { AccessibilityInfo, Pressable, Text, View, type DimensionValue } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
@@ -17,6 +18,8 @@ const ERROR_FILL = "#FDECEC";
 const OK_FILL = "#E3F4E8";
 const OK_TEXT = "#17623A";
 const BONE = "#DDE5F7";
+// The chevron at the end of the count line (the quiet text color of the Cubemeet page).
+const CHEVRON = "#475066";
 
 // A time in the phone's own time zone, for example "24 Dec 2026, 5:00 PM".
 function whenText(iso: string): string {
@@ -230,11 +233,27 @@ export function RegistrationCard({
 
   return (
     <Card>
-      <InfoRow
-        icon="people-outline"
-        main={countText(registration)}
-        detail={detailText(registration)}
-      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          countText(registration) +
+          (detailText(registration) ? ", " + detailText(registration) : "") +
+          ". Opens the participants."
+        }
+        onPress={() =>
+          router.push({ pathname: "/cubemeet-participants", params: { id: cubemeetId } })
+        }
+        className="flex-row items-center active:opacity-80"
+      >
+        <View className="flex-1">
+          <InfoRow
+            icon="people-outline"
+            main={countText(registration)}
+            detail={detailText(registration)}
+          />
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
+      </Pressable>
       {action}
       {note ? (
         <View className="mt-3">
