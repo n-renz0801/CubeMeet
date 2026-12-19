@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 
-import type { OrganizerPerson } from "./organizers-sample-data";
+import type { OrganizerPerson } from "./organizers-api";
 
 // Small pieces shared by the Organizers screen and the Add an organizer sheet.
 

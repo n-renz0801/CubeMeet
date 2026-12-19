@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,20 +16,44 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { SearchField } from "@/components/ui/search-field";
+import {
+  fetchFriendsOverview,
+  searchPeople,
+  type Person,
+} from "@/features/friends/friends-list-api";
 
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
+import { currentUserId } from "./cubemeets-api";
 import { PersonRow } from "./organizer-parts";
-import { SAMPLE_EVERYONE, SAMPLE_FRIENDS, type OrganizerPerson } from "./organizers-sample-data";
+import { appointOrganizer, type OrganizerPerson } from "./organizers-api";
 
 // Plain color strings (icons and styles need them).
 const PRIMARY = "#2457F5";
 const NAVY = "#1B3FB8";
+const ERROR = "#C62828";
+const ERROR_BOX = "#FDECEC";
 // The "Added" chip: dark green on pale green (same family as the Ongoing chip, above 4.5 to 1).
 const ADDED_FILL = "#DCFCE7";
 const ADDED_TEXT = "#166534";
 const SHEET_RADIUS = 28;
-const SHELL_DELAY_MS = 600;
 const MIN_SEARCH_LENGTH = 2;
+const SEARCH_PAUSE_MS = 400;
+
+type FriendsState =
+  { kind: "loading" } | { kind: "error" } | { kind: "ready"; people: OrganizerPerson[] };
+
+// The result of the search for `term`; a result for an older term is ignored.
+type SearchState =
+  { term: string; ok: true; people: OrganizerPerson[] } | { term: string; ok: false };
+
+function toOrganizerPerson(person: Person): OrganizerPerson {
+  return {
+    id: person.id,
+    name: person.displayName,
+    username: person.username ?? "",
+    avatarPath: person.avatarPath,
+  };
+}
 
 function Group({
   icon,
@@ -55,20 +79,22 @@ function Group({
   );
 }
 
-// Screen 15, Add an organizer, as a modal bottom sheet over the Organizers screen (picture made
-// with another AI, session 61). A search field, then Friends (always listed, filtered by the
-// search) and Everyone (only after 2 or more letters, my choice, like the community invitations).
-// Each row ends with Add, "Organizer" (already one), "Creator", or "Added" (just now). Shell:
-// Add waits 600 ms and then adds the person on screen only; there is no database yet. Appointment
-// needs no acceptance (PRD 5.3), so Add is one tap with no confirm step (my choice).
+// Screen 15, Add an organizer, as a modal bottom sheet over the Organizers screen. A search field,
+// then Friends (always listed, filtered by the search) and Everyone (only after 2 or more letters,
+// found with the same `search_users` function as the Friends screen; people already shown under
+// Friends are left out). Each row ends with Add, "Organizer" (already one), "Creator", or "Added"
+// (just now). Appointment needs no acceptance (PRD 5.3), so Add is one tap with no confirm step
+// (my choice); a failed Add shows its message above the lists.
 export function AddOrganizerSheet({
   visible,
+  cubemeetId,
   creatorId,
   organizerIds,
   onClose,
   onAdd,
 }: {
   visible: boolean;
+  cubemeetId: string;
   creatorId: string;
   organizerIds: string[];
   onClose: () => void;
@@ -79,37 +105,95 @@ export function AddOrganizerSheet({
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<string[]>([]);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const [friendsState, setFriendsState] = useState<FriendsState>({ kind: "loading" });
+  const [searchState, setSearchState] = useState<SearchState | null>(null);
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  const trimmed = query.trim();
+  const term = trimmed.toLowerCase();
 
-  const term = query.trim().toLowerCase();
+  // Your friends load each time the sheet opens.
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    currentUserId()
+      .then((userId) => (userId ? fetchFriendsOverview(userId) : null))
+      .catch(() => null)
+      .then((overview) => {
+        if (cancelled) return;
+        setFriendsState(
+          overview
+            ? { kind: "ready", people: overview.friends.map(toOrganizerPerson) }
+            : { kind: "error" },
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visible]);
+
+  // Everyone is searched after a short pause in typing.
+  useEffect(() => {
+    if (trimmed.length < MIN_SEARCH_LENGTH) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchPeople(trimmed)
+        .then((result) => {
+          if (cancelled) return;
+          setSearchState(
+            result.ok
+              ? { term: trimmed, ok: true, people: result.people.map(toOrganizerPerson) }
+              : { term: trimmed, ok: false },
+          );
+        })
+        .catch(() => {
+          if (!cancelled) setSearchState({ term: trimmed, ok: false });
+        });
+    }, SEARCH_PAUSE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [trimmed]);
+
   const matches = (person: OrganizerPerson) =>
     term === "" || person.name.toLowerCase().includes(term) || person.username.includes(term);
-  const friends = SAMPLE_FRIENDS.filter(matches);
-  const everyone = term.length >= MIN_SEARCH_LENGTH ? SAMPLE_EVERYONE.filter(matches) : [];
-  const needMoreLetters = term.length > 0 && term.length < MIN_SEARCH_LENGTH;
+  const friendList = friendsState.kind === "ready" ? friendsState.people : [];
+  const friends = friendList.filter(matches);
+  const friendIds = new Set(friendList.map((person) => person.id));
+
+  const searchable = trimmed.length >= MIN_SEARCH_LENGTH;
+  const searchDone = searchable && searchState !== null && searchState.term === trimmed;
+  const searching = searchable && !searchDone;
+  const searchFailed = searchDone && !searchState.ok;
+  const everyone =
+    searchDone && searchState.ok
+      ? searchState.people.filter((person) => !friendIds.has(person.id))
+      : [];
+  const needMoreLetters = term.length > 0 && !searchable;
   const nothingFound =
-    term.length >= MIN_SEARCH_LENGTH && friends.length === 0 && everyone.length === 0;
+    searchDone && searchState.ok && friends.length === 0 && everyone.length === 0;
 
   function handleClose() {
     setQuery("");
+    setErrorText(null);
+    setAddedIds([]);
     onClose();
   }
 
   function add(person: OrganizerPerson) {
     if (busyId !== null) return;
+    setErrorText(null);
     setBusyId(person.id);
-    timer.current = setTimeout(() => {
+    appointOrganizer(cubemeetId, person.id).then((result) => {
       setBusyId(null);
+      if (!result.ok) {
+        setErrorText(result.message);
+        return;
+      }
       setAddedIds((previous) => [...previous, person.id]);
       onAdd(person);
-    }, SHELL_DELAY_MS);
+    });
   }
 
   function rightOf(person: OrganizerPerson): ReactNode {
@@ -238,6 +322,38 @@ export function AddOrganizerSheet({
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4 }}
               keyboardShouldPersistTaps="handled"
             >
+              {errorText ? (
+                <View
+                  accessibilityRole="alert"
+                  style={{
+                    backgroundColor: ERROR_BOX,
+                    borderRadius: 10,
+                    borderCurve: "continuous",
+                  }}
+                  className="mt-4 flex-row items-center gap-3 px-3 py-3"
+                >
+                  <Ionicons name="alert-circle" size={22} color={ERROR} />
+                  <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">
+                    {errorText}
+                  </Text>
+                </View>
+              ) : null}
+
+              {friendsState.kind === "loading" ? (
+                <View
+                  accessible
+                  accessibilityLabel="Loading your friends"
+                  accessibilityState={{ busy: true }}
+                  className="mt-6 items-center"
+                >
+                  <ActivityIndicator color={PRIMARY} />
+                </View>
+              ) : null}
+              {friendsState.kind === "error" ? (
+                <Text className="mt-4 px-1 font-body text-sm text-gray-600">
+                  {"Couldn\u2019t load your friends. You can still search everyone."}
+                </Text>
+              ) : null}
               {friends.length > 0 ? (
                 <Group icon="people-outline" title="Friends">
                   {rowsOf(friends)}
@@ -247,6 +363,21 @@ export function AddOrganizerSheet({
                 <Group icon="globe-outline" title="Everyone">
                   {rowsOf(everyone)}
                 </Group>
+              ) : null}
+              {searching ? (
+                <View
+                  accessible
+                  accessibilityLabel="Searching"
+                  accessibilityState={{ busy: true }}
+                  className="mt-4 items-center"
+                >
+                  <ActivityIndicator color={PRIMARY} />
+                </View>
+              ) : null}
+              {searchFailed ? (
+                <Text className="mt-4 px-1 font-body text-sm text-gray-600">
+                  {"Couldn\u2019t search right now. Try again in a moment."}
+                </Text>
               ) : null}
               {needMoreLetters ? (
                 <Text className="mt-4 px-1 font-body text-sm text-gray-600">
