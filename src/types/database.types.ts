@@ -405,6 +405,11 @@ isOneToOne: false
               "first_member_avatars": (string)[],"first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
             }[]
                            },
+"list_cubemeet_participants":
+{ Args: { "p_cubemeet_id": string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: {
+              "avatar_path": string,"display_name": string,"profile_id": string,"registered_at": string,"role": string,"total_count": number,"username": string
+            }[]
+                           },
 "list_cubemeets":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
               "community_id": string,"community_name": string,"end_date": string,"end_time": string,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
