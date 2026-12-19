@@ -3,8 +3,8 @@
 CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web from ONE Expo codebase. Requirements: `docs/PRD.md`. Also follow `AGENTS.md` (Expo's rules for AI assistants).
 
 ## Token budget rules (read first)
-- Upload per session is ONLY: this file, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, the NEWEST handoff, and at most the ONE design picture for the screen being built. Do not ask for more at the start.
-- Everything else is read ON DEMAND, only when the task needs it: `docs/PRD.md` (only the section named in the handoff), `docs/ARCHITECTURE.md` (only for a new table or migration), `docs/ROADMAP.md`, `docs/RECOVERY.md` (only for a handoff), `docs/design/README-*.md` (only the one for the screen in hand).
+- Upload per session is ONLY: this file, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, the NEWEST handoff, `docs/RECOVERY.md`, and at most the ONE design picture for the screen being built. Do not ask for more at the start.
+- Everything else is read ON DEMAND, only when the task needs it: `docs/PRD.md` (only the section named in the handoff), `docs/ARCHITECTURE.md` (only for a new table or migration), `docs/ROADMAP.md`, `docs/design/README-*.md` (only the one for the screen in hand).
 - `docs/archive/` holds old, full-length history. NEVER upload or read it unless Renz asks or a decision cannot be found in the active files. If you need it, ask him to paste one section (`Select-String -Pattern "<words>" -Context 0,12 | Set-Clipboard`).
 - Design skills: for a NEW pattern read only the opening (about 60 lines) of `frontend-design` and `impeccable`; apply the rest from this file. A screen that reuses an approved pattern reads none. Tell Renz which were read.
 

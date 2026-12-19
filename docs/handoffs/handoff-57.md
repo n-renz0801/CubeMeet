@@ -1,6 +1,6 @@
 # CubeMeet handoff 57 (19 Dec 2026) - lean version
 
-You are continuing an in-progress project; nothing carries over from the previous chat. The upload holds only four docs (`CLAUDE.md`, the status file, the decisions file and this handoff), NOT the app source and NOT the design pictures. List `/mnt/user-data/uploads` and read from disk before asking Renz to paste anything. Old history is in `docs/archive/` (do not read it unless a decision cannot be found in the active files).
+You are continuing an in-progress project; nothing carries over from the previous chat. The upload holds only five docs (`CLAUDE.md`, the status file, the decisions file, `docs/RECOVERY.md` and this handoff), NOT the app source and NOT the design pictures. List `/mnt/user-data/uploads` and read from disk before asking Renz to paste anything. Old history is in `docs/archive/` (do not read it unless a decision cannot be found in the active files).
 
 ## Read first
 1. `CLAUDE.md` (rules, token budget, UI rules), `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md` (section 9 is Phase 5; the Edit Cubemeet bullet is now BUILT). That is all you need to start.
