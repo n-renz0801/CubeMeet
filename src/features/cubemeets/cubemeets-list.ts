@@ -19,7 +19,8 @@ export type CubemeetListItem = {
   // The Cubemeet's own time, no zone shown. Null when there is no start date.
   dateLabel: string | null;
   placeLabel: string | null;
-  // Today only the creator's own Cubemeets are listed, so this is always "creator".
+  // "creator" for the person's own Cubemeets, "organizer" for a published Cubemeet that someone
+  // else created and the person helps to run.
   role: CubemeetRole;
   // Relative text for the last save, for example "2m ago". Drafts show it.
   savedLabel: string;
@@ -138,37 +139,71 @@ function compareRows(a: Row, b: Row): number {
   return a.item.name.localeCompare(b.item.name);
 }
 
-// Every Cubemeet and draft the signed-in person created, already sorted (see compareRows). There
-// is no paging yet.
+// The columns the list needs from a Cubemeet row.
+type ListRow = {
+  id: string;
+  name: string;
+  status: string;
+  location_type: string;
+  venue: string | null;
+  address: string | null;
+  platform: string | null;
+  start_date: string | null;
+  start_time: string | null;
+  end_date: string | null;
+  updated_at: string;
+};
+
+function toListRow(row: ListRow, role: CubemeetRole, now: number, thisYear: number): Row {
+  return {
+    item: {
+      id: row.id,
+      name: row.name,
+      status: toStatus(row.status),
+      dateLabel: buildDateLabel(row, thisYear),
+      placeLabel: buildPlaceLabel(row),
+      role,
+      savedLabel: savedText(row.updated_at, now),
+    },
+    startKey: row.start_date ? row.start_date + " " + (row.start_time ?? "00:00:00") : null,
+    updatedMs: Date.parse(row.updated_at) || 0,
+  };
+}
+
+// Every Cubemeet and draft the signed-in person created, plus the published Cubemeets of other
+// people where the person is an organizer (screen 15), already sorted (see compareRows). Drafts
+// never come from the organizer query. The creator also has an organizer row on their own
+// Cubemeets, so the second query leaves those out. There is no paging yet.
 export async function fetchMyCubemeets(): Promise<MyCubemeetsResult> {
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const userId = sessionData.session?.user.id;
     if (!userId) return { ok: false };
 
-    const { data, error } = await supabase
-      .from("cubemeets")
-      .select(
-        "id, name, status, location_type, venue, address, platform, start_date, start_time, end_date, updated_at",
-      )
-      .eq("creator_id", userId);
-    if (error || !data) return { ok: false };
+    const [mine, organized] = await Promise.all([
+      supabase
+        .from("cubemeets")
+        .select(
+          "id, name, status, location_type, venue, address, platform, start_date, start_time, end_date, updated_at",
+        )
+        .eq("creator_id", userId),
+      supabase
+        .from("cubemeets")
+        .select(
+          "id, name, status, location_type, venue, address, platform, start_date, start_time, end_date, updated_at, cubemeet_organizers!inner(profile_id)",
+        )
+        .neq("creator_id", userId)
+        .neq("status", "draft")
+        .eq("cubemeet_organizers.profile_id", userId),
+    ]);
+    if (mine.error || !mine.data || organized.error || !organized.data) return { ok: false };
 
     const now = Date.now();
     const thisYear = new Date(now).getFullYear();
-    const rows: Row[] = data.map((row) => ({
-      item: {
-        id: row.id,
-        name: row.name,
-        status: toStatus(row.status),
-        dateLabel: buildDateLabel(row, thisYear),
-        placeLabel: buildPlaceLabel(row),
-        role: "creator",
-        savedLabel: savedText(row.updated_at, now),
-      },
-      startKey: row.start_date ? row.start_date + " " + (row.start_time ?? "00:00:00") : null,
-      updatedMs: Date.parse(row.updated_at) || 0,
-    }));
+    const rows: Row[] = [
+      ...mine.data.map((row) => toListRow(row, "creator", now, thisYear)),
+      ...organized.data.map((row) => toListRow(row, "organizer", now, thisYear)),
+    ];
     rows.sort(compareRows);
     return { ok: true, items: rows.map((row) => row.item) };
   } catch {
