@@ -44,7 +44,7 @@ CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web
 - Do not re-ask approved decisions ("go with your recommendations" = approved). Do not silently change requirements; flag contradictions. Do not build deferred features or invent features.
 - Never ask for secrets in chat; ask only for the last lines of a long error.
 - Phases: explain, list DB changes, implement, test, format/lint/typecheck, fix, update docs, record done and remaining.
-- End each step with a "Please send me" list, then a git checkpoint: stage files BY NAME (never the untracked `a.out`), `git status` and `git log --oneline -5` as two separate commands, plain `git commit -m` with no trailers. LF to CRLF warnings are harmless.
+- End each step with a "Please send me" list, then a git checkpoint as ONE chained command, staging files BY NAME (never the untracked `a.out`): `git add <names>; git commit -m "..."; git status; git log --oneline -5` (plain `git commit -m`, no trailers). The push is its own command. Never list an already staged deleted file in `git add` (it aborts the whole command). LF to CRLF warnings are harmless.
 - If a request breaks an earlier rule, say so, then follow his request. If you make a design choice yourself, say so plainly.
 
 ## Delivery pattern
