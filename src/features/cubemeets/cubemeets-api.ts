@@ -40,14 +40,14 @@ function hmText(time: Hm): string {
 }
 
 // "2027-04-12" to a date, "10:00:00" to a time. Null stays null.
-function parseYmd(text: string | null): Ymd | null {
+export function parseYmd(text: string | null): Ymd | null {
   if (!text) return null;
   const parts = text.split("-").map(Number);
   if (parts.length !== 3 || parts.some((part) => Number.isNaN(part))) return null;
   return { y: parts[0], m: parts[1], d: parts[2] };
 }
 
-function parseHm(text: string | null): Hm | null {
+export function parseHm(text: string | null): Hm | null {
   if (!text) return null;
   const parts = text.split(":").map(Number);
   if (parts.length < 2 || parts.some((part) => Number.isNaN(part))) return null;
@@ -58,7 +58,7 @@ function toLocationType(value: string): LocationType {
   return value === "physical" || value === "online" ? value : "none";
 }
 
-function toStatus(value: string): CubemeetStatus {
+export function toStatus(value: string): CubemeetStatus {
   return value === "upcoming" || value === "ongoing" || value === "concluded" ? value : "draft";
 }
 

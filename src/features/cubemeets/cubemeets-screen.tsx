@@ -12,13 +12,8 @@ import { StateBlock } from "@/features/friends/friends-screen";
 
 import { CubemeetCover } from "./cubemeet-cover";
 import { CubemeetsEmpty, CubemeetsError, CubemeetsLoading } from "./cubemeets-states";
-import {
-  SAMPLE_CUBEMEETS,
-  SHELL_STATE,
-  type CubemeetListItem,
-  type CubemeetRole,
-  type CubemeetStatus,
-} from "./cubemeets-sample-data";
+import type { CubemeetStatus } from "./cubemeets-api";
+import { useMyCubemeets, type CubemeetListItem, type CubemeetRole } from "./cubemeets-list";
 
 // Same values as the `primary` and `ink` tokens (icons and placeholders need plain color strings).
 const PRIMARY = "#2457F5";
@@ -302,11 +297,12 @@ function MeetCard({ item }: { item: CubemeetListItem }) {
     .join(", ");
 
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={spoken}
+      onPress={() => router.push({ pathname: "/cubemeet", params: { id: item.id } })}
       style={CARD_SHADOW}
-      className="flex-row gap-3 rounded-[20px] bg-card p-3"
+      className="flex-row gap-3 rounded-[20px] bg-card p-3 active:opacity-90"
     >
       <CubemeetCover status={item.status} />
       <View className="flex-1">
@@ -334,7 +330,7 @@ function MeetCard({ item }: { item: CubemeetListItem }) {
         </View>
         <RoleChip role={item.role} />
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -358,8 +354,8 @@ export function CubemeetsScreen() {
     }, []),
   );
 
-  // Shell only: SHELL_STATE picks the state to draw. The real screen gets this from the load.
-  const source: CubemeetListItem[] = SHELL_STATE === "ready" ? SAMPLE_CUBEMEETS : [];
+  const { state, retry } = useMyCubemeets(session !== null);
+  const source: CubemeetListItem[] = state.kind === "ready" ? state.items : [];
   const needle = query.trim().toLocaleLowerCase();
   const visible = source.filter(
     (item) => needle === "" || cubemeetTitle(item).toLocaleLowerCase().includes(needle),
@@ -369,7 +365,7 @@ export function CubemeetsScreen() {
   // while they type in the search field.
   const hasMeets = source.some((item) => item.status !== "draft");
   const signedIn = session !== null;
-  const showSearch = signedIn && SHELL_STATE === "ready" && source.length > 0;
+  const showSearch = signedIn && state.kind === "ready" && source.length > 0;
 
   function renderMeets(items: CubemeetListItem[]) {
     return (
@@ -432,20 +428,18 @@ export function CubemeetsScreen() {
         </View>
       </StateBlock>
     );
-  } else if (SHELL_STATE === "loading") {
+  } else if (state.kind === "loading") {
     body = (
       <View>
         <CreateCard />
         <CubemeetsLoading />
       </View>
     );
-  } else if (SHELL_STATE === "error") {
+  } else if (state.kind === "error") {
     body = (
       <View>
         <CreateCard />
-        <CubemeetsError
-          onRetry={() => Alert.alert("Try again", "The shell has nothing to reload yet.")}
-        />
+        <CubemeetsError onRetry={retry} />
       </View>
     );
   } else if (source.length === 0) {

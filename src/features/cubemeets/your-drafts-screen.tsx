@@ -1,24 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader } from "@/components/ui/gradient-header";
+import { useSession } from "@/features/auth/auth-provider";
 
 import { CubemeetCover } from "./cubemeet-cover";
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
+import { deleteCubemeetDraft } from "./cubemeets-api";
+import { useMyCubemeets, type CubemeetListItem } from "./cubemeets-list";
 import { DeleteDraftDialog, type DeletePhase } from "./delete-draft-dialog";
 import { DraftsHeaderBackdrop } from "./drafts-header-backdrop";
-import {
-  DELETE_SHELL_STATE,
-  DRAFTS_SHELL_STATE,
-  SAMPLE_DRAFTS,
-  type DraftListItem,
-} from "./drafts-sample-data";
+
+// A draft is a Cubemeet whose status is "draft".
+type DraftListItem = CubemeetListItem;
 
 // Plain colors for the skeleton blocks, the state tiles and the trash button (same values as the
 // Cubemeets tab states). Each text and fill pair is above 4.5 to 1.
@@ -37,10 +37,7 @@ const SHEET_RADIUS = 28;
 // One wording everywhere (owner decision, 9 Dec 2026, session 50).
 const UNTITLED = "Untitled Cubemeet";
 
-// Shell only: how long the fake delete runs before it finishes (screen 08).
-const FAKE_DELETE_MS = 900;
-
-// Shell only: the screens these open are designed and built later.
+// Resuming a draft opens the Create flow at the saved step: built in its own step.
 function notBuilt(title: string, line: string) {
   Alert.alert(title, line);
 }
@@ -54,7 +51,7 @@ function DraftRow({ item, onDelete }: { item: DraftListItem; onDelete: () => voi
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={"Resume " + title + ". Last saved " + item.savedLabel}
-        onPress={() => notBuilt("Resume draft", "The shell reopens the Create flow here later.")}
+        onPress={() => notBuilt("Resume draft", "Resuming a draft is built in the next step.")}
         className="min-h-[56px] flex-1 flex-row items-center gap-3 active:opacity-80"
       >
         <CubemeetCover status="draft" size={56} />
@@ -152,30 +149,20 @@ function StatePanel({
   );
 }
 
-// Your drafts (screen 07, picture made with another AI, adjusted by Claude and approved by the
-// owner on 9 Dec 2026, session 50). Every draft the person has started and not made live, newest
-// saved first. Tap a row to resume it; the trash button deletes it after ONE confirmation
-// (screen 08, DeleteDraftDialog). No "Draft" badge (owner request). The header copies the
-// picture: a diagonal blue gradient, a cluster of small squares on the right that dissolves into
-// a fade. The count sits right after the title as a translucent white pill (owner request); the
-// number is bold 19 px, which counts as large text (3 to 1 needed, about 3.8 to 1 measured).
-// Shell: DRAFTS_SHELL_STATE picks the state to draw, DELETE_SHELL_STATE the delete dialog state.
+// Your drafts (screen 07, approved by the owner on 9 Dec 2026, session 50). Every draft the person
+// has started and not made live, newest saved first, loaded from the database (session 56). Tap a
+// row to resume it (built in its own step); the trash button deletes it after ONE confirmation
+// (screen 08, DeleteDraftDialog), through deleteCubemeetDraft. No "Draft" badge (owner request).
+// The header copies the picture: a diagonal blue gradient, a cluster of small squares on the right
+// that dissolves into a fade. The count sits right after the title as a translucent white pill
+// (owner request); the number is bold 19 px, which counts as large text (3 to 1 needed, about
+// 3.8 to 1 measured).
 export function YourDraftsScreen() {
   const insets = useSafeAreaInsets();
-
-  // Shell only: the list lives in state so a delete can remove the row. With a database this
-  // becomes the loaded list, and "Delete draft" calls the delete and then reloads it.
-  const [items, setItems] = useState<DraftListItem[]>(SAMPLE_DRAFTS);
+  const { session, isLoading } = useSession();
+  const { state, retry, removeLocal } = useMyCubemeets(session !== null);
   const [target, setTarget] = useState<DraftListItem | null>(null);
   const [phase, setPhase] = useState<DeletePhase>("ready");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
 
   // The header is blue behind the status bar, so its icons turn white while this screen is shown.
   useFocusEffect(
@@ -185,8 +172,12 @@ export function YourDraftsScreen() {
     }, []),
   );
 
-  const drafts = DRAFTS_SHELL_STATE === "ready" ? items : [];
-  const kind = DRAFTS_SHELL_STATE === "ready" && drafts.length === 0 ? "empty" : DRAFTS_SHELL_STATE;
+  const drafts =
+    state.kind === "ready" ? state.items.filter((item) => item.status === "draft") : [];
+  let kind: "loading" | "error" | "empty" | "ready";
+  if (isLoading || state.kind === "loading") kind = "loading";
+  else if (state.kind === "error") kind = "error";
+  else kind = drafts.length === 0 ? "empty" : "ready";
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -194,28 +185,28 @@ export function YourDraftsScreen() {
   }
 
   function openDelete(item: DraftListItem) {
-    setPhase(DELETE_SHELL_STATE);
+    setPhase("ready");
     setTarget(item);
   }
 
   function closeDelete() {
-    if (timer.current) clearTimeout(timer.current);
     setTarget(null);
   }
 
-  // Shell: a fake delete that runs for a moment. "error" fails every time; otherwise the row goes.
+  // Deletes the draft for good. On success the row goes and the dialog closes; on failure the
+  // dialog shows its error state and Try again runs this again.
   function confirmDelete() {
-    if (!target) return;
+    if (!target || phase === "deleting") return;
     const doomed = target;
     setPhase("deleting");
-    timer.current = setTimeout(() => {
-      if (DELETE_SHELL_STATE === "error") {
+    deleteCubemeetDraft(doomed.id).then((result) => {
+      if (!result.ok) {
         setPhase("error");
         return;
       }
-      setItems((list) => list.filter((draft) => draft.id !== doomed.id));
+      removeLocal(doomed.id);
       setTarget(null);
-    }, FAKE_DELETE_MS);
+    });
   }
 
   // The count shows when the list is known; it is hidden while loading and on error.
@@ -247,11 +238,7 @@ export function YourDraftsScreen() {
         title="Couldn't load your drafts"
         line="Check your connection and try again."
       >
-        <Button
-          label="Try again"
-          variant="tonal"
-          onPress={() => Alert.alert("Try again", "The shell has nothing to reload yet.")}
-        />
+        <Button label="Try again" variant="tonal" onPress={retry} />
       </StatePanel>
     );
   } else if (kind === "empty") {

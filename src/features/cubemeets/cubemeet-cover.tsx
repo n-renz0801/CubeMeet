@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { View } from "react-native";
 
-import type { CubemeetStatus } from "./cubemeets-sample-data";
+import type { CubemeetStatus } from "./cubemeets-api";
 
 // PLACEHOLDER cover (session 42): a soft gradient with a 3 by 3 sticker grid. The real default
 // cover image is still an open design question (screen 24). Colors follow the status only to keep
