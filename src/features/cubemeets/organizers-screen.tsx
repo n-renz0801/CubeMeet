@@ -15,6 +15,7 @@ import { currentUserId, fetchCubemeet, type CubemeetStatus } from "./cubemeets-a
 import type { ManagePhase } from "./manage-cubemeet-dialog";
 import { CreatorTag, PersonRow } from "./organizer-parts";
 import { fetchOrganizers, removeOrganizer, type OrganizerPerson } from "./organizers-api";
+import { OwnershipSection } from "./ownership-section";
 import { RemoveOrganizerDialog } from "./remove-organizer-dialog";
 
 // Plain color strings (icons and styles need them).
@@ -281,6 +282,8 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
             />
           </View>
         ) : null}
+
+        {canEdit ? <OwnershipSection cubemeetId={cubemeetId} /> : null}
 
         {concluded ? (
           <View

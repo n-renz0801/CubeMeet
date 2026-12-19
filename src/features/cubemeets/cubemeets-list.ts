@@ -91,7 +91,7 @@ function buildPlaceLabel(row: {
 }
 
 // "2m ago", "3h ago", "yesterday", "3 days ago", "1 week ago", "2 weeks ago", "1 month ago".
-function savedText(iso: string, now: number): string {
+export function savedText(iso: string, now: number): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "recently";
   const minutes = Math.floor((now - ms) / 60000);
