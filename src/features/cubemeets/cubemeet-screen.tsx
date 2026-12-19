@@ -164,13 +164,32 @@ function zoneSuffix(dates: DatesValue): string {
   return " (" + offsetLabel(offsetMinutes(moment, dates.tzId)) + ")";
 }
 
-function SectionHead({ icon, title }: { icon: IconName; title: string }) {
+function SectionHead({
+  icon,
+  title,
+  action,
+}: {
+  icon: IconName;
+  title: string;
+  // An optional link at the right end of the heading (Manage or See all on Organizers).
+  action?: { label: string; onPress: () => void };
+}) {
   return (
     <View className="mb-2 mt-6 flex-row items-center gap-2">
       <Ionicons name={icon} size={20} color={PRIMARY} />
       <Text accessibilityRole="header" className="flex-1 font-heading-extrabold text-lg text-ink">
         {title}
       </Text>
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={action.label + " " + title.toLowerCase()}
+          onPress={action.onPress}
+          className="min-h-11 justify-center px-1 active:opacity-70"
+        >
+          <Text className="font-body-medium text-base text-primary">{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -702,7 +721,14 @@ export function CubemeetScreen() {
         )}
       </View>
 
-      <SectionHead icon="person" title="Organizers" />
+      <SectionHead
+        icon="person"
+        title="Organizers"
+        action={{
+          label: canManage ? "Manage" : "See all",
+          onPress: () => router.push({ pathname: "/cubemeet-organizers", params: { id } }),
+        }}
+      />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card">
         <Pressable
           accessibilityRole="button"

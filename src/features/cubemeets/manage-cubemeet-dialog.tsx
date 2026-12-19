@@ -57,7 +57,7 @@ const COPY: Record<
 
 // The pale red pill of the destructive action: light red fill, red text, a spinner next to the
 // label while working. Same look as the shared danger variant, but fully rounded like PillButton.
-function DestructivePill({
+export function DestructivePill({
   label,
   icon,
   working,
