@@ -20,6 +20,8 @@ export type NotificationItem = {
   actor: { id: string; displayName: string; avatarPath: string | null } | null;
   communityId: string | null;
   communityName: string | null;
+  cubemeetId: string | null;
+  cubemeetName: string | null;
   action: NotificationAction | null;
 };
 
@@ -31,8 +33,10 @@ type NotificationRow = {
   created_at: string;
   read_at: string | null;
   community_id: string | null;
+  cubemeet_id: string | null;
   actor: ActorRow | null;
   community: { name: string } | null;
+  cubemeet: { name: string } | null;
 };
 
 // How many of the newest notifications the screen loads. There is no paging yet.
@@ -48,6 +52,18 @@ export function isCommunityNotification(type: string): boolean {
 // The community page a tap on this notification opens, or null when it opens something else.
 export function communityIdToOpen(item: NotificationItem): string | null {
   return isCommunityNotification(item.type) ? item.communityId : null;
+}
+
+// The types whose row opens a Cubemeet page (screen 15).
+const CUBEMEET_TYPES = ["organizer_appointed"];
+
+export function isCubemeetNotification(type: string): boolean {
+  return CUBEMEET_TYPES.includes(type);
+}
+
+// The Cubemeet page a tap on this notification opens, or null when it opens something else.
+export function cubemeetIdToOpen(item: NotificationItem): string | null {
+  return isCubemeetNotification(item.type) ? item.cubemeetId : null;
 }
 
 // A notification and the invitation, offer or request it belongs to are written in one database
@@ -202,7 +218,7 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, user_id, type, created_at, read_at, community_id, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name)",
+      "id, user_id, type, created_at, read_at, community_id, cubemeet_id, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name), cubemeet:cubemeets(name)",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -225,6 +241,8 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
       : null,
     communityId: row.community_id,
     communityName: row.community?.name ?? null,
+    cubemeetId: row.cubemeet_id,
+    cubemeetName: row.cubemeet?.name ?? null,
     action: actions.get(row.id) ?? null,
   }));
 }

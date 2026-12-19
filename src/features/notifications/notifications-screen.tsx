@@ -18,9 +18,11 @@ import { NotificationRow } from "./notification-row";
 import {
   clearAllNotifications,
   communityIdToOpen,
+  cubemeetIdToOpen,
   deleteNotification,
   fetchNotifications,
   isCommunityNotification,
+  isCubemeetNotification,
   markAllNotificationsRead,
   markNotificationRead,
   type ActionStatus,
@@ -184,9 +186,12 @@ export function NotificationsScreen() {
     // An invitation or an ownership offer opens the community page. Every other type opens the
     // sender's profile; a deleted account has no id, and then the tap only marks the row read.
     const communityId = communityIdToOpen(item);
+    const cubemeetId = cubemeetIdToOpen(item);
     const senderId = item.actor?.id ?? null;
     if (communityId) {
       router.push({ pathname: "/communities/[id]", params: { id: communityId } });
+    } else if (cubemeetId) {
+      router.push({ pathname: "/cubemeet", params: { id: cubemeetId } });
     } else if (senderId) {
       router.push({ pathname: "/users/[id]", params: { id: senderId } });
     }
@@ -346,9 +351,17 @@ export function NotificationsScreen() {
           {...groupProps}
         />
         <NotificationGroup
+          title="Cubemeets"
+          icon="cube-outline"
+          items={shown.filter((item) => isCubemeetNotification(item.type))}
+          {...groupProps}
+        />
+        <NotificationGroup
           title="Friends"
           icon="person-add-outline"
-          items={shown.filter((item) => !isCommunityNotification(item.type))}
+          items={shown.filter(
+            (item) => !isCommunityNotification(item.type) && !isCubemeetNotification(item.type),
+          )}
           {...groupProps}
         />
       </>

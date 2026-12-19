@@ -19,7 +19,7 @@ const NO_FILL = "#ECEEF2";
 const NO_TEXT = "#3B4458";
 
 // The text after the sender's name. `withCommunity` means the community name follows it.
-function describe(type: string): { text: string; withCommunity: boolean } {
+function describe(type: string): { text: string; withCommunity: boolean; withCubemeet?: boolean } {
   if (type === "friend_request_received") {
     return { text: "sent you a friend request", withCommunity: false };
   }
@@ -31,6 +31,9 @@ function describe(type: string): { text: string; withCommunity: boolean } {
   }
   if (type === "community_transfer_received") {
     return { text: "offered you ownership of", withCommunity: true };
+  }
+  if (type === "organizer_appointed") {
+    return { text: "appointed you as an organizer of", withCommunity: false, withCubemeet: true };
   }
   return { text: "sent you a notification", withCommunity: false };
 }
@@ -60,6 +63,8 @@ function TypeBadge({ type }: { type: string }) {
   } else if (type === "friend_request_accepted") {
     icon = <Ionicons name="checkmark" size={12} color="#FFFFFF" />;
     fill = OK_TEXT;
+  } else if (type === "organizer_appointed") {
+    icon = <Ionicons name="ribbon" size={11} color="#FFFFFF" />;
   }
   if (!icon) return null;
   return (
@@ -107,8 +112,12 @@ export function NotificationRow({
   onAnswer,
 }: NotificationRowProps) {
   const name = item.actor?.displayName ?? "Someone";
-  const { text, withCommunity } = describe(item.type);
+  const { text, withCommunity, withCubemeet } = describe(item.type);
   const community = withCommunity ? (item.communityName ?? "a community") : null;
+  const cubemeet = withCubemeet ? (item.cubemeetName ?? "a Cubemeet") : null;
+  // The name after the text (the community or the Cubemeet); bold when it is a real name.
+  const target = community ?? cubemeet;
+  const targetIsName = withCommunity ? item.communityName !== null : item.cubemeetName !== null;
   const time = formatNotificationTime(item.createdAt);
   const unread = item.readAt === null;
   const tone = unread ? "bg-primary/10" : "bg-card";
@@ -127,7 +136,7 @@ export function NotificationRow({
             name +
             " " +
             text +
-            (community ? " " + community : "") +
+            (target ? " " + target : "") +
             ", " +
             time +
             (status ? ", " + status : "")
@@ -143,15 +152,8 @@ export function NotificationRow({
           <View className="flex-1">
             <Text className="font-body text-base leading-6 text-ink">
               <Text className="font-body-semibold">{name}</Text> {text}
-              {community ? (
-                <>
-                  {" "}
-                  {item.communityName ? (
-                    <Text className="font-body-semibold">{community}</Text>
-                  ) : (
-                    community
-                  )}
-                </>
+              {target ? (
+                <> {targetIsName ? <Text className="font-body-semibold">{target}</Text> : target}</>
               ) : null}
             </Text>
             <Text className="font-body text-sm text-gray-600">{time}</Text>
