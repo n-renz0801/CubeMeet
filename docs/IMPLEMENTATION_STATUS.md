@@ -9,19 +9,19 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Phase 5 design-and-shell: screens 01 to 10 built as shells (session 54 finished screen 10).
 - Phase 5 slice 1 DATABASE (sessions 55 to 57): `cubemeets` table (one table, `status` column), save and delete functions, pgTAP tests, types regenerated, rules in decisions section 9. Connected: create flow (02 to 05), Community sheet (owner's communities only), Created (06), Cubemeet page (10, read side), Cubemeets tab (01) and Your drafts (07) with real delete (08), through `cubemeets-api.ts` and `cubemeets-list.ts`.
 - Resume Draft and screen 09 for real (session 57): the create route takes `?id=`, loads the draft with `fetchCubemeet`, opens at `draft_step`, saves under the same id; the Leave dialog opens only when the form differs from the saved copy; "Draft not found" (with Back) for a missing draft, a draft of someone else or a published Cubemeet; tab card and Your drafts row open `/create-cubemeet?id=`. Android emulator checks all passed.
+- Screen 12, Edit Cubemeet, for real (session 59): `update_cubemeet` (migration `20261219120000`, 36 pgTAP tests, on hosted), types regenerated, `updateCubemeet` and the edit mode of the create flow (form only, Save changes, Discard changes dialog, the Cubemeet page reloads on focus). Android emulator checks passed.
 - Expo Go on the owner's phone works when phone and laptop share the same Wi-Fi.
 
-## Current state (session 58, 19 Dec 2026)
-- Git: all work is committed and pushed (last code commit `0cc5356`: migration and test; the handoff commit follows it). Only the untracked `a.out` stays out. Check `git status` and `git log --oneline -5` first.
+## Current state (session 59, 19 Dec 2026)
+- Git: check `git status` and `git log --oneline -5` first. Only the untracked `a.out` stays out.
 - Hosted database: local and remote migration lists match (checked session 58, last migration `20261219120000`, `update_cubemeet`).
 - Slice 1 is finished (session 57): the unused shell switch is removed, the shared pieces live in `cubemeet-parts.tsx`, and screen 10 already opens the community and the organizer by id with the shared `Avatar`.
-- Screen 11 (creator tools on the Cubemeet page) is built as a SHELL (`62271b8`, `e8c9a0b`): for the creator of an Upcoming or Ongoing Cubemeet, a card with Edit and Start (or Conclude) and a quiet red Delete row; the buttons only show a message. No captions under the buttons. On this page the section header icons are filled and size 20 (to match the bold headers). Android checked.
-- Screen 12 (Edit Cubemeet) has NO separate design: it reuses the create flow in edit mode (rules in decisions section 9). DONE: database function `update_cubemeet` (migration `20261219120000`, pgTAP test `update_cubemeet.test.sql` with 36 tests, pushed to hosted). NOT DONE: regenerate the types, then the client side (steps in handoff 56).
-- Next: finish screen 12 (client side), then screen 13 (Start, Conclude, Delete) as a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built (screen 12 needs none).
+- Screen 11 (creator tools on the Cubemeet page) is built as a SHELL (`62271b8`, `e8c9a0b`): for the creator of an Upcoming or Ongoing Cubemeet, a card with Edit and Start (or Conclude) and a quiet red Delete row; Edit now opens screen 12; Start, Conclude and Delete only show a message. No captions under the buttons. On this page the section header icons are filled and size 20 (to match the bold headers). Android checked.
+- Next: screen 13 (Start, Conclude, Delete) as a shell followed by its database step (list in `docs/design/README-design-brief-p5.md`). Renz sends ONE design picture at a time, only for the screen about to be built (screen 13's picture comes first).
 - Open Phase 5 design questions (one at a time, only when relevant): orange "Draft" chip on tab draft cards; default cover image (placeholder cube now); retrofitting older screens (only on request); a "see more" for long descriptions on screen 10; card dates adding the year when it is not the current year (my choice, unconfirmed).
 
 ## Not verified (consolidated; do not repeat per session)
-- iOS and web for almost everything in Phase 5 (`boxShadow`, `borderCurve`, `Modal`, the SVG cube); only the Android emulator and the owner's Android phone were checked. iOS swipe-back may skip the screen 09 dialog.
+- iOS and web for almost everything in Phase 5 (`boxShadow`, `borderCurve`, `Modal`, the SVG cube); only the Android emulator and the owner's Android phone were checked. iOS swipe-back may skip the screen 09 dialog. Edit mode was not tried with a community the person no longer owns (the sheet may not show it selected), nor with an Ongoing Cubemeet whose dates are already in the past.
 - Edge cases not seen on screen: very long names, large font scale, small screens, keyboard open, screen readers, 100+ friends, 100 pending invitations, deleted-account senders showing "Someone", lists of many Cubemeets (no paging yet), card dates across years, a resumed draft whose saved step is 1 or 2.
 - Not tested on hosted: names with combining marks (Thai, Devanagari), non-English community names.
 
@@ -33,4 +33,4 @@ Full per-handoff history (about 98 KB) is in `docs/archive/IMPLEMENTATION_STATUS
 - Hosted test accounts and legal drafts: see "Before the app is shared" in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
 
 ## Not started
-Phase 5 screen 12 client side (edit mode of the create flow) and screens 13 and later (start, conclude, delete, concluded page, organizers, transfer) and Phases 6 to 13, see `docs/ROADMAP.md`. Events and Rounds screens wait for Phase 7.
+Phase 5 screens 13 and later (start, conclude, delete, concluded page, organizers, transfer) and Phases 6 to 13, see `docs/ROADMAP.md`. Events and Rounds screens wait for Phase 7.
