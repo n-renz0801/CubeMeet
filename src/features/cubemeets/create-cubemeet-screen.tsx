@@ -51,6 +51,7 @@ import {
   formatLocation,
   type LocationValue,
 } from "./location-sheet";
+import { fetchOrganizers } from "./organizers-api";
 import { ReviewStep, type CreatePhase } from "./review-step";
 
 // Same values as the `primary` token and the header navy (icons need plain color strings).
@@ -79,7 +80,8 @@ const LOAD_ERROR_TITLE = "Couldn\u2019t open the draft";
 const LOAD_ERROR_TEXT = "Check your connection and try again.";
 // A Cubemeet that exists but cannot be edited: a Concluded one, or one made by someone else.
 const NOT_EDITABLE_TITLE = "Can\u2019t edit this Cubemeet";
-const NOT_EDITABLE_TEXT = "Only the creator can edit a Cubemeet that is Upcoming or Ongoing.";
+const NOT_EDITABLE_TEXT =
+  "Only the creator and the organizers can edit a Cubemeet that is Upcoming or Ongoing.";
 
 // "draft": a new Cubemeet or a saved draft (the four-step create flow). "edit": a live Upcoming or
 // Ongoing Cubemeet, opened by its creator (one form, Save changes).
@@ -228,6 +230,7 @@ function FormRow({
   detail,
   isSet = true,
   tile,
+  disabled = false,
   onPress,
 }: {
   icon: string;
@@ -236,12 +239,16 @@ function FormRow({
   detail?: string | null;
   isSet?: boolean;
   tile?: DateTile | null;
+  // A row the person may see but not change (shows a lock instead of the chevron).
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label + ", " + value + (detail ? ", " + detail : "")}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       className="min-h-[56px] flex-row items-center gap-3 py-2 active:opacity-80"
     >
@@ -277,7 +284,11 @@ function FormRow({
           </Text>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={GRAY} />
+      <Ionicons
+        name={disabled ? "lock-closed-outline" : "chevron-forward"}
+        size={20}
+        color={GRAY}
+      />
     </Pressable>
   );
 }
@@ -325,7 +336,7 @@ type LoadState =
   | { kind: "notFound" }
   | { kind: "error" }
   | { kind: "notEditable" }
-  | { kind: "ready"; cubemeet: CubemeetRecord; mode: FormMode };
+  | { kind: "ready"; cubemeet: CubemeetRecord; mode: FormMode; isCreator: boolean };
 
 // Leaves a screen that has nothing to show: back when there is a screen to go back to, otherwise
 // (for example after a link) the Cubemeets tab.
@@ -431,23 +442,32 @@ function ResumeLoader({ draftId }: { draftId: string }) {
 
   useEffect(() => {
     let active = true;
-    void Promise.all([fetchCubemeet(draftId), currentUserId()]).then(([result, viewerId]) => {
-      if (!active) return;
-      if (!result.ok) {
-        setState(result.notFound ? { kind: "notFound" } : { kind: "error" });
-        return;
-      }
-      const cubemeet = result.cubemeet;
-      if (cubemeet.status === "draft") {
-        setState({ kind: "ready", cubemeet, mode: "draft" });
-        return;
-      }
-      // A live Cubemeet opens in edit mode for its creator while it is Upcoming or Ongoing;
-      // everyone else, and a Concluded one, gets the "Can't edit" notice.
-      const editable =
-        cubemeet.status !== "concluded" && viewerId !== null && viewerId === cubemeet.creatorId;
-      setState(editable ? { kind: "ready", cubemeet, mode: "edit" } : { kind: "notEditable" });
-    });
+    void Promise.all([fetchCubemeet(draftId), currentUserId(), fetchOrganizers(draftId)]).then(
+      ([result, viewerId, people]) => {
+        if (!active) return;
+        if (!result.ok) {
+          setState(result.notFound ? { kind: "notFound" } : { kind: "error" });
+          return;
+        }
+        const cubemeet = result.cubemeet;
+        if (cubemeet.status === "draft") {
+          setState({ kind: "ready", cubemeet, mode: "draft", isCreator: true });
+          return;
+        }
+        // A live Cubemeet opens in edit mode for its creator and its organizers while it is
+        // Upcoming or Ongoing; everyone else, and a Concluded one, gets the "Can't edit" notice.
+        // The creator also has an organizer row, so the organizer list alone would do; the extra
+        // creator check keeps the creator working when that list could not be read.
+        const isCreator = viewerId !== null && viewerId === cubemeet.creatorId;
+        const isOrganizer =
+          isCreator ||
+          (viewerId !== null && people.ok && people.items.some((person) => person.id === viewerId));
+        const editable = cubemeet.status !== "concluded" && isOrganizer;
+        setState(
+          editable ? { kind: "ready", cubemeet, mode: "edit", isCreator } : { kind: "notEditable" },
+        );
+      },
+    );
     return () => {
       active = false;
     };
@@ -459,7 +479,9 @@ function ResumeLoader({ draftId }: { draftId: string }) {
   }
 
   if (state.kind === "ready") {
-    return <CreateCubemeetForm initial={state.cubemeet} mode={state.mode} />;
+    return (
+      <CreateCubemeetForm initial={state.cubemeet} mode={state.mode} isCreator={state.isCreator} />
+    );
   }
   return <ResumeNotice kind={state.kind} onRetry={retry} />;
 }
@@ -475,7 +497,16 @@ function ResumeLoader({ draftId }: { draftId: string }) {
 // its creator only) the form is step 0 alone: no step indicator and no Review; one Save changes
 // button calls update_cubemeet and goes back to the Cubemeet page, and leaving with unsaved
 // changes asks "Discard changes?".
-function CreateCubemeetForm({ initial, mode }: { initial: CubemeetRecord | null; mode: FormMode }) {
+function CreateCubemeetForm({
+  initial,
+  mode,
+  isCreator = true,
+}: {
+  initial: CubemeetRecord | null;
+  mode: FormMode;
+  // False for an organizer who is not the creator: the community cannot be changed then.
+  isCreator?: boolean;
+}) {
   const editing = mode === "edit";
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
@@ -773,7 +804,8 @@ function CreateCubemeetForm({ initial, mode }: { initial: CubemeetRecord | null;
                 icon="people-outline"
                 label="Community"
                 value={communityRow.value}
-                detail={communityRow.detail}
+                detail={isCreator ? communityRow.detail : "Only the creator can change this"}
+                disabled={!isCreator}
                 onPress={() => setCommunityOpen(true)}
               />
               <Divider />

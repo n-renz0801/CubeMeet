@@ -44,6 +44,7 @@ import { locationDetail } from "./location-detail";
 import { formatLocation } from "./location-sheet";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
 import { ManageCubemeetDialog, type ManageKind, type ManagePhase } from "./manage-cubemeet-dialog";
+import { fetchOrganizers, type OrganizerPerson } from "./organizers-api";
 import { offsetLabel, offsetMinutes, wallToInstant } from "./time-zones";
 
 // Plain color strings (icons and styles need them). Same family as Review and Created.
@@ -96,7 +97,13 @@ type PageState =
   | { kind: "loading" }
   | { kind: "error" }
   | { kind: "notFound" }
-  | { kind: "ready"; cubemeet: CubemeetRecord; viewerId: string | null };
+  | {
+      kind: "ready";
+      cubemeet: CubemeetRecord;
+      viewerId: string | null;
+      // Every organizer (the creator included), or null when they could not be read.
+      organizers: OrganizerPerson[] | null;
+    };
 
 // The values the page shows, worked out from the saved Cubemeet.
 type CubemeetPageData = {
@@ -382,6 +389,78 @@ async function viewerIdOf(): Promise<string | null> {
   }
 }
 
+// One line of the Organizers card.
+type OrganizerEntry = {
+  key: string;
+  // The profile a tap opens; null for a deleted account (nothing to open).
+  id: string | null;
+  name: string;
+  avatarPath: string | null;
+  creator: boolean;
+};
+
+// The creator first (with the Creator tag), then the other organizers in the order they were
+// appointed. When the organizers could not be read only the creator is listed.
+function organizerEntries(
+  data: CubemeetPageData,
+  creatorId: string,
+  people: OrganizerPerson[] | null,
+): OrganizerEntry[] {
+  const first: OrganizerEntry = {
+    key: "creator",
+    id: data.creatorId,
+    name: data.creatorName,
+    avatarPath: data.creatorAvatarPath,
+    creator: true,
+  };
+  if (!people) return [first];
+  const others = people
+    .filter((person) => person.id !== creatorId)
+    .map((person) => ({
+      key: person.id,
+      id: person.username === "" ? null : person.id,
+      name: person.name,
+      avatarPath: person.avatarPath,
+      creator: false,
+    }));
+  return [first, ...others];
+}
+
+function OrganizerRow({ entry }: { entry: OrganizerEntry }) {
+  const profileId = entry.id;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        entry.name +
+        (entry.creator ? ", creator" : ", organizer") +
+        (profileId ? ". Opens the profile." : "")
+      }
+      disabled={profileId === null}
+      onPress={() => {
+        if (profileId) router.push({ pathname: "/users/[id]", params: { id: profileId } });
+      }}
+      className="min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:opacity-80"
+    >
+      <Avatar name={entry.name} path={entry.avatarPath} size={44} />
+      <Text numberOfLines={2} className="flex-1 font-body-medium text-base text-ink">
+        {entry.name}
+      </Text>
+      {entry.creator ? (
+        <View
+          className="rounded-full px-2.5 py-1"
+          style={{ backgroundColor: NOTE_FILL, borderWidth: 1, borderColor: TAG_BORDER }}
+        >
+          <Text className="font-body-medium text-xs" style={{ color: NAVY }}>
+            Creator
+          </Text>
+        </View>
+      ) : null}
+      {profileId ? <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} /> : null}
+    </Pressable>
+  );
+}
+
 // Screen 11 (session 57, shell): the creator of an Upcoming or Ongoing Cubemeet also sees a card
 // with Edit and Start (Upcoming) or Conclude (Ongoing), and a quiet red Delete row at the bottom.
 // The buttons only show a message until screens 12 and 13 exist.
@@ -416,14 +495,21 @@ export function CubemeetScreen() {
   useEffect(() => {
     if (!id) return undefined;
     let active = true;
-    void Promise.all([fetchCubemeet(id), viewerIdOf()]).then(([result, viewerId]) => {
-      if (!active) return;
-      if (result.ok) {
-        setPage({ kind: "ready", cubemeet: result.cubemeet, viewerId });
-      } else {
-        setPage({ kind: result.notFound ? "notFound" : "error" });
-      }
-    });
+    void Promise.all([fetchCubemeet(id), viewerIdOf(), fetchOrganizers(id)]).then(
+      ([result, viewerId, people]) => {
+        if (!active) return;
+        if (result.ok) {
+          setPage({
+            kind: "ready",
+            cubemeet: result.cubemeet,
+            viewerId,
+            organizers: people.ok ? people.items : null,
+          });
+        } else {
+          setPage({ kind: result.notFound ? "notFound" : "error" });
+        }
+      },
+    );
     return () => {
       active = false;
     };
@@ -538,9 +624,20 @@ export function CubemeetScreen() {
   const data = pageDataOf(page.cubemeet, pageStatus);
 
   const isCreator = page.viewerId !== null && page.viewerId === page.cubemeet.creatorId;
-  // Edit, Start, Conclude and Delete: the creator only for now (organizers come in slice 3), and
-  // not on a Concluded page.
-  const canManage = isCreator && data.status !== "concluded";
+  // Any organizer (the creator is one) may Edit and Start. Conclude and Delete are the creator's
+  // only, and nobody changes a Concluded page. When the organizers could not be read, only the
+  // creator is known.
+  const isOrganizer =
+    isCreator ||
+    (page.viewerId !== null && (page.organizers?.some((p) => p.id === page.viewerId) ?? false));
+  const live = data.status !== "concluded";
+  const canEdit = isOrganizer && live;
+  const canStart = canEdit && data.status === "upcoming";
+  const canConclude = isCreator && data.status === "ongoing";
+  const canDelete = isCreator && live;
+  // The Manage link (add and remove on screen 15) is the creator's; everyone else sees See all.
+  const canManage = isCreator && live;
+  const entries = organizerEntries(data, page.cubemeet.creatorId, page.organizers);
 
   const chip = STATUS_CHIP[data.status];
   const datesRow = formatDatesRow(data.dates);
@@ -611,29 +708,31 @@ export function CubemeetScreen() {
         </View>
       ) : null}
 
-      {canManage ? (
+      {canEdit ? (
         <View style={CARD_SHADOW} className="rounded-2xl bg-card p-3">
           <View className="flex-row items-center gap-2">
             <View style={{ flex: 1 }}>
               <PillButton label="Edit" icon="pencil-outline" variant="tonal" onPress={onEdit} />
             </View>
-            <View style={{ flex: 2 }}>
-              {data.status === "upcoming" ? (
-                <PillButton
-                  label="Start Cubemeet"
-                  icon="play"
-                  variant="primary"
-                  onPress={() => openManage("start")}
-                />
-              ) : (
-                <PillButton
-                  label="Conclude Cubemeet"
-                  icon="checkmark-circle-outline"
-                  variant="primary"
-                  onPress={() => openManage("conclude")}
-                />
-              )}
-            </View>
+            {canStart || canConclude ? (
+              <View style={{ flex: 2 }}>
+                {canStart ? (
+                  <PillButton
+                    label="Start Cubemeet"
+                    icon="play"
+                    variant="primary"
+                    onPress={() => openManage("start")}
+                  />
+                ) : (
+                  <PillButton
+                    label="Conclude Cubemeet"
+                    icon="checkmark-circle-outline"
+                    variant="primary"
+                    onPress={() => openManage("conclude")}
+                  />
+                )}
+              </View>
+            ) : null}
           </View>
         </View>
       ) : null}
@@ -730,30 +829,12 @@ export function CubemeetScreen() {
         }}
       />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={data.creatorName + ", creator. Opens the profile."}
-          onPress={() =>
-            data.creatorId !== null
-              ? router.push({ pathname: "/users/[id]", params: { id: data.creatorId } })
-              : undefined
-          }
-          className="min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:opacity-80"
-        >
-          <Avatar name={data.creatorName} path={data.creatorAvatarPath} size={44} />
-          <Text numberOfLines={2} className="flex-1 font-body-medium text-base text-ink">
-            {data.creatorName}
-          </Text>
-          <View
-            className="rounded-full px-2.5 py-1"
-            style={{ backgroundColor: NOTE_FILL, borderWidth: 1, borderColor: TAG_BORDER }}
-          >
-            <Text className="font-body-medium text-xs" style={{ color: NAVY }}>
-              Creator
-            </Text>
+        {entries.map((entry, index) => (
+          <View key={entry.key}>
+            {index > 0 ? <View className="ml-[72px] h-px bg-ink/10" /> : null}
+            <OrganizerRow entry={entry} />
           </View>
-          <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} />
-        </Pressable>
+        ))}
       </View>
 
       {/* Quiet and flat: nothing to do yet (Phase 7), so no shadow and no action. */}
@@ -790,7 +871,7 @@ export function CubemeetScreen() {
         </View>
       </View>
 
-      {canManage ? (
+      {canDelete ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete Cubemeet"
