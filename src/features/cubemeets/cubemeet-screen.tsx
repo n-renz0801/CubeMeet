@@ -30,7 +30,14 @@ import { supabase } from "@/lib/supabase";
 
 import { CREATE_PAGE_BG } from "./create-header-backdrop";
 import { CubeArt, FrostedSquares } from "./cubemeet-cube-art";
-import { fetchCubemeet, type CubemeetRecord, type CubemeetStatus } from "./cubemeets-api";
+import {
+  concludeCubemeet,
+  deleteCubemeet,
+  fetchCubemeet,
+  startCubemeet,
+  type CubemeetRecord,
+  type CubemeetStatus,
+} from "./cubemeets-api";
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
 import { formatLocation } from "./location-sheet";
@@ -361,14 +368,6 @@ export function CubemeetScreen() {
   const [manageKind, setManageKind] = useState<ManageKind>("start");
   const [manageOpen, setManageOpen] = useState(false);
   const [managePhase, setManagePhase] = useState<ManagePhase>("ready");
-  const manageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (manageTimer.current) clearTimeout(manageTimer.current);
-    },
-    [],
-  );
 
   useEffect(
     () => () => {
@@ -441,40 +440,40 @@ export function CubemeetScreen() {
     router.push({ pathname: "/create-cubemeet", params: { id } });
   }
 
-  // Start, Conclude and Delete are screen 13 (shell, session 60): the dialog opens, and Confirm
-  // only SIMULATES the action until the database step exists. The first confirm shows the working
-  // state and then the failed state; "Try again" works and then closes with a message.
+  // Start, Conclude and Delete are screen 13. The dialog opens from the creator tools; Confirm
+  // runs the database function. Start and Conclude reload the page (the status changes), Delete
+  // goes back to the Cubemeets tab. A failure shows the failed state with Try again.
   function openManage(kind: ManageKind) {
-    if (manageTimer.current) clearTimeout(manageTimer.current);
     setManagePhase("ready");
     setManageKind(kind);
     setManageOpen(true);
   }
 
   function closeManage() {
-    if (manageTimer.current) clearTimeout(manageTimer.current);
     setManageOpen(false);
     setManagePhase("ready");
   }
 
-  function confirmManage() {
-    const failFirst = managePhase !== "error";
-    const title =
-      manageKind === "start"
-        ? "Start Cubemeet"
-        : manageKind === "conclude"
-          ? "Conclude Cubemeet"
-          : "Delete Cubemeet";
+  async function confirmManage() {
+    if (!id) return;
     setManagePhase("working");
-    manageTimer.current = setTimeout(() => {
-      if (failFirst) {
-        setManagePhase("error");
-        return;
-      }
-      setManageOpen(false);
-      setManagePhase("ready");
-      Alert.alert(title, "The database step is not built yet. Nothing changed.");
-    }, 1200);
+    const result =
+      manageKind === "start"
+        ? await startCubemeet(id)
+        : manageKind === "conclude"
+          ? await concludeCubemeet(id)
+          : await deleteCubemeet(id);
+    if (!result.ok) {
+      setManagePhase("error");
+      return;
+    }
+    setManageOpen(false);
+    setManagePhase("ready");
+    if (manageKind === "delete") {
+      router.replace("/(tabs)/cubemeets");
+      return;
+    }
+    setReloadKey((key) => key + 1);
   }
 
   async function onCopy(value: string) {
@@ -599,7 +598,7 @@ export function CubemeetScreen() {
         kind={manageKind}
         phase={managePhase}
         onCancel={closeManage}
-        onConfirm={confirmManage}
+        onConfirm={() => void confirmManage()}
       />
 
       <SectionHead icon="calendar" title="Where and when" />

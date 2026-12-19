@@ -206,6 +206,51 @@ export async function deleteCubemeetDraft(id: string): Promise<DeleteDraftResult
   }
 }
 
+// ---- Starting, concluding and deleting a live Cubemeet (screen 13) ----
+
+// ok: true means the action is done, or there is nothing left to do (see below).
+export type ManageResult = { ok: true } | { ok: false };
+
+// Runs one of the three functions. `doneCodes` are the database errors that mean "the page was
+// out of date": the Cubemeet already has the new status, or it is already gone. They count as done
+// so the page can reload and show the real state (trying again could never work).
+async function runManage(
+  call: () => PromiseLike<{ error: { message?: string | null } | null }>,
+  doneCodes: string[],
+): Promise<ManageResult> {
+  try {
+    const { error } = await call();
+    if (!error) return { ok: true };
+    const text = error.message ?? "";
+    if (doneCodes.some((code) => text.includes(code))) return { ok: true };
+    return { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
+// Upcoming to Ongoing (the creator only).
+export function startCubemeet(id: string): Promise<ManageResult> {
+  return runManage(
+    () => supabase.rpc("start_cubemeet", { p_id: id }),
+    ["invalid_status", "cubemeet_not_found"],
+  );
+}
+
+// Ongoing to Concluded, permanent (the creator only).
+export function concludeCubemeet(id: string): Promise<ManageResult> {
+  return runManage(
+    () => supabase.rpc("conclude_cubemeet", { p_id: id }),
+    ["invalid_status", "cubemeet_not_found"],
+  );
+}
+
+// Removes an Upcoming or Ongoing Cubemeet for good (the creator only). A Cubemeet that is already
+// gone counts as deleted; a Concluded one is not deleted (invalid_status gives ok: false).
+export function deleteCubemeet(id: string): Promise<ManageResult> {
+  return runManage(() => supabase.rpc("delete_cubemeet", { p_id: id }), ["cubemeet_not_found"]);
+}
+
 // ---- Reading one Cubemeet ----
 
 export type CubemeetRecord = {
