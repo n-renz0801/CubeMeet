@@ -7,6 +7,10 @@ export type RegistrationState = "open" | "full" | "closed" | "deadline_passed" |
 
 const STATES: RegistrationState[] = ["open", "full", "closed", "deadline_passed", "concluded"];
 
+// The manual switch: "closed" was closed by hand, "open" was reopened by hand after the deadline,
+// null follows the rules.
+export type ManualOverride = "open" | "closed";
+
 // How registration stands now, as the server clock decides.
 export type Registration = {
   participantCount: number;
@@ -20,6 +24,10 @@ export type Registration = {
   isRegistered: boolean;
   registeredAt: string | null;
   state: RegistrationState;
+  // True for the creator and the organizers of an Upcoming or Ongoing Cubemeet: they may change the
+  // registration settings.
+  canManage: boolean;
+  manualOverride: ManualOverride | null;
 };
 
 export type FetchRegistrationResult = { ok: true; registration: Registration } | { ok: false };
@@ -33,7 +41,13 @@ type RegistrationRow = {
   my_registered_at: string | null;
   participant_count: number;
   state: string;
+  can_manage: boolean;
+  manual_override: string | null;
 };
+
+function toOverride(value: string | null): ManualOverride | null {
+  return value === "open" || value === "closed" ? value : null;
+}
 
 function toState(value: string): RegistrationState | null {
   return STATES.find((state) => state === value) ?? null;
@@ -59,6 +73,8 @@ export async function fetchRegistration(cubemeetId: string): Promise<FetchRegist
         isRegistered: row.is_registered,
         registeredAt: row.my_registered_at,
         state,
+        canManage: row.can_manage === true,
+        manualOverride: toOverride(row.manual_override),
       },
     };
   } catch {

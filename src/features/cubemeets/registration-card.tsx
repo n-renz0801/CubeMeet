@@ -255,6 +255,21 @@ export function RegistrationCard({
         <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
       </Pressable>
       {action}
+      {registration.canManage ? (
+        <View className="mt-3">
+          <PillButton
+            label="Registration settings"
+            icon="settings"
+            variant="tonal"
+            onPress={() =>
+              router.push({
+                pathname: "/cubemeet-registration-settings",
+                params: { id: cubemeetId },
+              })
+            }
+          />
+        </View>
+      ) : null}
       {note ? (
         <View className="mt-3">
           <ErrorBox message={note} />

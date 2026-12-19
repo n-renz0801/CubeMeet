@@ -54,6 +54,13 @@ function describe(type: string): { text: string; withCommunity: boolean; withCub
   if (type === "participant_withdrew") {
     return { text: "withdrew from", withCommunity: false, withCubemeet: true };
   }
+  if (type === "registration_deadline_changed") {
+    return {
+      text: "changed the registration deadline for",
+      withCommunity: false,
+      withCubemeet: true,
+    };
+  }
   return { text: "sent you a notification", withCommunity: false };
 }
 
@@ -96,6 +103,8 @@ function TypeBadge({ type }: { type: string }) {
   } else if (type === "participant_withdrew") {
     icon = <Ionicons name="exit" size={11} color="#FFFFFF" />;
     fill = NO_TEXT;
+  } else if (type === "registration_deadline_changed") {
+    icon = <Ionicons name="time" size={11} color="#FFFFFF" />;
   }
   if (!icon) return null;
   return (
