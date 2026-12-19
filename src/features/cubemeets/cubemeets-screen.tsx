@@ -11,9 +11,10 @@ import { useSession } from "@/features/auth/auth-provider";
 import { StateBlock } from "@/features/friends/friends-screen";
 
 import { CubemeetCover } from "./cubemeet-cover";
-import { CubemeetsEmpty, CubemeetsError, CubemeetsLoading } from "./cubemeets-states";
 import type { CubemeetStatus } from "./cubemeets-api";
 import { useMyCubemeets, type CubemeetListItem, type CubemeetRole } from "./cubemeets-list";
+import type { ListedCubemeet, ListedStatus } from "./list-cubemeets-api";
+import { useCubemeetsList } from "./use-cubemeets-list";
 
 // Same values as the `primary` and `ink` tokens (icons and placeholders need plain color strings).
 const PRIMARY = "#2457F5";
@@ -21,6 +22,7 @@ const INK = "#151A24";
 // The search pill on the sheet: pale blue fill, placeholder about 4.9 to 1 on it.
 const SEARCH_FILL = "#E8EDFC";
 const PLACEHOLDER = "#5B6478";
+const SKELETON = "#DDE1EA";
 
 // Barely-there shadows (owner: "more subtle, premium"): a very wide, very faint blur in the
 // header navy. Android draws its own shadow from `elevation` and cannot blur this softly, so it
@@ -69,14 +71,7 @@ const STATUS_STYLE: Record<
 
 const DRAFTS_TITLE = "Drafts";
 
-// The three status groups below the drafts, in the order of the picture.
-const GROUPS: { status: Exclude<CubemeetStatus, "draft">; title: string }[] = [
-  { status: "ongoing", title: "Ongoing" },
-  { status: "upcoming", title: "Upcoming" },
-  { status: "concluded", title: "Concluded" },
-];
-
-type Filter = "all" | Exclude<CubemeetStatus, "draft">;
+type Filter = "all" | ListedStatus;
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "All" },
@@ -95,7 +90,7 @@ const ROLE_LABEL: Record<CubemeetRole, string | null> = {
 };
 
 // A draft may have no name. The placeholder text is still an open design question.
-function cubemeetTitle(item: CubemeetListItem): string {
+function cubemeetTitle(item: { name: string }): string {
   return item.name.trim() === "" ? "Untitled Cubemeet" : item.name;
 }
 
@@ -205,27 +200,18 @@ function CreateCard() {
   );
 }
 
+// The heading of the drafts section: the title, a count and a See all link.
 function SectionHeading({
-  status,
   title,
   count,
   onSeeAll,
 }: {
-  status: CubemeetStatus;
   title: string;
   count: number;
   onSeeAll: () => void;
 }) {
   return (
     <View className="mb-2 flex-row items-center">
-      {status !== "draft" ? (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          className="mr-2 h-2.5 w-2.5 rounded-full"
-          style={{ backgroundColor: STATUS_STYLE[status].dot }}
-        />
-      ) : null}
       <Text
         accessibilityRole="header"
         accessibilityLabel={title + ", " + count}
@@ -283,13 +269,16 @@ function DraftCard({ item }: { item: CubemeetListItem }) {
   );
 }
 
-function MeetCard({ item }: { item: CubemeetListItem }) {
-  const roleLabel = ROLE_LABEL[item.role];
+// A Cubemeet of the list. `role` is the signed-in person's role in it (a Creator or Organizer chip
+// shows for their own), taken from their own Cubemeets.
+function MeetCard({ item, role }: { item: ListedCubemeet; role: CubemeetRole }) {
+  const roleLabel = ROLE_LABEL[role];
   const spoken = [
     cubemeetTitle(item),
     STATUS_STYLE[item.status].label,
     item.dateLabel,
     item.placeLabel,
+    item.communityName,
     roleLabel,
   ]
     .filter(Boolean)
@@ -320,24 +309,145 @@ function MeetCard({ item }: { item: CubemeetListItem }) {
           ) : null}
           {item.placeLabel ? (
             <View className="max-w-full shrink flex-row items-center gap-1">
-              <Ionicons name="location-outline" size={16} color={INK} />
+              <Ionicons
+                name={item.placeLabel === "Online" ? "globe-outline" : "location-outline"}
+                size={16}
+                color={INK}
+              />
               <Text numberOfLines={1} className="shrink font-body text-sm text-ink">
                 {item.placeLabel}
               </Text>
             </View>
           ) : null}
         </View>
-        <RoleChip role={item.role} />
+        {item.communityName ? (
+          <View className="mt-1 max-w-full flex-row items-center gap-1">
+            <Ionicons name="people-outline" size={16} color={INK} />
+            <Text numberOfLines={1} className="shrink font-body text-sm text-ink">
+              {item.communityName}
+            </Text>
+          </View>
+        ) : null}
+        <RoleChip role={role} />
       </View>
     </Pressable>
   );
 }
 
-// The Cubemeets tab (approved picture p5-01, shell with sample data). Shows the person's drafts
-// and the Cubemeets they are in or run, grouped by status. A section with nothing in it is not
-// shown. The search field filters this list only; Discover (screen 20) searches everything.
-// The loading, empty and error states follow the mockup approved on 9 Dec 2026 (session 43):
-// the Create card stays on screen, the search field and the switch do not.
+function ListSkeleton() {
+  return (
+    <View
+      accessible
+      accessibilityLabel="Loading Cubemeets"
+      accessibilityLiveRegion="polite"
+      className="gap-3"
+    >
+      {[0, 1, 2].map((index) => (
+        <View key={index} className="flex-row gap-3 rounded-[20px] bg-card p-3">
+          <View style={{ width: 84, height: 84, borderRadius: 14, backgroundColor: SKELETON }} />
+          <View className="flex-1 justify-center gap-2">
+            <View
+              style={{ width: "75%", height: 14, borderRadius: 6, backgroundColor: SKELETON }}
+            />
+            <View
+              style={{ width: "50%", height: 11, borderRadius: 6, backgroundColor: SKELETON }}
+            />
+            <View
+              style={{ width: "60%", height: 11, borderRadius: 6, backgroundColor: SKELETON }}
+            />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// Every Cubemeet that is not a draft, for the chosen filter and search, 20 at a time.
+function CubemeetsList({
+  filter,
+  search,
+  roles,
+}: {
+  filter: Filter;
+  search: string;
+  roles: Map<string, CubemeetRole>;
+}) {
+  const { view, items, hasMore, stale, moreState, loadMore, retry } = useCubemeetsList(
+    filter === "all" ? null : filter,
+    search,
+  );
+
+  if (view === "loading") return <ListSkeleton />;
+
+  if (view === "error") {
+    return (
+      <StateBlock
+        icon="cloud-offline-outline"
+        title="Couldn't load Cubemeets"
+        line="Check your connection and try again."
+      >
+        <View className="mt-4 w-40">
+          <Button label="Try again" variant="tonal" onPress={retry} />
+        </View>
+      </StateBlock>
+    );
+  }
+
+  if (items.length === 0) {
+    if (search !== "") {
+      return <StateBlock icon="search-outline" title="No match" line={NO_MATCH_LINE} />;
+    }
+    if (filter === "all") {
+      return (
+        <StateBlock
+          icon="calendar-outline"
+          title="No Cubemeets yet"
+          line="Cubemeets that people create show up here."
+        />
+      );
+    }
+    return (
+      <StateBlock
+        icon="calendar-outline"
+        title={"No " + STATUS_STYLE[filter].label.toLocaleLowerCase() + " Cubemeets"}
+        line="They show up here."
+      />
+    );
+  }
+
+  return (
+    <View>
+      <View accessibilityLiveRegion="polite" style={{ opacity: stale ? 0.5 : 1 }} className="gap-3">
+        {items.map((item) => (
+          <MeetCard key={item.id} item={item} role={roles.get(item.id) ?? "participant"} />
+        ))}
+      </View>
+      {hasMore ? (
+        <View className="mt-4 items-center">
+          {moreState === "error" ? (
+            <Text className="mb-2 text-center font-body text-base text-gray-600">
+              Couldn&apos;t load more.
+            </Text>
+          ) : null}
+          <View className="w-48">
+            <Button
+              label={moreState === "error" ? "Try again" : "Load more"}
+              variant="tonal"
+              loading={moreState === "loading"}
+              onPress={loadMore}
+            />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// The Cubemeets tab: ONE list of every Cubemeet that is not a draft (owner, 19 Dec 2026), so that
+// everyone can find Cubemeets to join, watch one that is Ongoing, or see the records of a
+// Concluded one. The switch filters by status, the search field searches all names, and the
+// person's own drafts stay in their own section above the list. A Cubemeet the person created or
+// helps to run carries a Creator or Organizer chip.
 export function CubemeetsScreen() {
   const { session, isLoading } = useSession();
   const [query, setQuery] = useState("");
@@ -353,64 +463,20 @@ export function CubemeetsScreen() {
     }, []),
   );
 
-  const { state, retry } = useMyCubemeets(session !== null);
-  const source: CubemeetListItem[] = state.kind === "ready" ? state.items : [];
-  const needle = query.trim().toLocaleLowerCase();
-  const visible = source.filter(
-    (item) => needle === "" || cubemeetTitle(item).toLocaleLowerCase().includes(needle),
+  // The person's own Cubemeets: their drafts, and their role in each Cubemeet for the chip.
+  const { state } = useMyCubemeets(session !== null);
+  const mine: CubemeetListItem[] = state.kind === "ready" ? state.items : [];
+  const roles = new Map<string, CubemeetRole>();
+  for (const item of mine) roles.set(item.id, item.role);
+
+  const search = query.trim();
+  const needle = search.toLocaleLowerCase();
+  const drafts = mine.filter(
+    (item) =>
+      item.status === "draft" &&
+      (needle === "" || cubemeetTitle(item).toLocaleLowerCase().includes(needle)),
   );
-  const drafts = visible.filter((item) => item.status === "draft");
-  // The switch shows whenever the person has any Cubemeet besides drafts, so it does not jump
-  // while they type in the search field.
-  const hasMeets = source.some((item) => item.status !== "draft");
   const signedIn = session !== null;
-  const showSearch = signedIn && state.kind === "ready" && source.length > 0;
-
-  function renderMeets(items: CubemeetListItem[]) {
-    return (
-      <View className="gap-3">
-        {items.map((item) => (
-          <MeetCard key={item.id} item={item} />
-        ))}
-      </View>
-    );
-  }
-
-  function renderList() {
-    if (filter === "all") {
-      const groups = GROUPS.map((group) => ({
-        group,
-        items: visible.filter((item) => item.status === group.status),
-      })).filter((entry) => entry.items.length > 0);
-      if (groups.length === 0) {
-        return <StateBlock icon="search-outline" title="No match" line={NO_MATCH_LINE} />;
-      }
-      return groups.map((entry, index) => (
-        <View key={entry.group.status} className={index > 0 ? "mt-6" : ""}>
-          <SectionHeading
-            status={entry.group.status}
-            title={entry.group.title}
-            count={entry.items.length}
-            onSeeAll={() => setFilter(entry.group.status)}
-          />
-          {renderMeets(entry.items.slice(0, MAX_PER_SECTION))}
-        </View>
-      ));
-    }
-    const items = visible.filter((item) => item.status === filter);
-    if (items.length > 0) return renderMeets(items);
-    if (needle !== "") {
-      return <StateBlock icon="search-outline" title="No match" line={NO_MATCH_LINE} />;
-    }
-    const label = STATUS_STYLE[filter].label.toLocaleLowerCase();
-    return (
-      <StateBlock
-        icon="calendar-outline"
-        title={"No " + label + " Cubemeets"}
-        line="They show up here."
-      />
-    );
-  }
 
   let body;
   if (isLoading) {
@@ -419,41 +485,13 @@ export function CubemeetsScreen() {
     body = (
       <StateBlock
         icon="cube-outline"
-        title="Log in to see your Cubemeets"
-        line="The Cubemeets you are in or run show up here."
+        title="Log in to see Cubemeets"
+        line="Log in to find Cubemeets, join them and run your own."
       >
         <View className="mt-4 w-40">
           <Button label="Log in" onPress={() => router.push("/login")} />
         </View>
       </StateBlock>
-    );
-  } else if (state.kind === "loading") {
-    body = (
-      <View>
-        <CreateCard />
-        <CubemeetsLoading />
-      </View>
-    );
-  } else if (state.kind === "error") {
-    body = (
-      <View>
-        <CreateCard />
-        <CubemeetsError onRetry={retry} />
-      </View>
-    );
-  } else if (source.length === 0) {
-    body = (
-      <View>
-        <CreateCard />
-        <CubemeetsEmpty />
-      </View>
-    );
-  } else if (visible.length === 0) {
-    body = (
-      <View>
-        <CreateCard />
-        <StateBlock icon="search-outline" title="No match" line={NO_MATCH_LINE} />
-      </View>
     );
   } else {
     body = (
@@ -462,7 +500,6 @@ export function CubemeetsScreen() {
         {drafts.length > 0 ? (
           <View className="mt-6">
             <SectionHeading
-              status="draft"
               title={DRAFTS_TITLE}
               count={drafts.length}
               onSeeAll={() => router.push("/your-drafts")}
@@ -474,12 +511,12 @@ export function CubemeetsScreen() {
             </View>
           </View>
         ) : null}
-        {hasMeets ? (
-          <View className="mt-6">
-            <FilterSwitch selected={filter} onSelect={setFilter} />
-            <View className="mt-4">{renderList()}</View>
+        <View className="mt-6">
+          <FilterSwitch selected={filter} onSelect={setFilter} />
+          <View className="mt-4">
+            <CubemeetsList filter={filter} search={search} roles={roles} />
           </View>
-        ) : null}
+        </View>
       </View>
     );
   }
@@ -503,7 +540,7 @@ export function CubemeetsScreen() {
         keyboardDismissMode="on-drag"
       >
         <View className="w-full max-w-[420px] self-center px-4 pt-5">
-          {showSearch ? (
+          {signedIn ? (
             <View
               className="mb-4 h-[50px] flex-row items-center rounded-2xl pl-3"
               style={{
@@ -515,8 +552,8 @@ export function CubemeetsScreen() {
               <Ionicons name="search" size={22} color={NAVY} />
               <TextInput
                 ref={inputRef}
-                accessibilityLabel="Search your Cubemeets"
-                placeholder="Search your Cubemeets"
+                accessibilityLabel="Search Cubemeets"
+                placeholder="Search Cubemeets"
                 placeholderTextColor={PLACEHOLDER}
                 value={query}
                 onChangeText={setQuery}

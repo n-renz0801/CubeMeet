@@ -53,7 +53,7 @@ function sameDay(a: Ymd, b: Ymd): boolean {
 // One fixed pattern (not the phone locale): "Apr 26, 10:00 AM" for one day with a time, "Apr 26"
 // for one day without, "Apr 12\u201313" or "Apr 30\u2013May 2" over several days. The year is added
 // only when it is not the current year (my choice, so 2027 dates are not ambiguous).
-function buildDateLabel(
+export function buildDateLabel(
   row: {
     start_date: string | null;
     start_time: string | null;
