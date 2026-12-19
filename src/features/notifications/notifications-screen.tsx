@@ -12,6 +12,7 @@ import { HEADER_END, HEADER_OVERLAP, HEADER_START } from "@/components/ui/gradie
 import { useSession } from "@/features/auth/auth-provider";
 import { respondToCommunityInvitation } from "@/features/communities/community-invitations-api";
 import { respondToOwnershipTransfer } from "@/features/communities/community-transfers-api";
+import { respondToOffer } from "@/features/cubemeets/ownership-offers-api";
 import { runFriendAction } from "@/features/friends/people-api";
 
 import { NotificationRow } from "./notification-row";
@@ -226,6 +227,10 @@ export function NotificationsScreen() {
       ok = (await respondToCommunityInvitation(item.communityId, accept)).ok;
     } else if (action.kind === "transfer" && item.communityId) {
       ok = (await respondToOwnershipTransfer(item.communityId, accept)).ok;
+    } else if (action.kind === "ownership" && item.cubemeetId) {
+      const result = await respondToOffer(item.cubemeetId, accept);
+      ok = result.ok;
+      if (!result.ok && result.closed) message = "This offer is no longer open.";
     } else if (action.kind === "friend" && item.actor) {
       const result = await runFriendAction(accept ? "accept" : "decline", item.actor.id);
       ok = result.ok;

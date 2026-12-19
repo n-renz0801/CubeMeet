@@ -35,6 +35,19 @@ function describe(type: string): { text: string; withCommunity: boolean; withCub
   if (type === "organizer_appointed") {
     return { text: "appointed you as an organizer of", withCommunity: false, withCubemeet: true };
   }
+  if (type === "ownership_offer_received") {
+    return { text: "offered you ownership of", withCommunity: false, withCubemeet: true };
+  }
+  if (type === "ownership_offer_accepted") {
+    return {
+      text: "accepted. You are now an organizer of",
+      withCommunity: false,
+      withCubemeet: true,
+    };
+  }
+  if (type === "ownership_offer_declined") {
+    return { text: "declined your offer for", withCommunity: false, withCubemeet: true };
+  }
   return { text: "sent you a notification", withCommunity: false };
 }
 
@@ -43,6 +56,7 @@ function statusText(kind: ActionKind, status: ActionStatus): string {
   if (status === "accepted") {
     if (kind === "invitation") return "Joined";
     if (kind === "transfer") return "You\u2019re the owner";
+    if (kind === "ownership") return "You\u2019re the creator";
     return "Now friends";
   }
   if (status === "declined") return "Declined";
@@ -63,6 +77,14 @@ function TypeBadge({ type }: { type: string }) {
   } else if (type === "friend_request_accepted") {
     icon = <Ionicons name="checkmark" size={12} color="#FFFFFF" />;
     fill = OK_TEXT;
+  } else if (type === "ownership_offer_received") {
+    icon = <MaterialCommunityIcons name="crown" size={12} color="#FFFFFF" />;
+  } else if (type === "ownership_offer_accepted") {
+    icon = <Ionicons name="checkmark" size={12} color="#FFFFFF" />;
+    fill = OK_TEXT;
+  } else if (type === "ownership_offer_declined") {
+    icon = <Ionicons name="close" size={12} color="#FFFFFF" />;
+    fill = NO_TEXT;
   } else if (type === "organizer_appointed") {
     icon = <Ionicons name="ribbon" size={11} color="#FFFFFF" />;
   }

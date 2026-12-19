@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 
 // What a notification asks of the person, and how it stands now. `pending` shows Accept and
 // Decline; every other status shows a small status chip instead of the buttons.
-export type ActionKind = "invitation" | "transfer" | "friend";
+export type ActionKind = "invitation" | "transfer" | "friend" | "ownership";
 export type ActionStatus = "pending" | "accepted" | "declined" | "withdrawn" | "closed";
 export type NotificationAction = { kind: ActionKind; status: ActionStatus };
 
@@ -55,7 +55,12 @@ export function communityIdToOpen(item: NotificationItem): string | null {
 }
 
 // The types whose row opens a Cubemeet page (screen 15).
-const CUBEMEET_TYPES = ["organizer_appointed"];
+const CUBEMEET_TYPES = [
+  "organizer_appointed",
+  "ownership_offer_received",
+  "ownership_offer_accepted",
+  "ownership_offer_declined",
+];
 
 export function isCubemeetNotification(type: string): boolean {
   return CUBEMEET_TYPES.includes(type);
@@ -72,6 +77,7 @@ export function cubemeetIdToOpen(item: NotificationItem): string | null {
 const MATCH_WINDOW_MS = 60000;
 
 function toStatus(value: string): ActionStatus | null {
+  if (value === "cancelled") return "closed";
   if (
     value === "pending" ||
     value === "accepted" ||
@@ -143,6 +149,29 @@ async function transferActions(
   }
 }
 
+async function ownershipActions(
+  me: string,
+  rows: NotificationRow[],
+  out: Map<string, NotificationAction>,
+) {
+  if (rows.length === 0) return;
+  const ids = rows.flatMap((row) => (row.cubemeet_id ? [row.cubemeet_id] : []));
+  const { data, error } = await supabase
+    .from("cubemeet_ownership_offers")
+    .select("cubemeet_id, from_user_id, status, created_at")
+    .eq("to_user_id", me)
+    .in("cubemeet_id", ids);
+  if (error || !data) return;
+  for (const row of rows) {
+    const candidates = data.filter(
+      (c) => c.cubemeet_id === row.cubemeet_id && (!row.actor || c.from_user_id === row.actor.id),
+    );
+    const match = closestRow(candidates, row.created_at);
+    const status = match ? toStatus(match.status) : null;
+    if (status) out.set(row.id, { kind: "ownership", status });
+  }
+}
+
 // A declined friend request is deleted by the database, so a missing row reads as "closed".
 async function friendActions(
   me: string,
@@ -187,6 +216,11 @@ async function loadActions(rows: NotificationRow[]): Promise<Map<string, Notific
     transferActions(
       me,
       rows.filter((row) => row.type === "community_transfer_received" && row.community_id),
+      out,
+    ),
+    ownershipActions(
+      me,
+      rows.filter((row) => row.type === "ownership_offer_received" && row.cubemeet_id),
       out,
     ),
     friendActions(
