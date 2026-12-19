@@ -400,6 +400,19 @@ export function CubemeetScreen() {
     }
   }
 
+  // Coming back from Edit Cubemeet: load the page again. What is shown stays on screen until the
+  // new copy arrives. The first focus is the normal first load, so it is skipped.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      setReloadKey((key) => key + 1);
+    }, []),
+  );
+
   function onRetry() {
     setPage({ kind: "loading" });
     setReloadKey((key) => key + 1);
@@ -410,7 +423,13 @@ export function CubemeetScreen() {
     Alert.alert("Share", "Sharing a link and a QR code is not built yet.");
   }
 
-  // Edit is screen 12; Start, Conclude and Delete are screen 13.
+  // Edit opens the create flow in edit mode (screen 12).
+  function onEdit() {
+    if (!id) return;
+    router.push({ pathname: "/create-cubemeet", params: { id } });
+  }
+
+  // Start, Conclude and Delete are screen 13.
   function onManage(title: string) {
     Alert.alert(title, "This is not built yet.");
   }
@@ -509,12 +528,7 @@ export function CubemeetScreen() {
         <View style={CARD_SHADOW} className="rounded-2xl bg-card p-3">
           <View className="flex-row items-center gap-2">
             <View style={{ flex: 1 }}>
-              <PillButton
-                label="Edit"
-                icon="pencil-outline"
-                variant="tonal"
-                onPress={() => onManage("Edit Cubemeet")}
-              />
+              <PillButton label="Edit" icon="pencil-outline" variant="tonal" onPress={onEdit} />
             </View>
             <View style={{ flex: 2 }}>
               {data.status === "upcoming" ? (

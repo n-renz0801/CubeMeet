@@ -20,6 +20,7 @@ const NAME_REQUIRED_MESSAGE = "Enter a name to continue.";
 const NOT_OWNER_MESSAGE =
   "You can only add a Cubemeet to a community you own. Choose another community.";
 const DRAFT_GONE_MESSAGE = "This draft no longer exists.";
+const CUBEMEET_GONE_MESSAGE = "This Cubemeet can no longer be edited. Go back and check it.";
 const DATES_ORDER_MESSAGE = "The end must be after the start. Check the dates.";
 const LINK_MESSAGE = "Check the meeting link. It must start with https://.";
 const INVALID_MESSAGE = "Check the details and try again.";
@@ -91,6 +92,7 @@ function mapSaveError(error: { message?: string | null }): SaveCubemeetResult {
   if (text.includes("name_required")) return failure(NAME_REQUIRED_MESSAGE);
   if (text.includes("not_community_owner")) return failure(NOT_OWNER_MESSAGE);
   if (text.includes("draft_not_found")) return failure(DRAFT_GONE_MESSAGE);
+  if (text.includes("cubemeet_not_found")) return failure(CUBEMEET_GONE_MESSAGE);
   if (text.includes("not_signed_in")) return failure(SESSION_MESSAGE);
   if (text.includes("cubemeets_dates_order")) return failure(DATES_ORDER_MESSAGE);
   if (text.includes("cubemeets_link_valid")) return failure(LINK_MESSAGE);
@@ -130,6 +132,58 @@ export async function saveCubemeet(input: SaveInput): Promise<SaveCubemeetResult
     return { ok: true, id: data };
   } catch {
     return failure(SAVE_FAILED_MESSAGE);
+  }
+}
+
+// ---- Editing a live Cubemeet ----
+
+// Same idea as SaveArgs: the generated types make every argument non-null, but the function takes
+// null for "no value" (no date, no community). Cast once, in updateCubemeet.
+type UpdateArgs = Database["public"]["Functions"]["update_cubemeet"]["Args"];
+type NullableUpdateArgs = { [K in keyof UpdateArgs]: UpdateArgs[K] | null };
+
+export type UpdateInput = Omit<SaveInput, "id" | "publish" | "step"> & { id: string };
+
+// Saves the changes to an Upcoming or Ongoing Cubemeet of the person (its creator). The status and
+// the publish time do not change. Returns the Cubemeet id.
+export async function updateCubemeet(input: UpdateInput): Promise<SaveCubemeetResult> {
+  const { location, dates } = input;
+  const args: NullableUpdateArgs = {
+    p_id: input.id,
+    p_name: input.name.trim(),
+    p_description: input.description.trim(),
+    p_location_type: location.type,
+    p_venue: location.venue.trim(),
+    p_address: location.address.trim(),
+    p_instructions: location.instructions.trim(),
+    p_platform: location.platform.trim(),
+    p_link: location.link.trim(),
+    p_start_date: dates.startDate ? ymdText(dates.startDate) : null,
+    p_start_time: dates.startTime ? hmText(dates.startTime) : null,
+    p_end_date: dates.endDate ? ymdText(dates.endDate) : null,
+    p_end_time: dates.endTime ? hmText(dates.endTime) : null,
+    p_time_zone: dates.tzId,
+    p_community_id: input.communityId,
+  };
+
+  try {
+    const { data, error } = await supabase.rpc("update_cubemeet", args as UpdateArgs);
+    if (error) return mapSaveError(error);
+    if (typeof data !== "string") return failure(SAVE_FAILED_MESSAGE);
+    return { ok: true, id: data };
+  } catch {
+    return failure(SAVE_FAILED_MESSAGE);
+  }
+}
+
+// The id of the signed-in person (the profile id equals the Auth id today), or null. Edit mode
+// compares it with the creator of the Cubemeet.
+export async function currentUserId(): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    return null;
   }
 }
 

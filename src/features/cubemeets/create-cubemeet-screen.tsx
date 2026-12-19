@@ -30,9 +30,11 @@ import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
 import { dateTileOf, type DateTile } from "./cubemeet-parts";
 import {
+  currentUserId,
   fetchCubemeet,
   fetchOwnedCommunities,
   saveCubemeet,
+  updateCubemeet,
   type CubemeetRecord,
   type OwnedCommunitiesResult,
   type OwnedCommunity,
@@ -40,6 +42,7 @@ import {
 } from "./cubemeets-api";
 import { DEFAULT_DATES, formatDatesRow, type DatesValue, type Hm, type Ymd } from "./dates-model";
 import { DatesSheet } from "./dates-sheet";
+import { DiscardChangesDialog } from "./discard-changes-dialog";
 import { LeaveDraftDialog, type LeavePhase } from "./leave-draft-dialog";
 import { locationDetail } from "./location-detail";
 import {
@@ -55,6 +58,8 @@ const PRIMARY = "#2457F5";
 const NAVY = "#1B3FB8";
 const GRAY = "#5B6478";
 const ERROR = "#C62828";
+// Pale red behind the error line above Save changes (the error color on it is about 4.9 to 1).
+const ERROR_FILL = "#FDECEC";
 // The input boxes copy the reference picture: a pale blue fill. The border is darker than the
 // picture's (about 3.4 to 1 on white) so the box stays visible, as the owner's text-field rule
 // asks (a visible border, non-text contrast of 3 to 1).
@@ -72,6 +77,13 @@ const NOT_FOUND_TITLE = "Draft not found";
 const NOT_FOUND_TEXT = "This draft may have been deleted. Go back to your Cubemeets.";
 const LOAD_ERROR_TITLE = "Couldn\u2019t open the draft";
 const LOAD_ERROR_TEXT = "Check your connection and try again.";
+// A Cubemeet that exists but cannot be edited: a Concluded one, or one made by someone else.
+const NOT_EDITABLE_TITLE = "Can\u2019t edit this Cubemeet";
+const NOT_EDITABLE_TEXT = "Only the creator can edit a Cubemeet that is Upcoming or Ongoing.";
+
+// "draft": a new Cubemeet or a saved draft (the four-step create flow). "edit": a live Upcoming or
+// Ongoing Cubemeet, opened by its creator (one form, Save changes).
+type FormMode = "draft" | "edit";
 
 // ---- The saved copy ----
 
@@ -312,7 +324,8 @@ type LoadState =
   | { kind: "loading" }
   | { kind: "notFound" }
   | { kind: "error" }
-  | { kind: "ready"; cubemeet: CubemeetRecord };
+  | { kind: "notEditable" }
+  | { kind: "ready"; cubemeet: CubemeetRecord; mode: FormMode };
 
 // Leaves a screen that has nothing to show: back when there is a screen to go back to, otherwise
 // (for example after a link) the Cubemeets tab.
@@ -328,7 +341,7 @@ function ResumeNotice({
   kind,
   onRetry,
 }: {
-  kind: "loading" | "notFound" | "error";
+  kind: "loading" | "notFound" | "notEditable" | "error";
   onRetry: () => void;
 }) {
   useFocusEffect(
@@ -339,6 +352,7 @@ function ResumeNotice({
   );
 
   const failed = kind === "error";
+  const blocked = kind === "notEditable";
   return (
     <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
       <GradientHeader
@@ -369,7 +383,13 @@ function ResumeNotice({
               className="h-14 w-14 items-center justify-center rounded-[13px] bg-primary/10"
             >
               <Ionicons
-                name={failed ? "cloud-offline-outline" : "document-text-outline"}
+                name={
+                  failed
+                    ? "cloud-offline-outline"
+                    : blocked
+                      ? "lock-closed-outline"
+                      : "document-text-outline"
+                }
                 size={28}
                 color={PRIMARY}
               />
@@ -378,10 +398,10 @@ function ResumeNotice({
               accessibilityRole="header"
               className="mt-4 text-center font-heading-extrabold text-[22px] leading-7 text-ink"
             >
-              {failed ? LOAD_ERROR_TITLE : NOT_FOUND_TITLE}
+              {failed ? LOAD_ERROR_TITLE : blocked ? NOT_EDITABLE_TITLE : NOT_FOUND_TITLE}
             </Text>
             <Text className="mt-2 text-center font-body text-base text-gray-600">
-              {failed ? LOAD_ERROR_TEXT : NOT_FOUND_TEXT}
+              {failed ? LOAD_ERROR_TEXT : blocked ? NOT_EDITABLE_TEXT : NOT_FOUND_TEXT}
             </Text>
             <View className="mt-6 w-full gap-2">
               {failed ? <Button label="Try again" onPress={onRetry} /> : null}
@@ -401,7 +421,7 @@ function ResumeNotice({
 
 // The route's screen: a new Cubemeet when there is no id, otherwise the draft with that id.
 export function CreateCubemeetScreen({ draftId = null }: { draftId?: string | null }) {
-  if (draftId === null) return <CreateCubemeetForm initial={null} />;
+  if (draftId === null) return <CreateCubemeetForm initial={null} mode="draft" />;
   return <ResumeLoader draftId={draftId} />;
 }
 
@@ -411,17 +431,22 @@ function ResumeLoader({ draftId }: { draftId: string }) {
 
   useEffect(() => {
     let active = true;
-    void fetchCubemeet(draftId).then((result) => {
+    void Promise.all([fetchCubemeet(draftId), currentUserId()]).then(([result, viewerId]) => {
       if (!active) return;
-      if (result.ok) {
-        setState(
-          result.cubemeet.status === "draft"
-            ? { kind: "ready", cubemeet: result.cubemeet }
-            : { kind: "notFound" },
-        );
-      } else {
+      if (!result.ok) {
         setState(result.notFound ? { kind: "notFound" } : { kind: "error" });
+        return;
       }
+      const cubemeet = result.cubemeet;
+      if (cubemeet.status === "draft") {
+        setState({ kind: "ready", cubemeet, mode: "draft" });
+        return;
+      }
+      // A live Cubemeet opens in edit mode for its creator while it is Upcoming or Ongoing;
+      // everyone else, and a Concluded one, gets the "Can't edit" notice.
+      const editable =
+        cubemeet.status !== "concluded" && viewerId !== null && viewerId === cubemeet.creatorId;
+      setState(editable ? { kind: "ready", cubemeet, mode: "edit" } : { kind: "notEditable" });
     });
     return () => {
       active = false;
@@ -433,7 +458,9 @@ function ResumeLoader({ draftId }: { draftId: string }) {
     setAttempt((value) => value + 1);
   }
 
-  if (state.kind === "ready") return <CreateCubemeetForm initial={state.cubemeet} />;
+  if (state.kind === "ready") {
+    return <CreateCubemeetForm initial={state.cubemeet} mode={state.mode} />;
+  }
   return <ResumeNotice kind={state.kind} onRetry={retry} />;
 }
 
@@ -444,12 +471,16 @@ function ResumeLoader({ draftId }: { draftId: string }) {
 // groups, Details (name, description), Where and when, Extras (community, cover image), then one
 // primary Next. Name is the only required field. The Location, Dates and Community rows open
 // bottom sheets (screens 03, 04, 04b). With `initial` the form opens a saved draft at its saved
-// step and saves it again under the same id.
-function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
+// step and saves it again under the same id. In edit mode (a live Upcoming or Ongoing Cubemeet,
+// its creator only) the form is step 0 alone: no step indicator and no Review; one Save changes
+// button calls update_cubemeet and goes back to the Cubemeet page, and leaving with unsaved
+// changes asks "Discard changes?".
+function CreateCubemeetForm({ initial, mode }: { initial: CubemeetRecord | null; mode: FormMode }) {
+  const editing = mode === "edit";
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const [step, setStep] = useState(() =>
-    initial ? Math.min(Math.max(Math.trunc(initial.draftStep), 0), 3) : 0,
+    initial && !editing ? Math.min(Math.max(Math.trunc(initial.draftStep), 0), 3) : 0,
   );
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -467,6 +498,7 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
   const [draftId, setDraftId] = useState<string | null>(initial?.id ?? null);
   const [createPhase, setCreatePhase] = useState<CreatePhase>("ready");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [savingChanges, setSavingChanges] = useState(false);
   // The form as last saved (or as loaded, or the defaults for a new Cubemeet).
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
     snapshotOf({
@@ -566,6 +598,42 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
     router.replace({ pathname: "/cubemeet-created", params: { id: result.id } });
   }
 
+  // Edit mode: saves the changes to the live Cubemeet and goes back to its page (which loads
+  // again). Nothing changed: it just goes back, without calling the database.
+  async function saveChanges() {
+    if (!initial || savingChanges) return;
+    if (name.trim() === "") {
+      setNameError("Enter a name to continue.");
+      return;
+    }
+    if (!hasUnsaved) {
+      leaveEdit(initial.id);
+      return;
+    }
+    setSavingChanges(true);
+    setActionError(null);
+    const result = await updateCubemeet({
+      id: initial.id,
+      name,
+      description,
+      location,
+      dates,
+      communityId: community?.id ?? null,
+    });
+    if (!result.ok) {
+      setSavingChanges(false);
+      setActionError(result.message);
+      return;
+    }
+    leaveEdit(initial.id);
+  }
+
+  // Back to the Cubemeet page; when there is no screen to go back to, open the page itself.
+  function leaveEdit(cubemeetId: string) {
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: "/cubemeet", params: { id: cubemeetId } });
+  }
+
   function goTo(next: number) {
     setStep(next);
     setDraftPhase("ready");
@@ -575,6 +643,7 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
   }
 
   function goBack() {
+    if (savingChanges) return;
     if (step === 0) {
       if (hasUnsaved) {
         openLeave();
@@ -600,6 +669,7 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
     useCallback(() => {
       if (step === 0 && !hasUnsaved) return undefined;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (savingChanges) return true;
         if (step === 0) {
           setDraftPhase("ready");
           setLeaveOpen(true);
@@ -610,7 +680,7 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
         return true;
       });
       return () => subscription.remove();
-    }, [step, hasUnsaved]),
+    }, [step, hasUnsaved, savingChanges]),
   );
 
   function onNext() {
@@ -624,14 +694,18 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
   return (
     <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
       <GradientHeader
-        title={step === 3 ? "Review" : "Create Cubemeet"}
+        title={editing ? "Edit Cubemeet" : step === 3 ? "Review" : "Create Cubemeet"}
         paleBell
         onBack={goBack}
         decoration={<CreateHeaderBackdrop />}
       >
-        <View className="mt-8">
-          <CreateStepIndicator current={step} />
-        </View>
+        {editing ? (
+          <View className="mt-8 h-10" />
+        ) : (
+          <View className="mt-8">
+            <CreateStepIndicator current={step} />
+          </View>
+        )}
       </GradientHeader>
 
       <ScrollView
@@ -738,7 +812,32 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
           }}
         >
           <View className="w-full max-w-[420px] self-center">
-            {step === 0 ? (
+            {editing ? (
+              <>
+                {actionError ? (
+                  <View
+                    accessibilityRole="alert"
+                    accessibilityLiveRegion="polite"
+                    className="mb-2 flex-row items-center gap-2 px-3 py-2.5"
+                    style={{
+                      backgroundColor: ERROR_FILL,
+                      borderRadius: 10,
+                      borderCurve: "continuous",
+                    }}
+                  >
+                    <Ionicons name="alert-circle" size={20} color={ERROR} />
+                    <Text className="flex-1 font-body text-sm" style={{ color: ERROR }}>
+                      {actionError}
+                    </Text>
+                  </View>
+                ) : null}
+                <Button
+                  label="Save changes"
+                  onPress={() => void saveChanges()}
+                  loading={savingChanges}
+                />
+              </>
+            ) : step === 0 ? (
               <Button label="Next" onPress={onNext} />
             ) : (
               <View className="flex-row gap-2">
@@ -754,8 +853,17 @@ function CreateCubemeetForm({ initial }: { initial: CubemeetRecord | null }) {
         </View>
       ) : null}
 
+      <DiscardChangesDialog
+        visible={leaveOpen && editing}
+        onKeepEditing={() => setLeaveOpen(false)}
+        onDiscard={() => {
+          setLeaveOpen(false);
+          router.back();
+        }}
+      />
+
       <LeaveDraftDialog
-        visible={leaveOpen}
+        visible={leaveOpen && !editing}
         name={name}
         phase={draftPhase}
         onSave={() => void saveDraft()}
