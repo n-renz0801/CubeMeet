@@ -35,6 +35,7 @@ import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
 import { formatLocation } from "./location-sheet";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
+import { ManageCubemeetDialog, type ManageKind, type ManagePhase } from "./manage-cubemeet-dialog";
 import { offsetLabel, offsetMinutes, wallToInstant } from "./time-zones";
 
 // Plain color strings (icons and styles need them). Same family as Review and Created.
@@ -357,6 +358,17 @@ export function CubemeetScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState<PageState>({ kind: "loading" });
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [manageKind, setManageKind] = useState<ManageKind>("start");
+  const [manageOpen, setManageOpen] = useState(false);
+  const [managePhase, setManagePhase] = useState<ManagePhase>("ready");
+  const manageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (manageTimer.current) clearTimeout(manageTimer.current);
+    },
+    [],
+  );
 
   useEffect(
     () => () => {
@@ -429,9 +441,40 @@ export function CubemeetScreen() {
     router.push({ pathname: "/create-cubemeet", params: { id } });
   }
 
-  // Start, Conclude and Delete are screen 13.
-  function onManage(title: string) {
-    Alert.alert(title, "This is not built yet.");
+  // Start, Conclude and Delete are screen 13 (shell, session 60): the dialog opens, and Confirm
+  // only SIMULATES the action until the database step exists. The first confirm shows the working
+  // state and then the failed state; "Try again" works and then closes with a message.
+  function openManage(kind: ManageKind) {
+    if (manageTimer.current) clearTimeout(manageTimer.current);
+    setManagePhase("ready");
+    setManageKind(kind);
+    setManageOpen(true);
+  }
+
+  function closeManage() {
+    if (manageTimer.current) clearTimeout(manageTimer.current);
+    setManageOpen(false);
+    setManagePhase("ready");
+  }
+
+  function confirmManage() {
+    const failFirst = managePhase !== "error";
+    const title =
+      manageKind === "start"
+        ? "Start Cubemeet"
+        : manageKind === "conclude"
+          ? "Conclude Cubemeet"
+          : "Delete Cubemeet";
+    setManagePhase("working");
+    manageTimer.current = setTimeout(() => {
+      if (failFirst) {
+        setManagePhase("error");
+        return;
+      }
+      setManageOpen(false);
+      setManagePhase("ready");
+      Alert.alert(title, "The database step is not built yet. Nothing changed.");
+    }, 1200);
   }
 
   async function onCopy(value: string) {
@@ -536,20 +579,28 @@ export function CubemeetScreen() {
                   label="Start Cubemeet"
                   icon="play"
                   variant="primary"
-                  onPress={() => onManage("Start Cubemeet")}
+                  onPress={() => openManage("start")}
                 />
               ) : (
                 <PillButton
                   label="Conclude Cubemeet"
                   icon="checkmark-circle-outline"
                   variant="primary"
-                  onPress={() => onManage("Conclude Cubemeet")}
+                  onPress={() => openManage("conclude")}
                 />
               )}
             </View>
           </View>
         </View>
       ) : null}
+
+      <ManageCubemeetDialog
+        visible={manageOpen}
+        kind={manageKind}
+        phase={managePhase}
+        onCancel={closeManage}
+        onConfirm={confirmManage}
+      />
 
       <SectionHead icon="calendar" title="Where and when" />
       <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-1">
@@ -692,7 +743,7 @@ export function CubemeetScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete Cubemeet"
-          onPress={() => onManage("Delete Cubemeet")}
+          onPress={() => openManage("delete")}
           className="mt-8 min-h-11 flex-row items-center justify-center gap-2 active:opacity-70"
         >
           <Ionicons name="trash-outline" size={20} color={ERROR} />
