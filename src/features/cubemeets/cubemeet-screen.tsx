@@ -45,6 +45,7 @@ import { formatLocation } from "./location-sheet";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
 import { ManageCubemeetDialog, type ManageKind, type ManagePhase } from "./manage-cubemeet-dialog";
 import { fetchOrganizers, type OrganizerPerson } from "./organizers-api";
+import { EventsCard } from "./events-card";
 import { RegistrationCard } from "./registration-card";
 import { offsetLabel, offsetMinutes, wallToInstant } from "./time-zones";
 
@@ -56,7 +57,7 @@ const ERROR = "#C62828";
 const ERROR_FILL = "#FDECEC";
 const NOTE_FILL = "#F5F7FF";
 const TAG_BORDER = "#C3CDEE";
-const QUIET_FILL = "#E9EEFB";
+
 const QUIET_TEXT = "#475066";
 const BONE = "#DDE5F7";
 const BONE_ON_BLUE = "rgba(255, 255, 255, 0.25)";
@@ -471,8 +472,7 @@ function OrganizerRow({ entry }: { entry: OrganizerEntry }) {
 // `/cubemeet?id=...`. The header is a cobalt-to-pale gradient with frosted squares and a 3D cube:
 // a white back circle at the left and a white Share circle at the right, then the name, the
 // status chip and the short description (when there is one). Below sit Where and when,
-// Community, Organizers and two quiet "Added later" rows (Events and rounds, Participants, both
-// Phase 7). Taps: the online link copies, the community opens its page, an organizer opens the
+// Community, Organizers and Events (a count line that opens the Events screen). Taps: the online link copies, the community opens its page, an organizer opens the
 // profile, both by id.
 export function CubemeetScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -841,25 +841,8 @@ export function CubemeetScreen() {
         ))}
       </View>
 
-      {/* Quiet and flat: nothing to do yet (Phase 7), so no shadow and no action. */}
-      <View
-        className="mt-4 px-4"
-        style={{ backgroundColor: QUIET_FILL, borderRadius: 16, borderCurve: "continuous" }}
-      >
-        <View
-          accessible
-          accessibilityLabel="Events and rounds, added later"
-          className="min-h-[56px] flex-row items-center gap-3 py-3"
-        >
-          <Ionicons name="grid-outline" size={22} color={QUIET_TEXT} />
-          <Text className="flex-1 font-body-medium text-base" style={{ color: QUIET_TEXT }}>
-            Events and rounds
-          </Text>
-          <Text className="font-body text-sm" style={{ color: QUIET_TEXT }}>
-            Added later
-          </Text>
-        </View>
-      </View>
+      <SectionHead icon="grid" title="Events" />
+      <EventsCard cubemeetId={page.cubemeet.id} refreshKey={reloadKey} />
 
       {canDelete ? (
         <Pressable
