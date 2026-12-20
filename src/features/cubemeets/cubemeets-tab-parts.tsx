@@ -60,28 +60,6 @@ function StatusLabel({ status }: { status: CubemeetStatus }) {
   );
 }
 
-function RoleChip({ role }: { role: CubemeetRole }) {
-  const label = ROLE_LABEL[role];
-  if (!label) return null;
-  return (
-    <View className="flex-row items-center gap-1 rounded-full bg-primary/10 px-3 py-1">
-      <Ionicons name="people" size={14} color={PRIMARY} />
-      <Text className="font-body-medium text-sm text-primary">{label}</Text>
-    </View>
-  );
-}
-
-function MetaRow({ icon, text }: { icon: IconName; text: string }) {
-  return (
-    <View className="max-w-full flex-row items-center gap-2">
-      <Ionicons name={icon} size={16} color={MUTED} />
-      <Text numberOfLines={1} className="shrink font-body text-sm text-gray-600">
-        {text}
-      </Text>
-    </View>
-  );
-}
-
 // The search field: a white field with the card shadow and a blue ring while it has focus.
 export function SearchField({
   value,
@@ -272,24 +250,50 @@ export function DraftCard({ item, onResume }: { item: CubemeetListItem; onResume
   );
 }
 
-// A Cubemeet of the list. `role` is the signed-in person's role in it (a Creator or Organizer chip
-// shows for their own).
-export function MeetCard({
-  item,
-  role,
-  onOpen,
-}: {
-  item: ListedCubemeet;
-  role: CubemeetRole;
-  onOpen: () => void;
-}) {
+const COVER_FALLBACK = 72;
+
+// The status on the new card: an 8 px dot and the word. The word is always shown, so the dot is
+// never the only signal.
+function CardStatus({ status }: { status: CubemeetStatus }) {
+  const style = STATUS_STYLE[status];
+  return (
+    <View className="flex-row items-center gap-[8px]">
+      <View className={"h-[8px] w-[8px] rounded-full " + style.dot} />
+      <Text className="font-body-semibold text-[13px] text-ink">{style.label}</Text>
+    </View>
+  );
+}
+
+// One detail of the card (date or place): an outline icon and one line of text.
+function DetailItem({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View className="flex-1 flex-row items-center gap-[8px]">
+      <Ionicons name={icon} size={16} color={MUTED} />
+      <Text numberOfLines={1} className="shrink font-body text-[14px] text-gray-600">
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+function Hairline() {
+  return <View className="my-[12px] h-[1px] bg-ink/10" />;
+}
+
+// A Cubemeet of the list (layout N1, owner decision 21 Dec 2026): the cover and a text group on
+// top, then the date and place. The whole card is one button. The cover is as tall as the text
+// group (measured), so the two line up whatever the length of the title.
+export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () => void }) {
+  const [groupHeight, setGroupHeight] = useState<number | null>(null);
+  const community = item.communityName ?? "Independent";
+  const showDetails = item.dateLabel !== null || item.placeLabel !== null;
+
   const spoken = [
     cubemeetTitle(item),
     STATUS_STYLE[item.status].label,
     item.dateLabel,
     item.placeLabel,
-    item.communityName,
-    ROLE_LABEL[role],
+    community,
   ]
     .filter(Boolean)
     .join(", ");
@@ -300,32 +304,46 @@ export function MeetCard({
       accessibilityLabel={spoken}
       onPress={onOpen}
       style={CARD_SHADOW}
-      className="flex-row gap-3 rounded-[16px] bg-card p-3 active:opacity-90"
+      className="rounded-[16px] bg-card p-[16px] active:opacity-90"
     >
-      <CubemeetCover status={item.status} />
-      <View className="flex-1">
-        <Text numberOfLines={2} className="font-heading text-lg leading-6 text-ink">
-          {cubemeetTitle(item)}
-        </Text>
-        <View className="mt-2 flex-row flex-wrap items-center gap-x-3 gap-y-2">
-          <StatusLabel status={item.status} />
-          <RoleChip role={role} />
-        </View>
-        <View className="mt-2 gap-1">
-          {item.dateLabel ? <MetaRow icon="calendar" text={item.dateLabel} /> : null}
-          {item.placeLabel ? (
-            <MetaRow
-              icon={item.placeLabel === "Online" ? "globe" : "location"}
-              text={item.placeLabel}
-            />
-          ) : null}
-          {item.communityName ? <MetaRow icon="people" text={item.communityName} /> : null}
+      <View className="flex-row items-start gap-[12px]">
+        <CubemeetCover status={item.status} size={groupHeight ?? COVER_FALLBACK} radius={10} />
+        <View
+          className="flex-1"
+          onLayout={(event) => {
+            const height = Math.round(event.nativeEvent.layout.height);
+            setGroupHeight((current) => (current === height ? current : height));
+          }}
+        >
+          <CardStatus status={item.status} />
+          <Text
+            numberOfLines={2}
+            className="mt-[8px] font-heading text-[20px] leading-[26px] text-ink"
+          >
+            {cubemeetTitle(item)}
+          </Text>
+          <Text numberOfLines={1} className="mt-[2px] font-body text-[14px] text-gray-600">
+            {community}
+          </Text>
         </View>
       </View>
+      {showDetails ? (
+        <View>
+          <Hairline />
+          <View className="flex-row gap-[16px]">
+            {item.dateLabel ? <DetailItem icon="calendar-outline" text={item.dateLabel} /> : null}
+            {item.placeLabel ? (
+              <DetailItem
+                icon={item.placeLabel === "Online" ? "globe-outline" : "location-outline"}
+                text={item.placeLabel}
+              />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
-
 // Three card-shaped placeholders, used while the session or the list loads. Static on purpose
 // (no animation): quiet and cheap.
 export function CardSkeletonList() {

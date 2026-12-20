@@ -15,8 +15,17 @@ const COVER_COLORS: Record<CubemeetStatus, [string, string]> = {
 
 const CELLS = [0, 1, 2];
 
-export function CubemeetCover({ status, size = 84 }: { status: CubemeetStatus; size?: number }) {
-  const radius = Math.round(size * 0.19);
+// The radius prop overrides the corner radius (default: 19 percent of the size).
+export function CubemeetCover({
+  status,
+  size = 84,
+  radius: radiusOverride,
+}: {
+  status: CubemeetStatus;
+  size?: number;
+  radius?: number;
+}) {
+  const radius = radiusOverride ?? Math.round(size * 0.19);
   const gap = Math.max(2, Math.round(size * 0.03));
   const pad = Math.round(size * 0.2);
 

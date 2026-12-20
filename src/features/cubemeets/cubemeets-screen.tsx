@@ -8,7 +8,7 @@ import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header"
 import { useSession } from "@/features/auth/auth-provider";
 import { StateBlock } from "@/features/friends/friends-screen";
 
-import { useMyCubemeets, type CubemeetListItem, type CubemeetRole } from "./cubemeets-list";
+import { useMyCubemeets, type CubemeetListItem } from "./cubemeets-list";
 import {
   CardSkeletonList,
   CreateCard,
@@ -29,15 +29,7 @@ const MAX_DRAFTS = 3;
 const NO_MATCH_LINE = "Check the spelling or try part of the name.";
 
 // Every Cubemeet that is not a draft, for the chosen filter and search, 20 at a time.
-function CubemeetsList({
-  filter,
-  search,
-  roles,
-}: {
-  filter: Filter;
-  search: string;
-  roles: Map<string, CubemeetRole>;
-}) {
+function CubemeetsList({ filter, search }: { filter: Filter; search: string }) {
   const { view, items, hasMore, stale, moreState, loadMore, retry } = useCubemeetsList(
     filter === "all" ? null : filter,
     search,
@@ -83,12 +75,15 @@ function CubemeetsList({
 
   return (
     <View>
-      <View accessibilityLiveRegion="polite" style={{ opacity: stale ? 0.5 : 1 }} className="gap-3">
+      <View
+        accessibilityLiveRegion="polite"
+        style={{ opacity: stale ? 0.5 : 1 }}
+        className="gap-[16px]"
+      >
         {items.map((item) => (
           <MeetCard
             key={item.id}
             item={item}
-            role={roles.get(item.id) ?? "participant"}
             onOpen={() => router.push({ pathname: "/cubemeet", params: { id: item.id } })}
           />
         ))}
@@ -135,8 +130,6 @@ export function CubemeetsScreen() {
   // The person's own Cubemeets: their drafts, and their role in each Cubemeet for the chip.
   const { state } = useMyCubemeets(session !== null);
   const mine: CubemeetListItem[] = state.kind === "ready" ? state.items : [];
-  const roles = new Map<string, CubemeetRole>();
-  for (const item of mine) roles.set(item.id, item.role);
 
   const search = query.trim();
   const needle = search.toLocaleLowerCase();
@@ -190,7 +183,7 @@ export function CubemeetsScreen() {
         <View className="mt-6">
           <FilterSwitch selected={filter} onSelect={setFilter} />
           <View className="mt-6">
-            <CubemeetsList filter={filter} search={search} roles={roles} />
+            <CubemeetsList filter={filter} search={search} />
           </View>
         </View>
       </View>
