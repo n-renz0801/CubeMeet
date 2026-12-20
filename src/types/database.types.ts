@@ -440,6 +440,9 @@ isOneToOne: false
 "create_community":
 { Args: { "p_description": string,"p_membership_type"?: string,"p_name": string }; Returns: string
                            },
+"cubemeet_going_count":
+{ Args: { "p_cubemeet_id": string }; Returns: number
+                           },
 "cubemeet_registration_state":
 { Args: { "p_capacity": number,"p_count": number,"p_deadline": string,"p_override": string,"p_status": string }; Returns: string
                            },
@@ -491,7 +494,7 @@ isOneToOne: false
                            },
 "list_cubemeets":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
-              "community_id": string,"community_name": string,"end_date": string,"end_time": string,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
+              "community_id": string,"community_name": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_count": number,"event_names": (string)[],"going_count": number,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
             }[]
                            },
 "mark_all_notifications_read":
