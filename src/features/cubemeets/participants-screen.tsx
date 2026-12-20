@@ -11,8 +11,12 @@ import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header"
 import { StateBlock } from "@/features/friends/friends-screen";
 
 import { CreatorTag, PersonRow } from "./organizer-parts";
-import type { ParticipantRole } from "./participants-api";
+import type { ManagePhase } from "./manage-cubemeet-dialog";
+import type { Participant, ParticipantRole } from "./participants-api";
+import { removeParticipant } from "./remove-participant-api";
+import { RemoveParticipantDialog } from "./remove-participant-dialog";
 import { useParticipants } from "./use-participants";
+import { useRemovalRights } from "./use-removal-rights";
 
 // Plain color strings (icons, placeholders and styles need them): the `primary` and `ink` tokens,
 // the header navy, the tag colors of the Creator tag, the skeleton color, and the search field
@@ -23,6 +27,8 @@ const NAVY = "#1B3FB8";
 const TAG_FILL = "#F5F7FF";
 const TAG_BORDER = "#C3CDEE";
 const BONE = "#DDE5F7";
+// The red of the remove button (the error token).
+const ERROR = "#C62828";
 // Placeholder gray on the white field: about 4.8 to 1.
 const PLACEHOLDER = "#6B7280";
 // The ring around the focused search field (about 3.4 to 1 against the gradient).
@@ -47,6 +53,21 @@ function roleTag(role: ParticipantRole): ReactNode {
   if (role === "creator") return <CreatorTag />;
   if (role === "organizer") return <OrganizerTag />;
   return null;
+}
+
+// The remove button at the right edge of a row: a 44 px pale red circle with a filled icon (the
+// shape of the shared destructive pill, my choice, unconfirmed).
+function RemoveButton({ name, onPress }: { name: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={"Remove " + name + " from this Cubemeet"}
+      onPress={onPress}
+      className="h-11 w-11 items-center justify-center rounded-full bg-error/10 active:bg-error/20"
+    >
+      <Ionicons name="person-remove" size={20} color={ERROR} />
+    </Pressable>
+  );
 }
 
 function ListSkeleton() {
@@ -86,6 +107,11 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<TextInput>(null);
+  const rights = useRemovalRights(cubemeetId);
+  // The person whose removal the dialog asks about, and how the removal is going.
+  const [target, setTarget] = useState<Participant | null>(null);
+  const [phase, setPhase] = useState<ManagePhase>("ready");
+  const [failedText, setFailedText] = useState<string | undefined>(undefined);
 
   const search = query.trim();
   const { view, items, hasMore, stale, moreState, total, loadMore, retry } = useParticipants(
@@ -104,6 +130,57 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   function goBack() {
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: "/cubemeet", params: { id: cubemeetId } });
+  }
+
+  // The creator and organizers remove plain participants; only the creator removes an organizer;
+  // nobody removes the creator or themselves. The database checks again.
+  function canRemove(person: Participant): boolean {
+    if (!rights.canManage || person.id === rights.myId || person.role === "creator") return false;
+    return person.role === "participant" || rights.isCreator;
+  }
+
+  function openDialog(person: Participant) {
+    setPhase("ready");
+    setFailedText(undefined);
+    setTarget(person);
+  }
+
+  function closeDialog() {
+    setTarget(null);
+    setPhase("ready");
+    setFailedText(undefined);
+  }
+
+  // A removal that succeeds closes the dialog and reads the first page again (so the count
+  // follows). A failure keeps the dialog open with the reason; an out-of-date page also reads the
+  // rights and the list again.
+  function confirmRemove() {
+    if (target === null || phase === "working") return;
+    setPhase("working");
+    void removeParticipant(cubemeetId, target.id).then((result) => {
+      if (result.ok) {
+        closeDialog();
+        retry();
+        return;
+      }
+      setFailedText(result.message);
+      setPhase("error");
+      if (result.stale) {
+        rights.reload();
+        retry();
+      }
+    });
+  }
+
+  function rowRight(person: Participant): ReactNode {
+    const tag = roleTag(person.role);
+    if (!canRemove(person)) return tag;
+    return (
+      <View className="flex-row items-center gap-2">
+        {tag}
+        <RemoveButton name={person.name} onPress={() => openDialog(person)} />
+      </View>
+    );
   }
 
   const title = total === null ? "Participants" : "Participants (" + total + ")";
@@ -148,7 +225,7 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
               person={person}
               isFirst={index === 0}
               creator={person.role === "creator"}
-              right={roleTag(person.role)}
+              right={rowRight(person)}
               onPress={
                 person.username
                   ? () => router.push({ pathname: "/users/[id]", params: { id: person.id } })
@@ -231,6 +308,15 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
       >
         <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
       </ScrollView>
+
+      <RemoveParticipantDialog
+        visible={target !== null}
+        name={target?.name ?? ""}
+        phase={phase}
+        failedText={failedText}
+        onCancel={closeDialog}
+        onConfirm={confirmRemove}
+      />
     </View>
   );
 }
