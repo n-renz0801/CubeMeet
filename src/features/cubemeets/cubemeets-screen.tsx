@@ -189,7 +189,7 @@ export function CubemeetsScreen() {
         ) : null}
         <View className="mt-6">
           <FilterSwitch selected={filter} onSelect={setFilter} />
-          <View className="mt-4">
+          <View className="mt-6">
             <CubemeetsList filter={filter} search={search} roles={roles} />
           </View>
         </View>

@@ -203,7 +203,9 @@ export function SectionHeading({
   );
 }
 
-// The switch under the drafts: All, Ongoing, Upcoming, Concluded. Drafts are not part of it.
+// The status pills under the drafts: All, Ongoing, Upcoming, Concluded (drafts are not part of it).
+// Four equal pills in one row, no track behind them. The selected pill is solid primary with white
+// text; the others are white cards with the card shadow.
 export function FilterSwitch({
   selected,
   onSelect,
@@ -212,7 +214,7 @@ export function FilterSwitch({
   onSelect: (filter: Filter) => void;
 }) {
   return (
-    <View accessibilityRole="tablist" className="flex-row rounded-[10px] bg-primary/10 p-1">
+    <View accessibilityRole="tablist" className="flex-row gap-2">
       {FILTERS.map((filter) => {
         const isSelected = filter.key === selected;
         return (
@@ -222,20 +224,20 @@ export function FilterSwitch({
             accessibilityState={{ selected: isSelected }}
             accessibilityLabel={filter.label}
             onPress={() => onSelect(filter.key)}
-            style={isSelected ? CARD_SHADOW : undefined}
+            style={isSelected ? undefined : CARD_SHADOW}
             className={
-              "min-h-[44px] flex-1 items-center justify-center rounded-[6px] px-1" +
-              (isSelected ? " bg-card" : "")
+              "h-[44px] flex-1 items-center justify-center rounded-full px-2 " +
+              (isSelected ? "bg-primary" : "bg-card")
             }
           >
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.8}
+              minimumFontScale={0.85}
               className={
                 isSelected
-                  ? "font-body-semibold text-sm text-primary"
-                  : "font-body-medium text-sm text-gray-600"
+                  ? "font-body-semibold text-[14px] text-white"
+                  : "font-body-medium text-[14px] text-gray-700"
               }
             >
               {filter.label}
@@ -246,7 +248,6 @@ export function FilterSwitch({
     </View>
   );
 }
-
 export function DraftCard({ item, onResume }: { item: CubemeetListItem; onResume: () => void }) {
   return (
     <View style={CARD_SHADOW} className="rounded-[16px] bg-card p-3">
