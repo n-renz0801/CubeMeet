@@ -147,6 +147,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cubemeet_events": {
+                  Row: {
+                    "added_at": string,"cubemeet_id": string,"event_code": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"cubemeet_id": string,"event_code": string
+                  }
+                  Update: {
+                    "added_at"?: string,"cubemeet_id"?: string,"event_code"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cubemeet_events_cubemeet_id_fkey"
+      columns: ["cubemeet_id"]
+isOneToOne: false
+      referencedRelation: "cubemeets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cubemeet_events_event_code_fkey"
+      columns: ["event_code"]
+isOneToOne: false
+      referencedRelation: "event_catalog"
+      referencedColumns: ["code"]
+    }
+                  ]
                 },"cubemeet_organizers": {
                   Row: {
                     "appointed_by": string,"created_at": string,"cubemeet_id": string,"profile_id": string
@@ -263,6 +289,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_catalog": {
+                  Row: {
+                    "code": string,"is_active": boolean,"name": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"is_active"?: boolean,"name": string,"sort_order": number
+                  }
+                  Update: {
+                    "code"?: string,"is_active"?: boolean,"name"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"friendships": {
                   Row: {
                     "accepted_at": string | null,"addressee_id": string,"created_at": string,"id": string,"requester_id": string,"status": string
@@ -350,6 +390,9 @@ isOneToOne: false
             "account_for_email":
 { Args: { "p_email": string }; Returns: string
                            },
+"add_cubemeet_events":
+{ Args: { "p_codes": (string)[],"p_cubemeet_id": string }; Returns: undefined
+                           },
 "appoint_organizer":
 { Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -405,6 +448,11 @@ isOneToOne: false
               "first_member_avatars": (string)[],"first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
             }[]
                            },
+"list_cubemeet_events":
+{ Args: { "p_cubemeet_id": string }; Returns: {
+              "code": string,"is_active": boolean,"name": string,"sort_order": number
+            }[]
+                           },
 "list_cubemeet_participants":
 { Args: { "p_cubemeet_id": string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: {
               "avatar_path": string,"display_name": string,"profile_id": string,"registered_at": string,"role": string,"total_count": number,"username": string
@@ -435,6 +483,9 @@ isOneToOne: false
                            },
 "remove_community_member":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"remove_cubemeet_event":
+{ Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined
                            },
 "remove_friend":
 { Args: { "p_user_id": string }; Returns: undefined
