@@ -63,6 +63,7 @@ const CUBEMEET_TYPES = [
   "registration_confirmed",
   "participant_withdrew",
   "registration_deadline_changed",
+  "removed_from_cubemeet",
 ];
 
 export function isCubemeetNotification(type: string): boolean {

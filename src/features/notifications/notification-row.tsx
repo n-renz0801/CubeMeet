@@ -61,6 +61,9 @@ function describe(type: string): { text: string; withCommunity: boolean; withCub
       withCubemeet: true,
     };
   }
+  if (type === "removed_from_cubemeet") {
+    return { text: "You were removed from", withCommunity: false, withCubemeet: true };
+  }
   return { text: "sent you a notification", withCommunity: false };
 }
 
@@ -153,7 +156,7 @@ export function NotificationRow({
 }: NotificationRowProps) {
   const name = item.actor?.displayName ?? "Someone";
   // Your own registration has no sender: the row starts with the text and shows an icon.
-  const noActor = item.type === "registration_confirmed";
+  const noActor = item.type === "registration_confirmed" || item.type === "removed_from_cubemeet";
   const { text, withCommunity, withCubemeet } = describe(item.type);
   const community = withCommunity ? (item.communityName ?? "a community") : null;
   const cubemeet = withCubemeet ? (item.cubemeetName ?? "a Cubemeet") : null;
@@ -188,8 +191,18 @@ export function NotificationRow({
         >
           <View>
             {noActor ? (
-              <View className="h-11 w-11 items-center justify-center rounded-full bg-primary/10">
-                <Ionicons name="ticket" size={22} color={PRIMARY} />
+              <View
+                className={
+                  item.type === "removed_from_cubemeet"
+                    ? "h-11 w-11 items-center justify-center rounded-full bg-ink/[0.07]"
+                    : "h-11 w-11 items-center justify-center rounded-full bg-primary/10"
+                }
+              >
+                <Ionicons
+                  name={item.type === "removed_from_cubemeet" ? "person-remove" : "ticket"}
+                  size={22}
+                  color={item.type === "removed_from_cubemeet" ? NO_TEXT : PRIMARY}
+                />
               </View>
             ) : (
               <Avatar name={name} path={item.actor?.avatarPath} size={44} />
