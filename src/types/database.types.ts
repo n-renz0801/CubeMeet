@@ -442,6 +442,9 @@ isOneToOne: false
 "remove_organizer":
 { Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
                            },
+"remove_participant":
+{ Args: { "p_cubemeet_id": string,"p_profile_id": string }; Returns: undefined
+                           },
 "respond_to_community_invitation":
 { Args: { "p_accept": boolean,"p_community_id": string }; Returns: undefined
                            },
