@@ -7,8 +7,8 @@ const NAVY = "#1B3FB8";
 
 const COPY = {
   events: {
-    title: "Events are coming later",
-    body: "Events, such as 3x3 or 2x2, will be added in a later update. For now a Cubemeet can be created without any.",
+    title: "Add events after you create it",
+    body: "Events, such as 3x3 or 2x2, are added once the Cubemeet is created. Open it and use the Events section.",
   },
   rounds: {
     title: "Rounds are coming later",
@@ -16,7 +16,8 @@ const COPY = {
   },
 } as const;
 
-// Steps 2 and 3 of the creation flow (Events, Rounds) are built in Phase 7. Until then each is a
+// Steps 2 and 3 of the creation flow (Events, Rounds). Events are added on the Events screen once
+// the Cubemeet exists (Phase 7 slice 7a); Rounds come in slice 7b. Until then each is a
 // quiet placeholder with a short note; the screen's Continue button moves on. The step design is
 // Claude's proposal (session 43) and is not confirmed by the owner.
 export function ComingLaterStep({ kind }: { kind: "events" | "rounds" }) {
