@@ -31,6 +31,8 @@ export default function RootLayout() {
     InstrumentSans_500Medium,
     InstrumentSans_600SemiBold,
     InstrumentSans_700Bold,
+    // The WCA event icons (MIT license, see assets/fonts). Not in tailwind.config.js: only EventIcon uses it.
+    CubingIcons: require("../../assets/fonts/cubing-icons.ttf"),
   });
 
   useEffect(() => {
