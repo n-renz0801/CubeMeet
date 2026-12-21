@@ -16,6 +16,7 @@ import { EditRoundSheet } from "./edit-round-sheet";
 import { EventStatusDialog, type EventStatusKind } from "./event-status-dialog";
 import { setEventEnded } from "./events-api";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
+import { PodiumCard } from "./podium-card";
 import { RemoveRoundDialog } from "./remove-round-dialog";
 import { formatName, removeRound, type Round } from "./rounds-api";
 import { StatusChip } from "./rounds-parts";
@@ -296,6 +297,18 @@ export function RoundsScreen({ cubemeetId, eventCode }: { cubemeetId: string; ev
               This event has ended.
             </Text>
           </View>
+        ) : null}
+        {ended && rounds.length > 0 ? (
+          <PodiumCard
+            key={rounds[rounds.length - 1].id}
+            roundId={rounds[rounds.length - 1].id}
+            onOpenRound={() =>
+              router.push({
+                pathname: "/cubemeet-round",
+                params: { id: cubemeetId, round: rounds[rounds.length - 1].id },
+              })
+            }
+          />
         ) : null}
         {rounds.length === 0 ? (
           <StateBlock
