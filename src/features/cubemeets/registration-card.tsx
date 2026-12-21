@@ -9,6 +9,9 @@ import { InfoRow, PillButton } from "./cubemeet-parts";
 import { DestructivePill, type ManagePhase } from "./manage-cubemeet-dialog";
 import { registerForCubemeet, withdrawFromCubemeet, type Registration } from "./registration-api";
 import { useRegistration } from "./use-registration";
+import { EventPickerSheet } from "./event-picker-sheet";
+import { fetchEvents, type CubemeetEvent } from "./events-api";
+import { MyEvents } from "./my-events";
 import { WithdrawRegistrationDialog } from "./withdraw-registration-dialog";
 
 // Plain color strings (icons and styles need them): the `error` token, the error box, the green
@@ -88,7 +91,7 @@ function ErrorBox({ message }: { message: string }) {
 // Registration for the whole Cubemeet (Phase 6 slice 6a): the count, when it closes, and one
 // action that depends on the state: Register, or "You're registered" with Withdraw, or a disabled
 // reason when it is full or closed. A Concluded Cubemeet shows only the count. The page puts the
-// heading above this card and never shows it for a draft. Picking events comes with Phase 7.
+// heading above this card and never shows it for a draft. Events are picked in a sheet.
 export function RegistrationCard({
   cubemeetId,
   refreshKey,
@@ -102,17 +105,36 @@ export function RegistrationCard({
   const [note, setNote] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [phase, setPhase] = useState<ManagePhase>("ready");
+  // The events offered while registering; null while the sheet has not been opened.
+  const [pickable, setPickable] = useState<CubemeetEvent[] | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerCount, setPickerCount] = useState(0);
 
-  async function onRegister() {
-    setBusy(true);
-    setNote(null);
-    const result = await registerForCubemeet(cubemeetId);
+  // Returns the message of a failed registration, or null.
+  async function register(codes: string[]): Promise<string | null> {
+    const result = await registerForCubemeet(cubemeetId, codes);
     if (result.ok) {
       await refresh();
       AccessibilityInfo.announceForAccessibility("You\u2019re registered");
+      return null;
+    }
+    if (result.stale) await refresh();
+    return result.message;
+  }
+
+  // A Cubemeet with events opens the picker; without events it registers straight away.
+  async function onRegister() {
+    setBusy(true);
+    setNote(null);
+    const events = await fetchEvents(cubemeetId);
+    if (!events.ok) {
+      setNote("Couldn\u2019t load the events. Check your connection and try again.");
+    } else if (events.items.length === 0) {
+      setNote(await register([]));
     } else {
-      setNote(result.message);
-      if (result.stale) await refresh();
+      setPickable(events.items);
+      setPickerCount((count) => count + 1);
+      setPickerOpen(true);
     }
     setBusy(false);
   }
@@ -200,6 +222,17 @@ export function RegistrationCard({
           </View>
         </View>
         <View className="mt-3">
+          <MyEvents
+            cubemeetId={cubemeetId}
+            refreshKey={refreshKey}
+            locked={
+              state === "closed" ||
+              state === "deadline_passed" ||
+              (state === "full" &&
+                registration.deadlineInPast &&
+                registration.manualOverride !== "open")
+            }
+          />
           <DestructivePill
             label="Withdraw"
             icon="exit-outline"
@@ -274,6 +307,17 @@ export function RegistrationCard({
         <View className="mt-3">
           <ErrorBox message={note} />
         </View>
+      ) : null}
+      {pickable ? (
+        <EventPickerSheet
+          key={pickerCount}
+          visible={pickerOpen}
+          mode="register"
+          events={pickable}
+          initialCodes={[]}
+          onClose={() => setPickerOpen(false)}
+          onSubmit={register}
+        />
       ) : null}
       <WithdrawRegistrationDialog
         visible={dialogOpen}

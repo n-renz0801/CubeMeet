@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 // Database access for registering for a whole Cubemeet (Phase 6 slice 6a). The rules are in
-// docs/DECISIONS_AND_OPEN_ITEMS.md, section 9. Picking events waits for Phase 7.
+// docs/DECISIONS_AND_OPEN_ITEMS.md, section 9. Picking events: my-events-api.ts.
 
 export type RegistrationState = "open" | "full" | "closed" | "deadline_passed" | "concluded";
 
@@ -101,13 +101,22 @@ function fail(message: string, stale = false): RegistrationActionResult {
 }
 
 // The database functions raise errors whose message text is the code.
-export async function registerForCubemeet(cubemeetId: string): Promise<RegistrationActionResult> {
+export async function registerForCubemeet(
+  cubemeetId: string,
+  eventCodes: string[] = [],
+): Promise<RegistrationActionResult> {
   try {
-    const { error } = await supabase.rpc("register_for_cubemeet", { p_cubemeet_id: cubemeetId });
+    const { error } = await supabase.rpc("register_for_cubemeet", {
+      p_cubemeet_id: cubemeetId,
+      p_event_codes: eventCodes,
+    });
     if (!error) return { ok: true };
     const text = error.message ?? "";
     // Already registered: the person got what they wanted.
     if (text.includes("already_registered")) return { ok: true };
+    if (text.includes("invalid_events")) {
+      return fail("One of those events was removed. Close this and try again.", true);
+    }
     if (text.includes("registration_full")) return fail(FULL_MESSAGE, true);
     if (text.includes("registration_closed")) return fail(CLOSED_MESSAGE, true);
     if (text.includes("invalid_status") || text.includes("cubemeet_not_found")) {
