@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { rememberSession } from "@/features/auth/account-store";
 import { supabase } from "@/lib/supabase";
 
 type AuthState = {
@@ -36,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       setSession(nextSession);
       setIsLoading(false);
+      // Storage only, no Supabase calls. A failed save just leaves the account out of the list.
+      if (nextSession) rememberSession(nextSession).catch(() => {});
     });
 
     return () => {

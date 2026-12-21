@@ -10,9 +10,9 @@ import {
   LOG_OUT_FAILED_MESSAGE,
   SIGN_OUT_OTHERS_DONE_MESSAGE,
   SIGN_OUT_OTHERS_FAILED_MESSAGE,
-  logOutThisDevice,
   signOutOtherDevices,
 } from "@/features/auth/profile-api";
+import { logOutAndSwitch } from "@/features/auth/account-switch";
 
 // Same value as the `success` token in tailwind.config.js (Ionicons needs a plain color string).
 const SUCCESS = "#17803D";
@@ -148,7 +148,7 @@ function LogOut() {
     if (loggingOut) return;
     setLoggingOut(true);
     setError(null);
-    const ok = await logOutThisDevice();
+    const ok = await logOutAndSwitch();
     if (!ok) {
       setError(LOG_OUT_FAILED_MESSAGE);
       setLoggingOut(false);

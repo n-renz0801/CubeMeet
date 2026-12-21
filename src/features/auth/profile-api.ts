@@ -92,17 +92,6 @@ export async function updateOwnProfile(
   }
 }
 
-// Signs out THIS device only. The scope is passed explicitly because the default signs out
-// every device. The auth provider notices the change and the Profile tab switches by itself.
-export async function logOutThisDevice(): Promise<boolean> {
-  try {
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    return !error;
-  } catch {
-    return false;
-  }
-}
-
 // Ends every OTHER session of this account and keeps this one. No sign-out event fires on
 // this device. A failure returns an error and changes nothing. Another device can keep working
 // until its short-lived access token expires, because an access token cannot be revoked.
