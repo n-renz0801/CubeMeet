@@ -291,14 +291,14 @@ isOneToOne: false
                   ]
                 },"cubemeet_round_entries": {
                   Row: {
-                    "created_at": string,"cubemeet_id": string,"event_code": string,"profile_id": string,"round_id": string
+                    "created_at": string,"cubemeet_id": string,"event_code": string,"profile_id": string,"round_id": string,"source": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"cubemeet_id": string,"event_code": string,"profile_id": string,"round_id": string
+                    "created_at"?: string,"cubemeet_id": string,"event_code": string,"profile_id": string,"round_id": string,"source"?: string
                   }
                   Update: {
-                    "created_at"?: string,"cubemeet_id"?: string,"event_code"?: string,"profile_id"?: string,"round_id"?: string
+                    "created_at"?: string,"cubemeet_id"?: string,"event_code"?: string,"profile_id"?: string,"round_id"?: string,"source"?: string
                   }
                   Relationships: [
                     {
@@ -315,16 +315,42 @@ isOneToOne: false
       referencedColumns: ["id","cubemeet_id","event_code"]
     }
                   ]
-                },"cubemeet_rounds": {
+                },"cubemeet_round_overrides": {
                   Row: {
-                    "created_at": string,"cubemeet_id": string,"event_code": string,"id": string,"round_number": number,"solve_format": string,"status": string
+                    "created_at": string,"kind": string,"profile_id": string,"round_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"cubemeet_id": string,"event_code": string,"id"?: string,"round_number": number,"solve_format": string,"status"?: string
+                    "created_at"?: string,"kind": string,"profile_id": string,"round_id": string
                   }
                   Update: {
-                    "created_at"?: string,"cubemeet_id"?: string,"event_code"?: string,"id"?: string,"round_number"?: number,"solve_format"?: string,"status"?: string
+                    "created_at"?: string,"kind"?: string,"profile_id"?: string,"round_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cubemeet_round_overrides_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cubemeet_round_overrides_round_id_fkey"
+      columns: ["round_id"]
+isOneToOne: false
+      referencedRelation: "cubemeet_rounds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cubemeet_rounds": {
+                  Row: {
+                    "advancement_confirmed_at": string | null,"created_at": string,"cubemeet_id": string,"event_code": string,"id": string,"qualify_method": string,"qualify_value": number | null,"round_number": number,"solve_format": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "advancement_confirmed_at"?: string | null,"created_at"?: string,"cubemeet_id": string,"event_code": string,"id"?: string,"qualify_method"?: string,"qualify_value"?: number | null,"round_number": number,"solve_format": string,"status"?: string
+                  }
+                  Update: {
+                    "advancement_confirmed_at"?: string | null,"created_at"?: string,"cubemeet_id"?: string,"event_code"?: string,"id"?: string,"qualify_method"?: string,"qualify_value"?: number | null,"round_number"?: number,"solve_format"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -423,14 +449,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"category": string,"community_id": string | null,"created_at": string,"cubemeet_id": string | null,"event_code": string | null,"id": string,"read_at": string | null,"type": string,"user_id": string
+                    "actor_id": string | null,"category": string,"community_id": string | null,"created_at": string,"cubemeet_id": string | null,"event_code": string | null,"id": string,"read_at": string | null,"round_number": number | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"category": string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"event_code"?: string | null,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
+                    "actor_id"?: string | null,"category": string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"event_code"?: string | null,"id"?: string,"read_at"?: string | null,"round_number"?: number | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"category"?: string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"event_code"?: string | null,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"category"?: string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"event_code"?: string | null,"id"?: string,"read_at"?: string | null,"round_number"?: number | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -518,6 +544,9 @@ isOneToOne: false
 "conclude_cubemeet":
 { Args: { "p_id": string }; Returns: string
                            },
+"confirm_advancement":
+{ Args: { "p_profile_ids": (string)[],"p_round_id": string }; Returns: undefined
+                           },
 "create_community":
 { Args: { "p_description": string,"p_membership_type"?: string,"p_name": string }; Returns: string
                            },
@@ -526,6 +555,9 @@ isOneToOne: false
                            },
 "cubemeet_going_count":
 { Args: { "p_cubemeet_id": string }; Returns: number
+                           },
+"cubemeet_record_override":
+{ Args: { "p_kind": string,"p_profile_id": string,"p_round_id": string }; Returns: undefined
                            },
 "cubemeet_registration_state":
 { Args: { "p_capacity": number,"p_count": number,"p_deadline": string,"p_override": string,"p_status": string }; Returns: string
@@ -582,12 +614,17 @@ isOneToOne: false
                            },
 "list_cubemeet_rounds":
 { Args: { "p_cubemeet_id": string }; Returns: {
-              "event_code": string,"event_status": string,"round_id": string,"round_number": number,"solve_format": string,"status": string
+              "advancement_confirmed_at": string,"event_code": string,"event_status": string,"qualify_method": string,"qualify_value": number,"round_id": string,"round_number": number,"solve_format": string,"status": string
             }[]
                            },
 "list_cubemeets":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
               "community_id": string,"community_name": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_count": number,"event_names": (string)[],"going_count": number,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
+            }[]
+                           },
+"list_round_advancement":
+{ Args: { "p_round_id": string }; Returns: {
+              "has_next": boolean,"in_next": boolean,"next_solves": number,"override_kind": string,"profile_id": string,"qualifies": boolean,"suggested": boolean
             }[]
                            },
 "list_round_results":
@@ -677,6 +714,9 @@ isOneToOne: false
                            },
 "set_my_events":
 { Args: { "p_cubemeet_id": string,"p_event_codes": (string)[] }; Returns: undefined
+                           },
+"set_round_qualification":
+{ Args: { "p_method": string,"p_round_id": string,"p_value"?: number }; Returns: undefined
                            },
 "set_round_status":
 { Args: { "p_round_id": string,"p_status": string }; Returns: undefined
