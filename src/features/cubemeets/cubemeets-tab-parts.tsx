@@ -8,6 +8,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { CubemeetCover } from "./cubemeet-cover";
 import type { CubemeetStatus } from "./cubemeets-api";
 import type { CubemeetListItem, CubemeetRole } from "./cubemeets-list";
+import { EventIcon } from "./event-icon";
 import type { ListedCubemeet, ListedStatus } from "./list-cubemeets-api";
 
 // The look of the Cubemeets tab lives in this file (layout only, no data logic), so a later full
@@ -251,6 +252,7 @@ export function DraftCard({ item, onResume }: { item: CubemeetListItem; onResume
 }
 
 const COVER_FALLBACK = 72;
+const MAX_EVENT_ICONS = 5;
 
 // The status on the new card: an 8 px dot and the word. The word is always shown, so the dot is
 // never the only signal.
@@ -260,6 +262,21 @@ function CardStatus({ status }: { status: CubemeetStatus }) {
     <View className="flex-row items-center gap-[8px]">
       <View className={"h-[8px] w-[8px] rounded-full " + style.dot} />
       <Text className="font-body-semibold text-[13px] text-ink">{style.label}</Text>
+    </View>
+  );
+}
+
+// How many people are going: an outline people icon and the count.
+function GoingCount({ count }: { count: number }) {
+  return (
+    <View className="shrink-0 flex-row items-center gap-[4px]">
+      <Ionicons name="people-outline" size={16} color={MUTED} />
+      <Text
+        className="font-body text-[14px] text-gray-600"
+        style={{ fontVariant: ["tabular-nums"] }}
+      >
+        {count + " going"}
+      </Text>
     </View>
   );
 }
@@ -281,12 +298,21 @@ function Hairline() {
 }
 
 // A Cubemeet of the list (layout N1, owner decision 21 Dec 2026): the cover and a text group on
-// top, then the date and place. The whole card is one button. The cover is as tall as the text
-// group (measured), so the two line up whatever the length of the title.
+// top, then the date and place, then the event icons. The whole card is one button. The cover is
+// as tall as the text group (measured), so the two line up whatever the length of the title.
 export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () => void }) {
   const [groupHeight, setGroupHeight] = useState<number | null>(null);
   const community = item.communityName ?? "Independent";
   const showDetails = item.dateLabel !== null || item.placeLabel !== null;
+  const shownCodes = item.eventCodes.slice(0, MAX_EVENT_ICONS);
+  const moreEvents = item.eventCount - shownCodes.length;
+  const showEvents = shownCodes.length > 0;
+
+  const eventsText = showEvents
+    ? "events: " +
+      item.eventNames.slice(0, MAX_EVENT_ICONS).join(", ") +
+      (moreEvents > 0 ? " and " + moreEvents + " more" : "")
+    : null;
 
   const spoken = [
     cubemeetTitle(item),
@@ -294,6 +320,8 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
     item.dateLabel,
     item.placeLabel,
     community,
+    eventsText,
+    item.goingCount + " going",
   ]
     .filter(Boolean)
     .join(", ");
@@ -315,7 +343,10 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
             setGroupHeight((current) => (current === height ? current : height));
           }}
         >
-          <CardStatus status={item.status} />
+          <View className="flex-row items-center justify-between gap-[8px]">
+            <CardStatus status={item.status} />
+            <GoingCount count={item.goingCount} />
+          </View>
           <Text
             numberOfLines={2}
             className="mt-[8px] font-heading text-[20px] leading-[26px] text-ink"
@@ -337,6 +368,23 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
                 icon={item.placeLabel === "Online" ? "globe-outline" : "location-outline"}
                 text={item.placeLabel}
               />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+      {showEvents ? (
+        <View>
+          <Hairline />
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className="flex-row items-center gap-[12px]"
+          >
+            {shownCodes.map((code, index) => (
+              <EventIcon key={code} code={code} name={item.eventNames[index]} hidden />
+            ))}
+            {moreEvents > 0 ? (
+              <Text className="font-body-medium text-[13px] text-gray-600">{"+" + moreEvents}</Text>
             ) : null}
           </View>
         </View>

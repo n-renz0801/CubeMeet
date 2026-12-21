@@ -17,6 +17,13 @@ export type ListedCubemeet = {
   // "In person" or "Online". Null when the location is not specified.
   placeLabel: string | null;
   communityName: string | null;
+  // All events of the Cubemeet in catalog order (codes and display names, same order), and how
+  // many there are. The card shows the first five.
+  eventCodes: string[];
+  eventNames: string[];
+  eventCount: number;
+  // Everyone registered, the same number as the Registration card.
+  goingCount: number;
 };
 
 export const LIST_PAGE_SIZE = 20;
@@ -62,6 +69,10 @@ export async function fetchCubemeetsPage(
         dateLabel: buildDateLabel(row, thisYear),
         placeLabel: placeLabelOf(row.location_type),
         communityName: row.community_name,
+        eventCodes: row.event_codes,
+        eventNames: row.event_names,
+        eventCount: row.event_count,
+        goingCount: row.going_count,
       });
     }
     return { ok: true, items, hasMore: data.length > LIST_PAGE_SIZE };
