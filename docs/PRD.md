@@ -490,6 +490,7 @@ Profiles are visible to logged-in users. Users can edit profile picture, display
 - Unique verified email.
 - Password: minimum 8 characters, uppercase, lowercase and number; special characters optional.
 - Login using username or email. Persistent sessions. Forgot password and username.
+- Account switching (Android and iOS; web later): several accounts stay signed in on one device and can be switched without the password. Passwords are never stored. An expired session asks to log in again. Log out removes only the current account.
 - Rate limiting and account-enumeration protection. Security notifications. Session management and revocation.
 - Permanent account deletion with confirmation. Preserve historical competition records as "Deleted User" where appropriate.
 - No age restrictions or date-of-birth collection. Google sign-in deferred.
