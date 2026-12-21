@@ -14,6 +14,7 @@ import { AddPeopleSheet } from "./add-people-sheet";
 import { EntrySheet } from "./entry-sheet";
 import { fetchEvents } from "./events-api";
 import { fetchRegistration } from "./registration-api";
+import { useRoundLive } from "./round-live";
 import { attemptText, fetchRoundResults, formatTime, type ResultRow } from "./round-results-api";
 import { fetchRounds, formatName, type Round } from "./rounds-api";
 import { StatusChip } from "./rounds-parts";
@@ -89,7 +90,7 @@ function Row({
 }
 
 // The Round screen (route `/cubemeet-round?id=&round=`): everyone sees the ranked results. It reads
-// again each time the screen comes into view; live updates come later.
+// again each time the screen comes into view and when the database reports a change.
 export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; roundId: string }) {
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<Loaded | null>(null);
@@ -143,6 +144,9 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       return () => setStatusBarStyle("dark");
     }, [load]),
   );
+
+  // Reads again when the database reports a change to this round.
+  useRoundLive(roundId, load);
 
   function goBack() {
     if (router.canGoBack()) router.back();
