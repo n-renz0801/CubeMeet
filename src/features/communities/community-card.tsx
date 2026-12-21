@@ -1,7 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 
+import { CARD_SHADOW } from "@/components/ui/card-shadow";
+
 import { membershipTypeOf, type CommunityListItem } from "./communities-api";
-import { CommunityCover } from "./community-cover";
+import { CommunityEmblem } from "./community-emblem";
 import { MemberCircles } from "./member-circles";
 
 // "1 member", "128 members" (thousands get a comma).
@@ -11,45 +14,55 @@ export function memberCountLabel(count: number): string {
 
 type CommunityCardProps = {
   community: CommunityListItem;
+  joined?: boolean;
   onPress: () => void;
 };
 
-// One white card of the Communities list (20 px corners, no outline, no shadow). The whole card
-// is one button, so screen readers hear one sentence instead of its parts.
-export function CommunityCard({ community, onPress }: CommunityCardProps) {
-  const type = membershipTypeOf(community);
+// One card of the Communities tab: emblem, name and member count, then the member pictures and how
+// to join. The whole card is one button, so screen readers hear one sentence.
+export function CommunityCard({ community, joined = false, onPress }: CommunityCardProps) {
+  const open = membershipTypeOf(community) === "open";
   const countLabel = memberCountLabel(community.member_count);
-  const joinLabel = type === "open" ? "open to join" : "approval needed to join";
+  const status = joined ? "Joined" : open ? "Open" : "Approval";
+  const spoken = joined ? "joined" : open ? "open to join" : "approval needed to join";
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${community.name}, ${countLabel}, ${joinLabel}`}
+      accessibilityLabel={`${community.name}, ${countLabel}, ${spoken}`}
       onPress={onPress}
-      className="overflow-hidden rounded-[20px] bg-card active:opacity-90"
+      style={CARD_SHADOW}
+      className="rounded-[16px] bg-card p-[16px] active:opacity-90"
     >
-      <CommunityCover name={community.name} membershipType={type} />
-      <View className="flex-row items-center px-4 pb-4 pt-3">
-        <View className="flex-1 pr-3">
-          <Text
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            className="font-heading-extrabold text-[22px] leading-[28px] text-ink"
-          >
+      <View className="flex-row items-center gap-[12px]">
+        <CommunityEmblem name={community.name} size={56} />
+        <View className="flex-1">
+          <Text numberOfLines={2} className="font-heading text-[20px] leading-[26px] text-ink">
             {community.name}
           </Text>
           <Text
-            className="mt-1 font-body text-sm text-gray-600"
+            className="mt-[2px] font-body text-[14px] text-gray-600"
             style={{ fontVariant: ["tabular-nums"] }}
           >
             {countLabel}
           </Text>
         </View>
+        <Ionicons name="chevron-forward" size={20} color="#4B5563" />
+      </View>
+      <View className="mt-[12px] flex-row items-center justify-between border-t border-ink/[0.08] pt-[12px]">
         <MemberCircles
           names={community.first_members}
           avatarPaths={community.first_member_avatars}
           total={community.member_count}
         />
+        <View className="flex-row items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5">
+          <Ionicons
+            name={joined ? "checkmark-circle" : open ? "lock-open" : "lock-closed"}
+            size={14}
+            color="#1B3FB8"
+          />
+          <Text className="font-body-semibold text-[13px] text-ink">{status}</Text>
+        </View>
       </View>
     </Pressable>
   );

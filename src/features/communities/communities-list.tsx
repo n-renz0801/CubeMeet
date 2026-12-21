@@ -1,31 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useNavigation } from "expo-router";
-import { useEffect, useState } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  FlatList,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-import { BellButton } from "@/components/ui/bell-button";
+import { router, useFocusEffect, useNavigation } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
+import { useCallback, useEffect, useState } from "react";
+import { AccessibilityInfo, Animated, FlatList, Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
+import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
-import { SearchField } from "@/components/ui/search-field";
+import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { useSession } from "@/features/auth/auth-provider";
+import { CreateCard, SearchField } from "@/features/cubemeets/cubemeets-tab-parts";
 
 import { LIST_FAILED_MESSAGE, listCommunities, type CommunityListItem } from "./communities-api";
 import { CommunityCard } from "./community-card";
-import { BAND_HEIGHT, COVER_HEIGHT, EMBLEM_SIZE } from "./community-cover";
+import { MyCommunitiesGroup } from "./my-communities";
+import { fetchMyCommunities } from "./my-communities-api";
 
 // Same value as the `primary` token in tailwind.config.js (Ionicons needs a plain color
-// string), and Tailwind gray-200 and gray-300 for the loading skeleton.
+// string), and Tailwind gray-200 for the loading skeleton.
 const PRIMARY = "#2457F5";
 const GRAY_200 = "#E5E7EB";
-const GRAY_300 = "#D1D5DB";
 
 // Opens the create form.
 function openNewCommunity() {
@@ -44,7 +37,10 @@ type LoadState =
   | { status: "ready"; items: CommunityListItem[]; search: string };
 
 export function CommunitiesList() {
-  const insets = useSafeAreaInsets();
+  const { session } = useSession();
+  const userId = session?.user.id;
+  // Empty until read, or when that read fails: everything then shows under "All communities".
+  const [mine, setMine] = useState<CommunityListItem[]>([]);
   const navigation = useNavigation();
   // `query` is what the field shows; `applied` follows it after a short pause so the database is
   // not asked on every key press.
@@ -61,6 +57,25 @@ export function CommunitiesList() {
 
   // Coming back to this tab (for example after creating a community) reloads quietly.
   useEffect(() => navigation.addListener("focus", () => setAttempt((n) => n + 1)), [navigation]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    void fetchMyCommunities(userId).then((result) => {
+      if (!cancelled && result.ok) setMine(result.items);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, attempt]);
+
+  // The header is blue behind the status bar.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("dark");
+    }, []),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -86,129 +101,156 @@ export function CommunitiesList() {
     setAttempt((n) => n + 1);
   }
 
-  let body;
+  const ready = state.status === "ready" ? state : null;
+  const searching = ready !== null && ready.search !== "";
+  const joined = new Set(mine.map((item) => item.id));
+  const items = !ready
+    ? []
+    : searching
+      ? ready.items
+      : ready.items.filter((item) => !joined.has(item.id));
+
+  let empty;
   if (state.status === "loading") {
-    body = <LoadingSkeleton />;
+    empty = <LoadingSkeleton />;
   } else if (state.status === "error") {
-    body = (
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16 }}>
+    empty = (
+      <View>
         <FormError message={LIST_FAILED_MESSAGE} />
         <View className="mt-4">
           <Button label="Try again" variant="tonal" onPress={retry} />
         </View>
-      </ScrollView>
+      </View>
+    );
+  } else if (state.search !== "") {
+    empty = (
+      <EmptyState
+        title={`No match for \u201C${state.search}\u201D`}
+        message="Check the spelling or try part of the name."
+        actionLabel="Clear search"
+        onAction={() => setQuery("")}
+      />
     );
   } else if (state.items.length === 0) {
-    body =
-      state.search === "" ? (
-        <EmptyState
-          title="No communities yet"
-          message="Start the first one and bring your cubing crew together."
-          actionLabel="Create community"
-          actionVariant="primary"
-          onAction={openNewCommunity}
-        />
-      ) : (
-        <EmptyState
-          title={`No match for \u201C${state.search}\u201D`}
-          message="Check the spelling or try part of the name."
-          actionLabel="Clear search"
-          actionVariant="tonal"
-          onAction={() => setQuery("")}
-        />
-      );
-  } else {
-    body = (
-      <FlatList
-        data={state.items}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <CommunityCard community={item} onPress={() => openCommunity(item.id)} />
-        )}
-        ItemSeparatorComponent={Separator}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+    empty = (
+      <EmptyState
+        title="No communities yet"
+        message="Start the first one and bring your cubing crew together."
       />
+    );
+  } else {
+    empty = (
+      <Text className="px-1 font-body text-base text-gray-600">
+        You&apos;ve joined every community.
+      </Text>
     );
   }
 
   return (
     <View className="flex-1 bg-surface">
-      <View className="w-full max-w-[600px] flex-1 self-center">
-        <View className="px-4 pb-4" style={{ paddingTop: insets.top + 12 }}>
-          <View className="flex-row items-center">
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              className="mr-2 flex-1 font-heading-extrabold text-[28px] leading-9 text-ink"
-            >
-              Communities
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="New community"
-              onPress={openNewCommunity}
-              className="mr-1 h-11 flex-row items-center rounded-lg bg-primary/10 pl-2 pr-3 active:bg-primary/20"
-            >
-              <Ionicons name="add" size={22} color={PRIMARY} />
-              <Text className="ml-1 font-body-medium text-base text-primary">New</Text>
-            </Pressable>
-            <BellButton />
-          </View>
-          <View className="mt-4">
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search communities"
-              maxLength={50}
+      <GradientHeader title="Communities" large />
+      <View
+        className="flex-1 overflow-hidden bg-surface"
+        style={{ marginTop: -HEADER_OVERLAP, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}
+      >
+        <FlatList
+          className="w-full max-w-[420px] self-center"
+          data={items}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <CommunityCard
+              community={item}
+              joined={joined.has(item.id)}
+              onPress={() => openCommunity(item.id)}
             />
-          </View>
-        </View>
-        {body}
+          )}
+          ListHeaderComponent={
+            <View>
+              <View className="mb-4">
+                <SearchField value={query} onChangeText={setQuery} label="Search communities" />
+              </View>
+              <View className="mb-6">
+                <CreateCard
+                  title="Create community"
+                  line="Bring your cubing crew together."
+                  icon="people"
+                  onPress={openNewCommunity}
+                />
+              </View>
+              {ready && !searching && mine.length > 0 ? (
+                <View className="mb-6">
+                  <SectionTitle icon="people" title="Your communities" />
+                  <MyCommunitiesGroup items={mine} />
+                </View>
+              ) : null}
+              {ready && items.length > 0 ? (
+                <SectionTitle
+                  icon={searching ? "search" : "compass"}
+                  title={
+                    searching
+                      ? "Results (" + items.length + ")"
+                      : mine.length > 0
+                        ? "Discover"
+                        : "All communities"
+                  }
+                />
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={empty}
+          ItemSeparatorComponent={Separator}
+          contentContainerClassName="px-4 pt-6"
+          contentContainerStyle={{ paddingBottom: 32 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        />
       </View>
     </View>
   );
 }
 
+function SectionTitle({ icon, title }: { icon: "people" | "compass" | "search"; title: string }) {
+  return (
+    <View className="mb-2 flex-row items-center gap-2">
+      <Ionicons name={icon} size={20} color={PRIMARY} />
+      <Text accessibilityRole="header" className="font-heading text-xl text-ink">
+        {title}
+      </Text>
+    </View>
+  );
+}
+
 function Separator() {
-  return <View className="h-4" />;
+  return <View className="h-[16px]" />;
 }
 
 type EmptyStateProps = {
   title: string;
   message: string;
-  actionLabel: string;
-  actionVariant: "primary" | "tonal";
-  onAction: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
 };
 
-// Used for "no communities yet" and "no search result": a pale sticker tile, a title, one line
-// and one button. A ScrollView with handled taps keeps the button working while the keyboard is up.
-function EmptyState({ title, message, actionLabel, actionVariant, onAction }: EmptyStateProps) {
+// Used for "no communities yet" and "no search result".
+function EmptyState({ title, message, actionLabel, onAction }: EmptyStateProps) {
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 40, paddingBottom: 24 }}
-    >
-      <View className="items-center">
-        <StickerTile />
-        <Text
-          accessibilityRole="header"
-          className="mt-6 text-center font-heading-extrabold text-[22px] leading-7 text-ink"
-        >
-          {title}
-        </Text>
-        <Text className="mt-2 max-w-[300px] text-center font-body text-base text-gray-600">
-          {message}
-        </Text>
+    <View className="items-center px-2 pt-4">
+      <StickerTile />
+      <Text
+        accessibilityRole="header"
+        className="mt-6 text-center font-heading-extrabold text-[22px] leading-7 text-ink"
+      >
+        {title}
+      </Text>
+      <Text className="mt-2 max-w-[300px] text-center font-body text-base text-gray-600">
+        {message}
+      </Text>
+      {actionLabel && onAction ? (
         <View className="mt-6 min-w-[200px]">
-          <Button label={actionLabel} variant={actionVariant} onPress={onAction} />
+          <Button label={actionLabel} variant="tonal" onPress={onAction} />
         </View>
-      </View>
-    </ScrollView>
+      ) : null}
+    </View>
   );
 }
 
@@ -268,11 +310,7 @@ function LoadingSkeleton() {
   }, [opacity, reduceMotion]);
 
   return (
-    <Animated.View
-      accessible
-      accessibilityLabel="Loading communities"
-      style={{ opacity, paddingHorizontal: 16, gap: 16 }}
-    >
+    <Animated.View accessible accessibilityLabel="Loading communities" style={{ opacity, gap: 16 }}>
       <SkeletonCard />
       <SkeletonCard />
     </Animated.View>
@@ -280,36 +318,17 @@ function LoadingSkeleton() {
 }
 
 function SkeletonCard() {
+  const bone = { backgroundColor: GRAY_200 };
   return (
-    <View className="overflow-hidden rounded-[20px] bg-card">
-      <View style={{ height: COVER_HEIGHT }}>
-        <View style={{ height: BAND_HEIGHT, backgroundColor: GRAY_200 }} />
-        <View
-          className="absolute left-4 rounded-[20px] bg-card p-1"
-          style={{ top: BAND_HEIGHT - EMBLEM_SIZE / 2, width: EMBLEM_SIZE, height: EMBLEM_SIZE }}
-        >
-          <View className="flex-1 rounded-2xl" style={{ backgroundColor: GRAY_300 }} />
+    <View style={CARD_SHADOW} className="rounded-[16px] bg-card p-[16px]">
+      <View className="flex-row items-center gap-3">
+        <View className="h-14 w-14 rounded-2xl" style={bone} />
+        <View className="flex-1 gap-2">
+          <View className="h-5 w-2/3 rounded-lg" style={bone} />
+          <View className="h-3 w-20 rounded-md" style={bone} />
         </View>
       </View>
-      <View className="flex-row items-center px-4 pb-4 pt-3">
-        <View className="h-[52px] flex-1 justify-center pr-3">
-          <View
-            className="h-5 w-[200px] max-w-full rounded-lg"
-            style={{ backgroundColor: GRAY_200 }}
-          />
-          <View className="mt-2 h-3 w-20 rounded-md" style={{ backgroundColor: GRAY_200 }} />
-        </View>
-        <View className="flex-row">
-          <View
-            className="h-11 w-11 rounded-full border-[3px] border-card"
-            style={{ backgroundColor: GRAY_200 }}
-          />
-          <View
-            className="h-11 w-11 rounded-full border-[3px] border-card"
-            style={{ backgroundColor: GRAY_200, marginLeft: -14 }}
-          />
-        </View>
-      </View>
+      <View className="mt-3 h-11 w-24 rounded-full" style={bone} />
     </View>
   );
 }

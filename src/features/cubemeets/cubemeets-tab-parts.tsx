@@ -65,9 +65,11 @@ function StatusLabel({ status }: { status: CubemeetStatus }) {
 export function SearchField({
   value,
   onChangeText,
+  label = "Search Cubemeets",
 }: {
   value: string;
   onChangeText: (text: string) => void;
+  label?: string;
 }) {
   const inputRef = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
@@ -80,8 +82,8 @@ export function SearchField({
       <Ionicons name="search" size={20} color={MUTED} />
       <TextInput
         ref={inputRef}
-        accessibilityLabel="Search Cubemeets"
-        placeholder="Search Cubemeets"
+        accessibilityLabel={label}
+        placeholder={label}
         placeholderTextColor={MUTED}
         value={value}
         onChangeText={onChangeText}
@@ -110,11 +112,21 @@ export function SearchField({
   );
 }
 
-export function CreateCard({ onPress }: { onPress: () => void }) {
+export function CreateCard({
+  onPress,
+  title = "Create Cubemeet",
+  line = "Start a new meetup or competition.",
+  icon = "cube",
+}: {
+  onPress: () => void;
+  title?: string;
+  line?: string;
+  icon?: IconName;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Create Cubemeet. Start a new meetup or competition."
+      accessibilityLabel={title + ". " + line}
       onPress={onPress}
       style={CARD_SHADOW}
       className="flex-row items-center gap-3 rounded-[16px] bg-card p-4 active:opacity-90"
@@ -125,13 +137,11 @@ export function CreateCard({ onPress }: { onPress: () => void }) {
         style={{ width: 44, height: 44, borderRadius: 10 }}
         className="items-center justify-center bg-primary/10"
       >
-        <Ionicons name="cube" size={24} color={PRIMARY} />
+        <Ionicons name={icon} size={24} color={PRIMARY} />
       </View>
       <View className="flex-1">
-        <Text className="font-heading text-lg text-ink">Create Cubemeet</Text>
-        <Text className="mt-1 font-body text-sm text-gray-600">
-          Start a new meetup or competition.
-        </Text>
+        <Text className="font-heading text-lg text-ink">{title}</Text>
+        <Text className="mt-1 font-body text-sm text-gray-600">{line}</Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={MUTED} />
     </Pressable>
