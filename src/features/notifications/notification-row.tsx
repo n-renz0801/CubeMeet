@@ -19,7 +19,10 @@ const NO_FILL = "#ECEEF2";
 const NO_TEXT = "#3B4458";
 
 // The text after the sender's name. `withCommunity` means the community name follows it.
-function describe(type: string): { text: string; withCommunity: boolean; withCubemeet?: boolean } {
+function describe(
+  type: string,
+  eventName: string | null,
+): { text: string; withCommunity: boolean; withCubemeet?: boolean } {
   if (type === "friend_request_received") {
     return { text: "sent you a friend request", withCommunity: false };
   }
@@ -60,6 +63,14 @@ function describe(type: string): { text: string; withCommunity: boolean; withCub
       withCommunity: false,
       withCubemeet: true,
     };
+  }
+  if (type === "event_withdrew") {
+    const text = "dropped " + (eventName ?? "an event") + " in";
+    return { text, withCommunity: false, withCubemeet: true };
+  }
+  if (type === "event_removed") {
+    const text = (eventName ?? "An event") + " was removed from";
+    return { text, withCommunity: false, withCubemeet: true };
   }
   if (type === "removed_from_cubemeet") {
     return { text: "You were removed from", withCommunity: false, withCubemeet: true };
@@ -103,7 +114,7 @@ function TypeBadge({ type }: { type: string }) {
     fill = NO_TEXT;
   } else if (type === "organizer_appointed") {
     icon = <Ionicons name="ribbon" size={11} color="#FFFFFF" />;
-  } else if (type === "participant_withdrew") {
+  } else if (type === "participant_withdrew" || type === "event_withdrew") {
     icon = <Ionicons name="exit" size={11} color="#FFFFFF" />;
     fill = NO_TEXT;
   } else if (type === "registration_deadline_changed") {
@@ -156,8 +167,9 @@ export function NotificationRow({
 }: NotificationRowProps) {
   const name = item.actor?.displayName ?? "Someone";
   // Your own registration has no sender: the row starts with the text and shows an icon.
-  const noActor = item.type === "registration_confirmed" || item.type === "removed_from_cubemeet";
-  const { text, withCommunity, withCubemeet } = describe(item.type);
+  const removal = item.type === "removed_from_cubemeet" || item.type === "event_removed";
+  const noActor = item.type === "registration_confirmed" || removal;
+  const { text, withCommunity, withCubemeet } = describe(item.type, item.eventName);
   const community = withCommunity ? (item.communityName ?? "a community") : null;
   const cubemeet = withCubemeet ? (item.cubemeetName ?? "a Cubemeet") : null;
   // The name after the text (the community or the Cubemeet); bold when it is a real name.
@@ -193,15 +205,21 @@ export function NotificationRow({
             {noActor ? (
               <View
                 className={
-                  item.type === "removed_from_cubemeet"
+                  removal
                     ? "h-11 w-11 items-center justify-center rounded-full bg-ink/[0.07]"
                     : "h-11 w-11 items-center justify-center rounded-full bg-primary/10"
                 }
               >
                 <Ionicons
-                  name={item.type === "removed_from_cubemeet" ? "person-remove" : "ticket"}
+                  name={
+                    item.type === "event_removed"
+                      ? "remove-circle"
+                      : removal
+                        ? "person-remove"
+                        : "ticket"
+                  }
                   size={22}
-                  color={item.type === "removed_from_cubemeet" ? NO_TEXT : PRIMARY}
+                  color={removal ? NO_TEXT : PRIMARY}
                 />
               </View>
             ) : (

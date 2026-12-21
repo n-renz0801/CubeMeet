@@ -22,6 +22,8 @@ export type NotificationItem = {
   communityName: string | null;
   cubemeetId: string | null;
   cubemeetName: string | null;
+  // Set only for the two event types.
+  eventName: string | null;
   action: NotificationAction | null;
 };
 
@@ -37,6 +39,7 @@ type NotificationRow = {
   actor: ActorRow | null;
   community: { name: string } | null;
   cubemeet: { name: string } | null;
+  event: { name: string } | null;
 };
 
 // How many of the newest notifications the screen loads. There is no paging yet.
@@ -64,6 +67,8 @@ const CUBEMEET_TYPES = [
   "participant_withdrew",
   "registration_deadline_changed",
   "removed_from_cubemeet",
+  "event_withdrew",
+  "event_removed",
 ];
 
 export function isCubemeetNotification(type: string): boolean {
@@ -256,7 +261,7 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, user_id, type, created_at, read_at, community_id, cubemeet_id, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name), cubemeet:cubemeets(name)",
+      "id, user_id, type, created_at, read_at, community_id, cubemeet_id, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name), cubemeet:cubemeets(name), event:event_catalog(name)",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -281,6 +286,7 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
     communityName: row.community?.name ?? null,
     cubemeetId: row.cubemeet_id,
     cubemeetName: row.cubemeet?.name ?? null,
+    eventName: row.event?.name ?? null,
     action: actions.get(row.id) ?? null,
   }));
 }
