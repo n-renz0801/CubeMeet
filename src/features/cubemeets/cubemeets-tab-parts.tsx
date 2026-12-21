@@ -392,23 +392,36 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
     </Pressable>
   );
 }
-// Three card-shaped placeholders, used while the session or the list loads. Static on purpose
-// (no animation): quiet and cheap.
+// Three placeholders in the shape of the Cubemeet card (cover block, three text bars, a hairline
+// and a row of event blocks), used while the session or the list loads. Static on purpose (no
+// animation): quiet and cheap.
 export function CardSkeletonList() {
   return (
     <View
       accessible
       accessibilityLabel="Loading Cubemeets"
       accessibilityLiveRegion="polite"
-      className="gap-3"
+      className="gap-[16px]"
     >
       {[0, 1, 2].map((index) => (
-        <View key={index} className="flex-row gap-3 rounded-[16px] bg-card p-3">
-          <View style={{ width: 84, height: 84 }} className="rounded-[16px] bg-gray-200" />
-          <View className="flex-1 justify-center gap-2">
-            <View className="h-4 w-3/4 rounded-[6px] bg-gray-200" />
-            <View className="h-3 w-1/2 rounded-[6px] bg-gray-200" />
-            <View className="h-3 w-3/5 rounded-[6px] bg-gray-200" />
+        <View key={index} className="rounded-[16px] bg-card p-[16px]">
+          <View className="flex-row items-start gap-[12px]">
+            <View style={{ width: 72, height: 72 }} className="rounded-[10px] bg-gray-200" />
+            <View className="flex-1 gap-[8px]">
+              <View className="h-[13px] w-1/3 rounded-[6px] bg-gray-200" />
+              <View className="h-[20px] w-3/4 rounded-[6px] bg-gray-200" />
+              <View className="h-[14px] w-1/2 rounded-[6px] bg-gray-200" />
+            </View>
+          </View>
+          <View className="my-[12px] h-[1px] bg-ink/10" />
+          <View className="flex-row gap-[12px]">
+            {[0, 1, 2, 3, 4].map((slot) => (
+              <View
+                key={slot}
+                style={{ width: 22, height: 22 }}
+                className="rounded-[6px] bg-gray-200"
+              />
+            ))}
           </View>
         </View>
       ))}
