@@ -516,7 +516,7 @@ isOneToOne: false
                            },
 "list_cubemeet_participants":
 { Args: { "p_cubemeet_id": string,"p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: {
-              "avatar_path": string,"display_name": string,"profile_id": string,"registered_at": string,"role": string,"total_count": number,"username": string
+              "avatar_path": string,"display_name": string,"event_codes": (string)[],"event_names": (string)[],"profile_id": string,"registered_at": string,"role": string,"total_count": number,"username": string
             }[]
                            },
 "list_cubemeet_rounds":
@@ -561,6 +561,9 @@ isOneToOne: false
                            },
 "remove_participant":
 { Args: { "p_cubemeet_id": string,"p_profile_id": string }; Returns: undefined
+                           },
+"remove_participant_event":
+{ Args: { "p_code": string,"p_cubemeet_id": string,"p_profile_id": string }; Returns: undefined
                            },
 "remove_round":
 { Args: { "p_round_id": string }; Returns: undefined
