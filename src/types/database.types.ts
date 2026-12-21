@@ -175,14 +175,14 @@ isOneToOne: false
                   ]
                 },"cubemeet_events": {
                   Row: {
-                    "added_at": string,"cubemeet_id": string,"event_code": string
+                    "added_at": string,"cubemeet_id": string,"ended_at": string | null,"event_code": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_at"?: string,"cubemeet_id": string,"event_code": string
+                    "added_at"?: string,"cubemeet_id": string,"ended_at"?: string | null,"event_code": string
                   }
                   Update: {
-                    "added_at"?: string,"cubemeet_id"?: string,"event_code"?: string
+                    "added_at"?: string,"cubemeet_id"?: string,"ended_at"?: string | null,"event_code"?: string
                   }
                   Relationships: [
                     {
@@ -490,6 +490,9 @@ isOneToOne: false
 "delete_notification":
 { Args: { "p_notification_id": string }; Returns: undefined
                            },
+"end_event":
+{ Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined
+                           },
 "get_registration":
 { Args: { "p_cubemeet_id": string }; Returns: {
               "can_manage": boolean,"capacity": number,"deadline": string,"is_registered": boolean,"manual_override": string,"my_registered_at": string,"participant_count": number,"state": string
@@ -511,7 +514,7 @@ isOneToOne: false
                            },
 "list_cubemeet_events":
 { Args: { "p_cubemeet_id": string }; Returns: {
-              "code": string,"is_active": boolean,"name": string,"sort_order": number
+              "code": string,"is_active": boolean,"is_ended": boolean,"name": string,"sort_order": number
             }[]
                            },
 "list_cubemeet_participants":
@@ -567,6 +570,9 @@ isOneToOne: false
                            },
 "remove_round":
 { Args: { "p_round_id": string }; Returns: undefined
+                           },
+"reopen_event":
+{ Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined
                            },
 "respond_to_community_invitation":
 { Args: { "p_accept": boolean,"p_community_id": string }; Returns: undefined
