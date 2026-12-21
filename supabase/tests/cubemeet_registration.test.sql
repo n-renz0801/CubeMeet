@@ -11,9 +11,9 @@ insert into public.profiles (id, username, display_name, terms_accepted_version,
   ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'dave_r', 'Dave', 'test', now());
 
 -- Permissions (as the test owner)
-select is(has_function_privilege('anon', 'public.register_for_cubemeet(uuid)', 'execute'),
+select is(has_function_privilege('anon', 'public.register_for_cubemeet(uuid, text[])', 'execute'),
   false, 'anon cannot execute register_for_cubemeet');
-select is(has_function_privilege('authenticated', 'public.register_for_cubemeet(uuid)', 'execute'),
+select is(has_function_privilege('authenticated', 'public.register_for_cubemeet(uuid, text[])', 'execute'),
   true, 'authenticated can execute register_for_cubemeet');
 select is(has_function_privilege('anon', 'public.withdraw_from_cubemeet(uuid)', 'execute'),
   false, 'anon cannot execute withdraw_from_cubemeet');
