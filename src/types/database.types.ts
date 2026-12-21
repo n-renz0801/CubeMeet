@@ -590,6 +590,11 @@ isOneToOne: false
               "community_id": string,"community_name": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_count": number,"event_names": (string)[],"going_count": number,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
             }[]
                            },
+"list_round_results":
+{ Args: { "p_round_id": string }; Returns: {
+              "attempts": Json,"avatar_path": string,"average_cs": number,"average_kind": string,"display_name": string,"profile_id": string,"required": number,"result_rank": number,"single_cs": number,"submitted": number,"username": string
+            }[]
+                           },
 "mark_all_notifications_read":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
