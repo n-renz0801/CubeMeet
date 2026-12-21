@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
+import { removeRoundEntry } from "./round-entries-api";
 import { formatTime } from "./round-results-api";
 import { BottomSheet } from "./rounds-parts";
 import {
@@ -107,6 +108,7 @@ export function EntrySheet({
   const [plus2, setPlus2] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [message, setMessage] = useState("");
 
   // Shows one attempt in the fields.
@@ -192,6 +194,19 @@ export function EntrySheet({
     );
   }
 
+  // Takes the person out of the round and deletes their solves in it.
+  function removeFromRound() {
+    if (busy || solves === null) return;
+    if (!confirmRemove) {
+      setConfirmRemove(true);
+      return;
+    }
+    setBusy(true);
+    void removeRoundEntry(roundId, profileId).then((result) => finish(result, onClose));
+  }
+
+  const solveCount = solves?.length ?? 0;
+
   return (
     <BottomSheet
       visible
@@ -208,6 +223,26 @@ export function EntrySheet({
               disabled={busy}
               onPress={remove}
             />
+          ) : null}
+          {organizer ? (
+            <View className="gap-2">
+              {confirmRemove ? (
+                <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
+                  {solveCount > 0
+                    ? "Their " +
+                      solveCount +
+                      (solveCount === 1 ? " solve" : " solves") +
+                      " in this round will be deleted."
+                    : "They will be removed from this round."}
+                </Text>
+              ) : null}
+              <Button
+                label={confirmRemove ? "Tap again to remove" : "Remove from round"}
+                variant={confirmRemove ? "danger" : "tonal"}
+                disabled={busy || solves === null}
+                onPress={removeFromRound}
+              />
+            </View>
           ) : null}
         </View>
       }

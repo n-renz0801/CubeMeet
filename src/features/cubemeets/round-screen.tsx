@@ -10,6 +10,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import { StateBlock } from "@/features/friends/friends-screen";
 
+import { AddPeopleSheet } from "./add-people-sheet";
 import { EntrySheet } from "./entry-sheet";
 import { fetchEvents } from "./events-api";
 import { fetchRegistration } from "./registration-api";
@@ -96,6 +97,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
   // Only the newest read may change the screen.
   const latest = useRef(0);
   const [entry, setEntry] = useState<ResultRow | null>(null);
+  const [adding, setAdding] = useState(false);
 
   // Called directly after every change (the React Compiler is on, so a counter in an effect's
   // dependencies is not a reliable trigger). State is set inside the promise callback.
@@ -210,6 +212,11 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
             ))}
           </View>
         )}
+        {data.organizer ? (
+          <View className="mt-4">
+            <Button label="Add people" variant="tonal" onPress={() => setAdding(true)} />
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -229,6 +236,15 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       >
         <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
       </ScrollView>
+      {adding && round !== null ? (
+        <AddPeopleSheet
+          cubemeetId={cubemeetId}
+          roundId={roundId}
+          eventCode={round.eventCode}
+          onClose={() => setAdding(false)}
+          onChanged={load}
+        />
+      ) : null}
       {entry !== null ? (
         <EntrySheet
           key={entry.profileId}
