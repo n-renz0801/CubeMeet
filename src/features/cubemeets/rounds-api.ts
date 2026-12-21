@@ -1,0 +1,184 @@
+import { supabase } from "@/lib/supabase";
+
+// Database access for the rounds of a Cubemeet (Phase 7 slice 7b). The rules are in
+// docs/DECISIONS_AND_OPEN_ITEMS.md, section 9 (bullet "Phase 7 slice 7b rounds"): rounds are
+// numbered in order per event; only the LAST round of an event can be removed; a round's status
+// changes in any direction, by hand; the solve format is picked when the round is added (Average of
+// 5 preselected) and can change later. The creator and organizers of an Upcoming or Ongoing
+// Cubemeet change rounds; everyone who can read the Cubemeet can read them.
+
+export type RoundFormat = "bo1" | "bo2" | "bo3" | "mo3" | "ao5";
+export type RoundStatus = "upcoming" | "ongoing" | "completed";
+
+// The formats in the order the sheets list them (Average of 5 first, the default).
+export const ROUND_FORMATS: { code: RoundFormat; name: string }[] = [
+  { code: "ao5", name: "Average of 5" },
+  { code: "mo3", name: "Mean of 3" },
+  { code: "bo3", name: "Best of 3" },
+  { code: "bo2", name: "Best of 2" },
+  { code: "bo1", name: "Best of 1" },
+];
+export const DEFAULT_FORMAT: RoundFormat = "ao5";
+
+export const ROUND_STATUSES: { code: RoundStatus; name: string }[] = [
+  { code: "upcoming", name: "Upcoming" },
+  { code: "ongoing", name: "Ongoing" },
+  { code: "completed", name: "Completed" },
+];
+
+export function formatName(code: RoundFormat): string {
+  return ROUND_FORMATS.find((item) => item.code === code)?.name ?? code;
+}
+
+export function statusName(code: RoundStatus): string {
+  return ROUND_STATUSES.find((item) => item.code === code)?.name ?? code;
+}
+
+// One round. `eventStatus` is the derived status of its event (the same on every round of it).
+export type Round = {
+  id: string;
+  eventCode: string;
+  number: number;
+  format: RoundFormat;
+  status: RoundStatus;
+  eventStatus: RoundStatus;
+};
+
+export type RoundsResult = { ok: true; items: Round[] } | { ok: false };
+
+// `stale: true` means the page was out of date (the round or event is gone, the Cubemeet changed
+// status, or the caller's rights changed), so the caller should read everything again.
+export type ChangeRoundsResult = { ok: true } | { ok: false; message: string; stale: boolean };
+
+function toFormat(value: string): RoundFormat {
+  return ROUND_FORMATS.some((item) => item.code === value)
+    ? (value as RoundFormat)
+    : DEFAULT_FORMAT;
+}
+
+function toStatus(value: string): RoundStatus {
+  return value === "ongoing" || value === "completed" ? value : "upcoming";
+}
+
+// "No rounds yet", or "2 rounds · Ongoing" (the rounds of ONE event).
+export function roundSummary(rounds: Round[]): string {
+  if (rounds.length === 0) return "No rounds yet";
+  const count = rounds.length === 1 ? "1 round" : rounds.length + " rounds";
+  return count + " \u00b7 " + statusName(rounds[0].eventStatus);
+}
+
+const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
+const UNAVAILABLE_MESSAGE = "Rounds can\u2019t be changed on this Cubemeet any more.";
+const INVALID_MESSAGE = "That choice isn\u2019t available. Close this and try again.";
+const EVENT_GONE_MESSAGE = "This event isn\u2019t on the Cubemeet any more.";
+const ROUND_GONE_MESSAGE = "This round isn\u2019t there any more.";
+const NOT_LAST_MESSAGE = "Only the last round of an event can be removed.";
+const ADD_FAILED_MESSAGE = "Couldn\u2019t add the round. Check your connection and try again.";
+const CHANGE_FAILED_MESSAGE = "Couldn\u2019t save the change. Check your connection and try again.";
+const REMOVE_FAILED_MESSAGE =
+  "Couldn\u2019t remove this round. Check your connection and try again.";
+
+function fail(message: string, stale = false): ChangeRoundsResult {
+  return { ok: false, message, stale };
+}
+
+// The database functions raise errors whose message text is the code.
+function failFrom(text: string, fallback: string): ChangeRoundsResult {
+  if (text.includes("invalid_round_status") || text.includes("invalid_format")) {
+    return fail(INVALID_MESSAGE);
+  }
+  if (text.includes("not_last_round")) return fail(NOT_LAST_MESSAGE, true);
+  if (text.includes("event_not_found")) return fail(EVENT_GONE_MESSAGE, true);
+  if (text.includes("round_not_found")) return fail(ROUND_GONE_MESSAGE, true);
+  if (text.includes("invalid_status") || text.includes("cubemeet_not_found")) {
+    return fail(UNAVAILABLE_MESSAGE, true);
+  }
+  if (text.includes("not_signed_in")) return fail(SESSION_MESSAGE);
+  return fail(fallback);
+}
+
+// Every round of one Cubemeet: events in catalog order, rounds in number order.
+export async function fetchRounds(cubemeetId: string): Promise<RoundsResult> {
+  try {
+    const { data, error } = await supabase.rpc("list_cubemeet_rounds", {
+      p_cubemeet_id: cubemeetId,
+    });
+    if (error || !data) return { ok: false };
+    return {
+      ok: true,
+      items: data.map((row) => ({
+        id: row.round_id,
+        eventCode: row.event_code,
+        number: row.round_number,
+        format: toFormat(row.solve_format),
+        status: toStatus(row.status),
+        eventStatus: toStatus(row.event_status),
+      })),
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function addRound(
+  cubemeetId: string,
+  eventCode: string,
+  format: RoundFormat,
+): Promise<ChangeRoundsResult> {
+  try {
+    const { error } = await supabase.rpc("add_round", {
+      p_cubemeet_id: cubemeetId,
+      p_event_code: eventCode,
+      p_solve_format: format,
+    });
+    if (!error) return { ok: true };
+    return failFrom(error.message ?? "", ADD_FAILED_MESSAGE);
+  } catch {
+    return fail(ADD_FAILED_MESSAGE);
+  }
+}
+
+export async function changeRoundFormat(
+  roundId: string,
+  format: RoundFormat,
+): Promise<ChangeRoundsResult> {
+  try {
+    const { error } = await supabase.rpc("change_round_format", {
+      p_round_id: roundId,
+      p_solve_format: format,
+    });
+    if (!error) return { ok: true };
+    return failFrom(error.message ?? "", CHANGE_FAILED_MESSAGE);
+  } catch {
+    return fail(CHANGE_FAILED_MESSAGE);
+  }
+}
+
+export async function setRoundStatus(
+  roundId: string,
+  status: RoundStatus,
+): Promise<ChangeRoundsResult> {
+  try {
+    const { error } = await supabase.rpc("set_round_status", {
+      p_round_id: roundId,
+      p_status: status,
+    });
+    if (!error) return { ok: true };
+    return failFrom(error.message ?? "", CHANGE_FAILED_MESSAGE);
+  } catch {
+    return fail(CHANGE_FAILED_MESSAGE);
+  }
+}
+
+export async function removeRound(roundId: string): Promise<ChangeRoundsResult> {
+  try {
+    const { error } = await supabase.rpc("remove_round", { p_round_id: roundId });
+    if (!error) return { ok: true };
+    const text = error.message ?? "";
+    // Already gone (someone else removed it): the person got what they wanted, the list reloads.
+    if (text.includes("round_not_found")) return { ok: true };
+    return failFrom(text, REMOVE_FAILED_MESSAGE);
+  } catch {
+    return fail(REMOVE_FAILED_MESSAGE);
+  }
+}

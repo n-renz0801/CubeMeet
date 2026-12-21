@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,13 +15,15 @@ import { PillButton } from "./cubemeet-parts";
 import { removeEvent, type CubemeetEvent } from "./events-api";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
 import { RemoveEventDialog } from "./remove-event-dialog";
+import { roundSummary } from "./rounds-api";
 import { useEvents } from "./use-events";
 import { useRemovalRights } from "./use-removal-rights";
 
-// Plain color strings (icons and styles need them): the `primary` and `error` tokens, the skeleton
-// color and the note text of the Cubemeet page.
+// Plain color strings (icons and styles need them): the `primary` and `error` tokens, the muted
+// chevron gray, the skeleton color and the note text of the Cubemeet page.
 const PRIMARY = "#2457F5";
 const ERROR = "#C62828";
+const QUIET_TEXT = "#475066";
 const BONE = "#DDE5F7";
 const NOTE_TEXT = "#2B3566";
 const CONCLUDED_NOTE = "This Cubemeet is concluded and can\u2019t be changed.";
@@ -41,13 +43,20 @@ function RemoveButton({ name, onPress }: { name: string; onPress: () => void }) 
   );
 }
 
+// One event: tile, name and its round summary ("2 rounds, Ongoing" or "No rounds yet"). The whole
+// left part opens that event's Rounds screen (everyone can look); the remove circle is a separate
+// control at the right edge, for managers only.
 function EventRow({
   event,
+  summary,
   isFirst,
+  onOpen,
   onRemove,
 }: {
   event: CubemeetEvent;
+  summary: string;
   isFirst: boolean;
+  onOpen: () => void;
   onRemove?: () => void;
 }) {
   return (
@@ -57,16 +66,29 @@ function EventRow({
         (isFirst ? "" : " border-t border-ink/[0.08]")
       }
     >
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="h-11 w-11 items-center justify-center rounded-[10px] bg-primary/10"
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={event.name + ", " + summary + ". Opens the rounds."}
+        onPress={onOpen}
+        className="min-h-11 flex-1 flex-row items-center gap-3 active:opacity-80"
       >
-        <Ionicons name="cube" size={22} color={PRIMARY} />
-      </View>
-      <Text numberOfLines={2} className="flex-1 font-body-medium text-base text-ink">
-        {event.name}
-      </Text>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="h-11 w-11 items-center justify-center rounded-[10px] bg-primary/10"
+        >
+          <Ionicons name="cube" size={22} color={PRIMARY} />
+        </View>
+        <View className="flex-1">
+          <Text numberOfLines={2} className="font-body-medium text-base text-ink">
+            {event.name}
+          </Text>
+          <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+            {summary}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} />
+      </Pressable>
       {onRemove ? <RemoveButton name={event.name} onPress={onRemove} /> : null}
     </View>
   );
@@ -98,14 +120,16 @@ function ListSkeleton() {
 }
 
 // The Events screen (Phase 7 slice 7a, route `/cubemeet-events?id=`): gradient header "Events (n)",
-// then one card with the events in catalog order. The creator and organizers of an Upcoming or
-// Ongoing Cubemeet see a remove button on each row and an "Add events" pill under the card;
-// everyone else sees a plain list; a Concluded Cubemeet shows a quiet note. The rights come from
-// the same read as the Participants screen; the database decides again when a change is sent.
+// then one card with the events in catalog order. Each row shows its round summary and opens the
+// Rounds screen of that event (slice 7b); the list is read again when this screen regains focus,
+// so a change made there shows here. The creator and organizers of an Upcoming or Ongoing
+// Cubemeet see a remove button on each row and an "Add events" pill under the card; everyone else
+// sees a plain list; a Concluded Cubemeet shows a quiet note. The rights come from the same read
+// as the Participants screen; the database decides again when a change is sent.
 export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
   const insets = useSafeAreaInsets();
   const rights = useRemovalRights(cubemeetId);
-  const { view, items, concluded, retry } = useEvents(cubemeetId);
+  const { view, items, concluded, rounds, retry } = useEvents(cubemeetId);
   const [sheetOpen, setSheetOpen] = useState(false);
   // The event whose removal the dialog asks about, and how the removal is going.
   const [target, setTarget] = useState<CubemeetEvent | null>(null);
@@ -120,12 +144,29 @@ export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
     }, []),
   );
 
+  // Coming back from the Rounds screen: read the list again (the round summaries may have
+  // changed). The first focus is the normal first load, so it is skipped.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      retry();
+    }, [retry]),
+  );
+
   function goBack() {
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: "/cubemeet", params: { id: cubemeetId } });
   }
 
   const canChange = rights.canManage && !concluded;
+
+  function openRounds(event: CubemeetEvent) {
+    router.push({ pathname: "/cubemeet-rounds", params: { id: cubemeetId, event: event.code } });
+  }
 
   function openDialog(event: CubemeetEvent) {
     setPhase("ready");
@@ -204,7 +245,9 @@ export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
               <EventRow
                 key={event.code}
                 event={event}
+                summary={roundSummary(rounds.filter((round) => round.eventCode === event.code))}
                 isFirst={index === 0}
+                onOpen={() => openRounds(event)}
                 onRemove={canChange ? () => openDialog(event) : undefined}
               />
             ))}
