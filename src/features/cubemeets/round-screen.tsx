@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useState, type ReactNode } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -10,14 +10,31 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import { StateBlock } from "@/features/friends/friends-screen";
 
+import { EntrySheet } from "./entry-sheet";
 import { fetchEvents } from "./events-api";
+import { fetchRegistration } from "./registration-api";
 import { attemptText, fetchRoundResults, formatTime, type ResultRow } from "./round-results-api";
 import { fetchRounds, formatName, type Round } from "./rounds-api";
 import { StatusChip } from "./rounds-parts";
 
-type Loaded = { round: Round | null; eventName: string; rows: ResultRow[] };
+type Loaded = {
+  round: Round | null;
+  eventName: string;
+  rows: ResultRow[];
+  organizer: boolean;
+  canEnter: boolean;
+};
 
-function Row({ row, isFirst }: { row: ResultRow; isFirst: boolean }) {
+// `onPress` is set only for people who may enter times.
+function Row({
+  row,
+  isFirst,
+  onPress,
+}: {
+  row: ResultRow;
+  isFirst: boolean;
+  onPress?: () => void;
+}) {
   const single =
     row.singleCs !== null
       ? formatTime(row.singleCs)
@@ -37,9 +54,12 @@ function Row({ row, isFirst }: { row: ResultRow; isFirst: boolean }) {
     .filter(Boolean)
     .join(", ");
   return (
-    <View
+    <Pressable
       accessible
-      accessibilityLabel={spoken}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={onPress ? spoken + ". Opens entry." : spoken}
+      onPress={onPress}
+      disabled={!onPress}
       className={
         "min-h-[68px] flex-row items-center gap-3 px-4 py-3" +
         (isFirst ? "" : " border-t border-ink/[0.08]")
@@ -48,7 +68,7 @@ function Row({ row, isFirst }: { row: ResultRow; isFirst: boolean }) {
       <Text className="w-6 text-center font-heading-extrabold text-base text-primary">
         {row.rank ?? "\u2013"}
       </Text>
-      <Avatar name={row.name} path={row.avatarPath} />
+      <Avatar name={row.name} path={row.avatarPath} size={40} />
       <View className="flex-1">
         <Text numberOfLines={1} className="font-body-medium text-base text-ink">
           {row.name}
@@ -63,7 +83,7 @@ function Row({ row, isFirst }: { row: ResultRow; isFirst: boolean }) {
           <Text className="font-body text-sm text-gray-600">{"Best " + single}</Text>
         )}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -73,40 +93,53 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  // Only the newest read may change the screen.
+  const latest = useRef(0);
+  const [entry, setEntry] = useState<ResultRow | null>(null);
 
-  // State is set inside the promise callback (a lint rule).
+  // Called directly after every change (the React Compiler is on, so a counter in an effect's
+  // dependencies is not a reliable trigger). State is set inside the promise callback.
+  const load = useCallback(() => {
+    const call = ++latest.current;
+    void Promise.all([
+      fetchRounds(cubemeetId),
+      fetchEvents(cubemeetId),
+      fetchRoundResults(roundId),
+      fetchRegistration(cubemeetId),
+    ]).then(([rounds, events, results, registration]) => {
+      if (call !== latest.current) return;
+      if (!rounds.ok || !events.ok) {
+        setFailed(true);
+        return;
+      }
+      const round = rounds.items.find((item) => item.id === roundId) ?? null;
+      // A removed round is "gone", not a failed load.
+      if (round !== null && !results.ok) {
+        setFailed(true);
+        return;
+      }
+      const event = events.items.find((item) => item.code === round?.eventCode);
+      // The database decides again on every write.
+      const mine = registration.ok ? registration.registration : null;
+      const open = event !== undefined && !event.isEnded && mine?.state !== "concluded";
+      const organizer = open && mine?.canManage === true;
+      setData({
+        round,
+        eventName: event?.name ?? "",
+        rows: results.ok ? results.rows : [],
+        organizer,
+        canEnter: organizer || (open && mine?.isRegistered === true && round?.status === "ongoing"),
+      });
+      setFailed(false);
+    });
+  }, [cubemeetId, roundId]);
+
   useFocusEffect(
     useCallback(() => {
-      let active = true;
       setStatusBarStyle("light");
-      // Read so that Try again (a new `attempt`) runs this again.
-      void attempt;
-      void Promise.all([
-        fetchRounds(cubemeetId),
-        fetchEvents(cubemeetId),
-        fetchRoundResults(roundId),
-      ]).then(([rounds, events, results]) => {
-        if (!active) return;
-        if (!rounds.ok || !events.ok) {
-          setFailed(true);
-          return;
-        }
-        const round = rounds.items.find((item) => item.id === roundId) ?? null;
-        // A removed round is "gone", not a failed load.
-        if (round !== null && !results.ok) {
-          setFailed(true);
-          return;
-        }
-        const event = events.items.find((item) => item.code === round?.eventCode);
-        setData({ round, eventName: event?.name ?? "", rows: results.ok ? results.rows : [] });
-        setFailed(false);
-      });
-      return () => {
-        active = false;
-        setStatusBarStyle("dark");
-      };
-    }, [cubemeetId, roundId, attempt]),
+      load();
+      return () => setStatusBarStyle("dark");
+    }, [load]),
   );
 
   function goBack() {
@@ -132,7 +165,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
             onPress={() => {
               setFailed(false);
               setData(null);
-              setAttempt((value) => value + 1);
+              load();
             }}
           />
         </View>
@@ -168,7 +201,12 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
         ) : (
           <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
             {data.rows.map((row, index) => (
-              <Row key={row.profileId} row={row} isFirst={index === 0} />
+              <Row
+                key={row.profileId}
+                row={row}
+                isFirst={index === 0}
+                onPress={data.canEnter ? () => setEntry(row) : undefined}
+              />
             ))}
           </View>
         )}
@@ -191,6 +229,18 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       >
         <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
       </ScrollView>
+      {entry !== null ? (
+        <EntrySheet
+          key={entry.profileId}
+          roundId={roundId}
+          profileId={entry.profileId}
+          name={entry.name}
+          required={entry.required}
+          organizer={data?.organizer === true}
+          onClose={() => setEntry(null)}
+          onChanged={load}
+        />
+      ) : null}
     </View>
   );
 }

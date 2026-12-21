@@ -126,6 +126,7 @@ export function BottomSheet({
             </View>
             <ScrollView
               style={{ maxHeight: height * 0.55 }}
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4 }}
             >
               {children}
