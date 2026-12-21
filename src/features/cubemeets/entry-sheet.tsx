@@ -8,6 +8,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { removeRoundEntry, resetPersonSolves } from "./round-entries-api";
 import { formatTime } from "./round-results-api";
 import { BottomSheet } from "./rounds-parts";
+import { SolveTimer } from "./solve-timer";
 import {
   csToText,
   deleteSolve,
@@ -115,6 +116,7 @@ export function EntrySheet({
   const [confirmSave, setConfirmSave] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [message, setMessage] = useState("");
+  const [timing, setTiming] = useState(false);
 
   // Shows one attempt in the fields.
   function pick(attempt: number, list: Solve[]) {
@@ -169,6 +171,15 @@ export function EntrySheet({
     setTyped((value) => typeKey(value, key));
   }
 
+  // Shows a saved solve, then goes to the next empty attempt or closes when there is none.
+  function moveOn(solve: Solve) {
+    const list = [...(solves ?? []).filter((item) => item.attempt !== solve.attempt), solve];
+    setSolves(list);
+    const empty = attempts.find((number) => !list.some((item) => item.attempt === number));
+    if (empty === undefined) onClose();
+    else pick(empty, list);
+  }
+
   function save() {
     if (!canSave || solves === null) return;
     if (completed && !confirmSave) {
@@ -179,15 +190,15 @@ export function EntrySheet({
     const solve: Solve = { attempt: selected, kind, cs, plus2: kind === "time" && plus2 };
     setBusy(true);
     setMessage("");
-    void saveSolve(roundId, profileId, solve).then((result) =>
-      finish(result, () => {
-        const list = [...solves.filter((item) => item.attempt !== selected), solve];
-        setSolves(list);
-        const empty = attempts.find((number) => !list.some((item) => item.attempt === number));
-        if (empty === undefined) onClose();
-        else pick(empty, list);
-      }),
-    );
+    void saveSolve(roundId, profileId, solve).then((result) => finish(result, () => moveOn(solve)));
+  }
+
+  // The timer saves by itself and stays open on the result until the person leaves it.
+  function saveTimed(solve: Solve) {
+    return saveSolve(roundId, profileId, solve).then((result) => {
+      if (result.ok || result.stale) onChanged();
+      return result;
+    });
   }
 
   function remove() {
@@ -389,6 +400,17 @@ export function EntrySheet({
             />
           </View>
           <Keypad disabled={locked || busy} onKey={press} />
+          {/* The timer fills an empty attempt; it never replaces or corrects a saved one. */}
+          {!completed && !saved && !locked ? (
+            <View className="mt-3">
+              <Button
+                label="Use timer"
+                variant="tonal"
+                disabled={busy}
+                onPress={() => setTiming(true)}
+              />
+            </View>
+          ) : null}
         </View>
       ) : null}
       {message !== "" || badTime || (solves !== null && locked) ? (
@@ -399,6 +421,18 @@ export function EntrySheet({
               ? "That isn\u2019t a valid time."
               : "Only organizers can change a DNS."}
         </Text>
+      ) : null}
+      {timing ? (
+        <SolveTimer
+          name={name}
+          attempt={selected}
+          onSave={saveTimed}
+          onDone={(solve) => {
+            setTiming(false);
+            moveOn(solve);
+          }}
+          onClose={() => setTiming(false)}
+        />
       ) : null}
     </BottomSheet>
   );
