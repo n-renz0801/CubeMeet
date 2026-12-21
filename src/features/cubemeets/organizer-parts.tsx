@@ -35,15 +35,21 @@ export function PersonRow({
   isFirst,
   creator = false,
   right,
+  below,
+  spokenExtra = "",
   onPress,
 }: {
   person: OrganizerPerson;
   isFirst: boolean;
   creator?: boolean;
   right?: ReactNode;
+  // Shown under the username (the Participants screen puts the event icons here), and what the
+  // row's spoken label adds for it.
+  below?: ReactNode;
+  spokenExtra?: string;
   onPress?: () => void;
 }) {
-  const label = person.name + ", @" + person.username + (creator ? ", creator" : "");
+  const label = person.name + ", @" + person.username + (creator ? ", creator" : "") + spokenExtra;
   const info = (
     <>
       <Avatar name={person.name} path={person.avatarPath} size={44} />
@@ -54,6 +60,7 @@ export function PersonRow({
         <Text numberOfLines={1} className="font-body text-sm text-gray-600">
           {"@" + person.username}
         </Text>
+        {below}
       </View>
     </>
   );

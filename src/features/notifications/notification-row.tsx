@@ -72,6 +72,10 @@ function describe(
     const text = (eventName ?? "An event") + " was removed from";
     return { text, withCommunity: false, withCubemeet: true };
   }
+  if (type === "removed_from_event") {
+    const text = "You were removed from " + (eventName ?? "an event") + " in";
+    return { text, withCommunity: false, withCubemeet: true };
+  }
   if (type === "removed_from_cubemeet") {
     return { text: "You were removed from", withCommunity: false, withCubemeet: true };
   }
@@ -167,7 +171,8 @@ export function NotificationRow({
 }: NotificationRowProps) {
   const name = item.actor?.displayName ?? "Someone";
   // Your own registration has no sender: the row starts with the text and shows an icon.
-  const removal = item.type === "removed_from_cubemeet" || item.type === "event_removed";
+  const eventRemoval = item.type === "event_removed" || item.type === "removed_from_event";
+  const removal = item.type === "removed_from_cubemeet" || eventRemoval;
   const noActor = item.type === "registration_confirmed" || removal;
   const { text, withCommunity, withCubemeet } = describe(item.type, item.eventName);
   const community = withCommunity ? (item.communityName ?? "a community") : null;
@@ -211,13 +216,7 @@ export function NotificationRow({
                 }
               >
                 <Ionicons
-                  name={
-                    item.type === "event_removed"
-                      ? "remove-circle"
-                      : removal
-                        ? "person-remove"
-                        : "ticket"
-                  }
+                  name={eventRemoval ? "remove-circle" : removal ? "person-remove" : "ticket"}
                   size={22}
                   color={removal ? NO_TEXT : PRIMARY}
                 />

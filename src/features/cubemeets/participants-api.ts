@@ -6,12 +6,16 @@ import { supabase } from "@/lib/supabase";
 
 export type ParticipantRole = "creator" | "organizer" | "participant";
 
+export type ParticipantEvent = { code: string; name: string };
+
 export type Participant = {
   id: string;
   name: string;
   username: string;
   avatarPath: string | null;
   role: ParticipantRole;
+  // The events the person entered, in catalog order.
+  events: ParticipantEvent[];
 };
 
 export const PARTICIPANTS_PAGE_SIZE = 20;
@@ -48,6 +52,10 @@ export async function fetchParticipantsPage(
       username: row.username ?? "",
       avatarPath: row.avatar_path,
       role: toRole(row.role),
+      events: row.event_codes.map((code, index) => ({
+        code,
+        name: row.event_names[index] ?? code,
+      })),
     }));
 
     let total: number | null = null;

@@ -22,7 +22,7 @@ export type NotificationItem = {
   communityName: string | null;
   cubemeetId: string | null;
   cubemeetName: string | null;
-  // Set only for the two event types.
+  // Set only for the event types.
   eventName: string | null;
   action: NotificationAction | null;
 };
@@ -69,6 +69,7 @@ const CUBEMEET_TYPES = [
   "removed_from_cubemeet",
   "event_withdrew",
   "event_removed",
+  "removed_from_event",
 ];
 
 export function isCubemeetNotification(type: string): boolean {

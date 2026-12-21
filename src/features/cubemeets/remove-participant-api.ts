@@ -18,6 +18,40 @@ function fail(message: string, stale = false): RemoveParticipantResult {
   return { ok: false, message, stale };
 }
 
+const EVENT_FAILED_MESSAGE =
+  "Couldn\u2019t remove them from this event. Check your connection and try again.";
+const GONE_MESSAGE = "This person is no longer registered.";
+
+// Removes a participant from one event (Phase 7 slice 7c). They stay registered.
+export async function removeParticipantEvent(
+  cubemeetId: string,
+  profileId: string,
+  code: string,
+): Promise<RemoveParticipantResult> {
+  try {
+    const { error } = await supabase.rpc("remove_participant_event", {
+      p_cubemeet_id: cubemeetId,
+      p_profile_id: profileId,
+      p_code: code,
+    });
+    if (!error) return { ok: true };
+    const text = error.message ?? "";
+    // Already out of the event: the person got what they wanted.
+    if (text.includes("event_not_found")) return { ok: true };
+    if (text.includes("not_a_participant")) return fail(GONE_MESSAGE, true);
+    if (text.includes("cannot_remove_creator") || text.includes("not_allowed")) {
+      return fail(NOT_ALLOWED_MESSAGE, true);
+    }
+    if (text.includes("invalid_status") || text.includes("cubemeet_not_found")) {
+      return fail(UNAVAILABLE_MESSAGE, true);
+    }
+    if (text.includes("not_signed_in")) return fail(SESSION_MESSAGE);
+    return fail(EVENT_FAILED_MESSAGE);
+  } catch {
+    return fail(EVENT_FAILED_MESSAGE);
+  }
+}
+
 // The database function raises errors whose message text is the code.
 export async function removeParticipant(
   cubemeetId: string,

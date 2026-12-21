@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,12 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import { StateBlock } from "@/features/friends/friends-screen";
 
+import { EventIcon } from "./event-icon";
 import { CreatorTag, PersonRow } from "./organizer-parts";
+import { ParticipantRemovalSheet } from "./participant-removal-sheet";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
 import type { Participant, ParticipantRole } from "./participants-api";
-import { removeParticipant } from "./remove-participant-api";
+import { removeParticipant, removeParticipantEvent } from "./remove-participant-api";
 import { RemoveParticipantDialog } from "./remove-participant-dialog";
 import { useParticipants } from "./use-participants";
 import { useRemovalRights } from "./use-removal-rights";
@@ -61,12 +63,24 @@ function RemoveButton({ name, onPress }: { name: string; onPress: () => void }) 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={"Remove " + name + " from this Cubemeet"}
+      accessibilityLabel={"Remove " + name}
       onPress={onPress}
       className="h-11 w-11 items-center justify-center rounded-full bg-error/10 active:bg-error/20"
     >
       <Ionicons name="person-remove" size={20} color={ERROR} />
     </Pressable>
+  );
+}
+
+// The icons of a person's events. Hidden from screen readers: the row's label names them.
+function EventIcons({ person }: { person: Participant }) {
+  if (person.events.length === 0) return null;
+  return (
+    <View className="mt-1.5 flex-row flex-wrap gap-2">
+      {person.events.map((event) => (
+        <EventIcon key={event.code} code={event.code} size={18} hidden />
+      ))}
+    </View>
   );
 }
 
@@ -112,6 +126,12 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   const [target, setTarget] = useState<Participant | null>(null);
   const [phase, setPhase] = useState<ManagePhase>("ready");
   const [failedText, setFailedText] = useState<string | undefined>(undefined);
+  // The person the removal sheet is about. It stays set while the sheet slides away.
+  const [sheetPerson, setSheetPerson] = useState<Participant | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetKey, setSheetKey] = useState(0);
+  // iOS cannot open the dialog while the sheet is still closing, so it waits here.
+  const afterSheet = useRef<Participant | null>(null);
 
   const search = query.trim();
   const { view, items, hasMore, stale, moreState, total, loadMore, retry } = useParticipants(
@@ -172,13 +192,57 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
     });
   }
 
+  function openRemoval(person: Participant) {
+    if (person.events.length === 0) {
+      openDialog(person);
+      return;
+    }
+    setSheetPerson(person);
+    setSheetKey((value) => value + 1);
+    setSheetOpen(true);
+  }
+
+  // The sheet closes before the dialog opens, so two modals are never open together.
+  function removeFromSheet() {
+    if (sheetPerson === null) return;
+    setSheetOpen(false);
+    if (Platform.OS === "ios") afterSheet.current = sheetPerson;
+    else openDialog(sheetPerson);
+  }
+
+  function sheetDismissed() {
+    const person = afterSheet.current;
+    afterSheet.current = null;
+    if (person) openDialog(person);
+  }
+
+  // The sheet stays open while the person has other events; removing the last one closes it.
+  function removeEvent(code: string): Promise<string | null> {
+    if (sheetPerson === null) return Promise.resolve(null);
+    const person = sheetPerson;
+    return removeParticipantEvent(cubemeetId, person.id, code).then((result) => {
+      if (!result.ok) {
+        if (result.stale) {
+          rights.reload();
+          retry();
+        }
+        return result.message;
+      }
+      const left = person.events.filter((event) => event.code !== code);
+      setSheetPerson({ ...person, events: left });
+      if (left.length === 0) setSheetOpen(false);
+      retry();
+      return null;
+    });
+  }
+
   function rowRight(person: Participant): ReactNode {
     const tag = roleTag(person.role);
     if (!canRemove(person)) return tag;
     return (
       <View className="flex-row items-center gap-2">
         {tag}
-        <RemoveButton name={person.name} onPress={() => openDialog(person)} />
+        <RemoveButton name={person.name} onPress={() => openRemoval(person)} />
       </View>
     );
   }
@@ -226,6 +290,12 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
               isFirst={index === 0}
               creator={person.role === "creator"}
               right={rowRight(person)}
+              below={<EventIcons person={person} />}
+              spokenExtra={
+                person.events.length > 0
+                  ? ", events: " + person.events.map((event) => event.name).join(", ")
+                  : ""
+              }
               onPress={
                 person.username
                   ? () => router.push({ pathname: "/users/[id]", params: { id: person.id } })
@@ -308,6 +378,17 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
       >
         <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
       </ScrollView>
+
+      <ParticipantRemovalSheet
+        key={sheetKey}
+        visible={sheetOpen}
+        name={sheetPerson?.name ?? ""}
+        events={sheetPerson?.events ?? []}
+        onClose={() => setSheetOpen(false)}
+        onDismissed={sheetDismissed}
+        onRemoveEvent={removeEvent}
+        onRemoveFromCubemeet={removeFromSheet}
+      />
 
       <RemoveParticipantDialog
         visible={target !== null}
