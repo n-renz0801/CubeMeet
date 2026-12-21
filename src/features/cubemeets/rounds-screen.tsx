@@ -50,6 +50,7 @@ function RoundRow({
   isFirst,
   canChange,
   isLast,
+  onOpen,
   onEdit,
   onRemove,
 }: {
@@ -57,6 +58,7 @@ function RoundRow({
   isFirst: boolean;
   canChange: boolean;
   isLast: boolean;
+  onOpen: () => void;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -77,9 +79,11 @@ function RoundRow({
         <Text numberOfLines={1} className="font-body text-sm text-gray-600">
           {formatName(round.format)}
         </Text>
+        <View className="mt-1 self-start">
+          <StatusChip status={round.status} />
+        </View>
       </View>
-      <StatusChip status={round.status} />
-      {canChange ? <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} /> : null}
+      <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} />
     </>
   );
   const spoken = label + ", " + formatName(round.format) + ", " + round.status;
@@ -90,20 +94,24 @@ function RoundRow({
         (isFirst ? "" : " border-t border-ink/[0.08]")
       }
     >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={spoken + ". Opens results."}
+        onPress={onOpen}
+        className="min-h-11 flex-1 flex-row items-center gap-3 active:opacity-80"
+      >
+        {info}
+      </Pressable>
       {canChange ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={spoken + ". Opens edit."}
+          accessibilityLabel={"Edit " + label.toLowerCase()}
           onPress={onEdit}
-          className="min-h-11 flex-1 flex-row items-center gap-3 active:opacity-80"
+          className="h-11 w-11 items-center justify-center rounded-full bg-primary/10 active:bg-primary/20"
         >
-          {info}
+          <Ionicons name="pencil" size={20} color="#2457F5" />
         </Pressable>
-      ) : (
-        <View accessible accessibilityLabel={spoken} className="flex-1 flex-row items-center gap-3">
-          {info}
-        </View>
-      )}
+      ) : null}
       {canChange && isLast ? <RemoveButton label={label.toLowerCase()} onPress={onRemove} /> : null}
     </View>
   );
@@ -308,6 +316,12 @@ export function RoundsScreen({ cubemeetId, eventCode }: { cubemeetId: string; ev
                 isFirst={index === 0}
                 canChange={canChange}
                 isLast={index === rounds.length - 1}
+                onOpen={() =>
+                  router.push({
+                    pathname: "/cubemeet-round",
+                    params: { id: cubemeetId, round: round.id },
+                  })
+                }
                 onEdit={() => setEditing(round)}
                 onRemove={() => openDialog(round)}
               />
