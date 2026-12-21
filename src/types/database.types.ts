@@ -147,6 +147,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cubemeet_event_registrations": {
+                  Row: {
+                    "cubemeet_id": string,"event_code": string,"profile_id": string,"registered_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cubemeet_id": string,"event_code": string,"profile_id": string,"registered_at"?: string
+                  }
+                  Update: {
+                    "cubemeet_id"?: string,"event_code"?: string,"profile_id"?: string,"registered_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cubemeet_event_registrations_cubemeet_id_event_code_fkey"
+      columns: ["cubemeet_id","event_code"]
+isOneToOne: false
+      referencedRelation: "cubemeet_events"
+      referencedColumns: ["cubemeet_id","event_code"]
+    },{
+      foreignKeyName: "cubemeet_event_registrations_cubemeet_id_profile_id_fkey"
+      columns: ["cubemeet_id","profile_id"]
+isOneToOne: false
+      referencedRelation: "cubemeet_participants"
+      referencedColumns: ["cubemeet_id","profile_id"]
+    }
+                  ]
                 },"cubemeet_events": {
                   Row: {
                     "added_at": string,"cubemeet_id": string,"event_code": string
@@ -351,14 +377,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "actor_id": string | null,"category": string,"community_id": string | null,"created_at": string,"cubemeet_id": string | null,"id": string,"read_at": string | null,"type": string,"user_id": string
+                    "actor_id": string | null,"category": string,"community_id": string | null,"created_at": string,"cubemeet_id": string | null,"event_code": string | null,"id": string,"read_at": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"category": string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
+                    "actor_id"?: string | null,"category": string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"event_code"?: string | null,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "actor_id"?: string | null,"category"?: string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                    "actor_id"?: string | null,"category"?: string,"community_id"?: string | null,"created_at"?: string,"cubemeet_id"?: string | null,"event_code"?: string | null,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -379,6 +405,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "cubemeets"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_event_code_fkey"
+      columns: ["event_code"]
+isOneToOne: false
+      referencedRelation: "event_catalog"
+      referencedColumns: ["code"]
     },{
       foreignKeyName: "notifications_user_id_fkey"
       columns: ["user_id"]
@@ -507,7 +539,7 @@ isOneToOne: false
 { Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
                            },
 "register_for_cubemeet":
-{ Args: { "p_cubemeet_id": string }; Returns: undefined
+{ Args: { "p_cubemeet_id": string,"p_event_codes"?: (string)[] }; Returns: undefined
                            },
 "release_user_communities":
 { Args: { "p_user_id": string }; Returns: undefined
@@ -558,6 +590,9 @@ isOneToOne: false
                            },
 "send_friend_request":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"set_my_events":
+{ Args: { "p_cubemeet_id": string,"p_event_codes": (string)[] }; Returns: undefined
                            },
 "set_round_status":
 { Args: { "p_round_id": string,"p_status": string }; Returns: undefined
