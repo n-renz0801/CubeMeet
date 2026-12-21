@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
-import { removeRoundEntry } from "./round-entries-api";
+import { removeRoundEntry, resetPersonSolves } from "./round-entries-api";
 import { formatTime } from "./round-results-api";
 import { BottomSheet } from "./rounds-parts";
 import {
@@ -89,6 +89,7 @@ export function EntrySheet({
   name,
   required,
   organizer,
+  completed,
   onClose,
   onChanged,
 }: {
@@ -97,6 +98,8 @@ export function EntrySheet({
   name: string;
   required: number;
   organizer: boolean;
+  // A change to a Completed round is a correction and takes a second tap.
+  completed: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -109,6 +112,8 @@ export function EntrySheet({
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [message, setMessage] = useState("");
 
   // Shows one attempt in the fields.
@@ -119,6 +124,7 @@ export function EntrySheet({
     setTyped(solve && solve.cs !== null ? csToText(solve.cs) : "");
     setPlus2(solve?.plus2 ?? false);
     setConfirmDelete(false);
+    setConfirmSave(false);
     setMessage("");
   }
 
@@ -159,11 +165,17 @@ export function EntrySheet({
 
   function press(key: string) {
     setMessage("");
+    setConfirmSave(false);
     setTyped((value) => typeKey(value, key));
   }
 
   function save() {
     if (!canSave || solves === null) return;
+    if (completed && !confirmSave) {
+      setConfirmSave(true);
+      return;
+    }
+    setConfirmSave(false);
     const solve: Solve = { attempt: selected, kind, cs, plus2: kind === "time" && plus2 };
     setBusy(true);
     setMessage("");
@@ -205,6 +217,23 @@ export function EntrySheet({
     void removeRoundEntry(roundId, profileId).then((result) => finish(result, onClose));
   }
 
+  // Deletes all of this person's solves in the round. They stay in the round.
+  function reset() {
+    if (busy || solves === null) return;
+    if (!confirmReset) {
+      setConfirmReset(true);
+      return;
+    }
+    setBusy(true);
+    void resetPersonSolves(roundId, profileId).then((result) => {
+      setConfirmReset(false);
+      finish(result, () => {
+        setSolves([]);
+        pick(1, []);
+      });
+    });
+  }
+
   const solveCount = solves?.length ?? 0;
 
   return (
@@ -215,7 +244,17 @@ export function EntrySheet({
       onClose={onClose}
       footer={
         <View className="gap-2">
-          <Button label="Save" loading={busy} disabled={!canSave} onPress={save} />
+          {completed ? (
+            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
+              This round is completed. Results will recalculate.
+            </Text>
+          ) : null}
+          <Button
+            label={!completed ? "Save" : confirmSave ? "Tap again to save" : "Save correction"}
+            loading={busy}
+            disabled={!canSave}
+            onPress={save}
+          />
           {saved && !locked ? (
             <Button
               label={confirmDelete ? "Tap again to delete" : "Delete attempt " + selected}
@@ -223,6 +262,23 @@ export function EntrySheet({
               disabled={busy}
               onPress={remove}
             />
+          ) : null}
+          {organizer && solveCount > 0 ? (
+            <View className="gap-2">
+              {confirmReset ? (
+                <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
+                  {"All " +
+                    (solveCount === 1 ? "1 solve" : solveCount + " solves") +
+                    " in this round will be deleted. They stay in the round."}
+                </Text>
+              ) : null}
+              <Button
+                label={confirmReset ? "Tap again to reset" : "Reset this person\u2019s solves"}
+                variant={confirmReset ? "danger" : "tonal"}
+                disabled={busy}
+                onPress={reset}
+              />
+            </View>
           ) : null}
           {organizer ? (
             <View className="gap-2">
@@ -286,7 +342,10 @@ export function EntrySheet({
             label={value === "time" ? "Time" : value.toUpperCase()}
             selected={kind === value}
             disabled={locked || busy}
-            onPress={() => setKind(value as SolveKind)}
+            onPress={() => {
+              setKind(value as SolveKind);
+              setConfirmSave(false);
+            }}
           />
         ))}
       </View>
@@ -310,7 +369,10 @@ export function EntrySheet({
                 accessibilityLabel="Delete last character"
                 disabled={locked || busy}
                 onPress={() => press("delete")}
-                onLongPress={() => setTyped("")}
+                onLongPress={() => {
+                  setTyped("");
+                  setConfirmSave(false);
+                }}
                 className="h-11 w-11 items-center justify-center"
               >
                 <Ionicons name="backspace" size={22} color="#1B3FB8" />
@@ -320,7 +382,10 @@ export function EntrySheet({
               label="+2"
               selected={plus2}
               disabled={locked || busy}
-              onPress={() => setPlus2((value) => !value)}
+              onPress={() => {
+                setPlus2((value) => !value);
+                setConfirmSave(false);
+              }}
             />
           </View>
           <Keypad disabled={locked || busy} onKey={press} />

@@ -101,6 +101,7 @@ export function BottomSheet({
               width: "100%",
               maxWidth: 460,
               alignSelf: "center",
+              maxHeight: height - insets.top - 8,
             }}
           >
             <View
@@ -125,7 +126,7 @@ export function BottomSheet({
               </Pressable>
             </View>
             <ScrollView
-              style={{ maxHeight: height * 0.55 }}
+              style={{ maxHeight: height * 0.55, flexShrink: 1 }}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4 }}
             >

@@ -7,13 +7,14 @@ import { supabase } from "@/lib/supabase";
 // 5 preselected) and can change later. The creator and organizers of an Upcoming or Ongoing
 // Cubemeet change rounds; everyone who can read the Cubemeet can read them.
 
-export type RoundFormat = "bo1" | "bo2" | "bo3" | "mo3" | "ao5";
+export type RoundFormat = "bo1" | "bo2" | "bo3" | "bo5" | "mo3" | "ao5";
 export type RoundStatus = "upcoming" | "ongoing" | "completed";
 
 // The formats in the order the sheets list them (Average of 5 first, the default).
 export const ROUND_FORMATS: { code: RoundFormat; name: string }[] = [
   { code: "ao5", name: "Average of 5" },
   { code: "mo3", name: "Mean of 3" },
+  { code: "bo5", name: "Best of 5" },
   { code: "bo3", name: "Best of 3" },
   { code: "bo2", name: "Best of 2" },
   { code: "bo1", name: "Best of 1" },
@@ -25,6 +26,16 @@ export const ROUND_STATUSES: { code: RoundStatus; name: string }[] = [
   { code: "ongoing", name: "Ongoing" },
   { code: "completed", name: "Completed" },
 ];
+
+// How many attempts count in each format.
+export const FORMAT_ATTEMPTS: Record<RoundFormat, number> = {
+  ao5: 5,
+  mo3: 3,
+  bo5: 5,
+  bo3: 3,
+  bo2: 2,
+  bo1: 1,
+};
 
 export function formatName(code: RoundFormat): string {
   return ROUND_FORMATS.find((item) => item.code === code)?.name ?? code;

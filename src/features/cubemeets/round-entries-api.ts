@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 
 import { fetchRoundResults } from "./round-results-api";
 
-// Adding people to a round and removing them (Phase 8 slice 8c). The database decides who may.
+// Adding people to a round, removing them (Phase 8 slice 8c) and resetting solves (8d). The database decides who may.
 
 export type Addable = { id: string; name: string; username: string; avatarPath: string | null };
 
@@ -53,6 +53,7 @@ const FAILED = "Couldn\u2019t save. Check your connection and try again.";
 
 const MESSAGES: [string, string][] = [
   ["not_registered_for_event", "This person isn\u2019t registered for this event."],
+  ["not_in_round", "This person isn\u2019t in this round any more."],
   ["round_not_found", "This round isn\u2019t there any more."],
   ["event_ended", "This event has ended."],
   ["invalid_status", "This Cubemeet can\u2019t be changed any more."],
@@ -60,9 +61,11 @@ const MESSAGES: [string, string][] = [
   ["not_signed_in", "Your session ended. Log in again and try once more."],
 ];
 
-function failFrom(text: string): EntryResult {
+const RESET_FAILED = "Couldn\u2019t reset. Check your connection and try again.";
+
+function failFrom(text: string, fallback = FAILED): EntryResult {
   const found = MESSAGES.find(([code]) => text.includes(code));
-  return { ok: false, message: found ? found[1] : FAILED, stale: found !== undefined };
+  return { ok: false, message: found ? found[1] : fallback, stale: found !== undefined };
 }
 
 export async function addRoundEntry(roundId: string, profileId: string): Promise<EntryResult> {
@@ -87,5 +90,28 @@ export async function removeRoundEntry(roundId: string, profileId: string): Prom
     return error ? failFrom(error.message ?? "") : { ok: true };
   } catch {
     return { ok: false, message: FAILED, stale: false };
+  }
+}
+
+// Deletes all of one person's solves in the round. They stay in the round.
+export async function resetPersonSolves(roundId: string, profileId: string): Promise<EntryResult> {
+  try {
+    const { error } = await supabase.rpc("reset_person_solves", {
+      p_round_id: roundId,
+      p_profile_id: profileId,
+    });
+    return error ? failFrom(error.message ?? "", RESET_FAILED) : { ok: true };
+  } catch {
+    return { ok: false, message: RESET_FAILED, stale: false };
+  }
+}
+
+// Deletes every solve in the round. Everyone stays in the round.
+export async function resetRoundSolves(roundId: string): Promise<EntryResult> {
+  try {
+    const { error } = await supabase.rpc("reset_round_solves", { p_round_id: roundId });
+    return error ? failFrom(error.message ?? "", RESET_FAILED) : { ok: true };
+  } catch {
+    return { ok: false, message: RESET_FAILED, stale: false };
   }
 }

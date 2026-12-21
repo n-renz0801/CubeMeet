@@ -13,7 +13,10 @@ import { StateBlock } from "@/features/friends/friends-screen";
 import { AddPeopleSheet } from "./add-people-sheet";
 import { EntrySheet } from "./entry-sheet";
 import { fetchEvents } from "./events-api";
+import type { ManagePhase } from "./manage-cubemeet-dialog";
+import { resetRoundSolves } from "./round-entries-api";
 import { fetchRegistration } from "./registration-api";
+import { ResetRoundDialog } from "./reset-round-dialog";
 import { useRoundLive } from "./round-live";
 import { attemptText, fetchRoundResults, formatTime, type ResultRow } from "./round-results-api";
 import { fetchRounds, formatName, type Round } from "./rounds-api";
@@ -99,6 +102,9 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
   const latest = useRef(0);
   const [entry, setEntry] = useState<ResultRow | null>(null);
   const [adding, setAdding] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetPhase, setResetPhase] = useState<ManagePhase>("ready");
+  const [resetError, setResetError] = useState<string | undefined>(undefined);
 
   // Called directly after every change (the React Compiler is on, so a counter in an effect's
   // dependencies is not a reliable trigger). State is set inside the promise callback.
@@ -153,7 +159,22 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
     else router.replace({ pathname: "/cubemeet-events", params: { id: cubemeetId } });
   }
 
+  function confirmReset() {
+    setResetPhase("working");
+    void resetRoundSolves(roundId).then((result) => {
+      if (result.ok) {
+        setResetOpen(false);
+      } else {
+        setResetPhase("error");
+        setResetError(result.message);
+      }
+      if (result.ok || result.stale) load();
+    });
+  }
+
   const round = data?.round ?? null;
+  const solveCount = data?.rows.reduce((sum, row) => sum + row.attempts.length, 0) ?? 0;
+  const solvers = data?.rows.filter((row) => row.attempts.length > 0).length ?? 0;
   const title = round === null ? "Round" : data?.eventName + " round " + round.number;
 
   let body: ReactNode;
@@ -217,8 +238,18 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           </View>
         )}
         {data.organizer ? (
-          <View className="mt-4">
+          <View className="mt-4 gap-2">
             <Button label="Add people" variant="tonal" onPress={() => setAdding(true)} />
+            {solveCount > 0 ? (
+              <Button
+                label="Reset round"
+                variant="tonal"
+                onPress={() => {
+                  setResetPhase("ready");
+                  setResetOpen(true);
+                }}
+              />
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -249,6 +280,15 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           onChanged={load}
         />
       ) : null}
+      <ResetRoundDialog
+        visible={resetOpen}
+        solves={solveCount}
+        people={solvers}
+        phase={resetPhase}
+        failedText={resetError}
+        onCancel={() => setResetOpen(false)}
+        onConfirm={confirmReset}
+      />
       {entry !== null ? (
         <EntrySheet
           key={entry.profileId}
@@ -257,6 +297,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           name={entry.name}
           required={entry.required}
           organizer={data?.organizer === true}
+          completed={round?.status === "completed"}
           onClose={() => setEntry(null)}
           onChanged={load}
         />
