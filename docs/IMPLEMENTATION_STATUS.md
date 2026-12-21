@@ -28,6 +28,8 @@ Older full histories are in `docs/archive/IMPLEMENTATION_STATUS-superseded-sessi
 
 - Phase 7 slice 7d End Event and reopen (session 75): migration `20261221200000` (`cubemeet_events.ended_at`, `end_event`, `reopen_event`, round lock trigger, ended events refused in registration, notification types `event_ended` and `event_reopened`; 53 new pgTAP tests, 1093 in all), on hosted, types regenerated. Client: `event-status-dialog.tsx`, Rounds screen buttons and ended note, "Ended" in the Events list and the event picker, notification rows. Android emulator checks passed; iOS and web not checked. Podium waits for Phase 8.
 
+- Phase 8 slice 8a DATABASE (session 77): migration `20261221220000_round_entries_solves.sql` (format `bo5`; tables `cubemeet_round_entries` and `cubemeet_solves`; triggers that put everyone registered for an event into round 1; `save_solve`, `delete_solve`, `add_round_entry`, `remove_round_entry`; helper `cubemeet_format_attempts`; cascades delete entries and solves, so the older removal functions needed no change; 123 new pgTAP tests, 1216 in all), on hosted, types regenerated. No client yet. Plan and rules: decisions section 9, bullet "Phase 8 plan". Next: 8b results calculation in SQL, then 8c screens.
+
 ## Current state (session 76, 21 Dec 2026; last code commit: switch account, see git log)
 - Git: pushed; only the untracked `a.out` stays out. Hosted and local migrations match through `20261221200000`.
 - Switch account (session 76): built for Android and iOS, Android emulator checks passed; iOS not checked, web deferred; rules in decisions section 9. Next: the podium after solves and Phases 8 onward. Slices 4 and 5 of Phase 5 stay postponed.
