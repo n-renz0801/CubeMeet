@@ -640,6 +640,12 @@ isOneToOne: false
 "reopen_event":
 { Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined
                            },
+"reset_person_solves":
+{ Args: { "p_profile_id": string,"p_round_id": string }; Returns: undefined
+                           },
+"reset_round_solves":
+{ Args: { "p_round_id": string }; Returns: undefined
+                           },
 "respond_to_community_invitation":
 { Args: { "p_accept": boolean,"p_community_id": string }; Returns: undefined
                            },
