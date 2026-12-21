@@ -5,17 +5,17 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
+import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
+import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import { accountSwitchingAvailable, updateAccountProfile } from "@/features/auth/account-store";
 import { AccountsSheet } from "@/features/auth/accounts-sheet";
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import {
   PROFILE_LOAD_FAILED_MESSAGE,
   fetchOwnProfile,
   formatJoined,
   type OwnProfile,
 } from "@/features/auth/profile-api";
-import { ProfileTiles } from "@/features/auth/profile-tiles";
 import {
   LIST_FAILED_MESSAGE,
   type CommunityListItem,
@@ -23,6 +23,9 @@ import {
 import { fetchMyCommunities } from "@/features/communities/my-communities-api";
 import { MyCommunitiesGroup } from "@/features/communities/my-communities";
 import { fetchFriendCounts, type FriendCounts } from "@/features/friends/friends-api";
+
+// Plain color string (Ionicons needs one). Same value as the `primary` token.
+const PRIMARY = "#2457F5";
 
 type LoadState = { kind: "loading" } | { kind: "ready"; profile: OwnProfile } | { kind: "error" };
 type CommunitiesState =
@@ -32,7 +35,6 @@ export function SignedInProfile({ userId }: { userId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [counts, setCounts] = useState<FriendCounts | null>(null);
   const [communities, setCommunities] = useState<CommunitiesState>({ kind: "loading" });
-
   const [accountsOpen, setAccountsOpen] = useState(false);
 
   // Loads the profile, the friend counts and the communities. Used when the tab comes into focus
@@ -95,77 +97,69 @@ export function SignedInProfile({ userId }: { userId: string }) {
       contentContainerStyle={{ flexGrow: 1 }}
       showsVerticalScrollIndicator={false}
     >
-      <GradientHeader title="Profile" showSettings>
+      <GradientHeader title="Profile" large showSettings>
         {state.kind === "loading" ? (
           <View
             accessible
             accessibilityLabel="Loading your profile"
             accessibilityLiveRegion="polite"
-            className="mt-4"
+            className="mt-4 items-center"
           >
-            <View className="flex-row items-center gap-4">
-              <View className="h-[72px] w-[72px] rounded-[21px] bg-white/20" />
-              <View className="flex-1">
-                <View className="h-7 w-32 rounded bg-white/20" />
-                <View className="mt-2 h-4 w-24 rounded bg-white/20" />
-              </View>
-            </View>
+            <View className="h-[88px] w-[88px] rounded-[26px] bg-white/20" />
+            <View className="mt-4 h-7 w-40 rounded-[10px] bg-white/20" />
+            <View className="mt-2 h-4 w-24 rounded-[10px] bg-white/20" />
           </View>
         ) : null}
 
         {state.kind === "ready" ? (
-          <View className="mt-4">
-            <View className="flex-row items-center gap-4">
-              <Avatar
-                name={state.profile.displayName}
-                path={state.profile.avatarPath}
-                size={72}
-                outlined
-              />
-              <View className="flex-1">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={state.profile.displayName + ", switch account"}
-                  disabled={!accountSwitchingAvailable}
-                  onPress={() => setAccountsOpen(true)}
-                  className="min-h-[44px] flex-row items-center gap-1 self-start active:opacity-80"
-                >
-                  <Text
-                    numberOfLines={2}
-                    className="shrink font-heading text-[30px] leading-[36px] text-on-primary"
-                  >
-                    {state.profile.displayName}
-                  </Text>
-                  {accountSwitchingAvailable ? (
-                    <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
-                  ) : null}
-                </Pressable>
-                {state.profile.username ? (
-                  <Text className="font-body text-base text-on-primary/90">
-                    @{state.profile.username}
-                  </Text>
-                ) : null}
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Edit profile"
-                onPress={() => router.push("/edit-profile")}
-                className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
+          <View className="mt-4 items-center">
+            <Avatar
+              name={state.profile.displayName}
+              path={state.profile.avatarPath}
+              size={88}
+              outlined
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={state.profile.displayName + ", switch account"}
+              disabled={!accountSwitchingAvailable}
+              onPress={() => setAccountsOpen(true)}
+              className="mt-3 min-h-[44px] max-w-full flex-row items-center justify-center gap-1 active:opacity-80"
+            >
+              <Text
+                numberOfLines={2}
+                className="shrink text-center font-heading-extrabold text-[28px] leading-[34px] text-on-primary"
               >
-                <Ionicons name="pencil" size={20} color="#FFFFFF" />
-              </Pressable>
-            </View>
+                {state.profile.displayName}
+              </Text>
+              {accountSwitchingAvailable ? (
+                <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
+              ) : null}
+            </Pressable>
+            {state.profile.username ? (
+              <Text className="font-body text-base text-on-primary/90">
+                @{state.profile.username}
+              </Text>
+            ) : null}
             {state.profile.bio ? (
-              <Text className="mt-4 font-body text-base leading-6 text-on-primary">
+              <Text className="mt-3 text-center font-body text-base leading-6 text-on-primary">
                 {state.profile.bio}
               </Text>
             ) : null}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/edit-profile")}
+              className="mt-4 min-h-[44px] flex-row items-center gap-2 rounded-full bg-white px-5 active:bg-white/90"
+            >
+              <Ionicons name="pencil" size={16} color={PRIMARY} />
+              <Text className="font-body-semibold text-base text-primary">Edit profile</Text>
+            </Pressable>
           </View>
         ) : null}
       </GradientHeader>
 
       <View
-        className="grow rounded-t-[28px] bg-surface px-5 pb-8 pt-5"
+        className="grow rounded-t-[28px] bg-surface px-5 pb-10 pt-6"
         style={{ marginTop: -HEADER_OVERLAP }}
       >
         <View className="w-full max-w-[420px] self-center">
@@ -182,22 +176,36 @@ export function SignedInProfile({ userId }: { userId: string }) {
             </View>
           ) : (
             <View>
-              <ProfileTiles
+              <FriendsCard
                 friends={counts ? counts.friends : null}
                 incoming={counts ? counts.incoming : null}
-                communities={communityCount}
-                onOpenFriends={() => router.push("/friends")}
+                onPress={() => router.push("/friends")}
               />
 
-              <Text accessibilityRole="header" className="mb-3 mt-7 font-heading text-xl text-ink">
-                Your communities
-              </Text>
+              <View className="mb-3 mt-8 flex-row items-center gap-2 px-1">
+                <Ionicons name="people-circle" size={20} color={PRIMARY} />
+                <Text
+                  accessibilityRole="header"
+                  className="flex-1 font-heading-extrabold text-lg text-ink"
+                >
+                  Your communities
+                </Text>
+                {communityCount !== null ? (
+                  <Text
+                    accessibilityLabel={communityCount + " in total"}
+                    className="font-body-semibold text-base text-gray-600"
+                  >
+                    {communityCount}
+                  </Text>
+                ) : null}
+              </View>
               {communities.kind === "loading" ? (
                 <View
                   accessible
                   accessibilityLabel="Loading your communities"
                   accessibilityLiveRegion="polite"
-                  className="h-[88px] rounded-[20px] bg-gray-200"
+                  style={CARD_SHADOW}
+                  className="h-[128px] rounded-2xl bg-card"
                 />
               ) : null}
               {communities.kind === "ready" ? (
@@ -231,5 +239,46 @@ export function SignedInProfile({ userId }: { userId: string }) {
         onClose={() => setAccountsOpen(false)}
       />
     </ScrollView>
+  );
+}
+
+// One row that opens the Friends screen. null means not loaded: a dash, never a wrong number.
+function FriendsCard({
+  friends,
+  incoming,
+  onPress,
+}: {
+  friends: number | null;
+  incoming: number | null;
+  onPress: () => void;
+}) {
+  const count = friends === null ? "\u2013" : friends + (friends === 1 ? " friend" : " friends");
+  const requests = incoming ? `, ${incoming} new ${incoming === 1 ? "request" : "requests"}` : "";
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={(friends === null ? "Friends, not loaded" : count) + requests}
+      accessibilityHint="Opens your friends"
+      onPress={onPress}
+      style={CARD_SHADOW}
+      className="min-h-[72px] flex-row items-center gap-3 rounded-2xl bg-card px-4 py-3 active:opacity-80"
+    >
+      <View className="h-[44px] w-[44px] items-center justify-center rounded-[10px] bg-primary/10">
+        <Ionicons name="people" size={22} color={PRIMARY} />
+      </View>
+      <View className="flex-1">
+        <Text className="font-body-semibold text-[17px] leading-6 text-ink">Friends</Text>
+        <Text className="font-body text-sm text-gray-600">{count}</Text>
+      </View>
+      {incoming ? (
+        <View className="rounded-full bg-primary px-3 py-1">
+          <Text className="font-body-semibold text-sm text-on-primary">
+            {incoming > 99 ? "99+" : incoming} new
+          </Text>
+        </View>
+      ) : null}
+      <Ionicons name="chevron-forward" size={20} color="#4B5563" />
+    </Pressable>
   );
 }
