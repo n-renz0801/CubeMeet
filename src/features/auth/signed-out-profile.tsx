@@ -1,13 +1,38 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
+import { listAccounts } from "@/features/auth/account-store";
+import { AccountsSheet } from "@/features/auth/accounts-sheet";
 
 // Tailwind gray-600, the same gray as the secondary text in the rest of the app.
 const GRAY_600 = "#4B5563";
 
 export function SignedOutProfile() {
+  const [hasSaved, setHasSaved] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+
+  // Accounts can still be saved here, for example after logging out offline.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void listAccounts().then((saved) => {
+        if (active) setHasSaved(saved.length > 0);
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  // The person may have removed the last saved account in the sheet.
+  function closeAccounts() {
+    setAccountsOpen(false);
+    void listAccounts().then((saved) => setHasSaved(saved.length > 0));
+  }
+
   return (
     <View className="flex-1 px-5 pt-8">
       <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-gray-100">
@@ -27,6 +52,15 @@ export function SignedOutProfile() {
           onPress={() => router.push("/sign-up")}
         />
       </View>
+      {hasSaved ? (
+        <View className="mt-3">
+          <Button
+            label="Choose a saved account"
+            variant="tonal"
+            onPress={() => setAccountsOpen(true)}
+          />
+        </View>
+      ) : null}
       <View className="mt-4 flex-row flex-wrap items-center justify-center gap-x-4">
         <Pressable
           accessibilityRole="link"
@@ -43,6 +77,7 @@ export function SignedOutProfile() {
           <Text className="font-body-semibold text-sm text-primary underline">Privacy Policy</Text>
         </Pressable>
       </View>
+      <AccountsSheet visible={accountsOpen} currentUserId="" onClose={closeAccounts} />
     </View>
   );
 }

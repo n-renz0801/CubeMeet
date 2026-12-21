@@ -6,6 +6,8 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { FormError } from "@/components/ui/form-error";
+import { accountSwitchingAvailable, updateAccountProfile } from "@/features/auth/account-store";
+import { AccountsSheet } from "@/features/auth/accounts-sheet";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import {
   PROFILE_LOAD_FAILED_MESSAGE,
@@ -31,6 +33,8 @@ export function SignedInProfile({ userId }: { userId: string }) {
   const [counts, setCounts] = useState<FriendCounts | null>(null);
   const [communities, setCommunities] = useState<CommunitiesState>({ kind: "loading" });
 
+  const [accountsOpen, setAccountsOpen] = useState(false);
+
   // Loads the profile, the friend counts and the communities. Used when the tab comes into focus
   // and by the "Try again" link. `isActive` lets the focus effect ignore an answer that arrives
   // after the screen lost focus. State is only set in promise callbacks. If a refresh fails, what
@@ -39,6 +43,8 @@ export function SignedInProfile({ userId }: { userId: string }) {
     (isActive: () => boolean) => {
       fetchOwnProfile(userId).then((profile) => {
         if (!isActive()) return;
+        // Keeps the name and picture in the Accounts sheet current.
+        if (profile) updateAccountProfile(userId, profile).catch(() => {});
         setState((current) => {
           if (profile) return { kind: "ready", profile };
           return current.kind === "ready" ? current : { kind: "error" };
@@ -117,12 +123,23 @@ export function SignedInProfile({ userId }: { userId: string }) {
                 outlined
               />
               <View className="flex-1">
-                <Text
-                  accessibilityRole="header"
-                  className="font-heading text-[30px] leading-[36px] text-on-primary"
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={state.profile.displayName + ", switch account"}
+                  disabled={!accountSwitchingAvailable}
+                  onPress={() => setAccountsOpen(true)}
+                  className="min-h-[44px] flex-row items-center gap-1 self-start active:opacity-80"
                 >
-                  {state.profile.displayName}
-                </Text>
+                  <Text
+                    numberOfLines={2}
+                    className="shrink font-heading text-[30px] leading-[36px] text-on-primary"
+                  >
+                    {state.profile.displayName}
+                  </Text>
+                  {accountSwitchingAvailable ? (
+                    <Ionicons name="chevron-down" size={22} color="#FFFFFF" />
+                  ) : null}
+                </Pressable>
                 {state.profile.username ? (
                   <Text className="font-body text-base text-on-primary/90">
                     @{state.profile.username}
@@ -208,6 +225,11 @@ export function SignedInProfile({ userId }: { userId: string }) {
           )}
         </View>
       </View>
+      <AccountsSheet
+        visible={accountsOpen}
+        currentUserId={userId}
+        onClose={() => setAccountsOpen(false)}
+      />
     </ScrollView>
   );
 }

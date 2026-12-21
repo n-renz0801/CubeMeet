@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -18,7 +18,9 @@ import { LOGIN_FAILURE_MESSAGES, logIn } from "@/features/auth/login-api";
 import { resendSignupCode } from "@/features/auth/verify-email-api";
 
 export default function LoginScreen() {
-  const [identifier, setIdentifier] = useState("");
+  // Filled in when an expired saved account is chosen in the Accounts sheet.
+  const params = useLocalSearchParams<{ identifier?: string }>();
+  const [identifier, setIdentifier] = useState(params.identifier ?? "");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);

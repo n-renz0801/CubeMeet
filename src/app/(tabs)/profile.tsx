@@ -11,7 +11,7 @@ export default function ProfileScreen() {
   const { session, isLoading } = useSession();
 
   if (session) {
-    return <SignedInProfile userId={session.user.id} />;
+    return <SignedInProfile key={session.user.id} userId={session.user.id} />;
   }
 
   return (
