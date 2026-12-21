@@ -70,6 +70,8 @@ const CUBEMEET_TYPES = [
   "event_withdrew",
   "event_removed",
   "removed_from_event",
+  "event_ended",
+  "event_reopened",
 ];
 
 export function isCubemeetNotification(type: string): boolean {

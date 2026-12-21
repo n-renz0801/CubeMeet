@@ -65,6 +65,7 @@ export function EventPickerSheet({
 
   function toggle(code: string) {
     if (busy || confirming) return;
+    if (events.some((event) => event.code === code && event.isEnded)) return;
     setErrorText(null);
     setSelected((previous) =>
       previous.includes(code) ? previous.filter((item) => item !== code) : [...previous, code],
@@ -151,8 +152,8 @@ export function EventPickerSheet({
                   <Pressable
                     key={event.code}
                     accessibilityRole="checkbox"
-                    accessibilityLabel={event.name}
-                    accessibilityState={{ checked, disabled: busy || confirming }}
+                    accessibilityLabel={event.name + (event.isEnded ? ", ended" : "")}
+                    accessibilityState={{ checked, disabled: busy || confirming || event.isEnded }}
                     onPress={() => toggle(event.code)}
                     className={
                       "min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:opacity-80" +
@@ -162,9 +163,12 @@ export function EventPickerSheet({
                     <Ionicons
                       name={checked ? "checkbox" : "square-outline"}
                       size={24}
-                      color={checked ? PRIMARY : BOX_OFF}
+                      color={checked && !event.isEnded ? PRIMARY : BOX_OFF}
                     />
                     <Text className="flex-1 font-body-medium text-base text-ink">{event.name}</Text>
+                    {event.isEnded ? (
+                      <Text className="font-body text-sm text-gray-600">Ended</Text>
+                    ) : null}
                   </Pressable>
                 );
               })}

@@ -35,6 +35,7 @@ export async function saveMyEvents(cubemeetId: string, codes: string[]): Promise
     });
     if (!error) return null;
     const text = error.message ?? "";
+    if (text.includes("event_ended")) return "An event has ended. Close this and try again.";
     if (text.includes("registration_closed")) return "Registration is closed.";
     if (text.includes("invalid_events")) {
       return "One of those events was removed. Close this and try again.";

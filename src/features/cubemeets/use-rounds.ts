@@ -10,7 +10,13 @@ import { fetchRounds, type Round } from "./rounds-api";
 // until the new copy arrives; the failed frame shows only when the latest request failed. State is
 // set inside the promise callback, as the lint rules ask.
 
-type Loaded = { rounds: Round[]; eventName: string; missing: boolean; concluded: boolean };
+type Loaded = {
+  rounds: Round[];
+  eventName: string;
+  missing: boolean;
+  concluded: boolean;
+  ended: boolean;
+};
 
 export function useRounds(cubemeetId: string, eventCode: string) {
   const [attempt, setAttempt] = useState(0);
@@ -31,6 +37,7 @@ export function useRounds(cubemeetId: string, eventCode: string) {
           rounds: rounds.items.filter((item) => item.eventCode === eventCode),
           eventName: event?.name ?? eventCode,
           missing: event === undefined,
+          ended: event?.isEnded ?? false,
           concluded: cubemeet.ok && cubemeet.cubemeet.status === "concluded",
         });
         setFailedAttempt(null);
@@ -54,6 +61,7 @@ export function useRounds(cubemeetId: string, eventCode: string) {
     eventName: data?.eventName ?? "",
     missing: data?.missing ?? false,
     concluded: data?.concluded ?? false,
+    ended: data?.ended ?? false,
     retry,
   };
 }

@@ -245,7 +245,10 @@ export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
               <EventRow
                 key={event.code}
                 event={event}
-                summary={roundSummary(rounds.filter((round) => round.eventCode === event.code))}
+                summary={roundSummary(
+                  rounds.filter((round) => round.eventCode === event.code),
+                  event.isEnded,
+                )}
                 isFirst={index === 0}
                 onOpen={() => openRounds(event)}
                 onRemove={canChange ? () => openDialog(event) : undefined}

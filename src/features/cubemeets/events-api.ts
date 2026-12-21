@@ -11,6 +11,8 @@ export type CubemeetEvent = {
   name: string;
   sortOrder: number;
   isActive: boolean;
+  // Ended events have locked rounds, and nobody can newly join or drop them.
+  isEnded: boolean;
 };
 
 // One event of the catalog that can be added (active events only).
@@ -52,6 +54,7 @@ export async function fetchEvents(cubemeetId: string): Promise<EventsResult> {
         name: row.name,
         sortOrder: row.sort_order,
         isActive: row.is_active,
+        isEnded: row.is_ended,
       })),
     };
   } catch {
@@ -95,6 +98,41 @@ export async function addEvents(cubemeetId: string, codes: string[]): Promise<Ch
     return fail(ADD_FAILED_MESSAGE);
   } catch {
     return fail(ADD_FAILED_MESSAGE);
+  }
+}
+
+const END_FAILED_MESSAGE = "Couldn\u2019t end this event. Check your connection and try again.";
+const REOPEN_FAILED_MESSAGE =
+  "Couldn\u2019t reopen this event. Check your connection and try again.";
+const NOT_COMPLETED_MESSAGE = "Every round has to be completed first.";
+const GONE_MESSAGE = "This event isn\u2019t on the Cubemeet any more.";
+
+// End or reopen one event (Phase 7 slice 7d). Already in the wanted state counts as success.
+export async function setEventEnded(
+  cubemeetId: string,
+  code: string,
+  ended: boolean,
+): Promise<ChangeEventsResult> {
+  const fallback = ended ? END_FAILED_MESSAGE : REOPEN_FAILED_MESSAGE;
+  try {
+    const { error } = await supabase.rpc(ended ? "end_event" : "reopen_event", {
+      p_cubemeet_id: cubemeetId,
+      p_code: code,
+    });
+    if (!error) return { ok: true };
+    const text = error.message ?? "";
+    if (text.includes("already_ended") || text.includes("event_not_ended")) return { ok: true };
+    if (text.includes("rounds_not_completed") || text.includes("no_rounds")) {
+      return fail(NOT_COMPLETED_MESSAGE, true);
+    }
+    if (text.includes("event_not_found")) return fail(GONE_MESSAGE, true);
+    if (text.includes("invalid_status") || text.includes("cubemeet_not_found")) {
+      return fail(UNAVAILABLE_MESSAGE, true);
+    }
+    if (text.includes("not_signed_in")) return fail(SESSION_MESSAGE);
+    return fail(fallback);
+  } catch {
+    return fail(fallback);
   }
 }
 

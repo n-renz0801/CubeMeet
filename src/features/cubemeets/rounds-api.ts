@@ -61,10 +61,10 @@ function toStatus(value: string): RoundStatus {
 }
 
 // "No rounds yet", or "2 rounds · Ongoing" (the rounds of ONE event).
-export function roundSummary(rounds: Round[]): string {
+export function roundSummary(rounds: Round[], ended = false): string {
   if (rounds.length === 0) return "No rounds yet";
   const count = rounds.length === 1 ? "1 round" : rounds.length + " rounds";
-  return count + " \u00b7 " + statusName(rounds[0].eventStatus);
+  return count + " \u00b7 " + (ended ? "Ended" : statusName(rounds[0].eventStatus));
 }
 
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
@@ -86,6 +86,9 @@ function fail(message: string, stale = false): ChangeRoundsResult {
 function failFrom(text: string, fallback: string): ChangeRoundsResult {
   if (text.includes("invalid_round_status") || text.includes("invalid_format")) {
     return fail(INVALID_MESSAGE);
+  }
+  if (text.includes("event_ended")) {
+    return fail("This event has ended. Reopen it to change its rounds.", true);
   }
   if (text.includes("not_last_round")) return fail(NOT_LAST_MESSAGE, true);
   if (text.includes("event_not_found")) return fail(EVENT_GONE_MESSAGE, true);

@@ -117,6 +117,9 @@ export async function registerForCubemeet(
     if (text.includes("invalid_events")) {
       return fail("One of those events was removed. Close this and try again.", true);
     }
+    if (text.includes("event_ended")) {
+      return fail("One of those events has ended. Close this and try again.", true);
+    }
     if (text.includes("registration_full")) return fail(FULL_MESSAGE, true);
     if (text.includes("registration_closed")) return fail(CLOSED_MESSAGE, true);
     if (text.includes("invalid_status") || text.includes("cubemeet_not_found")) {

@@ -13,6 +13,8 @@ import { StateBlock } from "@/features/friends/friends-screen";
 import { AddRoundSheet } from "./add-round-sheet";
 import { PillButton } from "./cubemeet-parts";
 import { EditRoundSheet } from "./edit-round-sheet";
+import { EventStatusDialog, type EventStatusKind } from "./event-status-dialog";
+import { setEventEnded } from "./events-api";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
 import { RemoveRoundDialog } from "./remove-round-dialog";
 import { formatName, removeRound, type Round } from "./rounds-api";
@@ -145,7 +147,16 @@ function ListSkeleton() {
 export function RoundsScreen({ cubemeetId, eventCode }: { cubemeetId: string; eventCode: string }) {
   const insets = useSafeAreaInsets();
   const rights = useRemovalRights(cubemeetId);
-  const { view, rounds, eventName, missing, concluded, retry } = useRounds(cubemeetId, eventCode);
+  const { view, rounds, eventName, missing, concluded, ended, retry } = useRounds(
+    cubemeetId,
+    eventCode,
+  );
+  // The End or Reopen dialog: which one (kept while it fades out), whether it shows, and how the
+  // change is going.
+  const [statusKind, setStatusKind] = useState<EventStatusKind>("end");
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [statusPhase, setStatusPhase] = useState<ManagePhase>("ready");
+  const [statusError, setStatusError] = useState<string | undefined>(undefined);
   const [addOpen, setAddOpen] = useState(false);
   // The round being edited (the Edit sheet is mounted only then).
   const [editing, setEditing] = useState<Round | null>(null);
@@ -167,7 +178,33 @@ export function RoundsScreen({ cubemeetId, eventCode }: { cubemeetId: string; ev
     else router.replace({ pathname: "/cubemeet-events", params: { id: cubemeetId } });
   }
 
-  const canChange = rights.canManage && !concluded && !missing;
+  const canManage = rights.canManage && !concluded && !missing;
+  // The rounds of an ended event are locked until it is reopened.
+  const canChange = canManage && !ended;
+  const allCompleted = rounds.every((round) => round.status === "completed");
+
+  function openStatusDialog(kind: EventStatusKind) {
+    setStatusKind(kind);
+    setStatusPhase("ready");
+    setStatusError(undefined);
+    setStatusOpen(true);
+  }
+
+  function confirmStatus() {
+    if (statusPhase === "working") return;
+    setStatusPhase("working");
+    void setEventEnded(cubemeetId, eventCode, statusKind === "end").then((result) => {
+      if (result.ok) {
+        setStatusOpen(false);
+        setStatusPhase("ready");
+        retry();
+        return;
+      }
+      setStatusError(result.message);
+      setStatusPhase("error");
+      if (result.stale) reloadAll();
+    });
+  }
 
   function openDialog(round: Round) {
     setPhase("ready");
@@ -244,6 +281,14 @@ export function RoundsScreen({ cubemeetId, eventCode }: { cubemeetId: string; ev
             </Text>
           </View>
         ) : null}
+        {ended ? (
+          <View accessible className="mb-4 flex-row items-center gap-2 px-1">
+            <Ionicons name="flag-outline" size={18} color={NOTE_TEXT} />
+            <Text className="flex-1 font-body text-sm" style={{ color: NOTE_TEXT }}>
+              This event has ended.
+            </Text>
+          </View>
+        ) : null}
         {rounds.length === 0 ? (
           <StateBlock
             icon="layers-outline"
@@ -276,6 +321,32 @@ export function RoundsScreen({ cubemeetId, eventCode }: { cubemeetId: string; ev
               icon="add"
               variant="primary"
               onPress={() => setAddOpen(true)}
+            />
+          </View>
+        ) : null}
+        {canChange && rounds.length > 0 ? (
+          <View className="mt-3 gap-2">
+            <PillButton
+              label="End event"
+              icon="flag"
+              variant="tonal"
+              disabled={!allCompleted}
+              onPress={() => openStatusDialog("end")}
+            />
+            {allCompleted ? null : (
+              <Text className="text-center font-body text-sm text-gray-600">
+                Complete every round to end this event.
+              </Text>
+            )}
+          </View>
+        ) : null}
+        {canManage && ended ? (
+          <View className="mt-4">
+            <PillButton
+              label="Reopen event"
+              icon="lock-open"
+              variant="primary"
+              onPress={() => openStatusDialog("reopen")}
             />
           </View>
         ) : null}
@@ -321,6 +392,15 @@ export function RoundsScreen({ cubemeetId, eventCode }: { cubemeetId: string; ev
           onReload={reloadAll}
         />
       ) : null}
+      <EventStatusDialog
+        visible={statusOpen}
+        kind={statusKind}
+        name={eventName}
+        phase={statusPhase}
+        failedText={statusError}
+        onCancel={() => setStatusOpen(false)}
+        onConfirm={confirmStatus}
+      />
       <RemoveRoundDialog
         visible={target !== null}
         number={target?.number ?? 0}
