@@ -632,6 +632,11 @@ isOneToOne: false
               "attempts": Json,"avatar_path": string,"average_cs": number,"average_kind": string,"display_name": string,"profile_id": string,"required": number,"result_rank": number,"single_cs": number,"submitted": number,"username": string
             }[]
                            },
+"list_round_standing":
+{ Args: { "p_round_id": string }; Returns: {
+              "live_qualifies": boolean,"live_rank": number,"profile_id": string
+            }[]
+                           },
 "mark_all_notifications_read":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },

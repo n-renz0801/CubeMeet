@@ -11,6 +11,7 @@ import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header"
 import { StateBlock } from "@/features/friends/friends-screen";
 
 import { AddPeopleSheet } from "./add-people-sheet";
+import { fetchAdvancement, fetchStanding } from "./advancement-api";
 import { EntrySheet } from "./entry-sheet";
 import { fetchEvents } from "./events-api";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
@@ -19,13 +20,21 @@ import { fetchRegistration } from "./registration-api";
 import { ResetRoundDialog } from "./reset-round-dialog";
 import { useRoundLive } from "./round-live";
 import { attemptText, fetchRoundResults, formatTime, type ResultRow } from "./round-results-api";
-import { fetchRounds, formatName, type Round } from "./rounds-api";
+import { fetchRounds, formatName, ruleText, type Round } from "./rounds-api";
 import { StatusChip } from "./rounds-parts";
+
+// Qualifying rows: a filled green rank box (white number, a shape as well as a color) on a pale
+// green row. The rule line above the card carries the same box as its key.
+const QUALIFY = "#166534";
+const QUALIFY_ROW = "#ECFDF3";
 
 type Loaded = {
   round: Round | null;
   eventName: string;
   rows: ResultRow[];
+  // Round 1 always shows who advances; a later round once it has a next round or its own rule.
+  showRule: boolean;
+  qualifying: Set<string>;
   organizer: boolean;
   canEnter: boolean;
 };
@@ -34,10 +43,12 @@ type Loaded = {
 function Row({
   row,
   isFirst,
+  qualifying,
   onPress,
 }: {
   row: ResultRow;
   isFirst: boolean;
+  qualifying: boolean;
   onPress?: () => void;
 }) {
   const single =
@@ -55,6 +66,7 @@ function Row({
     times.length === 0 ? "no attempts yet" : "attempts " + times.join(", "),
     single === "" ? "" : "single " + single,
     average === "" ? "" : "average " + average,
+    qualifying ? "qualifying" : "",
   ]
     .filter(Boolean)
     .join(", ");
@@ -65,14 +77,24 @@ function Row({
       accessibilityLabel={onPress ? spoken + ". Opens entry." : spoken}
       onPress={onPress}
       disabled={!onPress}
+      style={qualifying ? { backgroundColor: QUALIFY_ROW } : undefined}
       className={
         "min-h-[68px] flex-row items-center gap-3 px-4 py-3" +
         (isFirst ? "" : " border-t border-ink/[0.08]")
       }
     >
-      <Text className="w-6 text-center font-heading-extrabold text-base text-primary">
-        {row.rank ?? "\u2013"}
-      </Text>
+      <View
+        className="h-8 w-8 items-center justify-center rounded-[10px]"
+        style={qualifying ? { backgroundColor: QUALIFY } : undefined}
+      >
+        <Text
+          className={
+            "font-heading-extrabold text-base " + (qualifying ? "text-white" : "text-primary")
+          }
+        >
+          {row.rank ?? "\u2013"}
+        </Text>
+      </View>
       <Avatar name={row.name} path={row.avatarPath} size={40} />
       <View className="flex-1">
         <Text numberOfLines={1} className="font-body-medium text-base text-ink">
@@ -115,7 +137,9 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       fetchEvents(cubemeetId),
       fetchRoundResults(roundId),
       fetchRegistration(cubemeetId),
-    ]).then(([rounds, events, results, registration]) => {
+      fetchAdvancement(roundId),
+      fetchStanding(roundId),
+    ]).then(([rounds, events, results, registration, advancement, standing]) => {
       if (call !== latest.current) return;
       if (!rounds.ok || !events.ok) {
         setFailed(true);
@@ -123,7 +147,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       }
       const round = rounds.items.find((item) => item.id === roundId) ?? null;
       // A removed round is "gone", not a failed load.
-      if (round !== null && !results.ok) {
+      if (round !== null && (!results.ok || !advancement.ok || !standing.ok)) {
         setFailed(true);
         return;
       }
@@ -132,10 +156,37 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       const mine = registration.ok ? registration.registration : null;
       const open = event !== undefined && !event.isEnded && mine?.state !== "concluded";
       const organizer = open && mine?.canManage === true;
+      const showRule =
+        round !== null &&
+        (round.number === 1 ||
+          round.rule.method !== "all" ||
+          rounds.items.some(
+            (item) => item.eventCode === round.eventCode && item.number === round.number + 1,
+          ));
+      let rows = results.ok ? results.rows : [];
+      let qualifying = new Set<string>();
+      if (round !== null && round.status !== "completed" && standing.ok) {
+        // Until the round is Completed, unfinished results are numbered and marked too.
+        const place = standing.byProfile;
+        rows = rows
+          .map((row) => ({ ...row, rank: place.get(row.profileId)?.rank ?? null }))
+          .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
+        if (showRule) {
+          qualifying = new Set(
+            rows.filter((row) => place.get(row.profileId)?.qualifies).map((row) => row.profileId),
+          );
+        }
+      } else if (showRule && round?.status === "completed" && advancement.ok) {
+        qualifying = new Set(
+          advancement.rows.filter((row) => row.qualifies).map((row) => row.profileId),
+        );
+      }
       setData({
         round,
         eventName: event?.name ?? "",
-        rows: results.ok ? results.rows : [],
+        rows,
+        showRule,
+        qualifying,
         organizer,
         canEnter: organizer || (open && mine?.isRegistered === true && round?.status === "ongoing"),
       });
@@ -219,6 +270,14 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           <Text className="font-body-medium text-base text-ink">{formatName(round.format)}</Text>
           <StatusChip status={round.status} />
         </View>
+        {data.showRule ? (
+          <View className="mb-3 flex-row items-center gap-2 px-1">
+            <View className="h-3.5 w-3.5 rounded-[4px]" style={{ backgroundColor: QUALIFY }} />
+            <Text className="font-body text-sm text-gray-600">
+              {ruleText(round.rule) + (round.status === "ongoing" ? " \u00b7 live" : "")}
+            </Text>
+          </View>
+        ) : null}
         {data.rows.length === 0 ? (
           <StateBlock
             icon="people-outline"
@@ -232,6 +291,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
                 key={row.profileId}
                 row={row}
                 isFirst={index === 0}
+                qualifying={data.qualifying.has(row.profileId)}
                 onPress={data.canEnter ? () => setEntry(row) : undefined}
               />
             ))}

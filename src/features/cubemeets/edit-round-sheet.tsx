@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
 import { PillButton } from "./cubemeet-parts";
+import { QualificationPicker } from "./qualification-picker";
 import { fetchRoundResults } from "./round-results-api";
 import {
   changeRoundFormat,
@@ -12,7 +13,10 @@ import {
   formatName,
   ROUND_FORMATS,
   ROUND_STATUSES,
+  ruleText,
+  setRoundQualification,
   setRoundStatus,
+  type QualifyRule,
   type Round,
   type RoundFormat,
   type RoundStatus,
@@ -23,10 +27,28 @@ import { BottomSheet, OptionGroup } from "./rounds-parts";
 const ERROR = "#C62828";
 const ERROR_BOX = "#FDECEC";
 
-// What the person confirms before a format change with saved solves, or before reopening a
-// Completed round. Empty when neither applies.
-function warnings(round: Round, status: RoundStatus, format: RoundFormat, hasSolves: boolean) {
+function sameRule(a: QualifyRule, b: QualifyRule) {
+  return a.method === b.method && a.value === b.value;
+}
+
+// What the person confirms before a format change with saved solves, a change of who advances
+// after the round started, or reopening a Completed round. Empty when none applies.
+function warnings(
+  round: Round,
+  status: RoundStatus,
+  format: RoundFormat,
+  rule: QualifyRule,
+  hasSolves: boolean,
+) {
   const lines: string[] = [];
+  if (!sameRule(rule, round.rule) && round.status !== "upcoming") {
+    lines.push("Now: " + ruleText(round.rule) + ".");
+    lines.push("New: " + ruleText(rule) + ".");
+    lines.push("Who is qualifying updates at once.");
+    if (round.advancementConfirmed) {
+      lines.push("The next round doesn\u2019t change until you review advancement again.");
+    }
+  }
   if (format !== round.format && hasSolves) {
     const before = FORMAT_ATTEMPTS[round.format];
     const after = FORMAT_ATTEMPTS[format];
@@ -47,8 +69,8 @@ function warnings(round: Round, status: RoundStatus, format: RoundFormat, hasSol
   return lines;
 }
 
-// The Edit round sheet (Phase 7 slice 7b): a round's status (any direction, by hand) and its solve
-// format. Save sends only what changed, the format first. The screen mounts this sheet only while
+// The Edit round sheet (Phase 7 slice 7b): a round's status (any direction, by hand), its solve
+// format and who advances from it (Phase 9). Save sends only what changed, the format first. The screen mounts this sheet only while
 // a round is being edited, so the choices always start from that round's saved values. A risky
 // change shows a confirmation step first (slice 8d). After a
 // failure the reason shows above the choices; if something was already saved, or the page was out
@@ -66,12 +88,14 @@ export function EditRoundSheet({
 }) {
   const [status, setStatus] = useState<RoundStatus>(round.status);
   const [format, setFormat] = useState<RoundFormat>(round.format);
+  const [rule, setRule] = useState<QualifyRule>(round.rule);
   const [busy, setBusy] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   // The lines of the confirmation step; null while choosing.
   const [confirming, setConfirming] = useState<string[] | null>(null);
 
-  const changed = status !== round.status || format !== round.format;
+  const ruleChanged = !sameRule(rule, round.rule);
+  const changed = status !== round.status || format !== round.format || ruleChanged;
 
   function handleClose() {
     if (!busy) onClose();
@@ -94,7 +118,7 @@ export function EditRoundSheet({
         }
         hasSolves = results.rows.some((row) => row.attempts.length > 0);
       }
-      const lines = warnings(round, status, format, hasSolves);
+      const lines = warnings(round, status, format, rule, hasSolves);
       if (lines.length > 0) {
         setBusy(false);
         setConfirming(lines);
@@ -108,6 +132,16 @@ export function EditRoundSheet({
         setBusy(false);
         setErrorText(result.message);
         if (result.stale) onReload();
+        return;
+      }
+      savedSomething = true;
+    }
+    if (ruleChanged) {
+      const result = await setRoundQualification(round.id, rule);
+      if (!result.ok) {
+        setBusy(false);
+        setErrorText(result.message);
+        if (savedSomething || result.stale) onReload();
         return;
       }
       savedSomething = true;
@@ -197,6 +231,7 @@ export function EditRoundSheet({
             disabled={busy}
             onChange={setFormat}
           />
+          <QualificationPicker value={rule} disabled={busy} onChange={setRule} />
         </>
       )}
     </BottomSheet>

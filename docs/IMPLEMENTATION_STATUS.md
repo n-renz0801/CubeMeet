@@ -32,17 +32,16 @@ Older full histories are in `docs/archive/IMPLEMENTATION_STATUS-superseded-sessi
 
 
 
-## Current state (session 80, 21 Dec 2026; see git log)
-- Git: pushed up to `1b8f25c`, then the handoff 77 docs commit. Hosted migrations match through `20261221235000`.
-- UNCOMMITTED on purpose: `src/features/cubemeets/cubemeet-screen.tsx` holds a redesign of the Cubemeet page (order: tools, Where and when, Registration, Events, one "Hosted by" card for community and organizers, Delete in its own card). Its origin is not recorded; the owner chose to leave it uncommitted for now. Do not stage, replace or discard it without asking. `a.out` stays untracked.
-- NEXT: Phase 9, qualification and advancement (`docs/ROADMAP.md`). Not planned yet.
-- Switch account (session 76): built for Android and iOS, Android emulator checks passed; iOS not checked, web deferred; rules in decisions section 9.  Slices 4 and 5 of Phase 5 stay postponed.
-- Open Phase 5 design questions (one at a time, only when relevant): orange "Draft" chip on tab draft cards; default cover image (placeholder cube now); retrofitting older screens (only on request); a "see more" for long descriptions on screen 10; card dates adding the year when it is not the current year (my choice, unconfirmed); the body lines of the screen 13 dialogs and the failed texts and icons of the screen 16 dialogs (my choice, unconfirmed); the delete-community dialog must say that its Cubemeets are deleted (my proposal unconfirmed); a Cubemeet linked to a community keeps the link after an ownership transfer even if the new creator does not own that community.
-- Open design notes (session 66): a card shows "In person" or "Online" instead of the venue name (my choice; the venue needs another migration). The tab cards now use `CARD_SHADOW`, tokens and 16 px corners (21 Dec redesign).
-- Later slices must extend `delete_cubemeet` (events, rounds, registrations, solves, link and QR code, participant notifications) and add the Concluded page rules. Account deletion (decisions section 5) removes organizer roles in unconcluded Cubemeets and must cancel pending ownership offers from or to the person (status `cancelled`, delete the recipient's notification); a creator who deletes the account has the pending offer cancelled first, then the normal creator rules apply. Activity History (PRD 5.4) will read the offer rows with their status.
-- Slice 7c onward: later slices must also extend `set_my_events` and `remove_cubemeet_event` for round assignments and solves.
+- Phase 9 slices 9a and 9b (session 81): advancement rules, overrides, confirm function, live standing, "Who advances" in the round sheets, green rank box and row on the Round screen. Migrations `20261221235500`, `235600`, `235700`. Commit 9a `34bb124`. Owner reported 9b as good on Android.
+
+## Current state (session 81, 21 Dec 2026; see git log)
+- Git: `34bb124` pushed; the 9b and handoff 78 commit follows it (confirm with `git log`).
+- Hosted: confirmed through `20261221235500`. The push of `235600` and `235700` was not shown: check `migration list`.
+- UNCOMMITTED on purpose: a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx` and `registration-card.tsx` (the last three assumed to be part of it). Owner: keep uncommitted. `a.out` stays untracked.
+- NEXT: slice 9c, review and confirm advancement.
 
 ## Not verified (consolidated; do not repeat per session)
+- Phase 9: `tsc` and lint after the last 9b screen change and the final `test db` output were not shown; iOS, web, a participant view, live update from a second device.
 - Phase 8 (8c to 8e): the owner reported the Android emulator checks of 8d and 8e as working. Not checked: live updates, iOS, web, a participant who is not an organizer, the inspection vibration on a real phone (not reported), a screen reader on the timer (hold to start may not work with it).
 - Remove a participant (6d): not seen on screen at all (owner skipped the emulator checks, 20 Dec 2026): the red remove button (plain participants for the creator and organizers, organizers' rows for the creator only, none on the person's own row, the creator row or a Concluded Cubemeet), the dialog (ready, working, failed), the list and count after a removal, the removed person's notification row and its tap, registering again after a removal, a removal when the page is out of date. iOS and web too.
 - Registration settings (6c): not seen on screen at all (owner skipped the emulator checks, 19 Dec 2026): the button on the card, the screen with its switch, limit and deadline pickers, saving, the card after a save, the deadline notification row and its tap, an organizer who is not the creator, a limit below the count, a deadline in the past then Open. iOS and web too.
@@ -63,4 +62,4 @@ Older full histories are in `docs/archive/IMPLEMENTATION_STATUS-superseded-sessi
 - Hosted test accounts and legal drafts: see "Before the app is shared" in `docs/DECISIONS_AND_OPEN_ITEMS.md`.
 
 ## Not started
-Postponed Phase 5 slices 4 and 5 (screens 21 to 24), see `docs/design/README-design-brief-p5.md`; Phases 9 to 13, see `docs/ROADMAP.md`.
+Postponed Phase 5 slices 4 and 5 (screens 21 to 24), see `docs/design/README-design-brief-p5.md`; Phases 10 to 13, see `docs/ROADMAP.md`.

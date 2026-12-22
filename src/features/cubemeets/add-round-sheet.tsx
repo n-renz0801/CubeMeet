@@ -3,11 +3,14 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { PillButton } from "./cubemeet-parts";
+import { QualificationPicker } from "./qualification-picker";
 import {
   addRound,
   DEFAULT_FORMAT,
+  DEFAULT_RULE,
   ROUND_FORMATS,
-  type ChangeRoundsResult,
+  setRoundQualification,
+  type QualifyRule,
   type RoundFormat,
 } from "./rounds-api";
 import { BottomSheet, OptionGroup } from "./rounds-parts";
@@ -38,31 +41,48 @@ export function AddRoundSheet({
   onStale: () => void;
 }) {
   const [format, setFormat] = useState<RoundFormat>(DEFAULT_FORMAT);
+  const [rule, setRule] = useState<QualifyRule>(DEFAULT_RULE);
   const [busy, setBusy] = useState(false);
+  // True when the round was added but its rule was not saved: adding again would add a second one.
+  const [added, setAdded] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
   function handleClose() {
     if (busy) return;
     setFormat(DEFAULT_FORMAT);
+    setRule(DEFAULT_RULE);
+    setAdded(false);
     setErrorText(null);
     onClose();
   }
 
-  function confirm() {
+  async function confirm() {
     if (busy) return;
     setErrorText(null);
     setBusy(true);
-    void addRound(cubemeetId, eventCode, format).then((result: ChangeRoundsResult) => {
+    const result = await addRound(cubemeetId, eventCode, format);
+    if (!result.ok) {
       setBusy(false);
-      if (!result.ok) {
-        setErrorText(result.message);
-        if (result.stale) onStale();
+      setErrorText(result.message);
+      if (result.stale) onStale();
+      return;
+    }
+    onAdded();
+    if (rule.method !== "all") {
+      const saved = await setRoundQualification(result.roundId, rule);
+      if (!saved.ok) {
+        setBusy(false);
+        setAdded(true);
+        setErrorText(
+          "The round was added, but who advances wasn\u2019t saved. Edit the round to set it.",
+        );
         return;
       }
-      setFormat(DEFAULT_FORMAT);
-      onAdded();
-      onClose();
-    });
+    }
+    setBusy(false);
+    setFormat(DEFAULT_FORMAT);
+    setRule(DEFAULT_RULE);
+    onClose();
   }
 
   return (
@@ -73,11 +93,11 @@ export function AddRoundSheet({
       onClose={handleClose}
       footer={
         <PillButton
-          label="Add round"
+          label={added ? "Done" : "Add round"}
           variant="primary"
           icon="checkmark"
           loading={busy}
-          onPress={confirm}
+          onPress={added ? handleClose : () => void confirm()}
         />
       }
     >
@@ -101,6 +121,7 @@ export function AddRoundSheet({
         disabled={busy}
         onChange={setFormat}
       />
+      <QualificationPicker value={rule} disabled={busy || added} onChange={setRule} />
     </BottomSheet>
   );
 }

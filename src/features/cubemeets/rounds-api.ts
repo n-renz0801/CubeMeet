@@ -45,6 +45,27 @@ export function statusName(code: RoundStatus): string {
   return ROUND_STATUSES.find((item) => item.code === code)?.name ?? code;
 }
 
+// Who advances from a round to the next one (Phase 9). `value` is null for "all".
+export type QualifyMethod = "all" | "top_n" | "top_percent";
+export type QualifyRule = { method: QualifyMethod; value: number | null };
+
+export const QUALIFY_METHODS: { code: QualifyMethod; name: string }[] = [
+  { code: "all", name: "All" },
+  { code: "top_n", name: "Top N" },
+  { code: "top_percent", name: "Top %" },
+];
+export const DEFAULT_RULE: QualifyRule = { method: "all", value: null };
+
+export function ruleText(rule: QualifyRule): string {
+  if (rule.method === "top_n") return "Top " + rule.value + " advance";
+  if (rule.method === "top_percent") return "Top " + rule.value + "% advance";
+  return "Everyone with a result advances";
+}
+
+function toMethod(value: string): QualifyMethod {
+  return value === "top_n" || value === "top_percent" ? value : "all";
+}
+
 // One round. `eventStatus` is the derived status of its event (the same on every round of it).
 export type Round = {
   id: string;
@@ -53,6 +74,8 @@ export type Round = {
   format: RoundFormat;
   status: RoundStatus;
   eventStatus: RoundStatus;
+  rule: QualifyRule;
+  advancementConfirmed: boolean;
 };
 
 export type RoundsResult = { ok: true; items: Round[] } | { ok: false };
@@ -89,13 +112,17 @@ const CHANGE_FAILED_MESSAGE = "Couldn\u2019t save the change. Check your connect
 const REMOVE_FAILED_MESSAGE =
   "Couldn\u2019t remove this round. Check your connection and try again.";
 
-function fail(message: string, stale = false): ChangeRoundsResult {
+function fail(message: string, stale = false): { ok: false; message: string; stale: boolean } {
   return { ok: false, message, stale };
 }
 
 // The database functions raise errors whose message text is the code.
-function failFrom(text: string, fallback: string): ChangeRoundsResult {
-  if (text.includes("invalid_round_status") || text.includes("invalid_format")) {
+function failFrom(text: string, fallback: string) {
+  if (
+    text.includes("invalid_round_status") ||
+    text.includes("invalid_format") ||
+    text.includes("invalid_qualification")
+  ) {
     return fail(INVALID_MESSAGE);
   }
   if (text.includes("event_ended")) {
@@ -127,6 +154,8 @@ export async function fetchRounds(cubemeetId: string): Promise<RoundsResult> {
         format: toFormat(row.solve_format),
         status: toStatus(row.status),
         eventStatus: toStatus(row.event_status),
+        rule: { method: toMethod(row.qualify_method), value: row.qualify_value },
+        advancementConfirmed: row.advancement_confirmed_at !== null,
       })),
     };
   } catch {
@@ -134,19 +163,22 @@ export async function fetchRounds(cubemeetId: string): Promise<RoundsResult> {
   }
 }
 
+export type AddRoundResult =
+  { ok: true; roundId: string } | { ok: false; message: string; stale: boolean };
+
 export async function addRound(
   cubemeetId: string,
   eventCode: string,
   format: RoundFormat,
-): Promise<ChangeRoundsResult> {
+): Promise<AddRoundResult> {
   try {
-    const { error } = await supabase.rpc("add_round", {
+    const { data, error } = await supabase.rpc("add_round", {
       p_cubemeet_id: cubemeetId,
       p_event_code: eventCode,
       p_solve_format: format,
     });
-    if (!error) return { ok: true };
-    return failFrom(error.message ?? "", ADD_FAILED_MESSAGE);
+    if (!error && data) return { ok: true, roundId: data };
+    return failFrom(error?.message ?? "", ADD_FAILED_MESSAGE);
   } catch {
     return fail(ADD_FAILED_MESSAGE);
   }
@@ -176,6 +208,23 @@ export async function setRoundStatus(
     const { error } = await supabase.rpc("set_round_status", {
       p_round_id: roundId,
       p_status: status,
+    });
+    if (!error) return { ok: true };
+    return failFrom(error.message ?? "", CHANGE_FAILED_MESSAGE);
+  } catch {
+    return fail(CHANGE_FAILED_MESSAGE);
+  }
+}
+
+export async function setRoundQualification(
+  roundId: string,
+  rule: QualifyRule,
+): Promise<ChangeRoundsResult> {
+  try {
+    const { error } = await supabase.rpc("set_round_qualification", {
+      p_round_id: roundId,
+      p_method: rule.method,
+      p_value: rule.value ?? undefined,
     });
     if (!error) return { ok: true };
     return failFrom(error.message ?? "", CHANGE_FAILED_MESSAGE);
