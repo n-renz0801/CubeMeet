@@ -3,7 +3,7 @@
 You are continuing an in-progress project; nothing carries over from the previous chat. The upload holds only five docs (`CLAUDE.md`, the status file, the decisions file, `docs/RECOVERY.md` and this handoff), not the app source. No design pictures or mockups: list frames and elements in chat, then build.
 
 ## Read first
-`CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md` section 9 (last two bullets: Phase 9).
+`CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md` section 9.6 (Phase 9).
 
 ## Project
 CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from one Expo codebase (SDK 57, Expo Router, TypeScript, NativeWind 4.2.6, Tailwind 3.4.17, React Compiler ON) on Supabase. Folder `C:\Users\Renz\Documents\Personal\Codes\CubeMeet`, Windows PowerShell, Android emulator, hosted project `nkajmynmcusknfmgwlgj`.
@@ -19,7 +19,7 @@ Ask for `git status; git log --oneline -5; npx supabase migration list --remote=
 
 ## Next: slice 9c, review and confirm advancement
 - The database is ready: `list_round_advancement(p_round_id)` and `confirm_advancement(p_round_id, p_profile_ids)` (errors `round_not_completed`, `no_next_round`, `not_in_round`, `invalid_list`, `event_ended`).
-- Build the approved frames (decisions, "Phase 9 plan"), the `advanced_to_round` notification row ("You advanced to Round N", new column `notifications.round_number`), and on a confirmed Completed round mark `suggested` rows instead of `qualifies`.
+- Build the approved frames (decisions 9.6), the `advanced_to_round` notification row ("You advanced to Round N", new column `notifications.round_number`), and on a confirmed Completed round mark `suggested` rows instead of `qualifies`.
 
 ## Working notes
 - Renz answers short; one tappable question at a time. When he asks for an opinion, give it before offering to build.
@@ -27,4 +27,4 @@ Ask for `git status; git log --oneline -5; npx supabase migration list --remote=
 - File cards use a prefix new to the session (session 82: `s82-`).
 - The first hosted Supabase call often fails with `TransportError`; run it again.
 - Realtime does not fire for round rule or status changes; the Round screen reads them again on focus.
-- PRD text still to update: 8.1 and 8.3 (notifications, automatic reassignment), 9.7 (live ranks), 9.5 (rounding), 9.2 and 9.6 (Best of 5), 7 and 11.3 ("17 official events"). Status and decisions files are over size: fold old lines into `docs/archive/`.
+- PRD lines still to update are listed in decisions section 12. The three active docs were condensed on 22 Dec 2026 (old text in `docs/archive/`); keep them under the caps in `CLAUDE.md` (run `scripts\check-doc-size.ps1`).

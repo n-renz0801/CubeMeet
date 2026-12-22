@@ -3,7 +3,7 @@
 CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web from ONE Expo codebase. Requirements: `docs/PRD.md`. Also follow `AGENTS.md` (Expo's rules for AI assistants).
 
 ## Token budget rules (read first)
-- Upload per session is ONLY: this file, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, the NEWEST handoff, `docs/RECOVERY.md`, and at most the ONE design picture for the screen being built. Do not ask for more at the start.
+- Upload per session is ONLY: this file, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, the NEWEST handoff and `docs/RECOVERY.md`. No design pictures are used any more. Do not ask for more at the start.
 - Everything else is read ON DEMAND, only when the task needs it: `docs/PRD.md` (only the section named in the handoff), `docs/ARCHITECTURE.md` (only for a new table or migration), `docs/ROADMAP.md`, `docs/design/README-*.md` (only the one for the screen in hand).
 - `docs/archive/` holds old, full-length history. NEVER upload or read it unless Renz asks or a decision cannot be found in the active files. If you need it, ask him to paste one section (`Select-String -Pattern "<words>" -Context 0,12 | Set-Clipboard`).
 - Design skills: for a NEW pattern read only the opening (about 60 lines) of `frontend-design` and `impeccable`; apply the rest from this file. A screen that reuses an approved pattern reads none. Tell Renz which were read.
@@ -33,7 +33,6 @@ CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web
 - NEVER run `npx supabase config push` without reading `npx supabase config diff` first. Hosted auth settings are changed by hand in the dashboard.
 - Env vars: `EXPO_PUBLIC_SUPABASE_URL` (base URL, no `/rest/v1`) and `EXPO_PUBLIC_SUPABASE_KEY` (publishable key). `.env` is git-ignored.
 - `npx supabase start` does NOT serve Edge Functions: use `npx supabase functions serve` in a second terminal. Use `npx supabase start *> $null` when output is not needed (it prints keys). Local mail: Mailpit `http://127.0.0.1:54324`.
-- Day to day only `npx expo start -c` runs (the app uses the hosted project); the local stack is a test bench before each hosted push.
 - Never run `npm audit fix --force` (6 template vulnerabilities). Renz's PowerShell history is shared with PisoPulse: ignore old `delete-account` and `pnpm` lines.
 
 ## How to work with Renz
@@ -42,8 +41,8 @@ CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web
 - Ask to see an existing file before replacing it. Never overwrite or delete important files unchecked. Check `git diff` of an uncommitted file BEFORE replacing it (he edits files himself).
 - Ask ONE question at a time, numbered; use tappable questions (`ask_user_input_v0`) for single choices. He answers "all good" and one word: ask for exact one-line facts, name the exact command, and re-ask missing outputs briefly. He often commits before reporting.
 - Do not re-ask approved decisions ("go with your recommendations" = approved). Do not silently change requirements; flag contradictions. Do not build deferred features or invent features.
-- Never ask for secrets in chat; ask only for the last lines of a long error.
-- Phases: explain, list DB changes, implement, test, format/lint/typecheck, fix, update docs, record done and remaining.
+- Never ask for secrets in chat; ask only for the last lines of a long error. When he asks for an opinion, give it before offering to build.
+- Per slice: explain, list DB changes, implement, test, format/lint/typecheck, fix, update docs.
 - End each step with a "Please send me" list, then a git checkpoint as ONE chained command, staging files BY NAME (never the untracked `a.out`): `git add <names>; git commit -m "..."; git status; git log --oneline -5` (plain `git commit -m`, no trailers). The push is its own command. Never list an already staged deleted file in `git add` (it aborts the whole command). LF to CRLF warnings are harmless.
 - If a request breaks an earlier rule, say so, then follow his request. If you make a design choice yourself, say so plainly.
 
@@ -55,18 +54,18 @@ CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web
 - PowerShell variable names are case-INSENSITIVE (`$crlf` = `$CRLF`): use distinct names. Create files with single-quoted here-strings plus `[IO.File]::WriteAllText("$PWD\path", $content)`; a single-quoted here-string cannot contain another; never put backticks inside double-quoted strings or triple backticks inside a code block you give him. `>` redirection may write UTF-16: use WriteAllText.
 - Files with brackets (`[id].tsx`): move with `[IO.File]::Move`, create the folder first, leave them out of the prettier list, stage the FOLDER. New routes use query parameters instead.
 - Source files are NOT in the upload. To read code ask for ONE clipboard command: `$files = @("path1","path2"); $files | ForEach-Object { "===== $_"; Get-Content -LiteralPath $_ } | Set-Clipboard` (`Set-Clipboard` keeps the old content when input is empty).
-- Hosted function tests read `.env` into variables and never print the key. Secrets are typed only into a `Read-Host -AsSecureString` prompt or the dashboard.
 
 ## Handoff
-When Renz says "handoff" (or a limit is near), follow the "Handoff protocol" in `docs/RECOVERY.md`, and keep the new handoff SHORT (target under 10 KB, current state only, no per-screen specs and no accumulating verification lists). In the same reply give: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1` (it creates the next `Downloads\cubemeet-uploadN` folder; it must NOT copy `docs/archive/`). Never hand-write an upload list.
+When Renz says "handoff" (or a limit is near), follow the "Handoff protocol" in `docs/RECOVERY.md`. SIZE CAPS (check with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-doc-size.ps1` before the upload command): handoff 4 KB, status 6 KB, decisions 28 KB, this file 14 KB. A handoff holds only: one-paragraph project summary, current state, the FIRST command to ask, the next slice, a few working notes. No per-screen specs and no verification lists (those live in the status file). If a file is over its cap, condense it in the same reply (replace finished items by one line, move old text to `docs/archive/`).
+Then give: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1` (it creates the next `Downloads\cubemeet-uploadN` folder; it must NOT copy `docs/archive/`). Never hand-write an upload list.
 If a usage limit ended a session before a handoff, rebuild state from `git status`, `git log --oneline -5` and his console log, and record only what was verified.
 
 ## Docs to keep updated
 `README.md`, `CLAUDE.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/RECOVERY.md`.
-Keep the three active docs SHORT: when a section is finished or superseded, REPLACE it with one or two lines; move the full old text to `docs/archive/` instead of appending a new dated section.
+Keep the three active docs SHORT (caps above): never append a dated "session N" section; EDIT the current rule or REPLACE the finished item with one line, and move old text to `docs/archive/`. Do not record choices as "(mine, unconfirmed)" paragraphs: record the final rule only.
 
 ## UI rules
-- Design pictures: approved screen pictures are in `docs/design/` with a `README-design-reference*.md` per phase. Renz sends pictures ONE AT A TIME, only for the screen about to be built (saves tokens). Never ask for all of them, never open pictures of built screens. Do not ask for pictures any more (19 Dec 2026). Where a picture and the written decisions differ, the WRITTEN decisions win. From 19 Dec 2026 a new screen needs no picture and no mockup (see STANDING BRIEF); pictures already in `docs/design/` stay as reference for built screens.
+- No design pictures or mockups (owner, 19 Dec 2026): list the frames and elements in chat, then build. Pictures already in `docs/design/` are reference for built screens only; where a picture and the written decisions differ, the WRITTEN decisions win.
 - Operate mode (familiar patterns, fixed type scale), no hard offset shadows, no nested cards, no eyebrow labels, no emoji icons, sentence-case copy, 4 px spacing, 44 px touch targets, 4.5:1 contrast, color never the only signal, light mode only. Headings Bricolage Grotesque, body Instrument Sans.
 - STANDING BRIEF (owner, 19 Dec 2026, every new screen; replaces the 9 Dec colored brief): minimal, iOS feel, premium, organized. A plain body is fine. Keep the gradient header (`GradientHeader`) for consistency with screens 01 to 16. Accent colors and palette come from the existing tokens only (never invent values). Keep every rule below (corner scale, `CARD_SHADOW`, filled icons beside bold text, 44 px targets, contrast, sentence case, fonts). No design picture and no mockup are needed: list the frames and elements in chat, then build. Priority: elements, working routes, functionality. A full redesign may come at the end, so keep colors, type and shadows in tokens and shared components and keep logic out of layout. Built screens are not restyled unless asked.
 - Corner scale (every NEW screen, sheet, dialog): sheet top 28, cards and groups 16, inputs and anything nested in a padded card 10, icon tiles about 22 percent of the side, circles and the confirm pill fully rounded; inner radius = outer minus padding. A picture with rounder corners does not win.
