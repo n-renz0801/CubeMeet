@@ -17,7 +17,7 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Git: `5751470` (9c) pushed. `a.out` stays untracked.
 - Hosted: up to date through `20261222090000`.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
-- NEXT: not chosen yet (Phase 10, or the postponed Phase 5 slices); ask the owner.
+- NEXT: not chosen yet (Phase 11 onward, or the postponed Phase 5 slices); ask the owner.
 
 ## Not verified (one list; do not repeat per session)
 - Never seen on screen: registration settings (6c), remove a participant (6d), Add round, Edit round save, remove round, the final N1 card redesign (pills, icons, skeleton).
@@ -31,4 +31,4 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Hosted test accounts and legal drafts: see "Before the app is shared" in the decisions file.
 
 ## Not started
-Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phases 10 (Activity History, disputes) to 13, see `docs/ROADMAP.md`.
+Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phase 10 is deferred as a future feature; Phases 11 to 13, see `docs/ROADMAP.md`.
