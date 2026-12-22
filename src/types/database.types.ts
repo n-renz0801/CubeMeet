@@ -505,6 +505,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"scrambles": {
+                  Row: {
+                    "attempt_number": number | null,"body": string,"created_at": string,"event_code": string,"id": string,"profile_id": string | null,"retired_at": string | null,"round_id": string | null,"seq": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt_number"?: number | null,"body": string,"created_at"?: string,"event_code": string,"id"?: string,"profile_id"?: string | null,"retired_at"?: string | null,"round_id"?: string | null,"seq"?: never
+                  }
+                  Update: {
+                    "attempt_number"?: number | null,"body"?: string,"created_at"?: string,"event_code"?: string,"id"?: string,"profile_id"?: string | null,"retired_at"?: string | null,"round_id"?: string | null,"seq"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scrambles_event_code_fkey"
+      columns: ["event_code"]
+isOneToOne: false
+      referencedRelation: "event_catalog"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "scrambles_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scrambles_round_id_fkey"
+      columns: ["round_id"]
+isOneToOne: false
+      referencedRelation: "cubemeet_rounds"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -522,6 +554,9 @@ isOneToOne: false
                            },
 "add_round_entry":
 { Args: { "p_profile_id": string,"p_round_id": string }; Returns: undefined
+                           },
+"add_round_scrambles":
+{ Args: { "p_lines": (string)[],"p_round_id": string }; Returns: undefined
                            },
 "appoint_organizer":
 { Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
@@ -562,6 +597,9 @@ isOneToOne: false
 "cubemeet_registration_state":
 { Args: { "p_capacity": number,"p_count": number,"p_deadline": string,"p_override": string,"p_status": string }; Returns: string
                            },
+"cubemeet_scramble_access":
+{ Args: { "p_round_id": string }; Returns: undefined
+                           },
 "cubemeet_solve_access":
 { Args: { "p_profile_id": string,"p_round_id": string }; Returns: boolean
                            },
@@ -588,6 +626,9 @@ isOneToOne: false
               "can_manage": boolean,"capacity": number,"deadline": string,"is_registered": boolean,"manual_override": string,"my_registered_at": string,"participant_count": number,"state": string
             }[]
                            },
+"give_redo_scramble":
+{ Args: { "p_attempt": number,"p_profile_id": string,"p_round_id": string }; Returns: undefined
+                           },
 "invite_to_community":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -596,6 +637,11 @@ isOneToOne: false
                            },
 "leave_community":
 { Args: { "p_community_id": string }; Returns: undefined
+                           },
+"list_attempt_scrambles":
+{ Args: { "p_profile_id": string,"p_round_id": string }; Returns: {
+              "attempt_number": number,"body": string
+            }[]
                            },
 "list_communities":
 { Args: { "p_search"?: string }; Returns: {
@@ -630,6 +676,11 @@ isOneToOne: false
 "list_round_results":
 { Args: { "p_round_id": string }; Returns: {
               "attempts": Json,"avatar_path": string,"average_cs": number,"average_kind": string,"display_name": string,"profile_id": string,"required": number,"result_rank": number,"single_cs": number,"submitted": number,"username": string
+            }[]
+                           },
+"list_round_scrambles":
+{ Args: { "p_round_id": string }; Returns: {
+              "attempt_number": number,"body": string,"profile_id": string,"scramble_id": string
             }[]
                            },
 "list_round_standing":
@@ -682,6 +733,9 @@ isOneToOne: false
 "reopen_event":
 { Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined
                            },
+"replace_round_scramble":
+{ Args: { "p_attempt": number,"p_round_id": string }; Returns: undefined
+                           },
 "reset_person_solves":
 { Args: { "p_profile_id": string,"p_round_id": string }; Returns: undefined
                            },
@@ -708,6 +762,9 @@ isOneToOne: false
                            },
 "save_solve":
 { Args: { "p_attempt": number,"p_centiseconds"?: number,"p_kind": string,"p_penalty"?: string,"p_profile_id": string,"p_round_id": string }; Returns: undefined
+                           },
+"scramble_is_valid":
+{ Args: { "p_body": string,"p_event": string }; Returns: boolean
                            },
 "search_users":
 { Args: { "p_limit"?: number,"p_search": string }; Returns: {
