@@ -10,18 +10,18 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 6: registration (register, withdraw, Participants, registration settings, remove a participant).
 - Phase 7: events, rounds, event registration (own events, organizers remove a person from an event), End Event and reopen.
 - Phase 8: solves and round entries, results computed in SQL, Round screen with live updates, entry sheet, add and remove people, corrections and resets, solve timer with inspection, event podium.
-- Phase 9: 9a database and 9b rule setting, live standing and marking (migrations `20261221235500`, `235600`, `235700`); owner reported 9b good on Android.
-- Tests: about 1343 pgTAP tests expected (1335 seen passing plus 8 for the standing; the last output was not shown).
+- Phase 9: qualification and advancement (database, rule setting, live standing, review and confirm, `advanced_to_round` notification; migrations through `20261222090000`); owner reported it good on Android.
+- Tests: 1343 pgTAP tests passing (22 Dec 2026).
 
 ## Current state (session 81, 21 Dec 2026)
-- Git: `34bb124` (9a) pushed; the 9b and handoff commit follows it (confirm with `git log`). `a.out` stays untracked.
-- Hosted: confirmed through `20261221235500`; check that `235600` and `235700` are pushed (`migration list`).
-- UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`. Never stage, replace or discard without asking.
-- NEXT: slice 9c, review and confirm advancement (decisions 9.6).
+- Git: `5751470` (9c) pushed. `a.out` stays untracked.
+- Hosted: up to date through `20261222090000`.
+- UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
+- NEXT: not chosen yet (Phase 10, or the postponed Phase 5 slices); ask the owner.
 
 ## Not verified (one list; do not repeat per session)
 - Never seen on screen: registration settings (6c), remove a participant (6d), Add round, Edit round save, remove round, the final N1 card redesign (pills, icons, skeleton).
-- Android emulator only for almost everything: iOS and web (`boxShadow`, `borderCurve`, `Modal`, SVG cube, dialogs, timer vibration), a second device for live updates, a participant who is not an organizer, screen readers (the timer's hold to start), and `tsc` and lint after the last 9b change.
+- Android emulator only for almost everything: iOS and web (`boxShadow`, `borderCurve`, `Modal`, SVG cube, dialogs, timer vibration), a second device for live updates, a participant who is not an organizer, screen readers (the timer's hold to start).
 - Edge cases: very long names, large font scale, small screens, keyboard open, 100+ friends, more than 20 Cubemeets (Load more), a full registration, a deadline passing, empty and failed frames, deleted accounts (shown as "Deleted User" or "Someone"), non-English names with combining marks.
 
 ## Known issues
