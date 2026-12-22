@@ -1,0 +1,238 @@
+import { useState, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
+
+import { Button } from "@/components/ui/button";
+import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { TextField } from "@/components/ui/text-field";
+
+import type { ResultRow } from "./round-results-api";
+import { BottomSheet } from "./rounds-parts";
+import { padKeys, ScramblePad } from "./scramble-pad";
+import { addScrambles, replaceScramble, type ScrambleData } from "./scrambles-api";
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="mb-4">
+      <Text
+        accessibilityRole="header"
+        className="mb-2 px-1 font-heading-extrabold text-lg text-ink"
+      >
+        {title}
+      </Text>
+      <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
+        {children}
+      </View>
+    </View>
+  );
+}
+
+function rowClass(index: number) {
+  return "px-4 py-3" + (index === 0 ? "" : " border-t border-ink/[0.08]");
+}
+
+// Organizers add and look over the scrambles of one round (Phase 11 slice 11b).
+export function ScramblesSheet({
+  roundId,
+  eventCode,
+  attempts,
+  data,
+  people,
+  onClose,
+  onChanged,
+}: {
+  roundId: string;
+  eventCode: string;
+  attempts: number;
+  data: ScrambleData;
+  people: ResultRow[];
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [moves, setMoves] = useState<string[]>([]);
+  const keys = padKeys(eventCode);
+  const [mode, setMode] = useState<"tap" | "paste">("tap");
+  const tapping = keys !== null && mode === "tap";
+  const [working, setWorking] = useState(false);
+  const [message, setMessage] = useState("");
+  // The attempt waiting for a second tap, because a replaced scramble is gone for good.
+  const [confirming, setConfirming] = useState<number | null>(null);
+
+  const spares = data.items.filter((item) => item.attempt === null);
+  const redos = data.items.filter((item) => item.attempt !== null && item.profileId !== null);
+  const slots = Array.from({ length: attempts }, (_, index) => index + 1);
+
+  function add() {
+    setWorking(true);
+    setMessage("");
+    void addScrambles(roundId, tapping ? moves.join(" ") : text).then((result) => {
+      setWorking(false);
+      if (result.ok) {
+        if (tapping) setMoves([]);
+        else setText("");
+        onChanged();
+        return;
+      }
+      // The pad sends one scramble, so a line number would mean nothing.
+      setMessage(
+        tapping
+          ? result.message.replace(/^Line 1\b/, "This scramble").replace(" Nothing was added.", "")
+          : result.message,
+      );
+      if (result.stale) onChanged();
+    });
+  }
+
+  function replace(attempt: number) {
+    setWorking(true);
+    setMessage("");
+    void replaceScramble(roundId, attempt).then((result) => {
+      setWorking(false);
+      setConfirming(null);
+      if (!result.ok) setMessage(result.message);
+      if (result.ok || result.stale) onChanged();
+    });
+  }
+
+  return (
+    <BottomSheet
+      visible
+      title="Scrambles"
+      closeLabel="Close scrambles"
+      onClose={onClose}
+      footer={
+        <View className="gap-2">
+          {message !== "" ? (
+            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-error">
+              {message}
+            </Text>
+          ) : null}
+          {keys !== null ? (
+            <View accessibilityRole="tablist" className="flex-row gap-1.5">
+              {(["tap", "paste"] as const).map((item) => (
+                <Pressable
+                  key={item}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: mode === item }}
+                  onPress={() => {
+                    setMode(item);
+                    setMessage("");
+                  }}
+                  className={
+                    "min-h-[44px] flex-1 items-center justify-center rounded-full " +
+                    (mode === item ? "bg-primary" : "bg-primary/10")
+                  }
+                >
+                  <Text
+                    className={
+                      "font-body-semibold text-base " +
+                      (mode === item ? "text-on-primary" : "text-ink")
+                    }
+                  >
+                    {item === "tap" ? "Tap" : "Paste"}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {tapping ? (
+            <ScramblePad keys={keys} moves={moves} disabled={working} onChange={setMoves} />
+          ) : (
+            <TextField
+              label="New scrambles"
+              hint="One scramble per line"
+              multiline
+              numberOfLines={4}
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!working}
+              value={text}
+              onChangeText={setText}
+            />
+          )}
+          <Button
+            label={tapping ? "Add scramble" : "Add scrambles"}
+            loading={working && confirming === null}
+            disabled={working || (tapping ? moves.length === 0 : text.trim() === "")}
+            onPress={add}
+          />
+        </View>
+      }
+    >
+      <Group title="Attempts">
+        {slots.map((attempt, index) => {
+          const item = data.items.find((s) => s.attempt === attempt && s.profileId === null);
+          const canReplace = item !== undefined && spares.length > 0 && !data.timed.has(attempt);
+          return (
+            <View key={attempt} className={rowClass(index)}>
+              <Text className="font-body text-sm text-gray-600">{"Attempt " + attempt}</Text>
+              <Text selectable className="font-body-medium text-base text-ink">
+                {item?.body ?? "Not added"}
+              </Text>
+              {canReplace && confirming !== attempt ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={"Replace the scramble of attempt " + attempt}
+                  disabled={working}
+                  onPress={() => setConfirming(attempt)}
+                  className="min-h-[44px] justify-center self-start"
+                >
+                  <Text className="font-body-medium text-base text-primary">Replace</Text>
+                </Pressable>
+              ) : null}
+              {canReplace && confirming === attempt ? (
+                <View className="mt-2 gap-2">
+                  <Text className="font-body text-sm text-gray-600">
+                    Use the next spare? This scramble can&apos;t be used again.
+                  </Text>
+                  <Button
+                    label="Replace scramble"
+                    variant="danger"
+                    loading={working}
+                    disabled={working}
+                    onPress={() => replace(attempt)}
+                  />
+                  <Button
+                    label="Cancel"
+                    variant="tonal"
+                    disabled={working}
+                    onPress={() => setConfirming(null)}
+                  />
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </Group>
+      <Group title="Spares">
+        {spares.length === 0 ? (
+          <Text className="px-4 py-3 font-body text-base text-gray-600">No spares left</Text>
+        ) : (
+          spares.map((item, index) => (
+            <View key={item.id} className={rowClass(index)}>
+              <Text selectable className="font-body-medium text-base text-ink">
+                {item.body}
+              </Text>
+            </View>
+          ))
+        )}
+      </Group>
+      {redos.length > 0 ? (
+        <Group title="Redos">
+          {redos.map((item, index) => (
+            <View key={item.id} className={rowClass(index)}>
+              <Text className="font-body text-sm text-gray-600">
+                {(people.find((p) => p.profileId === item.profileId)?.name ?? "Someone") +
+                  " \u00b7 attempt " +
+                  item.attempt}
+              </Text>
+              <Text selectable className="font-body-medium text-base text-ink">
+                {item.body}
+              </Text>
+            </View>
+          ))}
+        </Group>
+      ) : null}
+    </BottomSheet>
+  );
+}

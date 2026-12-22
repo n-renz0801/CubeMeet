@@ -22,8 +22,10 @@ import { fetchRegistration } from "./registration-api";
 import { ResetRoundDialog } from "./reset-round-dialog";
 import { useRoundLive } from "./round-live";
 import { attemptText, fetchRoundResults, formatTime, type ResultRow } from "./round-results-api";
-import { fetchRounds, formatName, ruleText, type Round } from "./rounds-api";
+import { FORMAT_ATTEMPTS, fetchRounds, formatName, ruleText, type Round } from "./rounds-api";
 import { StatusChip } from "./rounds-parts";
+import { fetchScrambles, type ScrambleData } from "./scrambles-api";
+import { ScramblesSheet } from "./scrambles-sheet";
 
 // Qualifying rows: a filled green rank box (white number, a shape as well as a color) on a pale
 // green row. The rule line above the card carries the same box as its key.
@@ -40,6 +42,8 @@ type Loaded = {
   // Set only for organizers on a Completed round that has a next round.
   review: AdvancementRow[] | null;
   organizer: boolean;
+  // Organizers only.
+  scrambles: ScrambleData | null;
   canEnter: boolean;
 };
 
@@ -129,6 +133,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
   const [entry, setEntry] = useState<ResultRow | null>(null);
   const [adding, setAdding] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [scrambling, setScrambling] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetPhase, setResetPhase] = useState<ManagePhase>("ready");
   const [resetError, setResetError] = useState<string | undefined>(undefined);
@@ -144,7 +149,8 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       fetchRegistration(cubemeetId),
       fetchAdvancement(roundId),
       fetchStanding(roundId),
-    ]).then(([rounds, events, results, registration, advancement, standing]) => {
+      fetchScrambles(roundId),
+    ]).then(([rounds, events, results, registration, advancement, standing, scrambles]) => {
       if (call !== latest.current) return;
       if (!rounds.ok || !events.ok) {
         setFailed(true);
@@ -217,6 +223,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
             ? advancement.rows
             : null,
         organizer,
+        scrambles: organizer && scrambles.ok ? scrambles.data : null,
         canEnter: organizer || (open && mine?.isRegistered === true && round?.status === "ongoing"),
       });
       setFailed(false);
@@ -350,6 +357,24 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
                 <Button label="Review advancement" onPress={() => setReviewing(true)} />
               </View>
             ) : null}
+            {data.scrambles !== null ? (
+              <Button
+                label={
+                  "Scrambles (" +
+                  data.scrambles.items.filter(
+                    (item) =>
+                      item.profileId === null &&
+                      item.attempt !== null &&
+                      item.attempt <= FORMAT_ATTEMPTS[round.format],
+                  ).length +
+                  " of " +
+                  FORMAT_ATTEMPTS[round.format] +
+                  ")"
+                }
+                variant="tonal"
+                onPress={() => setScrambling(true)}
+              />
+            ) : null}
             <Button label="Add people" variant="tonal" onPress={() => setAdding(true)} />
             {solveCount > 0 ? (
               <Button
@@ -398,6 +423,17 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           people={data.rows}
           rows={data.review}
           onClose={() => setReviewing(false)}
+          onChanged={load}
+        />
+      ) : null}
+      {scrambling && round !== null && data?.scrambles ? (
+        <ScramblesSheet
+          roundId={roundId}
+          eventCode={round.eventCode}
+          attempts={FORMAT_ATTEMPTS[round.format]}
+          data={data.scrambles}
+          people={data.rows}
+          onClose={() => setScrambling(false)}
           onChanged={load}
         />
       ) : null}

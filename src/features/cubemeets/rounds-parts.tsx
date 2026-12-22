@@ -3,7 +3,6 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -89,7 +88,7 @@ export function BottomSheet({
         />
         <KeyboardAvoidingView
           pointerEvents="box-none"
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={{ flex: 1, justifyContent: "flex-end" }}
         >
           <View
@@ -102,6 +101,7 @@ export function BottomSheet({
               maxWidth: 460,
               alignSelf: "center",
               maxHeight: height - insets.top - 8,
+              flexShrink: 1,
             }}
           >
             <View

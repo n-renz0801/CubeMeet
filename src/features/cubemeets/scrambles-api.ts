@@ -1,0 +1,95 @@
+import { supabase } from "@/lib/supabase";
+
+// The scrambles of a round, for organizers (Phase 11). The database returns no rows to anyone else.
+export type Scramble = {
+  id: string;
+  body: string;
+  // null: a spare.
+  attempt: number | null;
+  // Set: a redo for one person.
+  profileId: string | null;
+};
+
+// `timed` holds the attempt numbers that someone already has a solve on.
+export type ScrambleData = { items: Scramble[]; timed: Set<number> };
+
+export async function fetchScrambles(
+  roundId: string,
+): Promise<{ ok: true; data: ScrambleData } | { ok: false }> {
+  try {
+    const [list, solves] = await Promise.all([
+      supabase.rpc("list_round_scrambles", { p_round_id: roundId }),
+      supabase.from("cubemeet_solves").select("attempt_number").eq("round_id", roundId),
+    ]);
+    if (list.error || !list.data || solves.error || !solves.data) return { ok: false };
+    return {
+      ok: true,
+      data: {
+        items: list.data.map((row) => ({
+          id: row.scramble_id,
+          body: row.body,
+          attempt: row.attempt_number ?? null,
+          profileId: row.profile_id ?? null,
+        })),
+        timed: new Set(solves.data.map((row) => row.attempt_number)),
+      },
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export type ScrambleResult = { ok: true } | { ok: false; message: string; stale: boolean };
+
+const FAILED = "Couldn\u2019t save. Check your connection and try again.";
+const MESSAGES: [string, string][] = [
+  ["no_scrambles", "Enter between 1 and 100 lines, one scramble each."],
+  ["attempt_has_time", "Someone already has a time on this attempt."],
+  ["no_spare", "There are no spares left."],
+  ["scramble_not_found", "That attempt has no scramble to replace."],
+  ["event_ended", "This event has ended. Reopen it to change its scrambles."],
+  ["invalid_status", "Scrambles can\u2019t be changed on this Cubemeet any more."],
+  ["cubemeet_not_found", "Scrambles can\u2019t be changed on this Cubemeet any more."],
+  ["round_not_found", "This round isn\u2019t there any more."],
+];
+
+function failFrom(text: string): ScrambleResult {
+  const line = /(invalid_scramble|scramble_used):(\d+)/.exec(text);
+  if (line) {
+    const problem =
+      line[1] === "scramble_used"
+        ? " was already used. "
+        : " has characters that don\u2019t fit this event. ";
+    return { ok: false, message: "Line " + line[2] + problem + "Nothing was added.", stale: false };
+  }
+  const known = MESSAGES.find(([code]) => text.includes(code));
+  return {
+    ok: false,
+    message: known ? known[1] : FAILED,
+    stale: known !== undefined && known[0] !== "no_scrambles",
+  };
+}
+
+export async function addScrambles(roundId: string, text: string): Promise<ScrambleResult> {
+  try {
+    const { error } = await supabase.rpc("add_round_scrambles", {
+      p_round_id: roundId,
+      p_lines: text.split("\n"),
+    });
+    return error ? failFrom(error.message) : { ok: true };
+  } catch {
+    return { ok: false, message: FAILED, stale: false };
+  }
+}
+
+export async function replaceScramble(roundId: string, attempt: number): Promise<ScrambleResult> {
+  try {
+    const { error } = await supabase.rpc("replace_round_scramble", {
+      p_round_id: roundId,
+      p_attempt: attempt,
+    });
+    return error ? failFrom(error.message) : { ok: true };
+  } catch {
+    return { ok: false, message: FAILED, stale: false };
+  }
+}

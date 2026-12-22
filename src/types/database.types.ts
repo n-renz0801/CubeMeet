@@ -766,6 +766,9 @@ isOneToOne: false
 "scramble_is_valid":
 { Args: { "p_body": string,"p_event": string }; Returns: boolean
                            },
+"scramble_normalize":
+{ Args: { "p_body": string,"p_event": string }; Returns: string
+                           },
 "search_users":
 { Args: { "p_limit"?: number,"p_search": string }; Returns: {
               "avatar_path": string,"display_name": string,"id": string,"relationship": string,"username": string

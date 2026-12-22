@@ -1,6 +1,6 @@
 begin;
 
-select plan(23);
+select plan(24);
 
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice_sc', 'Alice', 'test'),
@@ -27,7 +27,7 @@ select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-ccccccc
 select throws_ok($$select public.add_round_scrambles(current_setting('test.r1')::uuid, array['R U'])$$,
   'P0001', 'cubemeet_not_found', 'a participant cannot add scrambles');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
-select throws_ok($$select public.add_round_scrambles(current_setting('test.r1')::uuid, array['R U', 'R U X'])$$,
+select throws_ok($$select public.add_round_scrambles(current_setting('test.r1')::uuid, array['R U', 'R U Q'])$$,
   'P0001', 'invalid_scramble:2', 'a bad line is named');
 select is((select count(*) from public.list_round_scrambles(current_setting('test.r1')::uuid)),
   0::bigint, 'nothing was saved');
@@ -87,6 +87,9 @@ select public.remove_round(current_setting('test.r1')::uuid);
 select set_config('test.r2', public.add_round(current_setting('test.meet')::uuid, '333', 'ao5')::text, true);
 select throws_ok($$select public.add_round_scrambles(current_setting('test.r2')::uuid, array['R U'])$$,
   'P0001', 'scramble_used:1', 'removing a round does not free its scrambles');
+
+select throws_ok($$select public.add_round_scrambles(current_setting('test.r2')::uuid, array['r  u'])$$,
+  'P0001', 'scramble_used:1', 'small letters are the same scramble');
 
 select * from finish();
 rollback;
