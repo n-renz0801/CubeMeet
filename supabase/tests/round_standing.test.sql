@@ -49,7 +49,7 @@ select public.set_round_qualification(current_setting('test.r1')::uuid, 'top_per
 select is((select string_agg(p.display_name, ',' order by p.display_name) from public.list_round_standing(current_setting('test.r1')::uuid) s join public.profiles p on p.id = s.profile_id where s.live_qualifies), 'Erin,Hank', 'percent of those placed');
 select public.set_round_qualification(current_setting('test.r1')::uuid, 'all', null);
 select is((select string_agg(p.display_name, ',' order by p.display_name) from public.list_round_standing(current_setting('test.r1')::uuid) s join public.profiles p on p.id = s.profile_id where s.live_qualifies), 'Carol,Erin,Gina,Hank', 'all with a time');
-select is((select qualifies from public.list_round_advancement(current_setting('test.r1')::uuid) where profile_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'), false, 'advancement still needs complete results');
+select is((select qualifies from public.list_round_advancement(current_setting('test.r1')::uuid) where profile_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'), true, 'advancement counts incomplete results too');
 
 select * from finish();
 rollback;

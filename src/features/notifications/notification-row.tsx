@@ -22,6 +22,7 @@ const NO_TEXT = "#3B4458";
 function describe(
   type: string,
   eventName: string | null,
+  roundNumber: number | null,
 ): { text: string; withCommunity: boolean; withCubemeet?: boolean } {
   if (type === "friend_request_received") {
     return { text: "sent you a friend request", withCommunity: false };
@@ -82,6 +83,10 @@ function describe(
   }
   if (type === "removed_from_event") {
     const text = "You were removed from " + (eventName ?? "an event") + " in";
+    return { text, withCommunity: false, withCubemeet: true };
+  }
+  if (type === "advanced_to_round") {
+    const text = "You advanced to Round " + roundNumber + " in";
     return { text, withCommunity: false, withCubemeet: true };
   }
   if (type === "removed_from_cubemeet") {
@@ -183,8 +188,14 @@ export function NotificationRow({
   const removal = item.type === "removed_from_cubemeet" || eventRemoval;
   const eventStateIcon =
     item.type === "event_ended" ? "flag" : item.type === "event_reopened" ? "lock-open" : null;
-  const noActor = item.type === "registration_confirmed" || removal || eventStateIcon !== null;
-  const { text, withCommunity, withCubemeet } = describe(item.type, item.eventName);
+  const advanced = item.type === "advanced_to_round";
+  const noActor =
+    item.type === "registration_confirmed" || advanced || removal || eventStateIcon !== null;
+  const { text, withCommunity, withCubemeet } = describe(
+    item.type,
+    item.eventName,
+    item.roundNumber,
+  );
   const community = withCommunity ? (item.communityName ?? "a community") : null;
   const cubemeet = withCubemeet ? (item.cubemeetName ?? "a Cubemeet") : null;
   // The name after the text (the community or the Cubemeet); bold when it is a real name.
@@ -228,7 +239,13 @@ export function NotificationRow({
                 <Ionicons
                   name={
                     eventStateIcon ??
-                    (eventRemoval ? "remove-circle" : removal ? "person-remove" : "ticket")
+                    (advanced
+                      ? "arrow-up-circle"
+                      : eventRemoval
+                        ? "remove-circle"
+                        : removal
+                          ? "person-remove"
+                          : "ticket")
                   }
                   size={22}
                   color={removal ? NO_TEXT : PRIMARY}

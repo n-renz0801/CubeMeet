@@ -24,6 +24,8 @@ export type NotificationItem = {
   cubemeetName: string | null;
   // Set only for the event types.
   eventName: string | null;
+  // Set only for advanced_to_round.
+  roundNumber: number | null;
   action: NotificationAction | null;
 };
 
@@ -36,6 +38,7 @@ type NotificationRow = {
   read_at: string | null;
   community_id: string | null;
   cubemeet_id: string | null;
+  round_number: number | null;
   actor: ActorRow | null;
   community: { name: string } | null;
   cubemeet: { name: string } | null;
@@ -72,6 +75,7 @@ const CUBEMEET_TYPES = [
   "removed_from_event",
   "event_ended",
   "event_reopened",
+  "advanced_to_round",
 ];
 
 export function isCubemeetNotification(type: string): boolean {
@@ -264,7 +268,7 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, user_id, type, created_at, read_at, community_id, cubemeet_id, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name), cubemeet:cubemeets(name), event:event_catalog(name)",
+      "id, user_id, type, created_at, read_at, community_id, cubemeet_id, round_number, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name), cubemeet:cubemeets(name), event:event_catalog(name)",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -290,6 +294,7 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
     cubemeetId: row.cubemeet_id,
     cubemeetName: row.cubemeet?.name ?? null,
     eventName: row.event?.name ?? null,
+    roundNumber: row.round_number,
     action: actions.get(row.id) ?? null,
   }));
 }

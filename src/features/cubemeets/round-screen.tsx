@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useRef, useState, type ReactNode } from "react";
@@ -11,7 +12,8 @@ import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header"
 import { StateBlock } from "@/features/friends/friends-screen";
 
 import { AddPeopleSheet } from "./add-people-sheet";
-import { fetchAdvancement, fetchStanding } from "./advancement-api";
+import { fetchAdvancement, fetchStanding, type AdvancementRow } from "./advancement-api";
+import { AdvancementSheet } from "./advancement-sheet";
 import { EntrySheet } from "./entry-sheet";
 import { fetchEvents } from "./events-api";
 import type { ManagePhase } from "./manage-cubemeet-dialog";
@@ -35,6 +37,8 @@ type Loaded = {
   // Round 1 always shows who advances; a later round once it has a next round or its own rule.
   showRule: boolean;
   qualifying: Set<string>;
+  // Set only for organizers on a Completed round that has a next round.
+  review: AdvancementRow[] | null;
   organizer: boolean;
   canEnter: boolean;
 };
@@ -124,6 +128,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
   const latest = useRef(0);
   const [entry, setEntry] = useState<ResultRow | null>(null);
   const [adding, setAdding] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetPhase, setResetPhase] = useState<ManagePhase>("ready");
   const [resetError, setResetError] = useState<string | undefined>(undefined);
@@ -178,8 +183,23 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
         }
       } else if (showRule && round?.status === "completed" && advancement.ok) {
         qualifying = new Set(
-          advancement.rows.filter((row) => row.qualifies).map((row) => row.profileId),
+          advancement.rows
+            .filter((row) => (round.advancementConfirmed ? row.suggested : row.qualifies))
+            .map((row) => row.profileId),
         );
+      }
+      // A Completed round with a next round is numbered like the live standing, so missing solves
+      // don't remove anyone from the order.
+      if (
+        round?.status === "completed" &&
+        standing.ok &&
+        rounds.items.some(
+          (item) => item.eventCode === round.eventCode && item.number === round.number + 1,
+        )
+      ) {
+        rows = rows
+          .map((row) => ({ ...row, rank: standing.byProfile.get(row.profileId)?.rank ?? null }))
+          .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
       }
       setData({
         round,
@@ -187,6 +207,15 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
         rows,
         showRule,
         qualifying,
+        review:
+          organizer &&
+          round?.status === "completed" &&
+          advancement.ok &&
+          rounds.items.some(
+            (item) => item.eventCode === round.eventCode && item.number === round.number + 1,
+          )
+            ? advancement.rows
+            : null,
         organizer,
         canEnter: organizer || (open && mine?.isRegistered === true && round?.status === "ongoing"),
       });
@@ -299,6 +328,28 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
         )}
         {data.organizer ? (
           <View className="mt-4 gap-2">
+            {data.review !== null ? (
+              <View className="gap-2">
+                {round.advancementConfirmed ? (
+                  <View className="flex-row items-center justify-center gap-2">
+                    {data.review.some((row) => row.suggested !== row.inNext) ? (
+                      <>
+                        <Ionicons name="alert-circle" size={20} color="#C62828" />
+                        <Text className="font-body-medium text-base text-ink">Results changed</Text>
+                      </>
+                    ) : (
+                      <>
+                        <Ionicons name="checkmark-circle" size={20} color={QUALIFY} />
+                        <Text className="font-body-medium text-base text-ink">
+                          Advancement confirmed
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                ) : null}
+                <Button label="Review advancement" onPress={() => setReviewing(true)} />
+              </View>
+            ) : null}
             <Button label="Add people" variant="tonal" onPress={() => setAdding(true)} />
             {solveCount > 0 ? (
               <Button
@@ -337,6 +388,16 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           roundId={roundId}
           eventCode={round.eventCode}
           onClose={() => setAdding(false)}
+          onChanged={load}
+        />
+      ) : null}
+      {reviewing && round !== null && data?.review ? (
+        <AdvancementSheet
+          roundId={roundId}
+          nextNumber={round.number + 1}
+          people={data.rows}
+          rows={data.review}
+          onClose={() => setReviewing(false)}
           onChanged={load}
         />
       ) : null}
