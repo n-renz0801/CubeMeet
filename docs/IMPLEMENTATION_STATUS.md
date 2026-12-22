@@ -11,13 +11,14 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 7: events, rounds, event registration (own events, organizers remove a person from an event), End Event and reopen.
 - Phase 8: solves and round entries, results computed in SQL, Round screen with live updates, entry sheet, add and remove people, corrections and resets, solve timer with inspection, event podium.
 - Phase 9: qualification and advancement (database, rule setting, live standing, review and confirm, `advanced_to_round` notification; migrations through `20261222090000`); owner reported it good on Android.
-- Tests: 1343 pgTAP tests passing (22 Dec 2026).
+- Phase 11: scrambles (database, Scrambles sheet with move pad and paste, entry sheet and timer display, redo; migrations through `20261222110000`); owner reported it good on Android.
+- Tests: 1367 pgTAP tests passing (22 Dec 2026).
 
 ## Current state (session 81, 21 Dec 2026)
-- Git: `5751470` (9c) pushed. `a.out` stays untracked.
-- Hosted: up to date through `20261222090000`.
+- Git: Phase 11 slice 11c pushed. `a.out` stays untracked.
+- Hosted: up to date through `20261222110000`.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
-- NEXT: not chosen yet (Phase 11 onward, or the postponed Phase 5 slices); ask the owner.
+- NEXT: not chosen yet (Phase 12 or 13, share/QR/cover image, or the page redesign); ask the owner.
 
 ## Not verified (one list; do not repeat per session)
 - Never seen on screen: registration settings (6c), remove a participant (6d), Add round, Edit round save, remove round, the final N1 card redesign (pills, icons, skeleton).
@@ -31,4 +32,4 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Hosted test accounts and legal drafts: see "Before the app is shared" in the decisions file.
 
 ## Not started
-Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phase 10 is deferred as a future feature; Phases 11 to 13, see `docs/ROADMAP.md`.
+Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phase 10 is deferred as a future feature; Phases 12 and 13, see `docs/ROADMAP.md`.

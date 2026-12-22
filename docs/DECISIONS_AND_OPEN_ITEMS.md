@@ -104,6 +104,7 @@ Saved accounts (any number), sheet from the name in the Profile header; switchin
 
 ### 9.7 Scrambles (Phase 11)
 - Everyone in a round solves the same set. Organizers paste one list per round: first lines fill the attempts, the rest are that round's spares. One bad or already used line rejects the whole paste (basic per-event character check only). A used scramble is never reused, even after deletion.
+- Scrambles are entered by a move pad or pasted (Clock and Square-1: paste only). Saved in one letter case (w, x y z and all of Pyraminx keep theirs).
 - Organizers see all. A participant sees only their next attempt's scramble, while the round is Ongoing; it stays beside the solve. Spares stay hidden. Rounds without scrambles still work.
 - An attempt's scramble can be swapped for a spare until anyone has a time on it (the old one is retired). A one-person redo uses a spare for that person only. No replacement notification; history waits with Phase 10.
 
