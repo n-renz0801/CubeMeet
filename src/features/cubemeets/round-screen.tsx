@@ -451,6 +451,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           key={entry.profileId}
           roundId={roundId}
           profileId={entry.profileId}
+          eventCode={round?.eventCode ?? ""}
           name={entry.name}
           required={entry.required}
           organizer={data?.organizer === true}

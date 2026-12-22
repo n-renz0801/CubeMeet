@@ -8,6 +8,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { removeRoundEntry, resetPersonSolves } from "./round-entries-api";
 import { formatTime } from "./round-results-api";
 import { BottomSheet } from "./rounds-parts";
+import { ScramblePreview } from "./scramble-preview";
 import { fetchEntryScrambles, giveRedo, type EntryScrambles } from "./scrambles-api";
 import { SolveTimer } from "./solve-timer";
 import {
@@ -87,6 +88,7 @@ function Keypad({ disabled, onKey }: { disabled: boolean; onKey: (key: string) =
 // closes the sheet when there is none.
 export function EntrySheet({
   roundId,
+  eventCode,
   profileId,
   name,
   required,
@@ -96,6 +98,7 @@ export function EntrySheet({
   onChanged,
 }: {
   roundId: string;
+  eventCode: string;
   profileId: string;
   name: string;
   required: number;
@@ -386,6 +389,7 @@ export function EntrySheet({
           <Text selectable className="font-heading-extrabold text-lg text-ink">
             {scramble}
           </Text>
+          <ScramblePreview event={eventCode} scramble={scramble} />
         </View>
       ) : null}
       {organizer && scrambles?.hasSpare && solves !== null && !saved ? (

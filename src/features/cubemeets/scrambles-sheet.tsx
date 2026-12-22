@@ -8,6 +8,7 @@ import { TextField } from "@/components/ui/text-field";
 import type { ResultRow } from "./round-results-api";
 import { BottomSheet } from "./rounds-parts";
 import { ScrambleGenerator } from "./scramble-generator";
+import { ScramblePreview } from "./scramble-preview";
 import { padKeys, ScramblePad } from "./scramble-pad";
 import { addScrambles, replaceScramble, type ScrambleData } from "./scrambles-api";
 
@@ -206,6 +207,7 @@ export function ScramblesSheet({
               <Text selectable className="font-body-medium text-base text-ink">
                 {item?.body ?? "Not added"}
               </Text>
+              <ScramblePreview event={eventCode} scramble={item?.body} />
               {canReplace && confirming !== attempt ? (
                 <Pressable
                   accessibilityRole="button"
@@ -250,6 +252,7 @@ export function ScramblesSheet({
               <Text selectable className="font-body-medium text-base text-ink">
                 {item.body}
               </Text>
+              <ScramblePreview event={eventCode} scramble={item.body} />
             </View>
           ))
         )}
@@ -266,6 +269,7 @@ export function ScramblesSheet({
               <Text selectable className="font-body-medium text-base text-ink">
                 {item.body}
               </Text>
+              <ScramblePreview event={eventCode} scramble={item.body} />
             </View>
           ))}
         </Group>
