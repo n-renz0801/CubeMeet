@@ -8,6 +8,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { removeRoundEntry, resetPersonSolves } from "./round-entries-api";
 import { formatTime } from "./round-results-api";
 import { BottomSheet } from "./rounds-parts";
+import { fetchEntryScrambles, giveRedo, type EntryScrambles } from "./scrambles-api";
 import { SolveTimer } from "./solve-timer";
 import {
   csToText,
@@ -117,6 +118,13 @@ export function EntrySheet({
   const [confirmReset, setConfirmReset] = useState(false);
   const [message, setMessage] = useState("");
   const [timing, setTiming] = useState(false);
+  const [scrambles, setScrambles] = useState<EntryScrambles | null>(null);
+  const [confirmRedo, setConfirmRedo] = useState(false);
+
+  // Read again after every change: a participant's next scramble appears once a time is saved.
+  function loadScrambles() {
+    void fetchEntryScrambles(roundId, profileId, organizer).then(setScrambles);
+  }
 
   // Shows one attempt in the fields.
   function pick(attempt: number, list: Solve[]) {
@@ -127,11 +135,15 @@ export function EntrySheet({
     setPlus2(solve?.plus2 ?? false);
     setConfirmDelete(false);
     setConfirmSave(false);
+    setConfirmRedo(false);
     setMessage("");
   }
 
   useEffect(() => {
     let active = true;
+    void fetchEntryScrambles(roundId, profileId, organizer).then((next) => {
+      if (active) setScrambles(next);
+    });
     void fetchSolves(roundId, profileId).then((list) => {
       if (!active) return;
       if (list === null) {
@@ -145,7 +157,7 @@ export function EntrySheet({
     return () => {
       active = false;
     };
-  }, [roundId, profileId, required]);
+  }, [roundId, profileId, required, organizer]);
 
   const saved = solves?.find((item) => item.attempt === selected);
   // Only organizers change a DNS.
@@ -173,6 +185,7 @@ export function EntrySheet({
 
   // Shows a saved solve, then goes to the next empty attempt or closes when there is none.
   function moveOn(solve: Solve) {
+    loadScrambles();
     const list = [...(solves ?? []).filter((item) => item.attempt !== solve.attempt), solve];
     setSolves(list);
     const empty = attempts.find((number) => !list.some((item) => item.attempt === number));
@@ -213,6 +226,7 @@ export function EntrySheet({
         const list = solves.filter((item) => item.attempt !== selected);
         setSolves(list);
         pick(selected, list);
+        loadScrambles();
       }),
     );
   }
@@ -241,11 +255,31 @@ export function EntrySheet({
       finish(result, () => {
         setSolves([]);
         pick(1, []);
+        loadScrambles();
       });
     });
   }
 
   const solveCount = solves?.length ?? 0;
+  const scramble = scrambles?.byAttempt.get(selected);
+
+  function redo() {
+    if (!confirmRedo) {
+      setConfirmRedo(true);
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    void giveRedo(roundId, profileId, selected).then((result) => {
+      setBusy(false);
+      setConfirmRedo(false);
+      if (!result.ok) setMessage(result.message);
+      if (result.ok || result.stale) {
+        loadScrambles();
+        onChanged();
+      }
+    });
+  }
 
   return (
     <BottomSheet
@@ -346,6 +380,29 @@ export function EntrySheet({
           );
         })}
       </View>
+      {scramble !== undefined ? (
+        <View style={CARD_SHADOW} className="mb-3 rounded-2xl bg-card px-4 py-3">
+          <Text className="font-body text-sm text-gray-600">{"Scramble " + selected}</Text>
+          <Text selectable className="font-heading-extrabold text-lg text-ink">
+            {scramble}
+          </Text>
+        </View>
+      ) : null}
+      {organizer && scrambles?.hasSpare && solves !== null && !saved ? (
+        <View className="mb-3 gap-2">
+          {confirmRedo ? (
+            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
+              They get the next spare for this attempt. It can&apos;t be undone.
+            </Text>
+          ) : null}
+          <Button
+            label={confirmRedo ? "Tap again for a redo" : "Give redo scramble"}
+            variant={confirmRedo ? "danger" : "tonal"}
+            disabled={busy}
+            onPress={redo}
+          />
+        </View>
+      ) : null}
       <View className="mb-3 flex-row gap-2">
         {(organizer ? ["time", "dnf", "dns"] : ["time", "dnf"]).map((value) => (
           <Choice
@@ -426,6 +483,7 @@ export function EntrySheet({
         <SolveTimer
           name={name}
           attempt={selected}
+          scramble={scramble}
           onSave={saveTimed}
           onDone={(solve) => {
             setTiming(false);

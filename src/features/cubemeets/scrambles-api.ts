@@ -93,3 +93,45 @@ export async function replaceScramble(roundId: string, attempt: number): Promise
     return { ok: false, message: FAILED, stale: false };
   }
 }
+
+// What the entry sheet shows for one person: the scrambles the caller may see, by attempt, and
+// whether a spare is left (only organizers learn that).
+export type EntryScrambles = { byAttempt: Map<number, string>; hasSpare: boolean };
+
+export async function fetchEntryScrambles(
+  roundId: string,
+  profileId: string,
+  organizer: boolean,
+): Promise<EntryScrambles> {
+  const none = { byAttempt: new Map<number, string>(), hasSpare: false };
+  try {
+    const [shown, all] = await Promise.all([
+      supabase.rpc("list_attempt_scrambles", { p_round_id: roundId, p_profile_id: profileId }),
+      organizer ? fetchScrambles(roundId) : null,
+    ]);
+    if (shown.error || !shown.data) return none;
+    return {
+      byAttempt: new Map(shown.data.map((row) => [row.attempt_number, row.body])),
+      hasSpare: all?.ok === true && all.data.items.some((item) => item.attempt === null),
+    };
+  } catch {
+    return none;
+  }
+}
+
+export async function giveRedo(
+  roundId: string,
+  profileId: string,
+  attempt: number,
+): Promise<ScrambleResult> {
+  try {
+    const { error } = await supabase.rpc("give_redo_scramble", {
+      p_round_id: roundId,
+      p_profile_id: profileId,
+      p_attempt: attempt,
+    });
+    return error ? failFrom(error.message) : { ok: true };
+  } catch {
+    return { ok: false, message: FAILED, stale: false };
+  }
+}

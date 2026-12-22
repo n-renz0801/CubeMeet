@@ -32,12 +32,15 @@ type Hold = "no" | "waiting" | "armed";
 export function SolveTimer({
   name,
   attempt,
+  scramble,
   onSave,
   onDone,
   onClose,
 }: {
   name: string;
   attempt: number;
+  // Missing when the round has none, or the person may not see it.
+  scramble?: string;
   onSave: (solve: Solve) => Promise<SolveResult>;
   // The person leaves the screen of a saved solve.
   onDone: (solve: Solve) => void;
@@ -217,7 +220,14 @@ export function SolveTimer({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[note, big, hint].filter(Boolean).join(", ")}
+          accessibilityLabel={[
+            phase === "ready" || phase === "inspecting" ? scramble : "",
+            note,
+            big,
+            hint,
+          ]
+            .filter(Boolean)
+            .join(", ")}
           onPressIn={pressIn}
           onPressOut={pressOut}
           onPress={press}
@@ -228,6 +238,11 @@ export function SolveTimer({
               {name + "\n" + "Attempt " + attempt}
             </Text>
           )}
+          {scramble && (phase === "ready" || phase === "inspecting") ? (
+            <Text className="mt-4 text-center font-heading-extrabold text-2xl text-ink">
+              {scramble}
+            </Text>
+          ) : null}
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
