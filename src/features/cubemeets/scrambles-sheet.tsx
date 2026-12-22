@@ -7,6 +7,7 @@ import { TextField } from "@/components/ui/text-field";
 
 import type { ResultRow } from "./round-results-api";
 import { BottomSheet } from "./rounds-parts";
+import { ScrambleGenerator } from "./scramble-generator";
 import { padKeys, ScramblePad } from "./scramble-pad";
 import { addScrambles, replaceScramble, type ScrambleData } from "./scrambles-api";
 
@@ -61,6 +62,20 @@ export function ScramblesSheet({
   const spares = data.items.filter((item) => item.attempt === null);
   const redos = data.items.filter((item) => item.attempt !== null && item.profileId !== null);
   const slots = Array.from({ length: attempts }, (_, index) => index + 1);
+  // Empty attempts plus up to two spares; once all are filled, one more spare.
+  const missing = slots.filter(
+    (n) => !data.timed.has(n) && !data.items.some((s) => s.attempt === n && s.profileId === null),
+  ).length;
+  const wanted = missing > 0 ? missing + Math.max(0, 2 - spares.length) : 1;
+  const [generating, setGenerating] = useState(0);
+
+  function saveGenerated(list: string[]) {
+    void addScrambles(roundId, list.join("\n")).then((result) => {
+      setGenerating(0);
+      if (!result.ok) setMessage(result.message);
+      if (result.ok || result.stale) onChanged();
+    });
+  }
 
   function add() {
     setWorking(true);
@@ -159,6 +174,28 @@ export function ScramblesSheet({
         </View>
       }
     >
+      <View className="mb-4">
+        <Button
+          label={"Generate " + (wanted === 1 ? "1 scramble" : wanted + " scrambles")}
+          loading={generating > 0}
+          disabled={generating > 0 || working}
+          onPress={() => {
+            setMessage("");
+            setGenerating(wanted);
+          }}
+        />
+        {generating > 0 ? (
+          <ScrambleGenerator
+            eventCode={eventCode}
+            count={generating}
+            onDone={saveGenerated}
+            onError={(reason) => {
+              setGenerating(0);
+              setMessage("Couldn\u2019t generate: " + reason);
+            }}
+          />
+        ) : null}
+      </View>
       <Group title="Attempts">
         {slots.map((attempt, index) => {
           const item = data.items.find((s) => s.attempt === attempt && s.profileId === null);
