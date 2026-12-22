@@ -1,6 +1,8 @@
 import { View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 
+import { PuzzlePicture } from "./puzzle-picture";
+
 type Vec = [number, number, number];
 type Sticker = { p: Vec; d: Vec; color: string };
 
@@ -103,10 +105,11 @@ function place(sticker: Sticker, n: number): [string, number, number] {
   return ["D", x, top - z];
 }
 
-// A flat 2D picture of the cube after the scramble. Cube events only.
+// A flat 2D picture of the cube after the scramble. Other puzzles use cubing.js.
 export function ScramblePreview({ event, scramble }: { event: string; scramble?: string }) {
   const n = sizeOf(event);
-  if (n === null || !scramble) return null;
+  if (!scramble) return null;
+  if (n === null) return <PuzzlePicture event={event} scramble={scramble} />;
   const face = n + 0.3;
   return (
     <View accessible accessibilityLabel="Picture of the scrambled cube" className="mt-2">
