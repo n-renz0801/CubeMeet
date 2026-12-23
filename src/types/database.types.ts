@@ -343,14 +343,14 @@ isOneToOne: false
                   ]
                 },"cubemeet_rounds": {
                   Row: {
-                    "advancement_confirmed_at": string | null,"created_at": string,"cubemeet_id": string,"event_code": string,"id": string,"qualify_method": string,"qualify_value": number | null,"round_number": number,"solve_format": string,"status": string
+                    "advancement_confirmed_at": string | null,"created_at": string,"cubemeet_id": string,"event_code": string,"id": string,"qualify_method": string,"qualify_value": number | null,"round_number": number,"solve_format": string,"spare_count": number,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "advancement_confirmed_at"?: string | null,"created_at"?: string,"cubemeet_id": string,"event_code": string,"id"?: string,"qualify_method"?: string,"qualify_value"?: number | null,"round_number": number,"solve_format": string,"status"?: string
+                    "advancement_confirmed_at"?: string | null,"created_at"?: string,"cubemeet_id": string,"event_code": string,"id"?: string,"qualify_method"?: string,"qualify_value"?: number | null,"round_number": number,"solve_format": string,"spare_count"?: number,"status"?: string
                   }
                   Update: {
-                    "advancement_confirmed_at"?: string | null,"created_at"?: string,"cubemeet_id"?: string,"event_code"?: string,"id"?: string,"qualify_method"?: string,"qualify_value"?: number | null,"round_number"?: number,"solve_format"?: string,"status"?: string
+                    "advancement_confirmed_at"?: string | null,"created_at"?: string,"cubemeet_id"?: string,"event_code"?: string,"id"?: string,"qualify_method"?: string,"qualify_value"?: number | null,"round_number"?: number,"solve_format"?: string,"spare_count"?: number,"status"?: string
                   }
                   Relationships: [
                     {

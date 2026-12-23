@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { ScrambleGenerator } from "./scramble-generator";
 import { ScramblePreview } from "./scramble-preview";
 import { padKeys, ScramblePad } from "./scramble-pad";
 import { addScrambles, replaceScramble, type ScrambleData } from "./scrambles-api";
+import { DEFAULT_SPARES, fetchRoundSpares } from "./spares-api";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -63,11 +64,25 @@ export function ScramblesSheet({
   const spares = data.items.filter((item) => item.attempt === null);
   const redos = data.items.filter((item) => item.attempt !== null && item.profileId !== null);
   const slots = Array.from({ length: attempts }, (_, index) => index + 1);
-  // Empty attempts plus up to two spares; once all are filled, one more spare.
+  const [planned, setPlanned] = useState(DEFAULT_SPARES);
+  useEffect(() => {
+    let active = true;
+    void fetchRoundSpares(roundId).then((count) => {
+      if (active) setPlanned(count);
+    });
+    return () => {
+      active = false;
+    };
+  }, [roundId]);
+  const filled = slots.filter((n) =>
+    data.items.some((s) => s.attempt === n && s.profileId === null),
+  ).length;
+  // Empty attempts plus the planned spares; once all are there, one more spare.
   const missing = slots.filter(
     (n) => !data.timed.has(n) && !data.items.some((s) => s.attempt === n && s.profileId === null),
   ).length;
-  const wanted = missing > 0 ? missing + Math.max(0, 2 - spares.length) : 1;
+  const short = missing + Math.max(0, planned - spares.length);
+  const wanted = short > 0 ? short : 1;
   const [generating, setGenerating] = useState(0);
 
   function saveGenerated(list: string[]) {
@@ -197,6 +212,16 @@ export function ScramblesSheet({
           />
         ) : null}
       </View>
+      <Text className="mb-3 px-1 font-body-medium text-base text-ink">
+        {filled +
+          " of " +
+          attempts +
+          " scrambles \u00b7 " +
+          spares.length +
+          " of " +
+          planned +
+          " spares"}
+      </Text>
       <Group title="Attempts">
         {slots.map((attempt, index) => {
           const item = data.items.find((s) => s.attempt === attempt && s.profileId === null);

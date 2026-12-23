@@ -9,8 +9,8 @@ import { CommunityEmblem } from "@/features/communities/community-emblem";
 
 import { formatCommunity, type CommunityChoice } from "./community-sheet";
 import { EventIcon } from "./event-icon";
-import type { EventPlan } from "./events-rounds-step";
-import { formatName } from "./rounds-api";
+import { plannedText, type EventPlan } from "./events-rounds-step";
+import { formatName, ruleText } from "./rounds-api";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
@@ -55,7 +55,7 @@ function GroupHead({
 }) {
   return (
     <View className="mb-2 mt-6 flex-row items-center gap-2">
-      <Ionicons name={icon} size={18} color={PRIMARY} />
+      <Ionicons name={icon} size={20} color={PRIMARY} />
       <Text accessibilityRole="header" className="flex-1 font-heading-extrabold text-lg text-ink">
         {title}
       </Text>
@@ -65,7 +65,7 @@ function GroupHead({
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onEdit}
-        className="min-h-11 min-w-11 items-end justify-center active:opacity-70"
+        className="min-h-[44px] min-w-[44px] items-end justify-center active:opacity-70"
       >
         <Text className="font-body-medium text-sm text-primary">Edit</Text>
       </Pressable>
@@ -213,7 +213,7 @@ export function ReviewStep({
                 accessibilityState={{ disabled: creating }}
                 disabled={creating}
                 onPress={onEdit}
-                className="min-h-11 flex-row items-center gap-1.5 bg-primary/10 px-4 active:bg-primary/20"
+                className="min-h-[44px] flex-row items-center gap-1.5 bg-primary/10 px-4 active:bg-primary/20"
                 style={{ borderRadius: 10, borderCurve: "continuous" }}
               >
                 <Ionicons name="pencil-outline" size={16} color={PRIMARY} />
@@ -223,12 +223,7 @@ export function ReviewStep({
           </View>
         </View>
 
-        <GroupHead
-          icon="location-outline"
-          title="Where and when"
-          onEdit={onEdit}
-          disabled={creating}
-        />
+        <GroupHead icon="location" title="Where and when" onEdit={onEdit} disabled={creating} />
         <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-1">
           {!hasLocation && !hasDates ? (
             <InfoRow icon="calendar-outline" main="Not set" muted />
@@ -260,7 +255,7 @@ export function ReviewStep({
           ) : null}
         </View>
 
-        <GroupHead icon="people-outline" title="Community" onEdit={onEdit} disabled={creating} />
+        <GroupHead icon="people" title="Community" onEdit={onEdit} disabled={creating} />
         <View
           style={CARD_SHADOW}
           className="min-h-[68px] flex-row items-center gap-3 rounded-2xl bg-card px-4 py-3"
@@ -312,9 +307,11 @@ export function ReviewStep({
                 <EventIcon code={event.code} size={24} color={PRIMARY} hidden />
                 <View className="flex-1">
                   <Text className="font-body-medium text-base text-ink">{event.name}</Text>
-                  {event.rounds.map((format, index) => (
+                  {event.rounds.map((round, index) => (
                     <Text key={index} className="font-body text-sm text-gray-600">
-                      {"Round " + (index + 1) + " " + MIDDLE_DOT + " " + formatName(format)}
+                      {"Round " + (index + 1) + " " + MIDDLE_DOT + " " + formatName(round.format)}
+                      {" " + MIDDLE_DOT + " " + ruleText(round.rule)}
+                      {" " + MIDDLE_DOT + " " + plannedText(round)}
                     </Text>
                   ))}
                 </View>

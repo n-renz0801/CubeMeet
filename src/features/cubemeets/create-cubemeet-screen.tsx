@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   ActivityIndicator,
   BackHandler,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -14,7 +15,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 
@@ -25,9 +25,9 @@ import {
   type CommunitiesState,
   type CommunityChoice,
 } from "./community-sheet";
-import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
+
 import { CreateStepIndicator } from "./create-step-indicator";
-import { dateTileOf, type DateTile } from "./cubemeet-parts";
+import { dateTileOf, PillButton, type DateTile } from "./cubemeet-parts";
 import {
   currentUserId,
   fetchCubemeet,
@@ -44,6 +44,8 @@ import { DatesSheet } from "./dates-sheet";
 import { fetchEvents } from "./events-api";
 import { EventsRoundsStep, type EventPlan } from "./events-rounds-step";
 import { DiscardChangesDialog } from "./discard-changes-dialog";
+import { GenerateScramblesModal } from "./generate-scrambles-modal";
+import { DEFAULT_SPARES, fetchSpareCounts } from "./spares-api";
 import { LeaveDraftDialog, type LeavePhase } from "./leave-draft-dialog";
 import { locationDetail } from "./location-detail";
 import {
@@ -145,7 +147,7 @@ function Group({
   return (
     <View className="mt-6">
       <View className="mb-2 flex-row items-center gap-2">
-        <Ionicons name={icon as "create-outline"} size={18} color={PRIMARY} />
+        <Ionicons name={icon as "create-outline"} size={20} color={PRIMARY} />
         <Text accessibilityRole="header" className="font-heading-extrabold text-lg text-ink">
           {title}
         </Text>
@@ -209,7 +211,7 @@ function LabelledInput({
           className={
             multiline
               ? "min-h-[104px] px-3.5 py-3 font-body text-base text-ink"
-              : "h-12 px-3.5 py-0 font-body text-base text-ink"
+              : "h-[48px] px-3.5 py-0 font-body text-base text-ink"
           }
         />
       </View>
@@ -375,20 +377,12 @@ function ResumeNotice({
   const failed = kind === "error";
   const blocked = kind === "notEditable";
   return (
-    <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
-      <GradientHeader
-        title="Create Cubemeet"
-        paleBell
-        onBack={leaveNotice}
-        decoration={<CreateHeaderBackdrop />}
-      >
-        <View className="mt-8 h-10" />
-      </GradientHeader>
+    <View className="flex-1 bg-surface">
+      <GradientHeader title="Create Cubemeet" paleBell onBack={leaveNotice} />
       <View
-        className="flex-1 items-center justify-center px-6"
+        className="flex-1 items-center justify-center bg-surface px-6"
         style={{
-          marginTop: -(HEADER_OVERLAP + 8),
-          backgroundColor: CREATE_PAGE_BG,
+          marginTop: -HEADER_OVERLAP,
           borderTopLeftRadius: SHEET_RADIUS,
           borderTopRightRadius: SHEET_RADIUS,
           overflow: "hidden",
@@ -425,8 +419,10 @@ function ResumeNotice({
               {failed ? LOAD_ERROR_TEXT : blocked ? NOT_EDITABLE_TEXT : NOT_FOUND_TEXT}
             </Text>
             <View className="mt-6 w-full gap-2">
-              {failed ? <Button label="Try again" onPress={onRetry} /> : null}
-              <Button
+              {failed ? (
+                <PillButton label="Try again" variant="primary" icon="refresh" onPress={onRetry} />
+              ) : null}
+              <PillButton
                 label="Back"
                 variant={failed ? "tonal" : "primary"}
                 icon="arrow-back"
@@ -458,7 +454,8 @@ function ResumeLoader({ draftId }: { draftId: string }) {
       fetchOrganizers(draftId),
       fetchEvents(draftId),
       fetchRounds(draftId),
-    ]).then(([result, viewerId, people, events, rounds]) => {
+      fetchSpareCounts(draftId),
+    ]).then(([result, viewerId, people, events, rounds, spares]) => {
       if (!active) return;
       if (!result.ok) {
         setState(result.notFound ? { kind: "notFound" } : { kind: "error" });
@@ -467,7 +464,7 @@ function ResumeLoader({ draftId }: { draftId: string }) {
       const cubemeet = result.cubemeet;
       if (cubemeet.status === "draft") {
         // Without the saved events a save would remove them, so this is a load error.
-        if (!events.ok || !rounds.ok) {
+        if (!events.ok || !rounds.ok || !spares.ok) {
           setState({ kind: "error" });
           return;
         }
@@ -477,7 +474,11 @@ function ResumeLoader({ draftId }: { draftId: string }) {
           sortOrder: event.sortOrder,
           rounds: rounds.items
             .filter((round) => round.eventCode === event.code)
-            .map((round) => round.format),
+            .map((round) => ({
+              format: round.format,
+              rule: round.rule,
+              spares: spares.byRound.get(round.id) ?? DEFAULT_SPARES,
+            })),
         }));
         setState({ kind: "ready", cubemeet, mode: "draft", isCreator: true, events: plan });
         return;
@@ -566,6 +567,8 @@ function CreateCubemeetForm({
   const [createPhase, setCreatePhase] = useState<CreatePhase>("ready");
   const [actionError, setActionError] = useState<string | null>(null);
   const [savingChanges, setSavingChanges] = useState(false);
+  // Set after Create Cubemeet while the scrambles are being generated.
+  const [generatingFor, setGeneratingFor] = useState<string | null>(null);
   // The form as last saved (or as loaded, or the defaults for a new Cubemeet).
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
     snapshotOf({
@@ -664,7 +667,15 @@ function CreateCubemeetForm({
       setActionError(result.message);
       return;
     }
-    router.replace({ pathname: "/cubemeet-created", params: { id: result.id } });
+    if (Platform.OS !== "web" && events.length > 0) {
+      setGeneratingFor(result.id);
+      return;
+    }
+    openCreated(result.id);
+  }
+
+  function openCreated(id: string) {
+    router.replace({ pathname: "/cubemeet-created", params: { id } });
   }
 
   // Edit mode: saves the changes to the live Cubemeet and goes back to its page (which loads
@@ -761,28 +772,18 @@ function CreateCubemeetForm({
   }
 
   return (
-    <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
+    <View className="flex-1 bg-surface">
       <GradientHeader
         title={editing ? "Edit Cubemeet" : step === 2 ? "Review" : "Create Cubemeet"}
         paleBell
         onBack={goBack}
-        decoration={<CreateHeaderBackdrop />}
-      >
-        {editing ? (
-          <View className="mt-8 h-10" />
-        ) : (
-          <View className="mt-8">
-            <CreateStepIndicator current={step} />
-          </View>
-        )}
-      </GradientHeader>
+      />
 
       <ScrollView
         ref={scrollRef}
-        className="flex-1"
+        className="flex-1 bg-surface"
         style={{
-          marginTop: -(HEADER_OVERLAP + 8),
-          backgroundColor: CREATE_PAGE_BG,
+          marginTop: -HEADER_OVERLAP,
           borderTopLeftRadius: SHEET_RADIUS,
           borderTopRightRadius: SHEET_RADIUS,
           overflow: "hidden",
@@ -791,9 +792,15 @@ function CreateCubemeetForm({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
+        {editing ? null : (
+          <View className="w-full max-w-[420px] self-center px-4 pt-5">
+            <CreateStepIndicator current={step} />
+          </View>
+        )}
+
         {step === 0 ? (
           <View className="w-full max-w-[420px] self-center px-4 pb-2">
-            <Group icon="create-outline" title="Details">
+            <Group icon="create" title="Details">
               <View className="gap-2">
                 <LabelledInput
                   label="Cubemeet name"
@@ -816,7 +823,7 @@ function CreateCubemeetForm({
               </View>
             </Group>
 
-            <Group icon="location-outline" title="Where and when" compact>
+            <Group icon="location" title="Where and when" compact>
               <FormRow
                 icon="location-outline"
                 label="Location"
@@ -837,7 +844,7 @@ function CreateCubemeetForm({
               />
             </Group>
 
-            <Group icon="sparkles-outline" title="Extras" compact>
+            <Group icon="sparkles" title="Extras" compact>
               <FormRow
                 icon="people-outline"
                 label="Community"
@@ -876,9 +883,8 @@ function CreateCubemeetForm({
 
       {step < 2 ? (
         <View
-          className="px-4 pt-3"
+          className="bg-surface px-4 pt-3"
           style={{
-            backgroundColor: CREATE_PAGE_BG,
             paddingBottom: Math.max(insets.bottom, 12) + 4,
           }}
         >
@@ -902,26 +908,38 @@ function CreateCubemeetForm({
                     </Text>
                   </View>
                 ) : null}
-                <Button
+                <PillButton
                   label="Save changes"
+                  variant="primary"
+                  icon="checkmark"
                   onPress={() => void saveChanges()}
                   loading={savingChanges}
                 />
               </>
             ) : step === 0 ? (
-              <Button label="Next" onPress={onNext} />
+              <PillButton label="Next" variant="primary" icon="arrow-forward" onPress={onNext} />
             ) : (
               <View className="flex-row gap-2">
-                <View className="flex-1">
-                  <Button label="Back" variant="tonal" icon="arrow-back" onPress={goBack} large />
-                </View>
-                <View className="flex-1">
-                  <Button label="Continue" onPress={onNext} />
-                </View>
+                <PillButton label="Back" variant="tonal" icon="arrow-back" onPress={goBack} grow />
+                <PillButton
+                  label="Continue"
+                  variant="primary"
+                  icon="arrow-forward"
+                  onPress={onNext}
+                  grow
+                />
               </View>
             )}
           </View>
         </View>
+      ) : null}
+
+      {generatingFor ? (
+        <GenerateScramblesModal
+          cubemeetId={generatingFor}
+          events={events}
+          onFinished={() => openCreated(generatingFor)}
+        />
       ) : null}
 
       <DiscardChangesDialog

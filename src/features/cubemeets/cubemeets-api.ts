@@ -128,7 +128,15 @@ export async function saveCubemeet(input: SaveInput): Promise<SaveCubemeetResult
     p_end_time: dates.endTime ? hmText(dates.endTime) : null,
     p_time_zone: dates.tzId,
     p_community_id: input.communityId,
-    p_events: input.events.map((event) => ({ code: event.code, formats: event.rounds })),
+    p_events: input.events.map((event) => ({
+      code: event.code,
+      formats: event.rounds.map((round) => round.format),
+      settings: event.rounds.map((round) => ({
+        method: round.rule.method,
+        value: round.rule.value,
+        spares: round.spares,
+      })),
+    })),
   };
 
   try {
