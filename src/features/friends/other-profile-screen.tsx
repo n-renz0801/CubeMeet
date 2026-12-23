@@ -12,6 +12,8 @@ import { useSession } from "@/features/auth/auth-provider";
 import { PROFILE_LOAD_FAILED_MESSAGE } from "@/features/auth/profile-api";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
 
+import { ProfileRecords } from "@/features/records/profile-records";
+
 import { FriendButtonArea } from "./friend-button-area";
 import {
   fetchPerson,
@@ -241,6 +243,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
             ))}
           </View>
         )}
+        <ProfileRecords key={userId} userId={userId} />
       </View>
     );
   }

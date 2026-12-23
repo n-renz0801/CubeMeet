@@ -23,6 +23,7 @@ import {
 import { fetchMyCommunities } from "@/features/communities/my-communities-api";
 import { MyCommunitiesGroup } from "@/features/communities/my-communities";
 import { fetchFriendCounts, type FriendCounts } from "@/features/friends/friends-api";
+import { ProfileRecords } from "@/features/records/profile-records";
 
 // Plain color string (Ionicons needs one). Same value as the `primary` token.
 const PRIMARY = "#2457F5";
@@ -225,6 +226,8 @@ export function SignedInProfile({ userId }: { userId: string }) {
                   </Pressable>
                 </View>
               ) : null}
+
+              <ProfileRecords userId={userId} />
 
               {joined ? (
                 <Text className="mt-8 text-center font-body text-sm text-gray-600">{joined}</Text>
