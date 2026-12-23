@@ -1,53 +1,62 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
+import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
+import { SheetHeading } from "@/components/ui/gradient-screen";
 import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
+import { logOutAndSwitch } from "@/features/auth/account-switch";
 import {
   LOG_OUT_FAILED_MESSAGE,
   SIGN_OUT_OTHERS_DONE_MESSAGE,
   SIGN_OUT_OTHERS_FAILED_MESSAGE,
   signOutOtherDevices,
 } from "@/features/auth/profile-api";
-import { logOutAndSwitch } from "@/features/auth/account-switch";
 
 // Same value as the `success` token in tailwind.config.js (Ionicons needs a plain color string).
 const SUCCESS = "#17803D";
 
 export function Settings() {
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 }}
-    >
-      <View className="w-full max-w-[420px] self-center">
-        <SettingsGroup>
-          <SignOutOtherDevices />
-        </SettingsGroup>
+    <View>
+      <SheetHeading icon="lock-closed" title="Security" />
+      <Card>
+        <SignOutOtherDevices />
+      </Card>
 
-        <View className="mt-6">
-          <SettingsGroup>
-            <SettingsRow
-              icon="document-text-outline"
-              label="Terms of Service"
-              onPress={() => router.push("/legal/terms")}
-            />
-            <SettingsRow
-              icon="shield-checkmark-outline"
-              label="Privacy Policy"
-              onPress={() => router.push("/legal/privacy")}
-            />
-          </SettingsGroup>
-        </View>
-
-        <View className="mt-6">
-          <LogOut />
-        </View>
+      <View className="mt-8">
+        <SheetHeading icon="document-text" title="Legal" />
+        <Card>
+          <SettingsRow
+            icon="document-text"
+            label="Terms of Service"
+            onPress={() => router.push("/legal/terms")}
+          />
+          <SettingsRow
+            icon="shield-checkmark"
+            label="Privacy Policy"
+            onPress={() => router.push("/legal/privacy")}
+          />
+        </Card>
       </View>
-    </ScrollView>
+
+      <View className="mt-8">
+        <SheetHeading icon="person" title="Account" />
+        <Account />
+      </View>
+    </View>
+  );
+}
+
+// The shadow sits on a wrapper so the group's own clipping does not cut it off.
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <View style={CARD_SHADOW} className="rounded-2xl">
+      <SettingsGroup>{children}</SettingsGroup>
+    </View>
   );
 }
 
@@ -90,7 +99,7 @@ function SignOutOtherDevices() {
   return (
     <View>
       <SettingsRow
-        icon="phone-portrait-outline"
+        icon="phone-portrait"
         label="Sign out other devices"
         onPress={toggle}
         trailing={open ? "chevron-up" : "chevron-down"}
@@ -138,9 +147,9 @@ function SignOutOtherDevices() {
   );
 }
 
-// Signs out this device only. On success the session becomes null and the Settings route
+// Log out signs out this device only. On success the session becomes null and the Settings route
 // takes the person back to the tabs, so only a failure needs to update anything here.
-function LogOut() {
+function Account() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,16 +166,21 @@ function LogOut() {
 
   return (
     <View>
-      <SettingsGroup>
+      <Card>
         <SettingsRow
-          icon="log-out-outline"
+          icon="log-out"
           label="Log out"
-          tone="danger"
           trailing={null}
           loading={loggingOut}
           onPress={logOut}
         />
-      </SettingsGroup>
+        <SettingsRow
+          icon="trash"
+          label="Delete account"
+          tone="danger"
+          onPress={() => router.push("/delete-account")}
+        />
+      </Card>
       {error ? (
         <View className="mt-3">
           <FormError message={error} />

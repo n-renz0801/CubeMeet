@@ -4,7 +4,7 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 
 ## Done (all on hosted Supabase unless noted; migrations are in `supabase/migrations`, files in `src/features/<area>`)
 - Phases 0 and 1: Expo SDK 57 app, NativeWind, typed Supabase client, tabs, tokens and fonts, security baseline, local stack and pgTAP tests (`npx supabase test db`).
-- Phase 2: auth (sign-up, 6-digit email codes, log-in Edge Function, forgot password and username, legal drafts), Profile, Edit profile, Settings, profile pictures, switch account (Android and iOS). Account deletion is DESIGNED only.
+- Phase 2: auth (sign-up, 6-digit email codes, log-in Edge Function, forgot password and username, legal drafts), Profile, Edit profile, Settings, profile pictures, switch account (Android and iOS). Account deletion is built (below).
 - Phases 3 and 4: communities, invitations and ownership transfer, friends, search, notifications.
 - Phase 5: Cubemeet create, edit, drafts, Start, Conclude, Delete, Cubemeet page, organizers, ownership transfer, the single Cubemeets list with the N1 card and WCA event icons (screens 01 to 17). Postponed: share, QR, cover image (screens 21 to 24).
 - Phase 6: registration (register, withdraw, Participants, registration settings, remove a participant).
@@ -14,16 +14,18 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 11: scrambles (database, Scrambles sheet with Generate, move pad and paste, 2D pictures, entry sheet and timer display, redo; cubing.js in `react-native-webview`; migrations through `20261222110000`); owner reported it good on Android.
 - Phase 12 slices 12a and 12b: records and statistics functions (`20261223090000_records.sql`) and the Statistics, Personal records and Community records sections on own and other profiles (`src/features/records`); emulator checks passed (owner).
 - Phase 12 slice 12c: Community records section on the community page (`community-records.tsx`); owner reported it good.
-- Tests: 1383 pgTAP tests passing (23 Dec 2026).
+- Account deletion: database (`20261223120000`), `delete-account` Edge Function (hosted script `scripts/test-delete-account.ps1` passed 4/4), `/delete-account` screen and redesigned Settings (`gradient-screen.tsx`); owner reported it good on Android.
+- Tests: 1401 pgTAP tests passing (23 Dec 2026).
 
 ## Current state (session 84, 23 Dec 2026)
-- Git: "Community records on the community page" is the slice 12c commit (confirm it and the push with `git log`). `a.out` stays untracked.
-- Hosted: up to date through `20261223090000`.
+- Git: the account deletion commits are the latest (confirm them and the push with `git log`). `a.out` stays untracked.
+- Hosted: up to date through `20261223120000`; `delete-account` deployed.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
 - NEXT: Phase 13, see `docs/ROADMAP.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Profile records: which states were seen (real times, long names, failed load) was not reported.
+- Account deletion in the app: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages, were not reported.
 - Community records on the community page: which states were seen (records, empty, failed load, tie) was not reported.
 - Scrambles: Android emulator only; not every event tried; web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
 - Never seen on screen: registration settings (6c), remove a participant (6d), Add round, Edit round save, remove round, the final N1 card redesign (pills, icons, skeleton).

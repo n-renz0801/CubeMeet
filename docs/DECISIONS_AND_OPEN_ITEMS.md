@@ -37,10 +37,12 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 - App: photo library only (no camera), system square crop, 512 by 512 JPEG, quality 0.8. Order: upload new file, update `avatar_path`, delete old file (best effort). A deleted file's exact URL can keep answering for a while (CDN), harmless because every upload has a new name.
 - `storage.objects` cannot be deleted by SQL (protect trigger): use the Storage API. Size and MIME limits are enforced by the Storage API, not Postgres.
 
-## 5. Account deletion (DESIGNED and approved, NOT built)
+## 5. Account deletion (built, Android verified)
 - Blocked while the person owns a community or created an unconcluded Cubemeet (they must hand over or delete first). Confirmation: password again, then one final warning screen.
 - Anonymize in place (username cleared, name "Deleted User", bio and avatar cleared, avatar file removed, `deleted_at` set), then delete the Auth user. Removed: friendships and requests, notifications, drafts, memberships (non-owner), organizer roles and registrations in unconcluded Cubemeets. Kept as "Deleted User": results, solves, rankings, records, Activity History, announcements, roles in concluded Cubemeets. No grace period, no undo, no export.
 - Server: Edge Function `delete-account` (needs the secret key) calling SQL functions; MUST call `release_user_communities` AND `release_user_social` and remove the avatar file via the Storage API with the service role. Screen at `/delete-account`, row in Settings below Log out (red). Each later phase adds its own deletion rule. pgTAP tests plus a hosted script test.
+- Built rules: concluded Cubemeets are left untouched; in all others the person's registration, solves, advancement overrides and organizer role are removed. Blocked by owning a community or having created an Upcoming or Ongoing Cubemeet; drafts are deleted. Every later table must extend `delete_account_data`.
+- Settings uses the gradient header with Security, Legal and Account sections; Delete account is the only red row.
 
 ## 6. Communities (Phase 3, built, Android verified)
 - Names unique ignoring case, 3 to 50 chars, letters in any language, digits, spaces and `. , ' & - _ !`; description up to 300. Membership `open` or `approval`; switching to open makes all pending requests members. The owner also has a `community_members` row; owner identified by `communities.owner_id`.
@@ -120,7 +122,6 @@ Saved accounts (any number), sheet from the name in the Profile header; switchin
 3. Before release: bundle cubing.js and keep its licence notice (MPL-2.0 or GPL-3.0-or-later)
 4. WCA verification: calculation and inspection rules checked against the April 2026 regulations; Head to Head and the 4-pad StackMat rule (from 2 Jan 2027) are not handled
 5. Event-specific scramble support
-6. Account deletion build (designed, section 5; must handle every table above)
 7. Permission edge cases (creator, organizer, participant, non-participant)
 9. Orange `#C2570C` is 4.2:1 on `surface`: use on white or as a badge fill with white text
 10. Web tab bar position

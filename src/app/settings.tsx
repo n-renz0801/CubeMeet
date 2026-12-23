@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { View } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
+import { GradientScreen } from "@/components/ui/gradient-screen";
 import { useSession } from "@/features/auth/auth-provider";
 import { Settings } from "@/features/auth/settings";
 
@@ -24,9 +23,8 @@ export default function SettingsScreen() {
   if (isLoading || !session) return null;
 
   return (
-    <View className="flex-1 bg-surface">
-      <BackHeader title="Settings" />
+    <GradientScreen title="Settings">
       <Settings />
-    </View>
+    </GradientScreen>
   );
 }
