@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { CommunityRecords } from "@/features/records/community-records";
 
 import {
   DETAIL_FAILED_MESSAGE,
@@ -185,6 +186,7 @@ export function CommunityDetailView({ communityId, userId }: CommunityDetailView
           </View>
         ) : null}
         <DetailCard key={state.version} detail={detail} onChanged={reload} />
+        <CommunityRecords communityId={detail.id} reloadKey={attempt} />
         <CommunityPeople
           communityId={detail.id}
           ownerId={detail.ownerId}

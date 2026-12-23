@@ -98,6 +98,43 @@ export async function fetchProfileRecords(userId: string): Promise<ProfileRecord
   }
 }
 
+export type CommunityHolder = {
+  profileId: string;
+  holderName: string;
+  code: string;
+  eventName: string;
+  type: "single" | "average";
+  valueCs: number;
+  cubemeetId: string;
+};
+
+// The current records of one community, in catalog order, single before average. A tie in the
+// same round gives one row per holder. Returns null when a read fails.
+export async function fetchCommunityRecords(
+  communityId: string,
+): Promise<CommunityHolder[] | null> {
+  try {
+    const [records, catalog] = await Promise.all([
+      supabase.rpc("list_community_records", { p_community_id: communityId }),
+      supabase.from("event_catalog").select("code, name"),
+    ]);
+    if (records.error || catalog.error) return null;
+    const names = new Map(catalog.data.map((event) => [event.code, event.name]));
+
+    return records.data.map((row) => ({
+      profileId: row.profile_id,
+      holderName: row.display_name,
+      code: row.event_code,
+      eventName: names.get(row.event_code) ?? row.event_code,
+      type: row.record_type === "average" ? "average" : "single",
+      valueCs: row.value_cs,
+      cubemeetId: row.cubemeet_id,
+    }));
+  } catch {
+    return null;
+  }
+}
+
 // 12.34, 1:02.45, and whole seconds from 10 minutes (the database already rounds those).
 export function formatRecordTime(cs: number): string {
   const minutes = Math.floor(cs / 6000);

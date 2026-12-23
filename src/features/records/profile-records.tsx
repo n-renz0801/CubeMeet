@@ -159,7 +159,7 @@ export function ProfileRecords({ userId }: { userId: string }) {
   );
 }
 
-function SectionHeading({
+export function SectionHeading({
   icon,
   title,
   count,
