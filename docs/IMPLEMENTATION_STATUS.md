@@ -18,7 +18,8 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 13 feedback database (`20261223150000_feedback.sql`, private `feedback` bucket, types regenerated); `delete-account` redeployed and rechecked.
 - Phase 13 feedback screen (`/feedback`, `src/features/feedback`, Support section in Settings); owner reported it good on Android.
 - Home tab removed (Cubemeets is `/`); PRD now lists unfinished features in section 21.
-- Tests: 1415 pgTAP tests passing (23 Dec 2026).
+- The creator can delete a concluded Cubemeet by typing its name (`20261223160000`, hosted); owner reported it good in the emulator.
+- Tests: 1417 pgTAP tests passing (23 Dec 2026).
 
 ## Current state (session 85, 23 Dec 2026)
 - Git: last feature commit "Docs: PRD future updates", then handoff 82 (confirm with `git log`). `a.out` stays untracked.

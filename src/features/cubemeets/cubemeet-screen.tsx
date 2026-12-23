@@ -88,7 +88,7 @@ const CONCLUDED_HEADER_COLORS: HeaderColors = [
   CREATE_PAGE_BG,
 ];
 const NOTE_TEXT = "#2B3566";
-const CONCLUDED_NOTE = "This Cubemeet is concluded and can\u2019t be changed.";
+const CONCLUDED_NOTE = "This Cubemeet is concluded and can\u2019t be edited.";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -635,7 +635,7 @@ export function CubemeetScreen() {
   const canEdit = isOrganizer && live;
   const canStart = canEdit && data.status === "upcoming";
   const canConclude = isCreator && data.status === "ongoing";
-  const canDelete = isCreator && live;
+  const canDelete = isCreator;
   // The Manage link (add and remove on screen 15) is the creator's; everyone else sees See all.
   const canManage = isCreator && live;
   const entries = organizerEntries(data, page.cubemeet.creatorId, page.organizers);
@@ -742,6 +742,7 @@ export function CubemeetScreen() {
         visible={manageOpen}
         kind={manageKind}
         phase={managePhase}
+        concludedName={live ? null : data.name !== "" ? data.name : "Untitled Cubemeet"}
         onCancel={closeManage}
         onConfirm={() => void confirmManage()}
       />

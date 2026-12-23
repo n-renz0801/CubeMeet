@@ -1,6 +1,6 @@
 begin;
 
-select plan(34);
+select plan(36);
 
 -- Two people (profiles have no link to auth.users, so plain inserts are enough).
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
@@ -112,6 +112,9 @@ select throws_ok(
 select throws_ok(
   $$select public.delete_cubemeet(current_setting('test.delete_me')::uuid)$$,
   'P0001', 'cubemeet_not_found', 'bob cannot delete alice Cubemeet');
+select throws_ok(
+  $$select public.delete_cubemeet(current_setting('test.concluded_one')::uuid)$$,
+  'P0001', 'cubemeet_not_found', 'bob cannot delete alice Concluded Cubemeet');
 select is((select count(*) from public.cubemeets where name = 'Delete Me'), 1::bigint,
   'alice Cubemeet is still there after bob tried to delete it');
 
@@ -126,9 +129,11 @@ select is((select count(*) from public.cubemeets where name = 'Delete Me'), 0::b
 select lives_ok(
   $$select public.delete_cubemeet(current_setting('test.start_me')::uuid)$$,
   'alice deletes her Ongoing Cubemeet');
-select throws_ok(
+select lives_ok(
   $$select public.delete_cubemeet(current_setting('test.ongoing_one')::uuid)$$,
-  'P0001', 'invalid_status', 'a Concluded Cubemeet cannot be deleted');
+  'alice deletes her Concluded Cubemeet');
+select is((select count(*) from public.cubemeets where name = 'Ongoing One'), 0::bigint,
+  'the deleted Concluded Cubemeet is gone');
 select throws_ok(
   $$select public.delete_cubemeet(current_setting('test.still_draft')::uuid)$$,
   'P0001', 'cubemeet_not_found', 'a draft cannot be deleted here');

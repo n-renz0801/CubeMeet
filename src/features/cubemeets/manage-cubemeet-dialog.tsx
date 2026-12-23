@@ -1,6 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState, type ComponentProps } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
@@ -26,7 +35,17 @@ type ManageCubemeetDialogProps = {
   phase: ManagePhase;
   onCancel: () => void;
   onConfirm: () => void;
+  // Set only for a Concluded Cubemeet: the name that must be typed before it can be deleted.
+  concludedName: string | null;
 };
+
+const CONCLUDED_DELETE_BODY =
+  "This can\u2019t be undone. Everyone\u2019s results from this Cubemeet are permanently removed, including from their records and statistics.";
+
+// Phone keyboards may type curly apostrophes.
+function plainQuotes(text: string): string {
+  return text.trim().replace(/[\u2018\u2019]/g, "\u0027");
+}
 
 const COPY: Record<
   ManageKind,
@@ -61,21 +80,23 @@ export function DestructivePill({
   label,
   icon,
   working,
+  disabled = false,
   onPress,
 }: {
   label: string;
   icon?: IconName;
   working: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ busy: working, disabled: working }}
-      onPress={working ? undefined : onPress}
+      accessibilityState={{ busy: working, disabled: working || disabled }}
+      onPress={working || disabled ? undefined : onPress}
       className={
-        working
+        working || disabled
           ? "min-h-[52px] items-center justify-center rounded-full bg-error/10 px-4 opacity-60"
           : "min-h-[52px] items-center justify-center rounded-full bg-error/10 px-4 active:bg-error/20"
       }
@@ -105,11 +126,18 @@ export function ManageCubemeetDialog({
   phase,
   onCancel,
   onConfirm,
+  concludedName,
 }: ManageCubemeetDialogProps) {
   const copy = COPY[kind];
   const working = phase === "working";
   const failed = phase === "error";
   const destructive = kind === "delete";
+
+  const [typed, setTyped] = useState("");
+  // Start empty every time the dialog opens.
+  if (!visible && typed !== "") setTyped("");
+  const needsName = destructive && concludedName !== null;
+  const nameMatches = !needsName || plainQuotes(typed) === plainQuotes(concludedName ?? "");
 
   function cancelIfIdle() {
     if (!working) onCancel();
@@ -126,77 +154,97 @@ export function ManageCubemeetDialog({
       statusBarTranslucent
       onRequestClose={cancelIfIdle}
     >
-      <View className="flex-1 items-center justify-center bg-ink/50 px-6">
-        {/* The dimmed area is a button only for touch; screen readers use the Cancel button. */}
-        <Pressable
-          accessible={false}
-          importantForAccessibility="no"
-          onPress={cancelIfIdle}
-          style={StyleSheet.absoluteFill}
-        />
-        <View
-          accessibilityViewIsModal
-          style={CARD_SHADOW}
-          className="w-full max-w-[400px] rounded-2xl bg-card p-5"
-        >
-          <View className="items-center">
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              className={
-                destructive
-                  ? "h-14 w-14 items-center justify-center rounded-xl bg-error/10"
-                  : "h-14 w-14 items-center justify-center rounded-xl bg-primary/10"
-              }
-            >
-              <Ionicons name={copy.icon} size={28} color={destructive ? ERROR : PRIMARY} />
-            </View>
-            <Text
-              accessibilityRole="header"
-              className="mt-4 text-center font-heading-extrabold text-[22px] leading-7 text-ink"
-            >
-              {copy.title}
-            </Text>
-          </View>
-
-          {failed ? (
-            <View
-              accessibilityRole="alert"
-              style={{ backgroundColor: ERROR_BOX, borderRadius: 10, borderCurve: "continuous" }}
-              className="mt-4 flex-row items-center gap-3 px-3 py-3"
-            >
-              <Ionicons name="alert-circle" size={22} color={ERROR} />
-              <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">
-                {copy.failed}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <View className="flex-1 items-center justify-center bg-ink/50 px-6">
+          {/* The dimmed area is a button only for touch; screen readers use the Cancel button. */}
+          <Pressable
+            accessible={false}
+            importantForAccessibility="no"
+            onPress={cancelIfIdle}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            accessibilityViewIsModal
+            style={CARD_SHADOW}
+            className="w-full max-w-[400px] rounded-2xl bg-card p-5"
+          >
+            <View className="items-center">
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                className={
+                  destructive
+                    ? "h-14 w-14 items-center justify-center rounded-xl bg-error/10"
+                    : "h-14 w-14 items-center justify-center rounded-xl bg-primary/10"
+                }
+              >
+                <Ionicons name={copy.icon} size={28} color={destructive ? ERROR : PRIMARY} />
+              </View>
+              <Text
+                accessibilityRole="header"
+                className="mt-4 text-center font-heading-extrabold text-[22px] leading-7 text-ink"
+              >
+                {copy.title}
               </Text>
             </View>
-          ) : (
-            <Text className="mt-3 text-center font-body text-[15px] leading-[22px] text-gray-600">
-              {copy.body}
-            </Text>
-          )}
 
-          <View className="mt-5 gap-2">
-            {destructive ? (
-              <DestructivePill
-                label={confirmLabel}
-                icon={confirmIcon}
-                working={working}
-                onPress={onConfirm}
-              />
+            {failed ? (
+              <View
+                accessibilityRole="alert"
+                style={{ backgroundColor: ERROR_BOX, borderRadius: 10, borderCurve: "continuous" }}
+                className="mt-4 flex-row items-center gap-3 px-3 py-3"
+              >
+                <Ionicons name="alert-circle" size={22} color={ERROR} />
+                <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">
+                  {copy.failed}
+                </Text>
+              </View>
             ) : (
-              <PillButton
-                label={confirmLabel}
-                icon={confirmIcon}
-                variant="primary"
-                loading={working}
-                onPress={onConfirm}
-              />
+              <Text className="mt-3 text-center font-body text-[15px] leading-[22px] text-gray-600">
+                {needsName ? CONCLUDED_DELETE_BODY : copy.body}
+              </Text>
             )}
-            <PillButton label="Cancel" variant="tonal" disabled={working} onPress={onCancel} />
+
+            {needsName ? (
+              <View className="mt-4 gap-2">
+                <Text className="font-body-medium text-[15px] leading-5 text-ink">
+                  {"Type \u201c" + concludedName + "\u201d to confirm"}
+                </Text>
+                <TextInput
+                  accessibilityLabel="Cubemeet name"
+                  value={typed}
+                  onChangeText={setTyped}
+                  editable={!working}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  className="min-h-[48px] rounded-[10px] border border-gray-400 px-3 font-body text-base text-ink"
+                />
+              </View>
+            ) : null}
+
+            <View className="mt-5 gap-2">
+              {destructive ? (
+                <DestructivePill
+                  label={confirmLabel}
+                  icon={confirmIcon}
+                  working={working}
+                  disabled={!nameMatches}
+                  onPress={onConfirm}
+                />
+              ) : (
+                <PillButton
+                  label={confirmLabel}
+                  icon={confirmIcon}
+                  variant="primary"
+                  loading={working}
+                  onPress={onConfirm}
+                />
+              )}
+              <PillButton label="Cancel" variant="tonal" disabled={working} onPress={onCancel} />
+            </View>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

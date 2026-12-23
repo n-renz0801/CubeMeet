@@ -245,8 +245,8 @@ export function concludeCubemeet(id: string): Promise<ManageResult> {
   );
 }
 
-// Removes an Upcoming or Ongoing Cubemeet for good (the creator only). A Cubemeet that is already
-// gone counts as deleted; a Concluded one is not deleted (invalid_status gives ok: false).
+// Removes a published Cubemeet for good, Concluded ones included (the creator only). A Cubemeet
+// that is already gone counts as deleted.
 export function deleteCubemeet(id: string): Promise<ManageResult> {
   return runManage(() => supabase.rpc("delete_cubemeet", { p_id: id }), ["cubemeet_not_found"]);
 }
