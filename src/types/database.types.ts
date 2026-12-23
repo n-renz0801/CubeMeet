@@ -421,6 +421,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"feedback": {
+                  Row: {
+                    "category": string,"created_at": string,"description": string,"extra_info": string | null,"id": string,"profile_id": string,"reference_number": number,"screenshot_paths": (string)[],"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"created_at"?: string,"description": string,"extra_info"?: string | null,"id"?: string,"profile_id": string,"reference_number"?: never,"screenshot_paths"?: (string)[],"title": string
+                  }
+                  Update: {
+                    "category"?: string,"created_at"?: string,"description"?: string,"extra_info"?: string | null,"id"?: string,"profile_id"?: string,"reference_number"?: never,"screenshot_paths"?: (string)[],"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"friendships": {
                   Row: {
                     "accepted_at": string | null,"addressee_id": string,"created_at": string,"id": string,"requester_id": string,"status": string
@@ -602,6 +622,9 @@ isOneToOne: false
                            },
 "cubemeet_solve_access":
 { Args: { "p_profile_id": string,"p_round_id": string }; Returns: boolean
+                           },
+"delete_account_data":
+{ Args: { "p_user_id": string }; Returns: string
                            },
 "delete_community":
 { Args: { "p_community_id": string }; Returns: undefined
@@ -816,6 +839,9 @@ isOneToOne: false
                            },
 "start_ownership_transfer":
 { Args: { "p_community_id": string,"p_leave_after": boolean,"p_user_id": string }; Returns: undefined
+                           },
+"submit_feedback":
+{ Args: { "p_category": string,"p_description": string,"p_extra_info"?: string,"p_screenshot_paths"?: (string)[],"p_title": string }; Returns: string
                            },
 "update_community":
 { Args: { "p_community_id": string,"p_description": string,"p_membership_type": string,"p_name": string }; Returns: undefined

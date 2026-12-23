@@ -2,7 +2,7 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 
 // Deletes the signed-in person's account (decisions section 5). Order matters: check the password,
-// anonymize in the database, remove the avatar files, then delete the Auth user. Every step after
+// anonymize in the database, remove the stored pictures, then delete the Auth user. Every step after
 // the password check is safe to repeat, so a half-finished deletion can be retried.
 
 function json(body: unknown, status: number): Response {
@@ -80,15 +80,19 @@ export default {
       return serverError("data step failed", dataError.code);
     }
 
-    // The whole folder, so a retry and any older picture are covered too.
-    const avatars = ctx.supabaseAdmin.storage.from("avatars");
-    const { data: files, error: listError } = await avatars.list(userId);
-    if (listError) return serverError("avatar list failed", listError.message);
-    if (files && files.length > 0) {
-      const { error: removeError } = await avatars.remove(
-        files.map((file: { name: string }) => `${userId}/${file.name}`),
-      );
-      if (removeError) return serverError("avatar removal failed", removeError.message);
+    // Whole folders, so a retry and any older or unsent picture are covered too.
+    for (const bucket of ["avatars", "feedback"]) {
+      const storage = ctx.supabaseAdmin.storage.from(bucket);
+      // A listing returns at most 100 files, so repeat until the folder is empty.
+      for (let pass = 0; pass < 20; pass++) {
+        const { data: files, error: listError } = await storage.list(userId);
+        if (listError) return serverError(`${bucket} list failed`, listError.message);
+        if (!files || files.length === 0) break;
+        const { error: removeError } = await storage.remove(
+          files.map((file: { name: string }) => `${userId}/${file.name}`),
+        );
+        if (removeError) return serverError(`${bucket} removal failed`, removeError.message);
+      }
     }
 
     const { error: deleteError } = await ctx.supabaseAdmin.auth.admin.deleteUser(userId);
