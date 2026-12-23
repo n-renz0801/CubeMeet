@@ -507,6 +507,7 @@
       "import_map": "./functions/login/deno.json",
       "entrypoint": "./functions/login/index.ts"
     },
+    "delete-account": { "enabled": true, "verify_jwt": false, "import_map": "./functions/delete-account/deno.json", "entrypoint": "./functions/delete-account/index.ts" },
     "account-email": {
       "enabled": true,
       "verify_jwt": false,
