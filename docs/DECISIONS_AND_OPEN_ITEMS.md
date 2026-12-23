@@ -116,6 +116,11 @@ Saved accounts (any number), sheet from the name in the Profile header; switchin
 - Computed on read from concluded Cubemeets; Ao5 and Mo3 both count as average; events means different WCA events; solves means counted successful times; an equal community record stays with the earlier one, ties in one round are shared (Claude's choices).
 - Community page: records sit between the first card and the people lists, one row per holder (ties get a row each); a row opens the Cubemeet where the record was set; a community with none shows an empty message.
 
+### 9.10 Help and feedback (Phase 13, PRD 16.1 and 16.2)
+- Settings gets a Support section with Help and Feedback rows. Help holds FAQs and short guides (Claude drafts, owner checks), a contact email, Terms and Privacy.
+- Feedback: database built (`submit_feedback`, reference `FB-000001`); category, title (100), description (2000), optional extra details (1000), up to 3 JPEG screenshots on any category, private bucket `feedback`, path `<user id>/<random lowercase name>.jpg`, 2 MB each; 10 submissions per 24 hours. Read in the Supabase dashboard only. Account deletion keeps the text and removes the screenshots.
+- The feedback screen is not built.
+
 ## 10. Open items (do not invent answers)
 1. Post-conclusion result correction policy: not built for now (9.9); propose a narrow process before building one
 2. Detailed statistics: not built (approved set only, 9.9)
@@ -133,6 +138,7 @@ Saved accounts (any number), sheet from the name in the Profile header; switchin
 Discussion boards; participant chat; activity feeds; push notifications; Google sign-in; dark mode; more languages; announcement images; onboarding; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
+- Add feedback and screenshots to the Privacy Policy.
 - Delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, `jkgdfjkasdjfk`, `unconf_test`): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
 - Resolve open items 13 and 15, legal texts, the anti-spam gap, deferred security emails.
 - PRD text still to update: 11 (scrambles are generated on the phone; no replacement notification), 8 (incomplete results count toward advancement), 8.1 and 8.3 (notifications, automatic reassignment), 9.7 (live ranks), 9.5 (rounding), 9.2 and 9.6 (Best of 5), 6.5 and 6.4 (events), 7 and 11.3 ("17 official events"), 15 (switch account).

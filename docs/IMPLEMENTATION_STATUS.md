@@ -15,13 +15,14 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 12 slices 12a and 12b: records and statistics functions (`20261223090000_records.sql`) and the Statistics, Personal records and Community records sections on own and other profiles (`src/features/records`); emulator checks passed (owner).
 - Phase 12 slice 12c: Community records section on the community page (`community-records.tsx`); owner reported it good.
 - Account deletion: database (`20261223120000`), `delete-account` Edge Function (hosted script `scripts/test-delete-account.ps1` passed 4/4), `/delete-account` screen and redesigned Settings (`gradient-screen.tsx`); owner reported it good on Android.
-- Tests: 1401 pgTAP tests passing (23 Dec 2026).
+- Phase 13 feedback database (`20261223150000_feedback.sql`, private `feedback` bucket, types regenerated); `delete-account` redeployed and rechecked.
+- Tests: 1415 pgTAP tests passing (23 Dec 2026).
 
 ## Current state (session 84, 23 Dec 2026)
-- Git: the account deletion commits are the latest (confirm them and the push with `git log`). `a.out` stays untracked.
-- Hosted: up to date through `20261223120000`; `delete-account` deployed.
+- Git: "Feedback database and screenshot removal on account deletion", then the handoff commit (confirm both and the push with `git log`). `a.out` stays untracked.
+- Hosted: up to date through `20261223150000`; `delete-account` deployed with screenshot removal.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
-- NEXT: Phase 13, see `docs/ROADMAP.md`.
+- NEXT: the feedback screen, then the Help screen (needs a contact email from the owner).
 
 ## Not verified (one list; do not repeat per session)
 - Profile records: which states were seen (real times, long names, failed load) was not reported.
@@ -39,4 +40,4 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Hosted test accounts and legal drafts: see "Before the app is shared" in the decisions file.
 
 ## Not started
-Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phase 10 is deferred as a future feature; Phase 13, see `docs/ROADMAP.md`.
+Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phase 10 is deferred as a future feature; The rest of Phase 13 (exports, accessibility, final testing), see `docs/ROADMAP.md`.
