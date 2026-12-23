@@ -8,6 +8,9 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
 
 import { formatCommunity, type CommunityChoice } from "./community-sheet";
+import { EventIcon } from "./event-icon";
+import type { EventPlan } from "./events-rounds-step";
+import { formatName } from "./rounds-api";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
@@ -81,6 +84,8 @@ export function ReviewStep({
   location,
   dates,
   community,
+  events,
+  onEditEvents,
   onEdit,
   onBack,
   onSaveDraft,
@@ -94,6 +99,8 @@ export function ReviewStep({
   location: LocationValue;
   dates: DatesValue;
   community: CommunityChoice;
+  events: EventPlan[];
+  onEditEvents: () => void;
   // "Edit" returns to Basic Details; "Back" goes to the step before Review.
   onEdit: () => void;
   onBack: () => void;
@@ -292,20 +299,40 @@ export function ReviewStep({
           )}
         </View>
 
-        {/* Quiet and flat: nothing to edit yet, so no shadow and no action. */}
+        <GroupHead
+          icon="grid"
+          title="Events and rounds"
+          onEdit={onEditEvents}
+          disabled={creating}
+        />
+        {events.length > 0 ? (
+          <View style={CARD_SHADOW} className="gap-3 rounded-2xl bg-card px-4 py-3">
+            {events.map((event) => (
+              <View key={event.code} className="flex-row items-start gap-3">
+                <EventIcon code={event.code} size={24} color={PRIMARY} hidden />
+                <View className="flex-1">
+                  <Text className="font-body-medium text-base text-ink">{event.name}</Text>
+                  {event.rounds.map((format, index) => (
+                    <Text key={index} className="font-body text-sm text-gray-600">
+                      {"Round " + (index + 1) + " " + MIDDLE_DOT + " " + formatName(format)}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : null}
         <View
           accessible
-          accessibilityLabel={"Events and rounds " + MIDDLE_DOT + " added later"}
-          className="mt-3 min-h-[56px] flex-row items-center gap-3 px-4 py-3"
-          style={{ backgroundColor: QUIET_FILL, borderRadius: 16, borderCurve: "continuous" }}
+          accessibilityLabel={"Events and rounds " + MIDDLE_DOT + " none yet"}
+          style={{ display: events.length > 0 ? "none" : "flex" }}
+          className="min-h-[56px] justify-center px-4 py-3"
         >
-          <Ionicons name="grid-outline" size={22} color={QUIET_TEXT} />
-          <Text className="flex-1 font-body-medium text-base" style={{ color: QUIET_TEXT }}>
-            Events and rounds
-          </Text>
-          <Text className="font-body text-sm" style={{ color: QUIET_TEXT }}>
-            Added later
-          </Text>
+          <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: QUIET_FILL }}>
+            <Text className="font-body text-base" style={{ color: QUIET_TEXT }}>
+              None yet. You can add them later.
+            </Text>
+          </View>
         </View>
       </View>
 

@@ -5,10 +5,10 @@ import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
+import { EventIcon } from "./event-icon";
 import { fetchEvents, type CubemeetEvent } from "./events-api";
 
-// Plain color strings (icons need them): the `primary` token and the muted chevron gray.
-const PRIMARY = "#2457F5";
+// Plain color string (icons need it): the muted chevron gray.
 const QUIET_TEXT = "#475066";
 
 type CardState =
@@ -33,6 +33,7 @@ export function EventsCard({ cubemeetId, refreshKey }: { cubemeetId: string; ref
     };
   }, [cubemeetId, refreshKey]);
 
+  const items = state.kind === "ready" ? state.items : [];
   let main: string;
   let detail: string | null = null;
   if (state.kind === "loading") {
@@ -53,26 +54,33 @@ export function EventsCard({ cubemeetId, refreshKey }: { cubemeetId: string; ref
       accessibilityLabel={"Events, " + main + ". Opens the events."}
       onPress={() => router.push({ pathname: "/cubemeet-events", params: { id: cubemeetId } })}
       style={CARD_SHADOW}
-      className="min-h-[68px] flex-row items-center gap-3 rounded-2xl bg-card px-4 py-3 active:opacity-80"
+      className="rounded-2xl bg-card px-4 py-3 active:opacity-80"
     >
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="h-11 w-11 items-center justify-center rounded-[10px] bg-primary/10"
-      >
-        <Ionicons name="cube" size={22} color={PRIMARY} />
-      </View>
-      <View className="flex-1">
-        <Text numberOfLines={1} className="font-body-medium text-base text-ink">
-          {main}
-        </Text>
-        {detail ? (
-          <Text numberOfLines={2} className="font-body text-sm text-gray-600">
-            {detail}
+      <View className="min-h-11 flex-row items-center gap-3">
+        <View className="flex-1">
+          <Text numberOfLines={1} className="font-body-medium text-base text-ink">
+            {main}
           </Text>
-        ) : null}
+          {detail ? (
+            <Text numberOfLines={2} className="font-body text-sm text-gray-600">
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} />
       </View>
-      <Ionicons name="chevron-forward" size={20} color={QUIET_TEXT} />
+      {items.length > 0 ? (
+        <View className="mt-3 flex-row flex-wrap gap-2 border-t border-ink/10 pt-3">
+          {items.map((item) => (
+            <View
+              key={item.code}
+              className="h-11 w-11 items-center justify-center rounded-[10px] bg-primary/10"
+            >
+              <EventIcon code={item.code} size={24} hidden />
+            </View>
+          ))}
+        </View>
+      ) : null}
     </Pressable>
   );
 }

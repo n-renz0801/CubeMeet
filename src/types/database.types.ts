@@ -808,6 +808,9 @@ isOneToOne: false
 "save_cubemeet":
 { Args: { "p_address": string,"p_community_id": string,"p_description": string,"p_draft_step": number,"p_end_date": string,"p_end_time": string,"p_id": string,"p_instructions": string,"p_link": string,"p_location_type": string,"p_name": string,"p_platform": string,"p_publish": boolean,"p_start_date": string,"p_start_time": string,"p_time_zone": string,"p_venue": string }; Returns: string
                            },
+"save_cubemeet_plan":
+{ Args: { "p_address": string,"p_community_id": string,"p_description": string,"p_draft_step": number,"p_end_date": string,"p_end_time": string,"p_events": Json,"p_id": string,"p_instructions": string,"p_link": string,"p_location_type": string,"p_name": string,"p_platform": string,"p_publish": boolean,"p_start_date": string,"p_start_time": string,"p_time_zone": string,"p_venue": string }; Returns: string
+                           },
 "save_solve":
 { Args: { "p_attempt": number,"p_centiseconds"?: number,"p_kind": string,"p_penalty"?: string,"p_profile_id": string,"p_round_id": string }; Returns: undefined
                            },

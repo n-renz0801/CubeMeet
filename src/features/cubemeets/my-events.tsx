@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { InfoRow, PillButton } from "./cubemeet-parts";
+import { PillButton } from "./cubemeet-parts";
+import { EventIcon } from "./event-icon";
 import { EventPickerSheet } from "./event-picker-sheet";
 import { fetchEvents, type CubemeetEvent } from "./events-api";
 import { fetchMyEventCodes, saveMyEvents } from "./my-events-api";
@@ -51,7 +52,7 @@ export function MyEvents({
 
   if (data === null) {
     return failed ? (
-      <View className="mb-3 gap-2">
+      <View className="gap-2">
         <Text className="font-body text-[15px] text-gray-600">
           {"Couldn\u2019t load your events."}
         </Text>
@@ -66,33 +67,47 @@ export function MyEvents({
   }
   if (data.events.length === 0) return null;
 
-  const names = data.events
-    .filter((event) => data.codes.includes(event.code))
-    .map((event) => event.name);
+  const mine = data.events.filter((event) => data.codes.includes(event.code));
 
   return (
-    <View className="mb-3">
-      <InfoRow
-        icon="grid-outline"
-        main="Your events"
-        detail={names.length > 0 ? names.join(", ") : "No events yet"}
-      />
+    <View>
+      <View className="min-h-11 flex-row items-center">
+        <Text className="flex-1 font-body-medium text-base text-ink">Your events</Text>
+        {locked ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change your events"
+            onPress={() => {
+              setOpenCount((count) => count + 1);
+              setOpen(true);
+              void read().then(apply);
+            }}
+            className="min-h-11 justify-center px-1 active:opacity-70"
+          >
+            <Text className="font-body-medium text-base text-primary">Change</Text>
+          </Pressable>
+        )}
+      </View>
+      {mine.length === 0 ? (
+        <Text className="font-body text-sm text-gray-600">No events yet</Text>
+      ) : (
+        <View className="flex-row flex-wrap gap-2">
+          {mine.map((event) => (
+            <View
+              key={event.code}
+              className="flex-row items-center gap-2 rounded-full bg-primary/10 px-3 py-2"
+            >
+              <EventIcon code={event.code} size={18} hidden />
+              <Text className="font-body-medium text-sm text-ink">{event.name}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       {locked ? (
-        <Text className="font-body text-sm text-gray-600">
+        <Text className="mt-2 font-body text-sm text-gray-600">
           Events can&apos;t be changed while registration is closed.
         </Text>
-      ) : (
-        <PillButton
-          label="Change events"
-          icon="create"
-          variant="tonal"
-          onPress={() => {
-            setOpenCount((count) => count + 1);
-            setOpen(true);
-            void read().then(apply);
-          }}
-        />
-      )}
+      ) : null}
       <EventPickerSheet
         key={openCount}
         visible={open}

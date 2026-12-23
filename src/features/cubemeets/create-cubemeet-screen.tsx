@@ -25,7 +25,6 @@ import {
   type CommunitiesState,
   type CommunityChoice,
 } from "./community-sheet";
-import { ComingLaterStep } from "./coming-later-step";
 import { CREATE_PAGE_BG, CreateHeaderBackdrop } from "./create-header-backdrop";
 import { CreateStepIndicator } from "./create-step-indicator";
 import { dateTileOf, type DateTile } from "./cubemeet-parts";
@@ -42,6 +41,8 @@ import {
 } from "./cubemeets-api";
 import { DEFAULT_DATES, formatDatesRow, type DatesValue, type Hm, type Ymd } from "./dates-model";
 import { DatesSheet } from "./dates-sheet";
+import { fetchEvents } from "./events-api";
+import { EventsRoundsStep, type EventPlan } from "./events-rounds-step";
 import { DiscardChangesDialog } from "./discard-changes-dialog";
 import { LeaveDraftDialog, type LeavePhase } from "./leave-draft-dialog";
 import { locationDetail } from "./location-detail";
@@ -53,6 +54,7 @@ import {
 } from "./location-sheet";
 import { fetchOrganizers } from "./organizers-api";
 import { ReviewStep, type CreatePhase } from "./review-step";
+import { fetchRounds } from "./rounds-api";
 
 // Same values as the `primary` token and the header navy (icons need plain color strings).
 const PRIMARY = "#2457F5";
@@ -106,6 +108,7 @@ function snapshotOf(values: {
   location: LocationValue;
   dates: DatesValue;
   community: CommunityChoice;
+  events: EventPlan[];
 }): string {
   const { location, dates } = values;
   return JSON.stringify([
@@ -123,6 +126,7 @@ function snapshotOf(values: {
     hmPart(dates.endTime),
     dates.tzId,
     values.community?.id ?? null,
+    values.events.map((event) => [event.code, event.rounds]),
   ]);
 }
 
@@ -336,7 +340,13 @@ type LoadState =
   | { kind: "notFound" }
   | { kind: "error" }
   | { kind: "notEditable" }
-  | { kind: "ready"; cubemeet: CubemeetRecord; mode: FormMode; isCreator: boolean };
+  | {
+      kind: "ready";
+      cubemeet: CubemeetRecord;
+      mode: FormMode;
+      isCreator: boolean;
+      events: EventPlan[];
+    };
 
 // Leaves a screen that has nothing to show: back when there is a screen to go back to, otherwise
 // (for example after a link) the Cubemeets tab.
@@ -442,32 +452,51 @@ function ResumeLoader({ draftId }: { draftId: string }) {
 
   useEffect(() => {
     let active = true;
-    void Promise.all([fetchCubemeet(draftId), currentUserId(), fetchOrganizers(draftId)]).then(
-      ([result, viewerId, people]) => {
-        if (!active) return;
-        if (!result.ok) {
-          setState(result.notFound ? { kind: "notFound" } : { kind: "error" });
+    void Promise.all([
+      fetchCubemeet(draftId),
+      currentUserId(),
+      fetchOrganizers(draftId),
+      fetchEvents(draftId),
+      fetchRounds(draftId),
+    ]).then(([result, viewerId, people, events, rounds]) => {
+      if (!active) return;
+      if (!result.ok) {
+        setState(result.notFound ? { kind: "notFound" } : { kind: "error" });
+        return;
+      }
+      const cubemeet = result.cubemeet;
+      if (cubemeet.status === "draft") {
+        // Without the saved events a save would remove them, so this is a load error.
+        if (!events.ok || !rounds.ok) {
+          setState({ kind: "error" });
           return;
         }
-        const cubemeet = result.cubemeet;
-        if (cubemeet.status === "draft") {
-          setState({ kind: "ready", cubemeet, mode: "draft", isCreator: true });
-          return;
-        }
-        // A live Cubemeet opens in edit mode for its creator and its organizers while it is
-        // Upcoming or Ongoing; everyone else, and a Concluded one, gets the "Can't edit" notice.
-        // The creator also has an organizer row, so the organizer list alone would do; the extra
-        // creator check keeps the creator working when that list could not be read.
-        const isCreator = viewerId !== null && viewerId === cubemeet.creatorId;
-        const isOrganizer =
-          isCreator ||
-          (viewerId !== null && people.ok && people.items.some((person) => person.id === viewerId));
-        const editable = cubemeet.status !== "concluded" && isOrganizer;
-        setState(
-          editable ? { kind: "ready", cubemeet, mode: "edit", isCreator } : { kind: "notEditable" },
-        );
-      },
-    );
+        const plan = events.items.map((event) => ({
+          code: event.code,
+          name: event.name,
+          sortOrder: event.sortOrder,
+          rounds: rounds.items
+            .filter((round) => round.eventCode === event.code)
+            .map((round) => round.format),
+        }));
+        setState({ kind: "ready", cubemeet, mode: "draft", isCreator: true, events: plan });
+        return;
+      }
+      // A live Cubemeet opens in edit mode for its creator and its organizers while it is
+      // Upcoming or Ongoing; everyone else, and a Concluded one, gets the "Can't edit" notice.
+      // The creator also has an organizer row, so the organizer list alone would do; the extra
+      // creator check keeps the creator working when that list could not be read.
+      const isCreator = viewerId !== null && viewerId === cubemeet.creatorId;
+      const isOrganizer =
+        isCreator ||
+        (viewerId !== null && people.ok && people.items.some((person) => person.id === viewerId));
+      const editable = cubemeet.status !== "concluded" && isOrganizer;
+      setState(
+        editable
+          ? { kind: "ready", cubemeet, mode: "edit", isCreator, events: [] }
+          : { kind: "notEditable" },
+      );
+    });
     return () => {
       active = false;
     };
@@ -480,15 +509,19 @@ function ResumeLoader({ draftId }: { draftId: string }) {
 
   if (state.kind === "ready") {
     return (
-      <CreateCubemeetForm initial={state.cubemeet} mode={state.mode} isCreator={state.isCreator} />
+      <CreateCubemeetForm
+        initial={state.cubemeet}
+        mode={state.mode}
+        isCreator={state.isCreator}
+        initialEvents={state.events}
+      />
     );
   }
   return <ResumeNotice kind={state.kind} onRetry={retry} />;
 }
 
-// The creation flow of Phase 5: ONE route with a step state, 0 to 3. Step 0 is Basic Details
-// (screen 02), steps 1 and 2 are "Coming later" placeholders for Events and Rounds (Phase 7),
-// step 3 is Review (screen 05). The header back circle and the Android Back button go one step
+// The creation flow of Phase 5: ONE route with a step state, 0 to 2. Step 0 is Basic Details
+// (screen 02), step 1 is Events and rounds, step 2 is Review (screen 05). The header back circle and the Android Back button go one step
 // back; on step 0 they leave the screen. The step indicator is not tappable. On step 0: three
 // groups, Details (name, description), Where and when, Extras (community, cover image), then one
 // primary Next. Name is the only required field. The Location, Dates and Community rows open
@@ -501,17 +534,19 @@ function CreateCubemeetForm({
   initial,
   mode,
   isCreator = true,
+  initialEvents = [],
 }: {
   initial: CubemeetRecord | null;
   mode: FormMode;
   // False for an organizer who is not the creator: the community cannot be changed then.
   isCreator?: boolean;
+  initialEvents?: EventPlan[];
 }) {
   const editing = mode === "edit";
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const [step, setStep] = useState(() =>
-    initial && !editing ? Math.min(Math.max(Math.trunc(initial.draftStep), 0), 3) : 0,
+    initial && !editing ? Math.min(Math.max(Math.trunc(initial.draftStep), 0), 2) : 0,
   );
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -527,6 +562,7 @@ function CreateCubemeetForm({
   const [owned, setOwned] = useState<OwnedCommunity[]>([]);
   const [ownedState, setOwnedState] = useState<CommunitiesState>("loading");
   const [draftId, setDraftId] = useState<string | null>(initial?.id ?? null);
+  const [events, setEvents] = useState<EventPlan[]>(initialEvents);
   const [createPhase, setCreatePhase] = useState<CreatePhase>("ready");
   const [actionError, setActionError] = useState<string | null>(null);
   const [savingChanges, setSavingChanges] = useState(false);
@@ -538,6 +574,7 @@ function CreateCubemeetForm({
       location: initial?.location ?? DEFAULT_LOCATION,
       dates: initial?.dates ?? DEFAULT_DATES,
       community: initial?.community ?? DEFAULT_COMMUNITY,
+      events: initialEvents,
     }),
   );
 
@@ -574,7 +611,7 @@ function CreateCubemeetForm({
   // Leaving asks first only when the form differs from the saved copy. A new Cubemeet is compared
   // with the defaults, so untouched defaults do not count; a resumed draft that was not changed
   // leaves without asking.
-  const currentSnapshot = snapshotOf({ name, description, location, dates, community });
+  const currentSnapshot = snapshotOf({ name, description, location, dates, community, events });
   const hasUnsaved = currentSnapshot !== savedSnapshot;
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [draftPhase, setDraftPhase] = useState<LeavePhase>("ready");
@@ -595,6 +632,7 @@ function CreateCubemeetForm({
       location,
       dates,
       communityId: community?.id ?? null,
+      events,
     };
   }
 
@@ -725,7 +763,7 @@ function CreateCubemeetForm({
   return (
     <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
       <GradientHeader
-        title={editing ? "Edit Cubemeet" : step === 3 ? "Review" : "Create Cubemeet"}
+        title={editing ? "Edit Cubemeet" : step === 2 ? "Review" : "Create Cubemeet"}
         paleBell
         onBack={goBack}
         decoration={<CreateHeaderBackdrop />}
@@ -814,10 +852,9 @@ function CreateCubemeetForm({
           </View>
         ) : null}
 
-        {step === 1 ? <ComingLaterStep kind="events" /> : null}
-        {step === 2 ? <ComingLaterStep kind="rounds" /> : null}
+        {step === 1 ? <EventsRoundsStep events={events} onChange={setEvents} /> : null}
 
-        {step === 3 ? (
+        {step === 2 ? (
           <ReviewStep
             name={name}
             description={description}
@@ -825,7 +862,9 @@ function CreateCubemeetForm({
             dates={dates}
             community={community}
             onEdit={() => goTo(0)}
-            onBack={() => goTo(2)}
+            events={events}
+            onEditEvents={() => goTo(1)}
+            onBack={() => goTo(1)}
             onSaveDraft={() => void saveDraft()}
             onCreateCubemeet={() => void createCubemeet()}
             createPhase={createPhase}
@@ -835,7 +874,7 @@ function CreateCubemeetForm({
         ) : null}
       </ScrollView>
 
-      {step < 3 ? (
+      {step < 2 ? (
         <View
           className="px-4 pt-3"
           style={{

@@ -5,8 +5,8 @@ import { AccessibilityInfo, Pressable, Text, View, type DimensionValue } from "r
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 
-import { InfoRow, PillButton } from "./cubemeet-parts";
-import { DestructivePill, type ManagePhase } from "./manage-cubemeet-dialog";
+import { PillButton } from "./cubemeet-parts";
+import type { ManagePhase } from "./manage-cubemeet-dialog";
 import { registerForCubemeet, withdrawFromCubemeet, type Registration } from "./registration-api";
 import { useRegistration } from "./use-registration";
 import { EventPickerSheet } from "./event-picker-sheet";
@@ -18,7 +18,6 @@ import { WithdrawRegistrationDialog } from "./withdraw-registration-dialog";
 // of the notification chips and the skeleton color of the Cubemeet page.
 const ERROR = "#C62828";
 const ERROR_FILL = "#FDECEC";
-const OK_FILL = "#E3F4E8";
 const OK_TEXT = "#17623A";
 const BONE = "#DDE5F7";
 // The chevron at the end of the count line (the quiet text color of the Cubemeet page).
@@ -33,6 +32,11 @@ function whenText(iso: string): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(iso));
+}
+
+// The quiet one-pixel line between the parts of the card.
+function Divider() {
+  return <View className="h-px bg-ink/10" />;
 }
 
 function countText(registration: Registration): string {
@@ -69,7 +73,7 @@ function Bone({
 
 function Card({ children }: { children: ReactNode }) {
   return (
-    <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 pb-4 pt-1">
+    <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4">
       {children}
     </View>
   );
@@ -200,46 +204,38 @@ export function RegistrationCard({
   } else if (registration.isRegistered) {
     action = (
       <>
-        <View
-          accessible
-          accessibilityLabel={
-            "You\u2019re registered" +
-            (registration.registeredAt ? ", since " + whenText(registration.registeredAt) : "")
-          }
-          style={{ backgroundColor: OK_FILL, borderRadius: 10, borderCurve: "continuous" }}
-          className="flex-row items-center gap-3 px-3 py-3"
-        >
-          <Ionicons name="checkmark-circle" size={22} color={OK_TEXT} />
+        <View accessible className="flex-row items-center gap-3">
+          <Ionicons name="checkmark-circle" size={24} color={OK_TEXT} />
           <View className="flex-1">
             <Text className="font-body-medium text-base" style={{ color: OK_TEXT }}>
               You&apos;re registered
             </Text>
             {registration.registeredAt ? (
-              <Text className="font-body text-sm" style={{ color: OK_TEXT }}>
+              <Text className="font-body text-sm text-gray-600">
                 {"Since " + whenText(registration.registeredAt)}
               </Text>
             ) : null}
           </View>
         </View>
-        <View className="mt-3">
-          <MyEvents
-            cubemeetId={cubemeetId}
-            refreshKey={refreshKey}
-            locked={
-              state === "closed" ||
-              state === "deadline_passed" ||
-              (state === "full" &&
-                registration.deadlineInPast &&
-                registration.manualOverride !== "open")
-            }
-          />
-          <DestructivePill
-            label="Withdraw"
-            icon="exit-outline"
-            working={false}
-            onPress={openWithdraw}
-          />
-        </View>
+        <MyEvents
+          cubemeetId={cubemeetId}
+          refreshKey={refreshKey}
+          locked={
+            state === "closed" ||
+            state === "deadline_passed" ||
+            (state === "full" &&
+              registration.deadlineInPast &&
+              registration.manualOverride !== "open")
+          }
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Withdraw from this Cubemeet"
+          onPress={openWithdraw}
+          className="min-h-11 items-center justify-center rounded-full active:bg-error/10"
+        >
+          <Text className="font-body-medium text-base text-error">Withdraw</Text>
+        </Pressable>
       </>
     );
   } else if (state === "open") {
@@ -264,49 +260,74 @@ export function RegistrationCard({
     );
   }
 
+  const detail = detailText(registration);
+  const { capacity, participantCount } = registration;
   return (
     <Card>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          countText(registration) +
-          (detailText(registration) ? ", " + detailText(registration) : "") +
-          ". Opens the participants."
+          countText(registration) + (detail ? ", " + detail : "") + ". Opens the participants."
         }
         onPress={() =>
           router.push({ pathname: "/cubemeet-participants", params: { id: cubemeetId } })
         }
-        className="flex-row items-center active:opacity-80"
+        className="gap-3 py-4 active:opacity-80"
       >
-        <View className="flex-1">
-          <InfoRow
-            icon="people-outline"
-            main={countText(registration)}
-            detail={detailText(registration)}
-          />
+        <View className="flex-row items-center gap-2">
+          <Text className="font-heading-extrabold text-[32px] leading-9 text-ink">
+            {participantCount}
+          </Text>
+          <Text className="flex-1 font-body text-base text-gray-600">
+            {capacity !== null ? "of " + capacity + " registered" : "registered"}
+          </Text>
+          <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
         </View>
-        <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
+        {capacity !== null && capacity > 0 ? (
+          <View className="h-1.5 overflow-hidden rounded-full bg-primary/10">
+            <View
+              className="h-1.5 rounded-full bg-primary"
+              style={{ width: `${Math.min(100, (participantCount / capacity) * 100)}%` }}
+            />
+          </View>
+        ) : null}
+        {detail ? (
+          <View className="flex-row items-center gap-2">
+            <Ionicons name="time" size={16} color={CHEVRON} />
+            <Text className="flex-1 font-body text-sm text-gray-600">{detail}</Text>
+          </View>
+        ) : null}
       </Pressable>
-      {action}
+      {action || note ? (
+        <>
+          <Divider />
+          <View className="gap-3 py-4">
+            {action}
+            {note ? <ErrorBox message={note} /> : null}
+          </View>
+        </>
+      ) : null}
       {registration.canManage ? (
-        <View className="mt-3">
-          <PillButton
-            label="Registration settings"
-            icon="settings"
-            variant="tonal"
+        <>
+          <Divider />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Registration settings"
             onPress={() =>
               router.push({
                 pathname: "/cubemeet-registration-settings",
                 params: { id: cubemeetId },
               })
             }
-          />
-        </View>
-      ) : null}
-      {note ? (
-        <View className="mt-3">
-          <ErrorBox message={note} />
-        </View>
+            className="min-h-[52px] flex-row items-center gap-3 active:opacity-80"
+          >
+            <Ionicons name="settings" size={20} color={CHEVRON} />
+            <Text className="flex-1 font-body-medium text-base text-ink">
+              Registration settings
+            </Text>
+            <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
+          </Pressable>
+        </>
       ) : null}
       {pickable ? (
         <EventPickerSheet

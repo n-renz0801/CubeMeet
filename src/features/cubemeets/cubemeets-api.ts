@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import type { Database } from "@/types/database.types";
 
 import type { DatesValue, Hm, Ymd } from "./dates-model";
+import type { EventPlan } from "./events-rounds-step";
 import type { LocationType, LocationValue } from "./location-sheet";
 
 // Database access for Cubemeets and drafts (Phase 5 slice 1). The rules are in
@@ -12,7 +13,7 @@ export type CubemeetStatus = "draft" | "upcoming" | "ongoing" | "concluded";
 // The generated types mark every argument of save_cubemeet as required and non-null, but the
 // function takes null for "no value" (a new draft, no date, no community). This is the same shape
 // with null allowed; it is cast once, in saveCubemeet.
-type SaveArgs = Database["public"]["Functions"]["save_cubemeet"]["Args"];
+type SaveArgs = Database["public"]["Functions"]["save_cubemeet_plan"]["Args"];
 type NullableArgs = { [K in keyof SaveArgs]: SaveArgs[K] | null };
 
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
@@ -77,6 +78,7 @@ export type SaveInput = {
   location: LocationValue;
   dates: DatesValue;
   communityId: string | null;
+  events: EventPlan[];
 };
 
 export type SaveCubemeetResult = { ok: true; id: string } | { ok: false; message: string };
@@ -89,6 +91,9 @@ function failure(message: string): SaveCubemeetResult {
 // value gives SQLSTATE 23514 and the message names the constraint.
 function mapSaveError(error: { message?: string | null }): SaveCubemeetResult {
   const text = error.message ?? "";
+  if (text.includes("invalid_events") || text.includes("invalid_format")) {
+    return failure("One of the events isn\u2019t available. Remove it and try again.");
+  }
   if (text.includes("name_required")) return failure(NAME_REQUIRED_MESSAGE);
   if (text.includes("not_community_owner")) return failure(NOT_OWNER_MESSAGE);
   if (text.includes("draft_not_found")) return failure(DRAFT_GONE_MESSAGE);
@@ -123,10 +128,11 @@ export async function saveCubemeet(input: SaveInput): Promise<SaveCubemeetResult
     p_end_time: dates.endTime ? hmText(dates.endTime) : null,
     p_time_zone: dates.tzId,
     p_community_id: input.communityId,
+    p_events: input.events.map((event) => ({ code: event.code, formats: event.rounds })),
   };
 
   try {
-    const { data, error } = await supabase.rpc("save_cubemeet", args as SaveArgs);
+    const { data, error } = await supabase.rpc("save_cubemeet_plan", args as SaveArgs);
     if (error) return mapSaveError(error);
     if (typeof data !== "string") return failure(SAVE_FAILED_MESSAGE);
     return { ok: true, id: data };
@@ -142,7 +148,7 @@ export async function saveCubemeet(input: SaveInput): Promise<SaveCubemeetResult
 type UpdateArgs = Database["public"]["Functions"]["update_cubemeet"]["Args"];
 type NullableUpdateArgs = { [K in keyof UpdateArgs]: UpdateArgs[K] | null };
 
-export type UpdateInput = Omit<SaveInput, "id" | "publish" | "step"> & { id: string };
+export type UpdateInput = Omit<SaveInput, "id" | "publish" | "step" | "events"> & { id: string };
 
 // Saves the changes to an Upcoming or Ongoing Cubemeet of the person (its creator). The status and
 // the publish time do not change. Returns the Cubemeet id.

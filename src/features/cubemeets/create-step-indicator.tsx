@@ -10,17 +10,15 @@ const DIM_BORDER = "#C3D2F5";
 
 const CIRCLE = 32;
 
-// The four creation steps of the PRD. Events and Rounds are built in Phase 7, so in Phase 5 they
-// are "later" placeholders. The indicator is not tappable: the flow moves with Next and Back only
+// The three creation steps. The indicator is not tappable: the flow moves with Next and Back only
 // (Claude's design choice, session 43, not yet confirmed by the owner).
 export const CREATE_STEPS = [
-  { key: "details", label: "Basic details", later: false },
-  { key: "events", label: "Events", later: true },
-  { key: "rounds", label: "Rounds", later: true },
-  { key: "review", label: "Review", later: false },
+  { key: "details", label: "Basic details" },
+  { key: "events", label: "Events and rounds" },
+  { key: "review", label: "Review" },
 ] as const;
 
-// `current` is the index of the active step, 0 to 3.
+// `current` is the index of the active step, 0 to 2.
 export function CreateStepIndicator({ current }: { current: number }) {
   const step = CREATE_STEPS[current];
   const spoken = "Step " + (current + 1) + " of " + CREATE_STEPS.length + ", " + step.label;
