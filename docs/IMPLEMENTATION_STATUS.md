@@ -11,16 +11,17 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 7: events, rounds, event registration (own events, organizers remove a person from an event), End Event and reopen.
 - Phase 8: solves and round entries, results computed in SQL, Round screen with live updates, entry sheet, add and remove people, corrections and resets, solve timer with inspection, event podium.
 - Phase 9: qualification and advancement (database, rule setting, live standing, review and confirm, `advanced_to_round` notification; migrations through `20261222090000`); owner reported it good on Android.
-- Phase 11: scrambles (database, Scrambles sheet with move pad and paste, entry sheet and timer display, redo; migrations through `20261222110000`); owner reported it good on Android.
+- Phase 11: scrambles (database, Scrambles sheet with Generate, move pad and paste, 2D pictures, entry sheet and timer display, redo; cubing.js in `react-native-webview`; migrations through `20261222110000`); owner reported it good on Android.
 - Tests: 1367 pgTAP tests passing (22 Dec 2026).
 
 ## Current state (session 81, 21 Dec 2026)
-- Git: Phase 11 slice 11c pushed. `a.out` stays untracked.
+- Git: `b25ab93` pushed; the handoff commit follows it. `a.out` stays untracked.
 - Hosted: up to date through `20261222110000`.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
 - NEXT: not chosen yet (Phase 12 or 13, share/QR/cover image, or the page redesign); ask the owner.
 
 ## Not verified (one list; do not repeat per session)
+- Scrambles: Android emulator only; not every event tried; web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
 - Never seen on screen: registration settings (6c), remove a participant (6d), Add round, Edit round save, remove round, the final N1 card redesign (pills, icons, skeleton).
 - Android emulator only for almost everything: iOS and web (`boxShadow`, `borderCurve`, `Modal`, SVG cube, dialogs, timer vibration), a second device for live updates, a participant who is not an organizer, screen readers (the timer's hold to start).
 - Edge cases: very long names, large font scale, small screens, keyboard open, 100+ friends, more than 20 Cubemeets (Load more), a full registration, a deadline passing, empty and failed frames, deleted accounts (shown as "Deleted User" or "Someone"), non-English names with combining marks.

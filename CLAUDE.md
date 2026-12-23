@@ -20,7 +20,7 @@ CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web
 - Authorization lives in the database: RLS on every table, `security definer` functions/RPC for atomic or privileged operations. Client checks are never the only protection.
 - Never put service-role or secret keys in the app; it uses the publishable key only.
 - Results and rankings are computed from solves in SQL, so corrections recalculate.
-- Global one-time scramble uniqueness is a database unique constraint; used scrambles are never deleted or reused. Scrambles come from TNoodle, pre-generated offline and imported (check its license first).
+- Global one-time scramble uniqueness is a database unique constraint; used scrambles are never deleted or reused. Scrambles are generated on the phone with cubing.js, or tapped or pasted in; TNoodle is never bundled (decisions 9.7).
 - Routes live in `src/app/`; features, components, lib and types live in `src/` outside it.
 - Future tables reference the PROFILE id, never the Auth user (profiles outlive Auth users).
 

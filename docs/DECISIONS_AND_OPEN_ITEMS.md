@@ -5,7 +5,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 ## 1. Stack and architecture (approved)
 - Restart; Expo SDK 57, Expo Router, TypeScript, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase (Singapore). Not SDK 58, NativeWind v5 or Tailwind 4.
 - Direct Supabase access, RLS everywhere (enable manually in every migration), RPC for atomic operations. No custom API, worker, Next.js, monorepo or paid hosting.
-- TNoodle: pre-generated scrambles imported by organizers; no separate service for now.
+- Scrambles: generated on the phone with cubing.js, or tapped or pasted (TNoodle output works); TNoodle is not bundled; no separate service.
 - Baseline security: new public tables start with no anon or authenticated privileges; every table follows `docs/ARCHITECTURE.md` (RLS, explicit grants, per-operation policies, pgTAP tests). `service_role` defaults unchanged; the app never uses the service-role key.
 - Generated types `src/types/database.types.ts` are ignored by Prettier and regenerated after each schema change. Writes go through `security definer` functions (fixed `search_path`, execute for `authenticated` only); tables have no client insert/update policies.
 - Navigation: four bottom tabs (Home, Cubemeets, Communities, Profile) with a notification bell. Visitors browse signed out; auth screens are a route group `(auth)` on top of the tabs. Web shows tabs at the TOP (open item 10).
@@ -112,7 +112,7 @@ Saved accounts (any number), sheet from the name in the Profile header; switchin
 ## 10. Open items (do not invent answers)
 1. Post-conclusion result correction policy (propose a narrow process; do not implement until approved)
 2. Detailed statistics beyond approved profile statistics
-3. TNoodle integration and licence compatibility
+3. Before release: bundle cubing.js and keep its licence notice (MPL-2.0 or GPL-3.0-or-later)
 4. WCA verification: calculation and inspection rules checked against the April 2026 regulations; Head to Head and the 4-pad StackMat rule (from 2 Jan 2027) are not handled
 5. Event-specific scramble support
 6. Account deletion build (designed, section 5; must handle every table above)
@@ -129,5 +129,5 @@ Discussion boards; participant chat; activity feeds; push notifications; Google 
 ## 12. Before the app is shared
 - Delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, `jkgdfjkasdjfk`, `unconf_test`): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
 - Resolve open items 13 and 15, legal texts, the anti-spam gap, deferred security emails.
-- PRD text still to update: 8 (incomplete results count toward advancement), 8.1 and 8.3 (notifications, automatic reassignment), 9.7 (live ranks), 9.5 (rounding), 9.2 and 9.6 (Best of 5), 6.5 and 6.4 (events), 7 and 11.3 ("17 official events"), 15 (switch account).
+- PRD text still to update: 11 (scrambles are generated on the phone; no replacement notification), 8 (incomplete results count toward advancement), 8.1 and 8.3 (notifications, automatic reassignment), 9.7 (live ranks), 9.5 (rounding), 9.2 and 9.6 (Best of 5), 6.5 and 6.4 (events), 7 and 11.3 ("17 official events"), 15 (switch account).
 - Free hosted Supabase pauses after about a week idle; emulator "Bluetooth keeps stopping" is not the app; 6 npm audit warnings come from the template.
