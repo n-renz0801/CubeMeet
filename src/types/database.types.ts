@@ -621,6 +621,11 @@ isOneToOne: false
 "end_event":
 { Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined
                            },
+"get_profile_statistics":
+{ Args: { "p_profile_id": string }; Returns: {
+              "community_records": number,"completed_solves": number,"cubemeets": number,"events": number,"rounds": number
+            }[]
+                           },
 "get_registration":
 { Args: { "p_cubemeet_id": string }; Returns: {
               "can_manage": boolean,"capacity": number,"deadline": string,"is_registered": boolean,"manual_override": string,"my_registered_at": string,"participant_count": number,"state": string
@@ -648,6 +653,16 @@ isOneToOne: false
               "first_member_avatars": (string)[],"first_members": (string)[],"id": string,"member_count": number,"membership_type": string,"name": string
             }[]
                            },
+"list_community_records":
+{ Args: { "p_community_id": string }; Returns: {
+              "achieved_at": string,"avatar_path": string,"cubemeet_id": string,"cubemeet_name": string,"display_name": string,"event_code": string,"profile_id": string,"record_type": string,"round_id": string,"round_number": number,"username": string,"value_cs": number
+            }[]
+                           },
+"list_concluded_results":
+{ Args: { "p_community_id"?: string,"p_profile_id"?: string }; Returns: {
+              "achieved_at": string,"attempts": Json,"avatar_path": string,"average_cs": number,"community_id": string,"cubemeet_id": string,"cubemeet_name": string,"display_name": string,"event_code": string,"profile_id": string,"round_id": string,"round_number": number,"single_cs": number,"username": string
+            }[]
+                           },
 "list_cubemeet_events":
 { Args: { "p_cubemeet_id": string }; Returns: {
               "code": string,"is_active": boolean,"is_ended": boolean,"name": string,"sort_order": number
@@ -666,6 +681,16 @@ isOneToOne: false
 "list_cubemeets":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
               "community_id": string,"community_name": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_count": number,"event_names": (string)[],"going_count": number,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
+            }[]
+                           },
+"list_personal_records":
+{ Args: { "p_profile_id": string }; Returns: {
+              "achieved_at": string,"cubemeet_id": string,"cubemeet_name": string,"event_code": string,"record_type": string,"round_id": string,"round_number": number,"value_cs": number
+            }[]
+                           },
+"list_profile_community_records":
+{ Args: { "p_profile_id": string }; Returns: {
+              "achieved_at": string,"community_id": string,"community_name": string,"cubemeet_id": string,"cubemeet_name": string,"event_code": string,"record_type": string,"round_id": string,"round_number": number,"value_cs": number
             }[]
                            },
 "list_round_advancement":
