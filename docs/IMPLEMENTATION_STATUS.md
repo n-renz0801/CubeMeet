@@ -1,4 +1,4 @@
-# Implementation status (ACTIVE, condensed 22 Dec 2026, session 81)
+# Implementation status (ACTIVE, condensed 23 Dec 2026, session 83)
 
 Full history is in `docs/archive/` (do not upload or read it unless needed). Keep THIS file under about 6 KB: fold finished work into "Done" in one line, replace (never append) "Current state", and keep ONE consolidated "Not verified" list.
 
@@ -12,15 +12,17 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 8: solves and round entries, results computed in SQL, Round screen with live updates, entry sheet, add and remove people, corrections and resets, solve timer with inspection, event podium.
 - Phase 9: qualification and advancement (database, rule setting, live standing, review and confirm, `advanced_to_round` notification; migrations through `20261222090000`); owner reported it good on Android.
 - Phase 11: scrambles (database, Scrambles sheet with Generate, move pad and paste, 2D pictures, entry sheet and timer display, redo; cubing.js in `react-native-webview`; migrations through `20261222110000`); owner reported it good on Android.
-- Tests: 1367 pgTAP tests passing (22 Dec 2026).
+- Phase 12 slices 12a and 12b: records and statistics functions (`20261223090000_records.sql`) and the Statistics, Personal records and Community records sections on own and other profiles (`src/features/records`); emulator checks passed (owner).
+- Tests: 1383 pgTAP tests passing (23 Dec 2026).
 
-## Current state (session 81, 21 Dec 2026)
-- Git: `b25ab93` pushed; the handoff commit follows it. `a.out` stays untracked.
-- Hosted: up to date through `20261222110000`.
+## Current state (session 83, 23 Dec 2026)
+- Git: `a4916c0` (records database) pushed; then "Statistics and records on profiles" and the handoff commit (confirm with `git log`). `a.out` stays untracked.
+- Hosted: up to date through `20261223090000`.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
-- NEXT: not chosen yet (Phase 12 or 13, share/QR/cover image, or the page redesign); ask the owner.
+- NEXT: slice 12c, community records on the community page.
 
 ## Not verified (one list; do not repeat per session)
+- Profile records: which states were seen (real times, long names, failed load) was not reported.
 - Scrambles: Android emulator only; not every event tried; web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
 - Never seen on screen: registration settings (6c), remove a participant (6d), Add round, Edit round save, remove round, the final N1 card redesign (pills, icons, skeleton).
 - Android emulator only for almost everything: iOS and web (`boxShadow`, `borderCurve`, `Modal`, SVG cube, dialogs, timer vibration), a second device for live updates, a participant who is not an organizer, screen readers (the timer's hold to start).
@@ -33,4 +35,4 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Hosted test accounts and legal drafts: see "Before the app is shared" in the decisions file.
 
 ## Not started
-Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phase 10 is deferred as a future feature; Phases 12 and 13, see `docs/ROADMAP.md`.
+Postponed Phase 5 slices 4 and 5 (screens 21 to 24); Phase 10 is deferred as a future feature; Slice 12c and Phase 13, see `docs/ROADMAP.md`.

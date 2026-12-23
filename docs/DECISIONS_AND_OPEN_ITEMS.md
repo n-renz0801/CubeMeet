@@ -1,4 +1,4 @@
-# Decisions and open items (ACTIVE, condensed 22 Dec 2026)
+# Decisions and open items (ACTIVE, condensed 23 Dec 2026)
 
 Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT upload or read it unless a decision cannot be found here). When a rule changes, EDIT the line; never add a dated section. A finished slice gets at most 5 lines in section 9. Keep this file under about 28 KB.
 
@@ -102,16 +102,21 @@ Conventions for every slice: writes only through `security definer` functions (n
 ### 9.7 Switch account (built, Android and iOS only)
 Saved accounts (any number), sheet from the name in the Profile header; switching closes open screens and lands on Profile; an expired session shows "Log in again"; log out removes only the current account; passwords never stored, one encrypted slot per account; a saved session is tested on a temporary client first.
 
-### 9.7 Scrambles (Phase 11)
+### 9.8 Scrambles (Phase 11)
 - Everyone in a round solves the same set. Organizers paste one list per round: first lines fill the attempts, the rest are that round's spares. One bad or already used line rejects the whole paste (basic per-event character check only). A used scramble is never reused, even after deletion.
 - Scrambles are entered by a move pad or pasted (Clock and Square-1: paste only). Saved in one letter case (w, x y z and all of Pyraminx keep theirs).
 - Generate button: cubing.js random-state (not the official WCA program), attempts plus 2 spares, then one at a time; 2D pictures for all puzzles; phone only. Before release: bundle a fixed cubing.js version (now loaded from cdn.cubing.net).
 - Organizers see all. A participant sees only their next attempt's scramble, while the round is Ongoing; it stays beside the solve. Spares stay hidden. Rounds without scrambles still work.
 - An attempt's scramble can be swapped for a spare until anyone has a time on it (the old one is retired). A one-person redo uses a spare for that person only. No replacement notification; history waits with Phase 10.
 
+### 9.9 Records and statistics (Phase 12)
+- No post-conclusion corrections for now; approved statistics only; anyone who competed in a community's concluded Cubemeets can hold its record (owner, 23 Dec 2026).
+- Computed on read from concluded Cubemeets; Ao5 and Mo3 both count as average; events means different WCA events; solves means counted successful times; an equal community record stays with the earlier one, ties in one round are shared (Claude's choices).
+- 12c: show `list_community_records` on the community page.
+
 ## 10. Open items (do not invent answers)
-1. Post-conclusion result correction policy (propose a narrow process; do not implement until approved)
-2. Detailed statistics beyond approved profile statistics
+1. Post-conclusion result correction policy: not built for now (9.9); propose a narrow process before building one
+2. Detailed statistics: not built (approved set only, 9.9)
 3. Before release: bundle cubing.js and keep its licence notice (MPL-2.0 or GPL-3.0-or-later)
 4. WCA verification: calculation and inspection rules checked against the April 2026 regulations; Head to Head and the 4-pad StackMat rule (from 2 Jan 2027) are not handled
 5. Event-specific scramble support
