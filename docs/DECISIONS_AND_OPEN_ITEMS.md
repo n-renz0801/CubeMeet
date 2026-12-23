@@ -112,7 +112,7 @@ Saved accounts (any number), sheet from the name in the Profile header; switchin
 ### 9.9 Records and statistics (Phase 12)
 - No post-conclusion corrections for now; approved statistics only; anyone who competed in a community's concluded Cubemeets can hold its record (owner, 23 Dec 2026).
 - Computed on read from concluded Cubemeets; Ao5 and Mo3 both count as average; events means different WCA events; solves means counted successful times; an equal community record stays with the earlier one, ties in one round are shared (Claude's choices).
-- 12c: show `list_community_records` on the community page.
+- Community page: records sit between the first card and the people lists, one row per holder (ties get a row each); a row opens the Cubemeet where the record was set; a community with none shows an empty message.
 
 ## 10. Open items (do not invent answers)
 1. Post-conclusion result correction policy: not built for now (9.9); propose a narrow process before building one
