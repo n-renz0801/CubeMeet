@@ -17,10 +17,11 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Account deletion: database (`20261223120000`), `delete-account` Edge Function (hosted script `scripts/test-delete-account.ps1` passed 4/4), `/delete-account` screen and redesigned Settings (`gradient-screen.tsx`); owner reported it good on Android.
 - Phase 13 feedback database (`20261223150000_feedback.sql`, private `feedback` bucket, types regenerated); `delete-account` redeployed and rechecked.
 - Phase 13 feedback screen (`/feedback`, `src/features/feedback`, Support section in Settings); owner reported it good on Android.
+- Home tab removed (Cubemeets is `/`); PRD now lists unfinished features in section 21.
 - Tests: 1415 pgTAP tests passing (23 Dec 2026).
 
 ## Current state (session 85, 23 Dec 2026)
-- Git: "Docs: handoff 81", then "Feedback screen" (confirm the push with `git log`). `a.out` stays untracked.
+- Git: last feature commit "Docs: PRD future updates", then handoff 82 (confirm with `git log`). `a.out` stays untracked.
 - Hosted: up to date through `20261223150000`; `delete-account` deployed with screenshot removal.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
 - NEXT: owner's choice. Unfinished features are in PRD section 21 (Future updates).

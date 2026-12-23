@@ -133,6 +133,7 @@ Saved accounts (any number), sheet from the name in the Profile header; switchin
 13. `terms_version` has no allow-list
 15. Before release: buy a domain and move email to a verified sender (Gmail SMTP caps about 500 a day)
 - Also open: default cover image; Activity History table (Phase 10); community link of a transferred Cubemeet.
+- Gap, undecided: deleting a community also deletes its concluded Cubemeets and their records. Recommended: keep them and make them independent.
 
 ## 11. Deferred features (do not implement)
 Discussion boards; participant chat; activity feeds; push notifications; Google sign-in; dark mode; more languages; announcement images; onboarding; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
