@@ -28,6 +28,17 @@ export function Settings() {
       </Card>
 
       <View className="mt-8">
+        <SheetHeading icon="help-buoy" title="Support" />
+        <Card>
+          <SettingsRow
+            icon="chatbubble-ellipses"
+            label="Feedback"
+            onPress={() => router.push("/feedback")}
+          />
+        </Card>
+      </View>
+
+      <View className="mt-8">
         <SheetHeading icon="document-text" title="Legal" />
         <Card>
           <SettingsRow

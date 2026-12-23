@@ -16,18 +16,20 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 12 slice 12c: Community records section on the community page (`community-records.tsx`); owner reported it good.
 - Account deletion: database (`20261223120000`), `delete-account` Edge Function (hosted script `scripts/test-delete-account.ps1` passed 4/4), `/delete-account` screen and redesigned Settings (`gradient-screen.tsx`); owner reported it good on Android.
 - Phase 13 feedback database (`20261223150000_feedback.sql`, private `feedback` bucket, types regenerated); `delete-account` redeployed and rechecked.
+- Phase 13 feedback screen (`/feedback`, `src/features/feedback`, Support section in Settings); owner reported it good on Android.
 - Tests: 1415 pgTAP tests passing (23 Dec 2026).
 
-## Current state (session 84, 23 Dec 2026)
-- Git: "Feedback database and screenshot removal on account deletion", then the handoff commit (confirm both and the push with `git log`). `a.out` stays untracked.
+## Current state (session 85, 23 Dec 2026)
+- Git: "Docs: handoff 81", then "Feedback screen" (confirm the push with `git log`). `a.out` stays untracked.
 - Hosted: up to date through `20261223150000`; `delete-account` deployed with screenshot removal.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
-- NEXT: the feedback screen, then the Help screen (needs a contact email from the owner).
+- NEXT: the Help screen and its Settings row (needs a contact email from the owner).
 
 ## Not verified (one list; do not repeat per session)
 - Profile records: which states were seen (real times, long names, failed load) was not reported.
 - Account deletion in the app: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages, were not reported.
 - Community records on the community page: which states were seen (records, empty, failed load, tie) was not reported.
+- Feedback screen: failed send, upload retry and the daily limit were not reported.
 - Scrambles: Android emulator only; not every event tried; web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
 - Never seen on screen: registration settings (6c), remove a participant (6d), Add round, Edit round save, remove round, the final N1 card redesign (pills, icons, skeleton).
 - Android emulator only for almost everything: iOS and web (`boxShadow`, `borderCurve`, `Modal`, SVG cube, dialogs, timer vibration), a second device for live updates, a participant who is not an organizer, screen readers (the timer's hold to start).
