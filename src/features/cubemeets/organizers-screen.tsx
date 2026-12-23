@@ -149,7 +149,7 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
 
   function goBack() {
     if (router.canGoBack()) router.back();
-    else router.replace("/(tabs)/cubemeets");
+    else router.replace("/");
   }
 
   function onOpenProfile(person: OrganizerPerson) {

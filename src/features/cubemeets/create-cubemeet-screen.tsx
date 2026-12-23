@@ -342,7 +342,7 @@ type LoadState =
 // (for example after a link) the Cubemeets tab.
 function leaveNotice() {
   if (router.canGoBack()) router.back();
-  else router.replace("/cubemeets");
+  else router.replace("/");
 }
 
 // What the person sees while a draft loads, or when it cannot be opened: the same header as the
@@ -613,7 +613,7 @@ function CreateCubemeetForm({
     setDraftId(result.id);
     setSavedSnapshot(savedCopy);
     setLeaveOpen(false);
-    router.replace("/cubemeets");
+    router.replace("/");
   }
 
   // Publishes the Cubemeet as Upcoming and opens the Created screen for it.

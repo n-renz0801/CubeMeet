@@ -8,7 +8,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 - Scrambles: generated on the phone with cubing.js, or tapped or pasted (TNoodle output works); TNoodle is not bundled; no separate service.
 - Baseline security: new public tables start with no anon or authenticated privileges; every table follows `docs/ARCHITECTURE.md` (RLS, explicit grants, per-operation policies, pgTAP tests). `service_role` defaults unchanged; the app never uses the service-role key.
 - Generated types `src/types/database.types.ts` are ignored by Prettier and regenerated after each schema change. Writes go through `security definer` functions (fixed `search_path`, execute for `authenticated` only); tables have no client insert/update policies.
-- Navigation: four bottom tabs (Home, Cubemeets, Communities, Profile) with a notification bell. Visitors browse signed out; auth screens are a route group `(auth)` on top of the tabs. Web shows tabs at the TOP (open item 10).
+- Navigation: three bottom tabs (Cubemeets, Communities, Profile) with a notification bell. Cubemeets is `/`; there is no Home tab (owner, 23 Dec 2026). Visitors browse signed out; auth screens are a route group `(auth)` on top of the tabs. Web shows tabs at the TOP (open item 10).
 
 ## 2. Design system
 - "Sticker" direction, light mode. Colors: primary `#2457F5`, ink `#151A24`, surface `#F6F7F9`, Ongoing green and `success` `#17803D`, error and DNF red `#C62828`, warning and +2 orange `#C2570C` (open item 9). Cube colors carry meaning only (status, penalties).

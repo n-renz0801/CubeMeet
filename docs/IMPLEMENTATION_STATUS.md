@@ -23,7 +23,7 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Git: "Docs: handoff 81", then "Feedback screen" (confirm the push with `git log`). `a.out` stays untracked.
 - Hosted: up to date through `20261223150000`; `delete-account` deployed with screenshot removal.
 - UNCOMMITTED on purpose (owner): a Cubemeet page redesign in `cubemeet-screen.tsx`, `events-card.tsx`, `my-events.tsx`, `registration-card.tsx`, plus the untracked `upcoming-signup.tsx`. Never stage, replace or discard without asking.
-- NEXT: the Help screen and its Settings row (needs a contact email from the owner).
+- NEXT: owner's choice. The Help screen (needs a contact email) and exports are deferred.
 
 ## Not verified (one list; do not repeat per session)
 - Profile records: which states were seen (real times, long names, failed load) was not reported.

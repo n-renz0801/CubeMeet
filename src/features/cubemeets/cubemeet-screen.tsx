@@ -529,7 +529,7 @@ export function CubemeetScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/(tabs)/cubemeets");
+      router.replace("/");
     }
   }
 
@@ -592,7 +592,7 @@ export function CubemeetScreen() {
     setManageOpen(false);
     setManagePhase("ready");
     if (manageKind === "delete") {
-      router.replace("/(tabs)/cubemeets");
+      router.replace("/");
       return;
     }
     setReloadKey((key) => key + 1);

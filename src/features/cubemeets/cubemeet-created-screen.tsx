@@ -118,7 +118,7 @@ export function CubemeetCreatedScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/(tabs)/cubemeets");
+      router.replace("/");
     }
   }
 
