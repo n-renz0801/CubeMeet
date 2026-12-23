@@ -62,8 +62,8 @@ Invitations:
 - Duplicate invitations are prevented. Invitations cannot bypass membership rules.
 
 Profiles and sharing:
-- Profile pictures; permanent unique shareable URLs; Copy Link; native sharing; QR code display and download.
-- Image cropping and repositioning; default images when no image is uploaded.
+Moved to section 21 (Future updates).
+
 ## 5. Cubemeet management
 
 ### 5.1 Types
@@ -147,13 +147,10 @@ Only the creator can permanently delete a Cubemeet, with confirmation.
 ### 5.13 Discovery and sharing
 - All Cubemeets are discoverable to logged-in users. No public/private toggle. Community membership is not required for discovery.
 - Users can preview Cubemeets before joining.
-- Permanent unique shareable URL; Copy Link; native sharing; QR code display and download.
-- Logged-out users authenticate and return to their intended page. Links remain valid until deletion.
 
 ### 5.14 Cover images
-- Landscape crop; upload, replace and remove; default image when absent; crop, reposition and preview; optimize images.
-- Validate actual file contents, formats, sizes and dimensions; reject corrupted or invalid files; prevent executable uploads.
-- No galleries or advanced image editing initially.
+Moved to section 21 (Future updates).
+
 ## 6. Registration and participants
 
 ### 6.1 Eligibility
@@ -177,14 +174,15 @@ Only the creator can permanently delete a Cubemeet, with confirmation.
 - They can add or remove event registrations while registration is open. Changes are isolated to the selected event.
 - No registration changes after conclusion.
 - There is no separate round registration. Event registration makes participants eligible for applicable rounds; organizers manage advancement.
+- Picking no event while registering is allowed. When a Cubemeet is full, registered people can still change events; after a manual close or passed deadline they cannot. Ended events cannot be joined or dropped.
 
 ### 6.5 Withdrawal and removal
 Participants can withdraw from an entire Cubemeet or an individual event before conclusion. Withdrawal:
 - requires confirmation; permanently deletes relevant registrations, round assignments and solves;
-- notifies the creator and organizers; is recorded in Activity History;
+- notifies the creator and organizers when an event is dropped; is recorded in Activity History;
 - allows re-registration if registration remains open.
 
-Creators and organizers can remove participants from an entire Cubemeet or an individual event before conclusion. Removal:
+Creators and organizers can remove participants from an entire Cubemeet or an individual event before conclusion. Only the creator can remove an organizer's registration, and the creator cannot be removed. Removal:
 - requires confirmation; permanently deletes associated registrations, assignments and solves;
 - notifies the affected participant; is recorded in Activity History;
 - does not restore previous data if the participant registers again.
@@ -195,12 +193,11 @@ Visible to all logged-in users. Display: display name, username, profile picture
 - Pagination or load more; total participant count; clickable profiles; consistent mobile and web behavior.
 
 ### 6.7 Registration confirmation
-After successful registration display: Cubemeet name, successfully registered events, registration date and time, current registration status, link to the Cubemeet and its events.
-- Send an in-app confirmation notification; allow navigation directly to registration details.
-- If registration fails, explain why and preserve user selections.
+Moved to section 21 (Future updates).
+
 ## 7. Events and rounds
 
-Support all 17 official WCA events initially. Custom Events are deferred.
+Support the 17 official WCA events plus FTO. Clock becomes inactive from July 2027. Custom Events are deferred.
 
 ### 7.1 Event status (derived from round statuses)
 - Upcoming: all rounds are Upcoming.
@@ -238,26 +235,27 @@ Rules:
 - The system calculates candidates; organizers confirm the final advancement list.
 - All participants tied at the qualification cutoff advance, even if this exceeds the configured quota.
 - DNF is evaluated according to the selected solve format.
-- Participants with no submitted solves are not eligible.
-- Incomplete results are excluded until the required attempts are submitted.
+- Participants with only DNF or DNS, or no solves, never advance.
+- Incomplete results count: anyone with a successful solve is placed in the live standing.
+- Top X% rounds down, with at least one person. The WCA 25 percent minimum is not enforced.
 - Manual overrides are supported.
 
 ### 8.1 Live qualification
 During an ongoing round:
 - Participants see live rankings and who is currently within qualifying positions.
 - Qualification indicators update in real time.
-- Organizers can change qualification settings after a round starts, with confirmation. Rankings update immediately; changes are recorded and affected participants are notified.
+- Organizers can change qualification settings after a round starts, with confirmation. Rankings update immediately. No notification is sent for a rule change.
 
 ### 8.2 Final advancement
-After a round is Completed: the system calculates qualification candidates; organizers review final rankings; organizers confirm the advancement list; assignments take effect only after confirmation.
+After a round is Completed: the system calculates qualification candidates; organizers review final rankings; organizers confirm the advancement list; assignments take effect only after confirmation. Each newly advanced person gets one notification.
 
 ### 8.3 Late registration and assignments
 - Late registration is allowed while registration remains open, even after rounds have started or completed.
-- New participants are not automatically assigned to already completed rounds.
+- People registered for an event join round 1 automatically unless it is Completed. Later rounds are filled by advancement or by organizers.
 - Organizers can assign late registrants to Upcoming, Ongoing or Completed rounds, and can add, remove or modify assignments before conclusion.
-- Changes require confirmation, are recorded, and notify affected participants.
+- Round membership changes send no notifications.
 - Removing someone from a round permanently deletes their solves in that round. Reassigning does not transfer solves.
-- Changing qualification criteria after assignments requires confirmation. The system recalculates automatic qualification and updates assignments while preserving manual overrides separately.
+- Changing qualification criteria after assignments requires confirmation. The system recalculates the suggested list, keeping manual overrides separately; nothing moves until an organizer confirms.
 ## 9. Solve submission and management
 
 ### 9.1 Who can manage solves
@@ -280,14 +278,15 @@ While a round is Ongoing:
 DNS and DNF are distinct.
 - No submitted attempt does not automatically mean DNS. If no attempts have started, there is no result yet.
 - Creators and organizers can explicitly mark DNS with confirmation. DNS is treated as the worst attempt under applicable format calculations.
-- Organizers can correct DNS to a valid solve or DNF. Changes recalculate results and are recorded and notified.
+- Organizers can correct DNS to a valid solve or DNF. Changes recalculate results.
 
 ### 9.5 Precision and penalties
-- Solve times use hundredths of a second; truncate rather than round (12.349 becomes 12.34).
+- Solve times use hundredths of a second; truncate rather than round (12.349 becomes 12.34). Singles of 10 minutes or more use whole seconds.
+- Averages and means are rounded to hundredths.
 - +2 adds two seconds before result and ranking calculations.
 
 ### 9.6 Solve formats
-Initial formats: Best of 1, Best of 2, Best of 3, Mean of 3, Average of 5. Custom formats are deferred.
+Initial formats: Best of 1, Best of 2, Best of 3, Best of 5, Mean of 3, Average of 5 (3x3 Blindfolded needs Best of 5; 4x4 and 5x5 Blindfolded Best of 3). Custom formats are deferred.
 Follow official WCA rules for DNF/DNS and format calculations; verify exact rules before implementation (open item 4).
 - Best-of formats use the best valid attempt.
 - Average of 5: remove best and worst, average the remaining three; one DNF/DNS is the worst attempt; more than one results in DNF.
@@ -298,7 +297,7 @@ Follow official WCA rules for DNF/DNS and format calculations; verify exact rule
 ### 9.7 Incomplete results
 - Submitted solves appear immediately. Show the best single when available.
 - Keep the average blank until all required attempts are submitted.
-- Incomplete results are excluded from official rankings and qualification.
+- Incomplete results are excluded from official rankings but count in the live standing used for advancement.
 - A complete attempt set resulting in DNF displays DNF. Blank average means incomplete; DNF means complete but unsuccessful.
 
 ### 9.8 Solve visibility
@@ -307,12 +306,12 @@ Participants can see other participants' submitted individual solve times, penal
 After a round is Completed:
 - Participants cannot modify solves.
 - Creators and organizers can still correct solves until the parent Cubemeet is concluded.
-- Corrections require confirmation; results recalculate; changes are recorded and affected participants are notified.
+- Corrections require confirmation; results recalculate; no notification is sent.
 
 ### 9.10 Reopening rounds
 A Completed round can be reopened while the parent Cubemeet is not concluded.
 - Existing solves are preserved; participants regain solve permissions; results and qualification update.
-- Activity History and notifications record the reopening.
+- No notification is sent.
 - Reopening preserves data; resetting deletes data.
 
 ### 9.11 Changing round solve format
@@ -320,24 +319,15 @@ Creators and organizers can change the solve format after solves have been submi
 - Require confirmation and explain: previous and new formats, number of attempts counted, whether additional attempts are needed, possible effects on rankings and qualification.
 - If the new format needs more attempts: preserve existing solves; average stays blank until complete; incomplete results remain excluded.
 - If the new format needs fewer attempts: retain all existing solves; use the first N attempts for the new format; remaining attempts are retained but excluded from the result.
-- Record the change and notify affected participants.
+- No notification is sent.
 
 ### 9.12 Resetting solves
 Creators and organizers can reset all solves for one participant in a round, or all solves in an entire round.
 - Require confirmation. Deletion is permanent and cannot be undone.
-- Recalculate results, record the action, notify affected participants.
+- Recalculate results. No notification is sent.
 
 ### 9.13 Disputes and Flag Solve
-Participants can flag their own and other participants' solves. Creators and organizers can flag any solve, including their own.
-- A reason is required. Flags notify creators and organizers. A flag does not automatically change a result.
-- Organizers review and either correct or dismiss the dispute.
-- The person who submitted a flag cannot resolve that same dispute; another eligible creator or organizer must. If no other eligible person is available, the dispute stays open until someone eligible can review it.
-- One active dispute per participant per solve.
-- After dismissal the same issue cannot be repeatedly submitted; new evidence or a different issue can justify a new flag. Organizers can reopen a dismissed dispute before conclusion when there is new evidence or a different issue; reopening requires a reason, notification and an Activity History entry.
-- Resolution explanation is optional and visible to the flagger.
-- Statuses: Resolved - Corrected; Resolved - Dismissed.
-- Flagging and resolution actions are recorded and notifications are sent.
-- No new flags after Cubemeet conclusion. Unresolved flags cannot change finalized results.
+Moved to section 21 (Future updates).
 
 ### 9.14 Solve timestamps
 - Automatically record original submission timestamp and last-modified timestamp. Preserve the original; update last-modified after edits.
@@ -349,9 +339,8 @@ Participants can flag their own and other participants' solves. Creators and org
 - Rounds without scrambles can still accept solve entries.
 
 ### 9.16 Solve history
-- Participants can view their own detailed solve history. Creators and organizers can view solve histories of all participants in their Cubemeet.
-- Show: submitted times, penalties, Cubemeet/event/round, solve date and time, final adjusted result, whether a solve was edited or deleted where applicable.
-- Deleted solves do not need separate entries in solve history.
+Moved to section 21 (Future updates).
+
 ## 10. Results, rankings, PRs and CRs
 
 ### 10.1 Results
@@ -359,14 +348,12 @@ Participants can flag their own and other participants' solves. Creators and org
 - Results remain visible after event completion and Cubemeet conclusion. After conclusion, results are read-only under the normal management workflow.
 
 ### 10.2 Exports
-- PDF, CSV, PNG. PNG exports include overall rankings, individual round results and individual participant results.
-- Exports reflect the latest results. PDF and CSV are available to authorized users and visitors to public Cubemeet Results pages.
-- Export branding can include: app accent color, Cubemeet cover image, community logo or optional independent Cubemeet logo, Cubemeet name.
+Moved to section 21 (Future updates).
 
 ### 10.3 Personal Records (PRs)
 - Only concluded Cubemeets count toward official PRs. Independent and community-associated Cubemeets both count.
 - Organized by WCA event; track best single and average; link each record to Cubemeet, event, round and date.
-- A new PR replaces the current PR. Historical records remain accessible through Competition History.
+- A new PR replaces the current PR.
 - Do not show PR count in the profile overview.
 
 ### 10.4 Community Records (CRs)
@@ -374,17 +361,18 @@ Participants can flag their own and other participants' solves. Creators and org
 
 ### 10.5 Profile statistics
 Include: total Cubemeets, events, rounds, completed solves, number of CRs. Do not display PR count in the profile overview.
-Detailed statistics (solve-by-solve analytics, performance progression, total +2/DNF counts) remain pending confirmation (open item 2).
 
 ### 10.6 Record recalculation
 Corrections to finalized results must automatically recalculate affected records.
 - Recalculate affected rankings and records; award newly qualified PRs or CRs; update or restore previously held records when appropriate; preserve record history rather than silently overwriting it.
 
-UNRESOLVED POLICY CONFLICT (open item 1): concluded Cubemeets are normally permanently read-only, but finalized-result corrections must be able to trigger record recalculation. Do not silently weaken the permanent-conclusion rule. First propose a narrowly scoped post-conclusion correction process covering: who can authorize or perform the correction; which fields can be corrected; required reason and confirmation; participant notifications; preservation of original finalized values and correction history. Do not implement this exception until the policy is approved.
+Post-conclusion corrections are not built for now (section 21).
 ## 11. Scramble management
 
+Current rules (these win over anything below that differs): scrambles are generated on the phone with cubing.js (random-state, not the official WCA program), entered with a move pad, or pasted (Clock and Square-1: paste only). TNoodle is not bundled and nothing is generated on a server. Everyone in a round solves the same set, with spares. No notification is sent when a scramble is replaced. Manual lines get a basic per-event character check only.
+
 ### 11.1 General requirements
-- Prefer TNoodle-based generation. Generate scrambles server-side. Store scrambles persistently. Enforce access control.
+- Store scrambles persistently. Enforce access control.
 - Support manual entry and import as fallback. Maintain a reserve pool.
 - Prevent participants from accessing scrambles before their intended release.
 - Investigate TNoodle license compatibility before selecting an implementation (open item 3).
@@ -423,7 +411,7 @@ Each Cubemeet has a dedicated Scramble Manager accessible to creators and organi
 An assigned scramble can be replaced only before the corresponding attempt begins.
 - Replacement must pass global uniqueness validation. The original scramble is permanently retired and cannot be reused.
 - No replacement after the attempt begins.
-- Record replacements in Activity History. Notify participants when an upcoming attempt's scramble changes.
+- Record replacements in Activity History.
 
 ### 11.9 Validation and reserves
 Manually entered and imported scrambles must: pass event-specific notation and format validation; be rejected if invalid or malformed; give clear validation errors; pass global uniqueness checks; never bypass global uniqueness restrictions.
@@ -444,20 +432,16 @@ If automatic generation fails: explain the failure; allow retry; allow manual en
 ## 12. Announcements and Activity History
 
 ### 12.1 Announcements
-- Creators and organizers can publish announcements. Participants receive in-app notifications. Newest announcements appear first.
-- Creators and organizers can edit and delete announcements while the Cubemeet is ongoing. Announcements remain visible in concluded archives.
-- Text-only initially. Support bold, italic, lists, clickable URLs, line breaks and paragraphs.
-- No comments or reactions. Image attachments are deferred.
+Moved to section 21 (Future updates).
 
 ### 12.2 Activity History
-- Record who performed an action, what happened, when it happened, and old and new values where applicable.
-- Activity History is separate from a future Activity Feed. Do not include a Cubemeet Activity Feed in the initial version.
+Moved to section 21 (Future updates).
 
 ## 13. Notifications
 
 In-app notifications initially. Push notifications are deferred.
 
-Categories include: announcements; event and round updates; qualification decisions; new PRs and CRs; Cubemeet conclusion; ownership transfers; registration and participant updates; dispute and solve-related updates; other important competition updates.
+Categories include: event and round updates; qualification decisions; ownership transfers; registration and participant updates; other important competition updates.
 
 - Users can independently disable notification categories, except security notifications.
 
@@ -499,7 +483,7 @@ Profiles are visible to logged-in users. Users can edit profile picture, display
 ## 16. Help, feedback and platform requirements
 
 ### 16.1 Help and Support
-FAQs, guides, contact email, Terms of Service, Privacy Policy. No ticketing system or live chat initially.
+Moved to section 21 (Future updates).
 
 ### 16.2 Feedback
 - Categories: 1. Bug Report, 2. Feature Request, 3. Improvement Suggestion.
@@ -509,13 +493,11 @@ FAQs, guides, contact email, Terms of Service, Privacy Policy. No ticketing syst
 
 ### 16.3 Appearance and accessibility (initial version)
 - Light mode only. English only. Automatic regional date/time formatting. Metric units by default.
-- Text scaling, screen reader labels, sufficient contrast, keyboard navigation on web, reduced motion where practical.
 - Dark mode and additional languages are future features.
 
 ### 16.4 Performance and offline behavior
 - Helpful empty states; loading indicators and skeleton screens; duplicate-submission prevention; retry and error handling.
 - Plain-English errors; preserve user input after errors.
-- Basic offline awareness; cached viewing where practical. No critical offline actions or submission queue initially.
 
 ## 17. Deferred features - do not implement initially
 
@@ -567,3 +549,81 @@ Authentication and profiles; communities and memberships; friendships and notifi
 The first response was a proposal (understanding, architecture, removable components, separate-service needs, folder structure, risks, phased roadmap) and implementation waited for approval. This was done and approved in the Phase 0 conversation.
 
 Guiding principle: preserve the product requirements, simplify the architecture, and do not sacrifice features merely to simplify the implementation.
+
+## 21. Future updates
+
+Moved out of the current release (owner, 23 Dec 2026). Do not build until the owner asks. Where the sections above mention Activity History, disputes or cover images, that part waits for the matching item here.
+
+### Community pictures, sharing, links and QR (from 4)
+- Profile pictures; permanent unique shareable URLs; Copy Link; native sharing; QR code display and download.
+- Image cropping and repositioning; default images when no image is uploaded.
+
+### Cubemeet links, sharing and QR (from 5.13)
+- Permanent unique shareable URL; Copy Link; native sharing; QR code display and download.
+- Logged-out users authenticate and return to their intended page. Links remain valid until deletion.
+
+### Cubemeet cover images (5.14)
+- Landscape crop; upload, replace and remove; default image when absent; crop, reposition and preview; optimize images.
+- Validate actual file contents, formats, sizes and dimensions; reject corrupted or invalid files; prevent executable uploads.
+- No galleries or advanced image editing initially.
+
+### Registration confirmation view (6.7)
+After successful registration display: Cubemeet name, successfully registered events, registration date and time, current registration status, link to the Cubemeet and its events.
+- Send an in-app confirmation notification; allow navigation directly to registration details.
+- If registration fails, explain why and preserve user selections.
+
+### Disputes and Flag Solve (9.13)
+Participants can flag their own and other participants' solves. Creators and organizers can flag any solve, including their own.
+- A reason is required. Flags notify creators and organizers. A flag does not automatically change a result.
+- Organizers review and either correct or dismiss the dispute.
+- The person who submitted a flag cannot resolve that same dispute; another eligible creator or organizer must. If no other eligible person is available, the dispute stays open until someone eligible can review it.
+- One active dispute per participant per solve.
+- After dismissal the same issue cannot be repeatedly submitted; new evidence or a different issue can justify a new flag. Organizers can reopen a dismissed dispute before conclusion when there is new evidence or a different issue; reopening requires a reason, notification and an Activity History entry.
+- Resolution explanation is optional and visible to the flagger.
+- Statuses: Resolved - Corrected; Resolved - Dismissed.
+- Flagging and resolution actions are recorded and notifications are sent.
+- No new flags after Cubemeet conclusion. Unresolved flags cannot change finalized results.
+
+### Solve history (9.16)
+- Participants can view their own detailed solve history. Creators and organizers can view solve histories of all participants in their Cubemeet.
+- Show: submitted times, penalties, Cubemeet/event/round, solve date and time, final adjusted result, whether a solve was edited or deleted where applicable.
+- Deleted solves do not need separate entries in solve history.
+
+### Exports: PDF, CSV, PNG (10.2)
+- PDF, CSV, PNG. PNG exports include overall rankings, individual round results and individual participant results.
+- Exports reflect the latest results. PDF and CSV are available to authorized users and visitors to public Cubemeet Results pages.
+- Export branding can include: app accent color, Cubemeet cover image, community logo or optional independent Cubemeet logo, Cubemeet name.
+
+### Competition History (from 10.3)
+Historical records remain accessible through Competition History.
+
+### Detailed statistics (from 10.5)
+Detailed statistics (solve-by-solve analytics, performance progression, total +2/DNF counts) remain pending confirmation (open item 2).
+
+### Post-conclusion result correction (from 10.6)
+UNRESOLVED POLICY CONFLICT (open item 1): concluded Cubemeets are normally permanently read-only, but finalized-result corrections must be able to trigger record recalculation. Do not silently weaken the permanent-conclusion rule. First propose a narrowly scoped post-conclusion correction process covering: who can authorize or perform the correction; which fields can be corrected; required reason and confirmation; participant notifications; preservation of original finalized values and correction history. Do not implement this exception until the policy is approved.
+
+### Announcements (12.1)
+- Creators and organizers can publish announcements. Participants receive in-app notifications. Newest announcements appear first.
+- Creators and organizers can edit and delete announcements while the Cubemeet is ongoing. Announcements remain visible in concluded archives.
+- Text-only initially. Support bold, italic, lists, clickable URLs, line breaks and paragraphs.
+- No comments or reactions. Image attachments are deferred.
+
+### Activity History (12.2)
+- Record who performed an action, what happened, when it happened, and old and new values where applicable.
+- Activity History is separate from a future Activity Feed. Do not include a Cubemeet Activity Feed in the initial version.
+
+### Notifications (from 13)
+- Announcements, new PRs and CRs, Cubemeet conclusion, and disputes.
+
+### Help screen and contact email (16.1). Terms of Service and Privacy Policy stay in Settings now.
+FAQs, guides, contact email, Terms of Service, Privacy Policy. No ticketing system or live chat initially.
+
+### Accessibility pass (from 16.3)
+- Text scaling, screen reader labels, sufficient contrast, keyboard navigation on web, reduced motion where practical.
+
+### Offline awareness (from 16.4)
+- Basic offline awareness; cached viewing where practical. No critical offline actions or submission queue initially.
+
+### iOS and web testing
+- Final testing on iOS and web. Almost everything has been checked on the Android emulator only.
