@@ -49,6 +49,40 @@ export function plannedText(round: PlannedRound): string {
   );
 }
 
+// The line that says who goes on from a round. A rule the organizer changed is always shown (and
+// marked `custom`); with the default rule the last round just reads "Final".
+export function advanceText(
+  rounds: PlannedRound[],
+  index: number,
+  everyone: string,
+): { text: string; custom: boolean } {
+  const text = ruleText(rounds[index].rule);
+  if (text !== ruleText(DEFAULT_RULE)) return { text, custom: true };
+  return { text: index === rounds.length - 1 ? "Final" : everyone, custom: false };
+}
+
+// The scramble line shared by all these rounds, or null when they differ.
+export function sharedPlannedText(rounds: PlannedRound[]): string | null {
+  const texts = new Set(rounds.map(plannedText));
+  return texts.size === 1 ? [...texts][0] : null;
+}
+
+// A red action row inside a sheet.
+function RemoveRow({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="mb-4 min-h-[52px] flex-row items-center justify-center gap-2 bg-error/10 active:bg-error/20"
+      style={{ borderRadius: 10, borderCurve: "continuous" }}
+    >
+      <Ionicons name="trash" size={20} color={ERROR} />
+      <Text className="font-body-semibold text-base text-error">{label}</Text>
+    </Pressable>
+  );
+}
+
 // Blindfolded events are ranked by best single.
 function defaultFormat(code: string): RoundFormat {
   if (code === "333bf") return "bo5";
@@ -116,6 +150,15 @@ export function EventsRoundsStep({
   const [editing, setEditing] = useState<{ code: string; index: number } | null>(null);
   const editingEvent = events.find((event) => event.code === editing?.code);
   const editingRound = editingEvent?.rounds[editing?.index ?? 0];
+  // The event whose options sheet is open.
+  const [optionsFor, setOptionsFor] = useState<string | null>(null);
+  const optionsEvent = events.find((event) => event.code === optionsFor);
+  // Only the last round can be removed, and never the first.
+  const canRemoveRound =
+    editing !== null &&
+    editingEvent !== undefined &&
+    editing.index > 0 &&
+    editing.index === editingEvent.rounds.length - 1;
 
   function setRounds(code: string, rounds: PlannedRound[]) {
     onChange(events.map((event) => (event.code === code ? { ...event, rounds } : event)));
@@ -142,78 +185,106 @@ export function EventsRoundsStep({
         Optional. Scrambles are generated when you create the Cubemeet.
       </Text>
 
-      <View className="gap-3">
-        {events.map((event) => (
-          <View key={event.code} style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-2">
-            <View className="min-h-[44px] flex-row items-center gap-3">
-              <EventIcon code={event.code} size={24} color={PRIMARY} hidden />
-              <Text
-                accessibilityRole="header"
-                className="flex-1 font-heading-extrabold text-lg text-ink"
-              >
-                {event.name}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={"Remove " + event.name}
-                onPress={() => onChange(events.filter((item) => item.code !== event.code))}
-                className="h-[44px] w-[44px] items-center justify-center active:opacity-70"
-              >
-                <Ionicons name="trash" size={20} color={ERROR} />
-              </Pressable>
-            </View>
+      <View className="gap-4">
+        {events.map((event) => {
+          const shared = sharedPlannedText(event.rounds);
+          const count = event.rounds.length;
+          const summary =
+            count +
+            (count === 1 ? " round" : " rounds") +
+            (shared ? " \u00b7 " + shared + (count > 1 ? " each" : "") : "");
 
-            {event.rounds.map((round, index) => (
-              <View key={index} className="flex-row items-center border-t border-ink/[0.08]">
+          return (
+            <View key={event.code} style={CARD_SHADOW} className="rounded-2xl bg-card px-4 pt-4">
+              <View className="flex-row items-center gap-3 pb-3">
+                <View
+                  className="h-[44px] w-[44px] items-center justify-center bg-primary/10"
+                  style={{ borderRadius: 10, borderCurve: "continuous" }}
+                >
+                  <EventIcon code={event.code} size={24} color={PRIMARY} hidden />
+                </View>
+                <View className="flex-1">
+                  <Text
+                    accessibilityRole="header"
+                    className="font-heading-extrabold text-lg text-ink"
+                  >
+                    {event.name}
+                  </Text>
+                  <Text className="font-body text-sm text-gray-600">{summary}</Text>
+                </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    event.name +
-                    " round " +
-                    (index + 1) +
-                    ", " +
-                    formatName(round.format) +
-                    ", " +
-                    ruleText(round.rule) +
-                    ", " +
-                    plannedText(round)
-                  }
-                  onPress={() => setEditing({ code: event.code, index })}
-                  className="min-h-[48px] flex-1 flex-row items-center gap-2 py-2 active:opacity-70"
+                  accessibilityLabel={"Options for " + event.name}
+                  onPress={() => setOptionsFor(event.code)}
+                  className="-mr-2 h-[44px] w-[44px] items-center justify-center rounded-full active:bg-ink/10"
                 >
-                  <View className="flex-1">
-                    <Text className="font-body-medium text-base text-ink">
-                      {"Round " + (index + 1) + " \u00b7 " + formatName(round.format)}
-                    </Text>
-                    <Text className="font-body text-sm text-gray-600">{ruleText(round.rule)}</Text>
-                    <Text className="font-body text-sm text-gray-600">{plannedText(round)}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={GRAY} />
+                  <Ionicons name="ellipsis-horizontal" size={20} color={GRAY} />
                 </Pressable>
-                {index > 0 && index === event.rounds.length - 1 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={"Remove " + event.name + " round " + (index + 1)}
-                    onPress={() => setRounds(event.code, event.rounds.slice(0, -1))}
-                    className="h-[44px] w-[44px] items-center justify-center active:opacity-70"
-                  >
-                    <Ionicons name="close-circle" size={22} color={GRAY} />
-                  </Pressable>
-                ) : null}
               </View>
-            ))}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={"Add round to " + event.name}
-              onPress={() => setRounds(event.code, [...event.rounds, newRound(event.code)])}
-              className="min-h-[44px] flex-row items-center gap-2 border-t border-ink/[0.08] active:opacity-70"
-            >
-              <Ionicons name="add-circle" size={20} color={PRIMARY} />
-              <Text className="font-body-medium text-base text-primary">Add round</Text>
-            </Pressable>
-          </View>
-        ))}
+              {event.rounds.map((round, index) => {
+                const advance = advanceText(event.rounds, index, "Everyone advances");
+                return (
+                  <Pressable
+                    key={index}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      event.name +
+                      " round " +
+                      (index + 1) +
+                      ", " +
+                      formatName(round.format) +
+                      ", " +
+                      advance.text +
+                      ", " +
+                      plannedText(round)
+                    }
+                    onPress={() => setEditing({ code: event.code, index })}
+                    className="min-h-[64px] flex-row items-center gap-3 border-t border-ink/[0.08] py-3 active:opacity-70"
+                  >
+                    <View className="w-[44px] items-center">
+                      <View className="h-[28px] w-[28px] items-center justify-center rounded-full bg-surface">
+                        <Text className="font-body-semibold text-sm text-ink">{index + 1}</Text>
+                      </View>
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-body-medium text-base text-ink">
+                        {formatName(round.format)}
+                      </Text>
+                      <Text
+                        className={
+                          advance.custom
+                            ? "font-body-medium text-sm text-primary"
+                            : "font-body text-sm text-gray-600"
+                        }
+                      >
+                        {advance.text}
+                      </Text>
+                      {shared ? null : (
+                        <Text className="font-body text-sm text-gray-600">
+                          {plannedText(round)}
+                        </Text>
+                      )}
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={GRAY} />
+                  </Pressable>
+                );
+              })}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={"Add round to " + event.name}
+                onPress={() => setRounds(event.code, [...event.rounds, newRound(event.code)])}
+                className="min-h-[52px] flex-row items-center gap-3 border-t border-ink/[0.08] active:opacity-70"
+              >
+                <View className="w-[44px] items-center">
+                  <Ionicons name="add-circle" size={28} color={PRIMARY} />
+                </View>
+                <Text className="font-body-semibold text-base text-primary">Add round</Text>
+              </Pressable>
+            </View>
+          );
+        })}
 
         <PillButton label="Add events" icon="add" variant="tonal" onPress={() => setAdding(true)} />
       </View>
@@ -255,6 +326,31 @@ export function EventsRoundsStep({
         <SpareStepper
           value={editingRound?.spares ?? DEFAULT_SPARES}
           onChange={(spares) => changeRound({ spares })}
+        />
+        {canRemoveRound ? (
+          <RemoveRow
+            label="Remove round"
+            onPress={() => {
+              setRounds(editing.code, editingEvent.rounds.slice(0, -1));
+              setEditing(null);
+            }}
+          />
+        ) : null}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={optionsFor !== null}
+        title={optionsEvent?.name ?? ""}
+        closeLabel="Close event options"
+        onClose={() => setOptionsFor(null)}
+        footer={<PillButton label="Cancel" variant="tonal" onPress={() => setOptionsFor(null)} />}
+      >
+        <RemoveRow
+          label="Remove event"
+          onPress={() => {
+            onChange(events.filter((item) => item.code !== optionsFor));
+            setOptionsFor(null);
+          }}
         />
       </BottomSheet>
     </View>

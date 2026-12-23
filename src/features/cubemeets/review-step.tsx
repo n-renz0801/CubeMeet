@@ -9,12 +9,13 @@ import { CommunityEmblem } from "@/features/communities/community-emblem";
 
 import { formatCommunity, type CommunityChoice } from "./community-sheet";
 import { EventIcon } from "./event-icon";
-import { plannedText, type EventPlan } from "./events-rounds-step";
-import { formatName, ruleText } from "./rounds-api";
+import { advanceText, type EventPlan } from "./events-rounds-step";
+import { formatName } from "./rounds-api";
 import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
 import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
 import { formatLocation, type LocationValue } from "./location-sheet";
+import { DEFAULT_SPARES } from "./spares-api";
 
 // Plain color strings (icons and styles need them). Same family as the other Create screens.
 const PRIMARY = "#2457F5";
@@ -25,13 +26,10 @@ const ERROR = "#C62828";
 const ERROR_FILL = "#FDECEC";
 const NOTE_FILL = "#F5F7FF";
 const NOTICE_FILL = "#E3EAFB";
-const QUIET_FILL = "#E9EEFB";
-const QUIET_TEXT = "#475066";
 const TAG_BORDER = "#C3CDEE";
 // The Upcoming chip: dark purple on pale purple (about 8 to 1), and it carries the word.
 const UPCOMING_FILL = "#EDE9FE";
 const UPCOMING_TEXT = "#4C2FA8";
-const MIDDLE_DOT = "\u00B7";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -126,6 +124,15 @@ export function ReviewStep({
   const datesRow = formatDatesRow(dates);
   const hasDates = datesRow.detail !== null;
   const communityRow = formatCommunity(community);
+  // Scrambles follow the solve format, so only the spares need saying.
+  const usualSpares = events.every((event) =>
+    event.rounds.every((round) => round.spares === DEFAULT_SPARES),
+  );
+  const scrambleNote =
+    "One scramble per solve, plus " +
+    DEFAULT_SPARES +
+    " spares in each round" +
+    (usualSpares ? "." : " unless noted.");
 
   // How other people see the time: the phone's zone stands in for the viewer, as on the Dates
   // sheet. A different offset gives the phone's reading; an equal one gives the general note.
@@ -301,36 +308,87 @@ export function ReviewStep({
           disabled={creating}
         />
         {events.length > 0 ? (
-          <View style={CARD_SHADOW} className="gap-3 rounded-2xl bg-card px-4 py-3">
-            {events.map((event) => (
-              <View key={event.code} className="flex-row items-start gap-3">
-                <EventIcon code={event.code} size={24} color={PRIMARY} hidden />
-                <View className="flex-1">
-                  <Text className="font-body-medium text-base text-ink">{event.name}</Text>
-                  {event.rounds.map((round, index) => (
-                    <Text key={index} className="font-body text-sm text-gray-600">
-                      {"Round " + (index + 1) + " " + MIDDLE_DOT + " " + formatName(round.format)}
-                      {" " + MIDDLE_DOT + " " + ruleText(round.rule)}
-                      {" " + MIDDLE_DOT + " " + plannedText(round)}
-                    </Text>
-                  ))}
+          <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4">
+            {events.map((event, position) => {
+              const count = event.rounds.length;
+              const formats = new Set(event.rounds.map((round) => formatName(round.format)));
+              const mixed = formats.size > 1;
+              const format = mixed ? "Mixed formats" : [...formats][0];
+              // Extra lines only for what differs from the usual round.
+              const notes = event.rounds.flatMap((round, index) => {
+                const advance = advanceText(event.rounds, index, "All advance");
+                const parts = [
+                  mixed ? formatName(round.format) : null,
+                  advance.custom ? advance.text : null,
+                  round.spares !== DEFAULT_SPARES
+                    ? round.spares + (round.spares === 1 ? " spare" : " spares")
+                    : null,
+                ].filter((part) => part !== null);
+                return parts.length > 0
+                  ? [{ round: "Round " + (index + 1), text: parts.join(", ") }]
+                  : [];
+              });
+              const rounds = count + (count === 1 ? " round" : " rounds");
+
+              return (
+                <View
+                  key={event.code}
+                  accessible
+                  accessibilityLabel={[
+                    event.name,
+                    rounds,
+                    format,
+                    ...notes.map((note) => note.round + ": " + note.text),
+                  ].join(", ")}
+                  className="flex-row items-start gap-3"
+                >
+                  <View
+                    className="mt-3 h-[40px] w-[40px] items-center justify-center bg-primary/10"
+                    style={{ borderRadius: 10, borderCurve: "continuous" }}
+                  >
+                    <EventIcon code={event.code} size={22} color={PRIMARY} hidden />
+                  </View>
+                  <View
+                    className={
+                      position === 0 ? "flex-1 py-3" : "flex-1 border-t border-ink/[0.08] py-3"
+                    }
+                  >
+                    <View className="flex-row items-center gap-3">
+                      <View className="flex-1">
+                        <Text className="font-body-semibold text-base text-ink">{event.name}</Text>
+                        <Text className="font-body text-sm text-gray-600">{format}</Text>
+                      </View>
+                      <Text className="font-body-medium text-sm text-ink">{rounds}</Text>
+                    </View>
+                    {notes.length > 0 ? (
+                      <View className="mt-2 gap-1">
+                        {notes.map((note) => (
+                          <View key={note.round} className="flex-row gap-2">
+                            <Text className="min-w-[60px] font-body text-sm text-gray-600">
+                              {note.round}
+                            </Text>
+                            <Text className="flex-1 font-body-medium text-sm text-primary">
+                              {note.text}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
-        ) : null}
-        <View
-          accessible
-          accessibilityLabel={"Events and rounds " + MIDDLE_DOT + " none yet"}
-          style={{ display: events.length > 0 ? "none" : "flex" }}
-          className="min-h-[56px] justify-center px-4 py-3"
-        >
-          <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: QUIET_FILL }}>
-            <Text className="font-body text-base" style={{ color: QUIET_TEXT }}>
+        ) : (
+          <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-4">
+            <Text className="font-body text-base text-gray-600">
               None yet. You can add them later.
             </Text>
           </View>
-        </View>
+        )}
+        {events.length > 0 ? (
+          <Text className="mt-2 px-1 font-body text-sm text-gray-600">{scrambleNote}</Text>
+        ) : null}
       </View>
 
       <View
