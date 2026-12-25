@@ -8,6 +8,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { TextField } from "@/components/ui/text-field";
+import { useDiscardGuard } from "@/components/ui/use-discard-guard";
 import {
   MAX_SCREENSHOTS,
   PICK_FAILED_MESSAGE,
@@ -41,6 +42,20 @@ export function FeedbackForm({ userId }: { userId: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
+
+  const { dialog } = useDiscardGuard({
+    changed:
+      sent === null &&
+      (category !== null ||
+        title.trim() !== "" ||
+        description.trim() !== "" ||
+        extraInfo.trim() !== "" ||
+        screenshots.length > 0),
+    busy: sending,
+    title: "Discard this feedback?",
+    message: "It is not sent yet, and what you wrote is not kept.",
+    confirmLabel: "Discard feedback",
+  });
 
   async function addScreenshots() {
     if (sending) return;
@@ -211,6 +226,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
           <Button label="Send feedback" onPress={send} loading={sending} />
         </Pill>
       </View>
+      {dialog}
     </View>
   );
 }

@@ -112,7 +112,7 @@ export function useRound(cubemeetId: string, roundId: string) {
 
   const load = useCallback(() => {
     const call = ++latest.current;
-    void loadRound(cubemeetId, roundId)
+    return loadRound(cubemeetId, roundId)
       .catch(() => null)
       .then((next) => {
         if (call !== latest.current) return;
@@ -124,7 +124,7 @@ export function useRound(cubemeetId: string, roundId: string) {
   const retry = useCallback(() => {
     setFailed(false);
     setData(null);
-    load();
+    void load();
   }, [load]);
 
   return { data, failed, load, retry };

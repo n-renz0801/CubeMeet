@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form-error";
 import { PersonRow } from "@/components/ui/person-row";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { Sheet } from "@/components/ui/sheet";
-import { LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { StateBlock } from "@/components/ui/state-block";
 
 import { addRoundEntry, fetchAddable, type Addable } from "./round-entries-api";
 
@@ -64,7 +65,7 @@ export function AddPeopleSheet({
     <Sheet visible title="Add people" onClose={onClose}>
       <View className="gap-3">
         {message !== "" ? <FormError message={message} /> : null}
-        {people === null && message === "" ? <LoadingBlock label="Loading people" /> : null}
+        {people === null && message === "" ? <RowSkeleton label="Loading people" /> : null}
         {people !== null && people.length === 0 ? (
           <StateBlock line="Everyone registered for this event is already in the round." />
         ) : null}

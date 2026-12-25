@@ -37,9 +37,6 @@ export type ProfileRecordsData = {
   community: CommunityRecord[];
 };
 
-export const RECORDS_FAILED_MESSAGE =
-  "We couldn't load statistics and records. Check your connection and try again.";
-
 // Everything comes from the database functions of Phase 12, which count concluded Cubemeets only.
 // Returns null when any read fails, so the screen shows one retry state.
 export async function fetchProfileRecords(userId: string): Promise<ProfileRecordsData | null> {

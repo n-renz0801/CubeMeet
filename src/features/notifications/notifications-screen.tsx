@@ -1,17 +1,27 @@
 import type { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { View } from "react-native";
 
 import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
+import { LogInPrompt } from "@/features/auth/log-in-prompt";
 import { respondToCommunityInvitation } from "@/features/communities/community-invitations-api";
 import { respondToOwnershipTransfer } from "@/features/communities/community-transfers-api";
 import { respondToOffer } from "@/features/cubemeets/ownership-offers-api";
@@ -92,13 +102,14 @@ function NotificationGroup({
 // row; after the answer a status chip replaces them. A tap on a row marks it read and opens the
 // sender's profile (slice 4c), or the community page for an invitation or an ownership offer.
 export function NotificationsScreen() {
-  const { session } = useSession();
+  const { session, isLoading } = useSession();
   const userId = session?.user.id ?? null;
   const { changeTick, refresh } = useUnreadNotifications();
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [reloadTick, setReloadTick] = useState(0);
+  // Only the newest read may change the list.
+  const latest = useRef(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -108,13 +119,13 @@ export function NotificationsScreen() {
   const [answered, setAnswered] = useState<Record<string, ActionStatus>>({});
 
   // Loads the list when the screen opens, when the database reports a change (changeTick) and
-  // after a failed action or a tap on Try again (reloadTick). A reload that fails keeps the list
-  // that is already on screen.
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    fetchNotifications().then((result) => {
-      if (cancelled) return;
+  // after a failed action, a pull to refresh or a tap on Try again. A reload that fails keeps the
+  // list that is already on screen.
+  const load = useCallback(() => {
+    if (!userId) return Promise.resolve();
+    const call = ++latest.current;
+    return fetchNotifications().then((result) => {
+      if (call !== latest.current) return;
       if (result) {
         setLoaded({ userId, items: result });
         setLoadFailed(false);
@@ -122,10 +133,12 @@ export function NotificationsScreen() {
         setLoadFailed(true);
       }
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, changeTick, reloadTick]);
+  }, [userId]);
+
+  useEffect(() => {
+    void load();
+  }, [load, changeTick]);
+  const pull = usePullRefresh(load);
 
   const items = userId && loaded && loaded.userId === userId ? loaded.items : null;
   const unreadCount = items ? items.filter((item) => item.readAt === null).length : 0;
@@ -143,7 +156,7 @@ export function NotificationsScreen() {
   // An action that the database refused: say so and reload the real list.
   function showUpdateFailed(message: string = GENERIC_FAILED) {
     setActionError(message);
-    setReloadTick((tick) => tick + 1);
+    void load();
   }
 
   async function handleOpen(item: NotificationItem) {
@@ -245,16 +258,22 @@ export function NotificationsScreen() {
 
   function handleTryAgain() {
     setLoadFailed(false);
-    setReloadTick((tick) => tick + 1);
+    void load();
   }
 
   let body: ReactNode;
-  if (!userId) {
-    body = <StateBlock icon="notifications" line="Log in to see your notifications." />;
+  if (!userId && !isLoading) {
+    body = (
+      <LogInPrompt
+        icon="notifications"
+        title="Log in to see your notifications"
+        line="Invitations and friend requests show up here."
+      />
+    );
   } else if (shown === null && loadFailed) {
     body = <ErrorBlock onRetry={handleTryAgain} />;
   } else if (shown === null) {
-    body = <LoadingBlock label="Loading notifications" />;
+    body = <RowSkeleton label="Loading notifications" rows={4} />;
   } else if (shown.length === 0) {
     body = (
       <StateBlock
@@ -308,6 +327,8 @@ export function NotificationsScreen() {
           <MenuButton label="More" onHeader onPress={() => setMenuOpen(true)} />
         ) : null
       }
+      outOfDate={loadFailed && shown !== null}
+      {...pull}
     >
       {body}
       <ActionMenu

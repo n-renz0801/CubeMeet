@@ -9,16 +9,15 @@ import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { StatusChip, statusLabel } from "@/components/ui/status-chip";
-import { useCubemeetsList } from "@/features/cubemeets/use-cubemeets-list";
+import type { useCubemeetsList } from "@/features/cubemeets/use-cubemeets-list";
 import { colors } from "@/theme/colors";
 
 const FIRST_ROWS = 3;
 
 // The Cubemeets of one community: Ongoing first, then Upcoming, then Concluded. The first three
-// show, the rest open on request.
-export function CommunityCubemeets({ communityId }: { communityId: string }) {
+// show, the rest open on request. The page owns the list, so it can refresh it.
+export function CommunityCubemeets({ list }: { list: ReturnType<typeof useCubemeetsList> }) {
   const [all, setAll] = useState(false);
-  const list = useCubemeetsList({ status: null, mine: false, communityId, search: "" });
   const shown = all ? list.items : list.items.slice(0, FIRST_ROWS);
 
   return (

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { goBackOr, Screen } from "@/components/ui/screen";
+import { useLeaveGuard } from "@/components/ui/use-leave-guard";
 
 import { CreateStepIndicator } from "./create-step-indicator";
 import { saveCubemeet, type CubemeetRecord } from "./cubemeets-api";
@@ -14,7 +15,6 @@ import { EventsRoundsStep, type EventPlan } from "./events-rounds-step";
 import { GenerateScramblesModal } from "./generate-scrambles-modal";
 import { ReviewStep } from "./review-step";
 import { useCubemeetForm } from "./use-cubemeet-form";
-import { useLeaveGuard } from "./use-leave-guard";
 
 const LAST_STEP = 2;
 

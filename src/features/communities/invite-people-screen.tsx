@@ -4,9 +4,10 @@ import { Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import type { RowPerson } from "@/components/ui/person-row";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { Screen, goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
-import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { PeoplePicker } from "@/features/friends/people-picker";
 
 import { inviteToCommunity } from "./community-invitations-api";
@@ -120,7 +121,7 @@ export function InvitePeopleScreen({
 
   let body: ReactNode;
   if (state.status === "loading") {
-    body = <LoadingBlock label="Loading people" />;
+    body = <RowSkeleton label="Loading people" />;
   } else if (state.status === "error") {
     body = <ErrorBlock onRetry={retry} />;
   } else if (state.status === "not_found") {

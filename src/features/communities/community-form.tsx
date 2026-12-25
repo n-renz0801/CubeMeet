@@ -8,6 +8,7 @@ import { FormError } from "@/components/ui/form-error";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { TextField } from "@/components/ui/text-field";
+import { useDiscardGuard } from "@/components/ui/use-discard-guard";
 import { colors } from "@/theme/colors";
 
 import type { MembershipType } from "./communities-api";
@@ -37,6 +38,24 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
     );
   }
 
+  const nextName = normalizeName(name);
+  const nextDescription = description.trim();
+  const changed =
+    nextName !== (community?.name ?? "") ||
+    nextDescription !== (community?.description ?? "") ||
+    type !== (community?.membershipType ?? "open");
+  const { leave, dialog } = useDiscardGuard({
+    changed,
+    busy: saving,
+    ...(community
+      ? null
+      : {
+          title: "Leave without creating?",
+          message: "This community is not created yet, and what you typed is not kept.",
+          confirmLabel: "Leave",
+        }),
+  });
+
   async function save() {
     if (saving) return;
     setSaveError(null);
@@ -44,16 +63,8 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
     setNameError(nameMessage);
     if (nameMessage) return;
 
-    const nextName = normalizeName(name);
-    const nextDescription = description.trim();
-
     // Nothing changed: leave without a network call.
-    if (
-      community &&
-      nextName === community.name &&
-      nextDescription === (community.description ?? "") &&
-      type === community.membershipType
-    ) {
+    if (community && !changed) {
       goBack();
       return;
     }
@@ -68,9 +79,11 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
       setSaving(false);
       return;
     }
-    if (community) goBack();
+    if (community) leave(goBack);
     // Replace, so Back from the new community returns to the list and not to this form.
-    else router.replace({ pathname: "/communities/[id]", params: { id: result.id } });
+    else {
+      leave(() => router.replace({ pathname: "/communities/[id]", params: { id: result.id } }));
+    }
   }
 
   return (
@@ -144,6 +157,7 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
           </Card>
         </View>
       </View>
+      {dialog}
     </Screen>
   );
 }

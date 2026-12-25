@@ -11,6 +11,7 @@ import { Screen, goBackOr } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { colors } from "@/theme/colors";
 
@@ -110,8 +111,8 @@ export function CubemeetScreen({
   cubemeetId: string;
   justCreated: boolean;
 }) {
-  const { state, refresh, retry } = useCubemeetPage(cubemeetId);
-  const [refreshing, setRefreshing] = useState(false);
+  const { state, outOfDate, refresh, retry } = useCubemeetPage(cubemeetId);
+  const pull = usePullRefresh(refresh);
   const [menuOpen, setMenuOpen] = useState(false);
   const manage = useConfirmAction<ManageKind>(
     async (kind) => {
@@ -235,11 +236,8 @@ export function CubemeetScreen({
         </View>
       }
       footer={mainActionOf(state, () => manage.ask("start"), refresh)}
-      refreshing={refreshing}
-      onRefresh={() => {
-        setRefreshing(true);
-        void refresh().finally(() => setRefreshing(false));
-      }}
+      outOfDate={outOfDate}
+      {...pull}
     >
       <View className="gap-6">
         {justCreated && cubemeet?.status === "upcoming" ? (

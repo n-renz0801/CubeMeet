@@ -6,15 +6,11 @@ import { Pressable, Text, View } from "react-native";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { FormError } from "@/components/ui/form-error";
 import { Screen } from "@/components/ui/screen";
+import { ErrorBlock } from "@/components/ui/state-block";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { updateAccountProfile } from "@/features/auth/account-store";
-import {
-  PROFILE_LOAD_FAILED_MESSAGE,
-  fetchOwnProfile,
-  formatJoined,
-  type OwnProfile,
-} from "@/features/auth/profile-api";
+import { fetchOwnProfile, formatJoined, type OwnProfile } from "@/features/auth/profile-api";
 import { fetchFriendCounts, type FriendCounts } from "@/features/friends/friends-api";
 import { ProfileRecords } from "@/features/records/profile-records";
 import { colors } from "@/theme/colors";
@@ -24,15 +20,19 @@ type LoadState = { kind: "loading" } | { kind: "ready"; profile: OwnProfile } | 
 export function SignedInProfile({ userId }: { userId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [counts, setCounts] = useState<FriendCounts | null>(null);
+  // The last read failed. What is on screen stays, marked as out of date.
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Loads the profile and the friend counts. Used when the tab comes into focus
-  // and by the "Try again" link. `isActive` lets the focus effect ignore an answer that arrives
+  // and by pull to refresh and Try again. `isActive` lets the focus effect ignore an answer that arrives
   // after the screen lost focus. State is only set in promise callbacks. If a refresh fails, what
   // is already on screen stays.
   const load = useCallback(
     (isActive: () => boolean) => {
-      fetchOwnProfile(userId).then((profile) => {
+      const profileRead = fetchOwnProfile(userId).then((profile) => {
         if (!isActive()) return;
+        setFailed(profile === null);
         // Keeps the name and picture in the Accounts sheet current.
         if (profile) updateAccountProfile(userId, profile).catch(() => {});
         setState((current) => {
@@ -40,10 +40,11 @@ export function SignedInProfile({ userId }: { userId: string }) {
           return current.kind === "ready" ? current : { kind: "error" };
         });
       });
-      fetchFriendCounts(userId).then((result) => {
+      const countsRead = fetchFriendCounts(userId).then((result) => {
         if (!isActive()) return;
         setCounts((current) => result ?? current);
       });
+      return Promise.all([profileRead, countsRead]);
     },
     [userId],
   );
@@ -53,7 +54,7 @@ export function SignedInProfile({ userId }: { userId: string }) {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      load(() => active);
+      void load(() => active);
       return () => {
         active = false;
       };
@@ -62,13 +63,25 @@ export function SignedInProfile({ userId }: { userId: string }) {
 
   function retry() {
     setState({ kind: "loading" });
-    load(() => true);
+    void load(() => true);
   }
+
+  const pull = usePullRefresh(() => {
+    setReloadKey((n) => n + 1);
+    return load(() => true);
+  });
 
   const joined = state.kind === "ready" ? formatJoined(state.profile.createdAt) : null;
 
   return (
-    <Screen title="Profile" large showSettings showBell>
+    <Screen
+      title="Profile"
+      large
+      showSettings
+      showBell
+      outOfDate={failed && state.kind === "ready"}
+      {...pull}
+    >
       {state.kind === "loading" ? (
         <View
           accessible
@@ -114,16 +127,7 @@ export function SignedInProfile({ userId }: { userId: string }) {
       ) : null}
 
       {state.kind === "error" ? (
-        <View>
-          <FormError message={PROFILE_LOAD_FAILED_MESSAGE} />
-          <Pressable
-            accessibilityRole="link"
-            onPress={retry}
-            className="min-h-[44px] justify-center self-start"
-          >
-            <Text className="font-body-semibold text-sm text-primary underline">Try again</Text>
-          </Pressable>
-        </View>
+        <ErrorBlock title={"Couldn\u2019t load your profile"} onRetry={retry} />
       ) : (
         <View>
           <FriendsCard
@@ -133,7 +137,7 @@ export function SignedInProfile({ userId }: { userId: string }) {
           />
 
           <View className="mt-8">
-            <ProfileRecords userId={userId} />
+            <ProfileRecords userId={userId} reloadKey={reloadKey} />
           </View>
 
           {joined ? (

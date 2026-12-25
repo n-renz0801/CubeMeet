@@ -3,15 +3,14 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ErrorBlock } from "@/components/ui/state-block";
 import { EventIcon } from "@/features/cubemeets/event-icon";
 import { colors } from "@/theme/colors";
 
 import { fetchCommunityRecords, formatRecordTime, type CommunityHolder } from "./records-api";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
-const FAILED_MESSAGE = "We couldn't load community records. Check your connection and try again.";
 
 type LoadState =
   { kind: "loading" } | { kind: "ready"; records: CommunityHolder[] } | { kind: "error" };
@@ -58,18 +57,7 @@ export function CommunityRecords({ communityId, reloadKey }: CommunityRecordsPro
       />
     );
   } else if (state.kind === "error") {
-    body = (
-      <View>
-        <FormError message={FAILED_MESSAGE} />
-        <Pressable
-          accessibilityRole="link"
-          onPress={retry}
-          className="min-h-[44px] justify-center self-start"
-        >
-          <Text className="font-body-semibold text-sm text-primary underline">Try again</Text>
-        </Pressable>
-      </View>
-    );
+    body = <ErrorBlock title={"Couldn\u2019t load the records"} onRetry={retry} />;
   } else {
     body = (
       <View style={CARD_SHADOW} className="rounded-2xl bg-card">

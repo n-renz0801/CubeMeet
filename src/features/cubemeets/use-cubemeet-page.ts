@@ -59,14 +59,17 @@ async function loadPage(id: string): Promise<CubemeetPageState> {
 }
 
 // One load for the whole Cubemeet page. What is shown stays on screen until a newer copy arrives,
-// and a failed re-read keeps the old copy.
+// and a failed re-read keeps the old copy (`outOfDate`).
 export function useCubemeetPage(id: string) {
   // Always starts as loading: on the web the page is built without its id, and the first draw must
   // match that copy.
   const [state, setState] = useState<CubemeetPageState>({ kind: "loading" });
 
+  const [outOfDate, setOutOfDate] = useState(false);
+
   const refresh = useCallback(async () => {
     const next = await loadPage(id).catch((): CubemeetPageState => ({ kind: "error" }));
+    setOutOfDate(next.kind === "error");
     setState((previous) => (next.kind === "error" && previous.kind === "ready" ? previous : next));
   }, [id]);
 
@@ -87,5 +90,5 @@ export function useCubemeetPage(id: string) {
     void refresh();
   }, [refresh]);
 
-  return { state, refresh, retry };
+  return { state, outOfDate, refresh, retry };
 }

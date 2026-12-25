@@ -9,6 +9,7 @@ import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
 import { colors } from "@/theme/colors";
 
@@ -19,7 +20,8 @@ import { draftTitle, useMyDrafts, type Draft } from "./use-my-drafts";
 // with it; the trash button deletes it after one confirmation.
 export function YourDraftsScreen() {
   const { session, isLoading } = useSession();
-  const { state, retry, removeLocal } = useMyDrafts(session !== null);
+  const { state, outOfDate, refresh, retry, removeLocal } = useMyDrafts(session !== null);
+  const pull = usePullRefresh(refresh);
   const remove = useConfirmAction<Draft>(
     (draft) => deleteCubemeetDraft(draft.id),
     (draft) => removeLocal(draft.id),
@@ -79,7 +81,7 @@ export function YourDraftsScreen() {
   }
 
   return (
-    <Screen title="Your drafts" onBack={() => goBackOr("/")}>
+    <Screen title="Your drafts" onBack={() => goBackOr("/")} outOfDate={outOfDate} {...pull}>
       {body}
       <ConfirmDialog
         {...remove.dialog}

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -8,8 +8,10 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { goBackOr, Screen } from "@/components/ui/screen";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
-import { PROFILE_LOAD_FAILED_MESSAGE } from "@/features/auth/profile-api";
+import { LogInPrompt } from "@/features/auth/log-in-prompt";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
 
 import { ProfileRecords } from "@/features/records/profile-records";
@@ -79,13 +81,17 @@ function FriendRow({ person, isFirst, onOpen }: FriendRowProps) {
 // friend button and the person's three newest friends. "See all" waits for the Friends screen
 // (slice 4d). Opening your own profile here sends you to the Profile tab.
 export function OtherProfileScreen({ userId }: { userId: string }) {
-  const { session } = useSession();
+  const { session, isLoading } = useSession();
   const myId = session?.user.id ?? null;
   const isSelf = myId !== null && myId === userId;
   const { refresh } = useUnreadNotifications();
 
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  const [reloadTick, setReloadTick] = useState(0);
+  // The last read failed. What is on screen stays, marked as out of date.
+  const [failed, setFailed] = useState(false);
+  const [recordsKey, setRecordsKey] = useState(0);
+  // Only the newest read may change the screen.
+  const latest = useRef(0);
   const [busy, setBusy] = useState<FriendAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmingUnfriend, setConfirmingUnfriend] = useState(false);
@@ -94,27 +100,34 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
     if (isSelf) router.replace("/profile");
   }, [isSelf]);
 
-  // Loads when the screen opens, after every friend action and after a tap on Try again. A reload
-  // that fails keeps what is already on screen.
-  useEffect(() => {
-    if (!myId || isSelf) return;
-    let cancelled = false;
-    fetchPerson(myId, userId).then((result) => {
-      if (cancelled) return;
+  // Loads when the screen opens, after every friend action, on pull to refresh and after a tap on
+  // Try again. A reload that fails keeps what is already on screen.
+  const load = useCallback(() => {
+    if (!myId || isSelf) return Promise.resolve();
+    const call = ++latest.current;
+    return fetchPerson(myId, userId).then((result) => {
+      if (call !== latest.current) return;
+      setFailed(result.kind === "error");
       setState((current) => {
         if (result.kind === "ok") return { kind: "ready", data: result.data };
         if (result.kind === "not_found") return { kind: "not_found" };
         return current.kind === "ready" ? current : { kind: "error" };
       });
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [myId, userId, isSelf, reloadTick]);
+  }, [myId, userId, isSelf]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const pull = usePullRefresh(() => {
+    setRecordsKey((n) => n + 1);
+    return load();
+  });
 
   function retry() {
     setState({ kind: "loading" });
-    setReloadTick((tick) => tick + 1);
+    void load();
   }
 
   async function runAction(action: FriendAction) {
@@ -124,7 +137,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
     setBusy(null);
     setConfirmingUnfriend(false);
     if (!result.ok) setActionError(result.message);
-    setReloadTick((tick) => tick + 1);
+    void load();
     refresh();
   }
 
@@ -144,33 +157,18 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
   const data = state.kind === "ready" ? state.data : null;
 
   let body: ReactNode;
-  if (!myId) {
+  if (!myId && !isLoading) {
     body = (
-      <StateCard>
-        <Text className="text-center font-body text-base text-muted">Log in to see profiles.</Text>
-      </StateCard>
+      <LogInPrompt
+        icon="person"
+        title="Log in to see profiles"
+        line="Log in to see who people are, their records and their friends."
+      />
     );
   } else if (state.kind === "not_found") {
-    body = (
-      <StateCard>
-        <Text className="text-center font-body text-base text-muted">
-          This person isn&apos;t available.
-        </Text>
-      </StateCard>
-    );
+    body = <StateBlock icon="person" title={"This person isn\u2019t available"} />;
   } else if (state.kind === "error") {
-    body = (
-      <View>
-        <FormError message={PROFILE_LOAD_FAILED_MESSAGE} />
-        <Pressable
-          accessibilityRole="link"
-          onPress={retry}
-          className="min-h-[44px] justify-center self-start"
-        >
-          <Text className="font-body-semibold text-sm text-primary underline">Try again</Text>
-        </Pressable>
-      </View>
-    );
+    body = <ErrorBlock title={"Couldn\u2019t load this profile"} onRetry={retry} />;
   } else if (data === null) {
     body = (
       <View
@@ -228,15 +226,20 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
           </Card>
         )}
         <View className="mt-8">
-          <ProfileRecords key={userId} userId={userId} />
+          <ProfileRecords key={userId} userId={userId} reloadKey={recordsKey} />
         </View>
       </View>
     );
   }
 
   return (
-    <Screen title="Profile" onBack={() => goBackOr("/")}>
-      {myId && state.kind === "loading" ? (
+    <Screen
+      title="Profile"
+      onBack={() => goBackOr("/")}
+      outOfDate={failed && data !== null}
+      {...pull}
+    >
+      {(myId || isLoading) && state.kind === "loading" ? (
         <View className="mb-6 flex-row items-center gap-4">
           <View className="h-20 w-20 rounded-2xl bg-bone" />
           <View className="flex-1 gap-2">

@@ -8,6 +8,7 @@ import { FormError } from "@/components/ui/form-error";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
 import { TextField } from "@/components/ui/text-field";
+import { useDiscardGuard } from "@/components/ui/use-discard-guard";
 import { colors } from "@/theme/colors";
 
 import { formatDateShort, fromLocalDate } from "./dates-model";
@@ -211,6 +212,7 @@ function SettingsForm({
     deadlineChanged ||
     (touched && shown !== initialShown);
   const canSave = changed && !capacityInvalid && !saving;
+  const { leave, dialog } = useDiscardGuard({ changed, busy: saving });
 
   let caption: string;
   if (shown === "closed") {
@@ -269,7 +271,7 @@ function SettingsForm({
     }
     const result = await updateRegistrationSettings(cubemeetId, capacityNumber, deadline, override);
     if (result.ok) {
-      goBack(cubemeetId);
+      leave(() => goBack(cubemeetId));
       return;
     }
     setError(result.message);
@@ -365,6 +367,7 @@ function SettingsForm({
           onPress={() => void save()}
         />
       </View>
+      {dialog}
     </View>
   );
 }

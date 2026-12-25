@@ -49,27 +49,37 @@ async function fetchMyDrafts(): Promise<DraftsState> {
 }
 
 // Loads the drafts each time the screen comes into focus. The old list stays on screen while it
-// reloads. `retry` shows the loading state again. `removeLocal` drops a row after a delete.
+// reloads and when that fails (`outOfDate`). `refresh` reads them again, `retry` shows the loading state again. `removeLocal` drops a row after a delete.
 export function useMyDrafts(signedIn: boolean) {
   const [state, setState] = useState<DraftsState>({ kind: "loading" });
+  const [failed, setFailed] = useState(false);
+
+  const apply = useCallback((next: DraftsState) => {
+    setFailed(next.kind === "error");
+    setState((current) => (next.kind === "error" && current.kind === "ready" ? current : next));
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       if (!signedIn) return undefined;
       let active = true;
       void fetchMyDrafts().then((next) => {
-        if (active) setState(next);
+        if (active) apply(next);
       });
       return () => {
         active = false;
       };
-    }, [signedIn]),
+    }, [signedIn, apply]),
   );
+
+  const refresh = useCallback(async () => {
+    if (signedIn) apply(await fetchMyDrafts());
+  }, [signedIn, apply]);
 
   const retry = useCallback(() => {
     setState({ kind: "loading" });
-    void fetchMyDrafts().then(setState);
-  }, []);
+    void refresh();
+  }, [refresh]);
 
   const removeLocal = useCallback((id: string) => {
     setState((current) =>
@@ -81,5 +91,11 @@ export function useMyDrafts(signedIn: boolean) {
 
   // Signed out: nothing to load, so an empty list rather than a spinner that never ends.
   const shown: DraftsState = signedIn ? state : { kind: "ready", items: [] };
-  return { state: shown, retry, removeLocal };
+  return {
+    state: shown,
+    outOfDate: failed && shown.kind === "ready",
+    refresh,
+    retry,
+    removeLocal,
+  };
 }

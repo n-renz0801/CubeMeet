@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { ActionMenu, MenuButton, type MenuItem } from "@/components/ui/action-menu";
@@ -14,6 +14,7 @@ import { Screen, goBackOr } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { colors } from "@/theme/colors";
 
 import { AddPeopleSheet } from "./add-people-sheet";
@@ -150,7 +151,12 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
-  useFocusEffect(load);
+  const pull = usePullRefresh(load);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
   useRoundLive(roundId, load);
 
   function goBack() {
@@ -367,6 +373,8 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
         ) : null
       }
       footer={footer}
+      outOfDate={failed && data !== null}
+      {...pull}
     >
       {body}
 

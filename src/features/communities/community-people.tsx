@@ -5,10 +5,10 @@ import { Children, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { avatarInitial } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ErrorBlock } from "@/components/ui/state-block";
 import { avatarUrl } from "@/features/auth/avatar-api";
 import { colors } from "@/theme/colors";
 
@@ -19,7 +19,6 @@ import {
   type MembershipResult,
 } from "./community-membership-api";
 import {
-  PEOPLE_FAILED_MESSAGE,
   loadCommunityPeople,
   type CommunityPeopleData,
   type PersonRow,
@@ -118,10 +117,8 @@ export function CommunityPeople({
   if (state.status === "error") {
     return (
       <View>
-        <FormError message={PEOPLE_FAILED_MESSAGE} />
-        <View className="mt-4">
-          <Button label="Try again" variant="tonal" onPress={retry} />
-        </View>
+        <SectionHeading title="Members" count={memberCount} icon="people" />
+        <ErrorBlock title={"Couldn\u2019t load members"} onRetry={retry} />
       </View>
     );
   }

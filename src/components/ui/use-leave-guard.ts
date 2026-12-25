@@ -2,7 +2,7 @@ import { useNavigation } from "expo-router";
 import { usePreventRemove, type NavigationAction } from "expo-router/react-navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { goBackOr } from "@/components/ui/screen";
+import { goBackOr } from "./screen";
 
 // Stops every way out of a form while `active`: the back circle, Android Back and the iOS swipe.
 // The form gets `onAttempt` instead and decides what to ask. `leave` opens the way again: with no

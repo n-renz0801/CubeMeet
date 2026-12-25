@@ -36,17 +36,18 @@ export async function fetchParticipantsPage(
   cubemeetId: string,
   search: string,
   offset: number,
+  limit: number = PARTICIPANTS_PAGE_SIZE,
 ): Promise<ParticipantsPageResult> {
   try {
     const { data, error } = await supabase.rpc("list_cubemeet_participants", {
       p_cubemeet_id: cubemeetId,
       p_search: search === "" ? undefined : search,
-      p_limit: PARTICIPANTS_PAGE_SIZE + 1,
+      p_limit: limit + 1,
       p_offset: offset,
     });
     if (error || !data) return { ok: false };
 
-    const items: Participant[] = data.slice(0, PARTICIPANTS_PAGE_SIZE).map((row) => ({
+    const items: Participant[] = data.slice(0, limit).map((row) => ({
       id: row.profile_id,
       name: row.display_name,
       username: row.username ?? "",
@@ -62,7 +63,7 @@ export async function fetchParticipantsPage(
     if (data.length > 0) total = Number(data[0].total_count);
     else if (search === "" && offset === 0) total = 0;
 
-    return { ok: true, items, hasMore: data.length > PARTICIPANTS_PAGE_SIZE, total };
+    return { ok: true, items, hasMore: data.length > limit, total };
   } catch {
     return { ok: false };
   }

@@ -12,6 +12,7 @@ import { Screen, goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 
 import { EventIcon } from "./event-icon";
 import { ParticipantRemovalSheet } from "./participant-removal-sheet";
@@ -50,10 +51,12 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   const [query, setQuery] = useState("");
   const rights = useRemovalRights(cubemeetId);
   const search = query.trim();
-  const { view, items, hasMore, stale, moreState, total, loadMore, retry } = useParticipants(
-    cubemeetId,
-    search,
-  );
+  const list = useParticipants(cubemeetId, search);
+  const { view, items, hasMore, stale, moreState, total, loadMore, retry } = list;
+  const pull = usePullRefresh(() => {
+    rights.reload();
+    return list.refresh();
+  });
   // The person the sheet is about. It stays set while the sheet slides away.
   const [sheetPerson, setSheetPerson] = useState<Participant | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -183,6 +186,8 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
     <Screen
       title={total === null ? "Participants" : "Participants (" + total + ")"}
       onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
+      outOfDate={list.outOfDate}
+      {...pull}
     >
       <View className="mb-4">
         <SearchField value={query} onChangeText={setQuery} placeholder="Search participants" />

@@ -11,6 +11,7 @@ import { Screen, goBackOr } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { colors } from "@/theme/colors";
 
@@ -122,19 +123,23 @@ function EventCard({
 // event's "..." menu; everyone else reads. The database decides again on every change.
 export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
   const rights = useRemovalRights(cubemeetId);
-  const { view, items, concluded, rounds, retry } = useEvents(cubemeetId);
+  const { view, items, concluded, rounds, outOfDate, refresh, retry } = useEvents(cubemeetId);
+  const pull = usePullRefresh(() => {
+    rights.reload();
+    return refresh();
+  });
   const [addingEvents, setAddingEvents] = useState(false);
   const [menuEvent, setMenuEvent] = useState<CubemeetEvent | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [addRoundTo, setAddRoundTo] = useState<CubemeetEvent | null>(null);
-  useRefreshOnReturn(retry);
+  useRefreshOnReturn(refresh);
 
   const canChange = rights.canManage && !concluded;
   const roundsOf = (code: string) => rounds.filter((round) => round.eventCode === code);
 
   function reloadAll() {
     rights.reload();
-    retry();
+    void refresh();
   }
 
   const change = useConfirmAction<Question>(
@@ -146,7 +151,7 @@ export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
       if (!result.ok && result.stale) reloadAll();
       return result;
     },
-    () => retry(),
+    () => void refresh(),
   );
 
   function menuItems(event: CubemeetEvent): MenuItem[] {
@@ -230,6 +235,8 @@ export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
     <Screen
       title="Events and rounds"
       onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
+      outOfDate={outOfDate}
+      {...pull}
       footer={
         canChange && view === "ready" ? (
           <Button
@@ -249,7 +256,7 @@ export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
         cubemeetId={cubemeetId}
         existingCodes={items.map((event) => event.code)}
         onClose={() => setAddingEvents(false)}
-        onAdded={retry}
+        onAdded={() => void refresh()}
       />
       {addRoundTo ? (
         <AddRoundSheet
@@ -258,7 +265,7 @@ export function EventsScreen({ cubemeetId }: { cubemeetId: string }) {
           eventName={addRoundTo.name}
           nextNumber={roundsOf(addRoundTo.code).length + 1}
           onClose={() => setAddRoundTo(null)}
-          onAdded={retry}
+          onAdded={() => void refresh()}
           onStale={reloadAll}
         />
       ) : null}

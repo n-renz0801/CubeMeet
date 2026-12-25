@@ -1,14 +1,18 @@
-import { router, useNavigation } from "expo-router";
-import { useEffect, useState } from "react";
-import { FlatList, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FlatList, RefreshControl, Text, View } from "react-native";
 
 import { AppHeader } from "@/components/ui/app-header";
 import { Button } from "@/components/ui/button";
 import { HeaderButton } from "@/components/ui/header-button";
+import { OutOfDateNote } from "@/components/ui/out-of-date-note";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
+import { colors } from "@/theme/colors";
 
 import { listCommunities, type CommunityListItem } from "./communities-api";
 import { CommunityCard } from "./community-card";
@@ -29,13 +33,15 @@ type LoadState =
 export function CommunitiesList({ userId }: { userId: string }) {
   // Empty until read, or when that read fails: everything then shows under "All communities".
   const [mine, setMine] = useState<CommunityListItem[]>([]);
-  const navigation = useNavigation();
   // `query` is what the field shows; `applied` follows it after a short pause so the database is
   // not asked on every key press.
   const [query, setQuery] = useState("");
   const [applied, setApplied] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  // The last read failed. With a list on screen it stays there, marked as out of date.
+  const [failed, setFailed] = useState(false);
+  // Only the newest read may change the list.
+  const latest = useRef(0);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -43,23 +49,19 @@ export function CommunitiesList({ userId }: { userId: string }) {
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Coming back to this tab (for example after creating a community) reloads quietly.
-  useEffect(() => navigation.addListener("focus", () => setAttempt((n) => n + 1)), [navigation]);
+  const loadMine = useCallback(
+    () =>
+      fetchMyCommunities(userId).then((result) => {
+        if (result.ok) setMine(result.items);
+      }),
+    [userId],
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetchMyCommunities(userId).then((result) => {
-      if (!cancelled && result.ok) setMine(result.items);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, attempt]);
-
-  useEffect(() => {
-    let cancelled = false;
-    listCommunities(applied).then((result) => {
-      if (cancelled) return;
+  const loadList = useCallback(() => {
+    const call = ++latest.current;
+    return listCommunities(applied).then((result) => {
+      if (call !== latest.current) return;
+      setFailed(!result.ok);
       setState((previous) => {
         if (result.ok) {
           return { status: "ready", items: result.items, search: applied };
@@ -70,14 +72,23 @@ export function CommunitiesList({ userId }: { userId: string }) {
           : { status: "error" };
       });
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [applied, attempt]);
+  }, [applied]);
+
+  useEffect(() => {
+    void loadMine();
+  }, [loadMine]);
+  useEffect(() => {
+    void loadList();
+  }, [loadList]);
+
+  const refresh = useCallback(() => Promise.all([loadMine(), loadList()]), [loadMine, loadList]);
+  const { refreshing, onRefresh } = usePullRefresh(refresh);
+  // Coming back to this tab (for example after creating a community) reloads quietly.
+  useRefreshOnReturn(refresh);
 
   function retry() {
     setState({ status: "loading" });
-    setAttempt((n) => n + 1);
+    void refresh();
   }
 
   const ready = state.status === "ready" ? state : null;
@@ -136,6 +147,7 @@ export function CommunitiesList({ userId }: { userId: string }) {
           />
         }
       />
+      {failed && ready ? <OutOfDateNote /> : null}
       <FlatList
         className="w-full max-w-[560px] self-center"
         data={items}
@@ -178,6 +190,14 @@ export function CommunitiesList({ userId }: { userId: string }) {
         contentContainerStyle={{ paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
       />
     </View>
   );

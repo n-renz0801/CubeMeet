@@ -4,9 +4,10 @@ import { Text, View } from "react-native";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PersonTag, type RowPerson } from "@/components/ui/person-row";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { Screen, goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
-import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { fetchFriendsOverview, type Person } from "@/features/friends/friends-list-api";
 import { PeoplePicker } from "@/features/friends/people-picker";
@@ -80,7 +81,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
 
   return (
     <Screen title="Transfer ownership" onBack={goBack}>
-      {load.kind === "loading" ? <LoadingBlock label="Loading people" /> : null}
+      {load.kind === "loading" ? <RowSkeleton label="Loading people" /> : null}
       {load.kind === "error" ? (
         <ErrorBlock title={"Couldn\u2019t load people"} onRetry={onRetry} />
       ) : null}

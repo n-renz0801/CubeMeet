@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/theme/colors";
 
 import { AppHeader } from "./app-header";
+import { OutOfDateNote } from "./out-of-date-note";
 
 // Back to where the person came from, or to `fallback` when the screen was opened directly.
 export function goBackOr(fallback: Href) {
@@ -31,6 +32,8 @@ type ScreenProps = {
   // Pull to refresh.
   refreshing?: boolean;
   onRefresh?: () => void;
+  // The last refresh failed: one line under the header says so, the old content stays.
+  outOfDate?: boolean;
   // The content starts at the top again when this changes (the step of a form).
   scrollKey?: string;
   children: ReactNode;
@@ -49,6 +52,7 @@ export function Screen({
   footer,
   refreshing = false,
   onRefresh,
+  outOfDate = false,
   scrollKey,
   children,
 }: ScreenProps) {
@@ -68,6 +72,7 @@ export function Screen({
       >
         {headerContent}
       </AppHeader>
+      {outOfDate ? <OutOfDateNote /> : null}
       <KeyboardAvoidingView behavior="padding" enabled={!scrollsToField} style={{ flex: 1 }}>
         <ScrollView
           key={scrollKey}

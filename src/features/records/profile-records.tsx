@@ -1,16 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { ErrorBlock } from "@/components/ui/state-block";
 import { EventIcon } from "@/features/cubemeets/event-icon";
 import { colors } from "@/theme/colors";
 
 import {
-  RECORDS_FAILED_MESSAGE,
   fetchProfileRecords,
   formatRecordDate,
   formatRecordTime,
@@ -26,8 +25,9 @@ type LoadState =
   { kind: "loading" } | { kind: "ready"; data: ProfileRecordsData } | { kind: "error" };
 
 // Statistics, personal records and community records of one profile (PRD 10.3 to 10.5). Reloads
-// when the screen comes into focus; a failed reload keeps what is already shown.
-export function ProfileRecords({ userId }: { userId: string }) {
+// when the screen comes into focus and when `reloadKey` goes up (pull to refresh); a failed reload
+// keeps what is already shown.
+export function ProfileRecords({ userId, reloadKey }: { userId: string; reloadKey: number }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
 
   const load = useCallback(
@@ -53,6 +53,16 @@ export function ProfileRecords({ userId }: { userId: string }) {
     }, [load]),
   );
 
+  // The first load is the focus above.
+  useEffect(() => {
+    if (reloadKey === 0) return;
+    let active = true;
+    load(() => active);
+    return () => {
+      active = false;
+    };
+  }, [load, reloadKey]);
+
   function retry() {
     setState({ kind: "loading" });
     load(() => true);
@@ -71,18 +81,7 @@ export function ProfileRecords({ userId }: { userId: string }) {
   }
 
   if (state.kind === "error") {
-    return (
-      <View>
-        <FormError message={RECORDS_FAILED_MESSAGE} />
-        <Pressable
-          accessibilityRole="link"
-          onPress={retry}
-          className="min-h-[44px] justify-center self-start"
-        >
-          <Text className="font-body-semibold text-sm text-primary underline">Try again</Text>
-        </Pressable>
-      </View>
-    );
+    return <ErrorBlock title={"Couldn\u2019t load the records"} onRetry={retry} />;
   }
 
   const { statistics, personal, community } = state.data;

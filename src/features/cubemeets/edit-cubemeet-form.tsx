@@ -2,14 +2,13 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { goBackOr, Screen } from "@/components/ui/screen";
+import { useDiscardGuard } from "@/components/ui/use-discard-guard";
 
 import { updateCubemeet, type CubemeetRecord } from "./cubemeets-api";
 import { DetailsStep } from "./details-step";
 import { useCubemeetForm } from "./use-cubemeet-form";
-import { useLeaveGuard } from "./use-leave-guard";
 
 // Changes the details of an Upcoming or Ongoing Cubemeet: one form, Save changes, and back to its
 // page. Leaving with changes asks first.
@@ -22,13 +21,14 @@ export function EditCubemeetForm({
   isCreator: boolean;
 }) {
   const form = useCubemeetForm(cubemeet, []);
-  const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const page = { pathname: "/cubemeet", params: { id: cubemeet.id } } as const;
 
-  const leave = useLeaveGuard(form.hasUnsaved || saving, () => {
-    if (!saving) setAsking(true);
+  const { leave, dialog } = useDiscardGuard({
+    changed: form.hasUnsaved,
+    busy: saving,
+    message: "Your changes are not saved yet. The Cubemeet stays as it was.",
   });
 
   async function save() {
@@ -68,18 +68,7 @@ export function EditCubemeetForm({
       }
     >
       <DetailsStep form={form} canChangeCommunity={isCreator} />
-      <ConfirmDialog
-        visible={asking}
-        title="Discard changes?"
-        message="Your changes are not saved yet. The Cubemeet stays as it was."
-        confirmLabel="Discard changes"
-        cancelLabel="Keep editing"
-        onCancel={() => setAsking(false)}
-        onConfirm={() => {
-          setAsking(false);
-          leave();
-        }}
-      />
+      {dialog}
     </Screen>
   );
 }

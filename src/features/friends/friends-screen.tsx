@@ -1,13 +1,16 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Keyboard, Pressable, Text, View } from "react-native";
+import { Keyboard, Pressable, Text, View } from "react-native";
 
 import { Card } from "@/components/ui/card";
 import { CountPill } from "@/components/ui/count-pill";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
+import { LogInPrompt } from "@/features/auth/log-in-prompt";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
 import { colors } from "@/theme/colors";
 
@@ -106,7 +109,7 @@ function openProfile(personId: string) {
 // shows your requests (a Received and Sent switch) and your friends by letter. With 2 or more
 // letters in the field it shows the search results instead, on the same screen.
 export function FriendsScreen() {
-  const { session } = useSession();
+  const { session, isLoading } = useSession();
   const userId = session?.user.id ?? null;
   const { changeTick } = useUnreadNotifications();
 
@@ -125,8 +128,8 @@ export function FriendsScreen() {
   // keeps what is on screen.
   const load = useCallback(
     (isActive: () => boolean) => {
-      if (!userId) return;
-      fetchFriendsOverview(userId).then((data) => {
+      if (!userId) return Promise.resolve();
+      return fetchFriendsOverview(userId).then((data) => {
         if (!isActive()) return;
         if (data) {
           setLoaded({ userId, data });
@@ -143,7 +146,7 @@ export function FriendsScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      load(() => active);
+      void load(() => active);
       return () => {
         active = false;
       };
@@ -153,7 +156,7 @@ export function FriendsScreen() {
   // A change heard on the notifications channel (a new request, an accepted request) reloads the lists.
   useEffect(() => {
     let active = true;
-    load(() => active);
+    void load(() => active);
     return () => {
       active = false;
     };
@@ -206,15 +209,23 @@ export function FriendsScreen() {
 
   function handleLoadRetry() {
     setLoadFailed(false);
-    load(() => true);
+    void load(() => true);
   }
 
   function handleSearchRetry() {
-    // Clears the failed result (the spinner shows) and runs the same search again.
-    const term = trimmed;
+    // Clears the failed result (the loading rows show) and runs the same search again.
     setSearchState(null);
-    searchPeople(term).then((result) => setSearchState({ term, result }));
+    void searchAgain();
   }
+
+  function searchAgain() {
+    const term = trimmed;
+    if (term.length < MIN_SEARCH_LENGTH) return Promise.resolve();
+    return searchPeople(term).then((result) => setSearchState({ term, result }));
+  }
+
+  // The lists, and the search when one is open.
+  const pull = usePullRefresh(() => Promise.all([load(() => true), searchAgain()]));
 
   // Runs one friend action. Only one runs at a time. When the database accepts it, the lists
   // change at once and are then reloaded; when it refuses, the reason is shown and the lists are
@@ -227,14 +238,14 @@ export function FriendsScreen() {
     setBusy(null);
     if (!result.ok) {
       setActionError(result.message);
-      load(() => true);
+      void load(() => true);
       return;
     }
     setLoaded((prev) =>
       prev ? { ...prev, data: applyFriendAction(prev.data, action, person) } : prev,
     );
     if (afterSearch) setSearchState((prev) => withRelationship(prev, person.id, afterSearch));
-    load(() => true);
+    void load(() => true);
   }
 
   function busyFor(person: Person): FriendAction | null {
@@ -250,24 +261,19 @@ export function FriendsScreen() {
     ) : null;
 
   let body: ReactNode;
-  if (!userId) {
+  if (!userId && !isLoading) {
     body = (
-      <StateBlock>
-        <Text className="text-center font-body text-base text-muted">
-          Log in to see your friends.
-        </Text>
-      </StateBlock>
+      <LogInPrompt
+        icon="people"
+        title="Log in to see your friends"
+        line="Log in to find people and add them as friends."
+      />
     );
   } else if (searching) {
     if (trimmed.length < MIN_SEARCH_LENGTH) {
       body = <StateBlock icon="text" line="Type 2 or more letters." />;
     } else if (settled === null) {
-      body = (
-        <StateBlock>
-          <ActivityIndicator accessibilityLabel="Searching" color={colors.primary} />
-          <Text className="mt-3 font-body text-base text-muted">Searching...</Text>
-        </StateBlock>
-      );
+      body = <RowSkeleton label="Searching" />;
     } else if (!settled.ok) {
       body = <ErrorBlock onRetry={handleSearchRetry} />;
     } else if (settled.people.length === 0) {
@@ -293,11 +299,7 @@ export function FriendsScreen() {
   } else if (data === null && loadFailed) {
     body = <ErrorBlock onRetry={handleLoadRetry} />;
   } else if (data === null) {
-    body = (
-      <StateBlock>
-        <ActivityIndicator accessibilityLabel="Loading friends" color={colors.primary} />
-      </StateBlock>
-    );
+    body = <RowSkeleton label="Loading friends" rows={4} />;
   } else {
     const requestList = activeTab === "received" ? received : sent;
     body = (
@@ -422,6 +424,8 @@ export function FriendsScreen() {
       title="Friends"
       onBack={() => goBackOr("/profile")}
       headerRight={pill}
+      outOfDate={loadFailed && data !== null}
+      {...pull}
       headerContent={
         userId ? (
           <View className="mt-2">

@@ -3,8 +3,9 @@ import { Text, View } from "react-native";
 
 import { Card } from "@/components/ui/card";
 import { PersonRow, type RowPerson } from "@/components/ui/person-row";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 
 import { searchPeople, type Person } from "./friends-list-api";
 
@@ -111,7 +112,7 @@ export function PeoplePicker({
 
   return (
     <View className="gap-5">
-      {friends === null ? <LoadingBlock label="Loading your friends" /> : null}
+      {friends === null ? <RowSkeleton label="Loading your friends" /> : null}
       {friends === "error" ? (
         <Text className="px-1 font-body text-sm text-muted">
           {"Couldn\u2019t load your friends. You can still search everyone."}
@@ -137,7 +138,7 @@ export function PeoplePicker({
           Type 2 or more letters to search everyone.
         </Text>
       ) : null}
-      {searchable && settled === null ? <LoadingBlock label="Searching" /> : null}
+      {searchable && settled === null ? <RowSkeleton label="Searching" rows={2} /> : null}
       {settled !== null && settled.people === null ? (
         <ErrorBlock title={"Couldn\u2019t search"} onRetry={retrySearch} />
       ) : null}

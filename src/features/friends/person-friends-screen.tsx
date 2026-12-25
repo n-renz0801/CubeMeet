@@ -1,13 +1,15 @@
 import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Text, View } from "react-native";
 
 import { Card } from "@/components/ui/card";
 import { CountPill } from "@/components/ui/count-pill";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
-import { colors } from "@/theme/colors";
+import { LogInPrompt } from "@/features/auth/log-in-prompt";
 
 import { fetchFriendsOf, type PersonFriendsResult } from "./friends-list-api";
 import { groupByLetter } from "./group-by-letter";
@@ -23,35 +25,41 @@ function firstName(displayName: string): string {
 // part 2): every friend of one other person, by letter, in the same rows as All friends on the
 // Friends screen. A row that is you shows a "You" chip and opens the Profile tab.
 export function PersonFriendsScreen({ userId }: { userId: string }) {
-  const { session } = useSession();
+  const { session, isLoading } = useSession();
   const myId = session?.user.id ?? null;
   const isSelf = myId !== null && myId === userId;
 
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  const [reloadTick, setReloadTick] = useState(0);
+  // The last read failed. What is on screen stays, marked as out of date.
+  const [failed, setFailed] = useState(false);
+  // Only the newest read may change the screen.
+  const latest = useRef(0);
 
   // Your own friends live on the Friends screen.
   useEffect(() => {
     if (isSelf) router.replace("/friends");
   }, [isSelf]);
 
-  // Loads when the screen opens and after a tap on Try again. A reload that fails keeps what is
-  // already on screen.
-  useEffect(() => {
-    if (!myId || isSelf) return;
-    let cancelled = false;
-    fetchFriendsOf(userId).then((result) => {
-      if (cancelled) return;
+  // Loads when the screen opens, on pull to refresh and after a tap on Try again. A reload that
+  // fails keeps what is already on screen.
+  const load = useCallback(() => {
+    if (!myId || isSelf) return Promise.resolve();
+    const call = ++latest.current;
+    return fetchFriendsOf(userId).then((result) => {
+      if (call !== latest.current) return;
+      setFailed(result.kind === "error");
       setState((current) => (result.kind === "error" && current.kind === "ok" ? current : result));
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [myId, userId, isSelf, reloadTick]);
+  }, [myId, userId, isSelf]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const pull = usePullRefresh(load);
 
   function retry() {
     setState({ kind: "loading" });
-    setReloadTick((tick) => tick + 1);
+    void load();
   }
 
   function openProfile(personId: string) {
@@ -73,16 +81,18 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
   ) : null;
 
   let body: ReactNode;
-  if (!myId) {
-    body = <StateBlock line="Log in to see friends." />;
-  } else if (state.kind === "loading") {
+  if (!myId && !isLoading) {
     body = (
-      <StateBlock>
-        <ActivityIndicator accessibilityLabel="Loading friends" color={colors.primary} />
-      </StateBlock>
+      <LogInPrompt
+        icon="people"
+        title="Log in to see friends"
+        line="Log in to see who this person cubes with."
+      />
     );
+  } else if (state.kind === "loading") {
+    body = <RowSkeleton label="Loading friends" rows={4} />;
   } else if (state.kind === "not_found") {
-    body = <StateBlock line={"This person isn\u2019t available."} />;
+    body = <StateBlock icon="person" title={"This person isn\u2019t available"} />;
   } else if (state.kind === "error") {
     body = <ErrorBlock onRetry={retry} />;
   } else if (state.people.length === 0) {
@@ -129,6 +139,8 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
       title={title}
       onBack={() => goBackOr({ pathname: "/users/[id]", params: { id: userId } })}
       headerRight={pill}
+      outOfDate={failed && ok !== null}
+      {...pull}
     >
       {body}
     </Screen>

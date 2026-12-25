@@ -7,7 +7,7 @@ import { StateBlock } from "@/components/ui/state-block";
 
 type StateBlockProps = ComponentProps<typeof StateBlock>;
 
-// What a signed-out person sees on a tab that needs an account.
+// What a signed-out person sees on a screen that needs an account.
 export function LogInPrompt({
   icon,
   title,

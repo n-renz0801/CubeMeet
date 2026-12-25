@@ -1,15 +1,16 @@
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
+import { goBackOr } from "@/components/ui/screen";
+import { ErrorBlock } from "@/components/ui/state-block";
 import { TextField } from "@/components/ui/text-field";
+import { useDiscardGuard } from "@/components/ui/use-discard-guard";
 import { AvatarEditor } from "@/features/auth/avatar-editor";
 import {
   BIO_MAX,
   DISPLAY_NAME_MAX,
-  PROFILE_LOAD_FAILED_MESSAGE,
   PROFILE_SAVE_FAILED_MESSAGE,
   fetchOwnProfile,
   normalizeBio,
@@ -20,18 +21,14 @@ import {
 
 type LoadState = { kind: "loading" } | { kind: "ready"; profile: OwnProfile } | { kind: "error" };
 
-function leave() {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace("/");
-  }
+function goBack() {
+  goBackOr("/profile");
 }
 
 // Loads the person's own profile, then shows the form with those values already filled in.
 export function EditProfile({ userId }: { userId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  // Changing this number runs the load again (the "Try again" link).
+  // Changing this number runs the load again (Try again).
   const [attempt, setAttempt] = useState(0);
 
   // State is only set in the promise callback, never directly in the effect body.
@@ -68,16 +65,7 @@ export function EditProfile({ userId }: { userId: string }) {
           <View className="mt-7 h-12 w-full rounded-lg bg-bone" />
         </View>
       ) : (
-        <View>
-          <FormError message={PROFILE_LOAD_FAILED_MESSAGE} />
-          <Pressable
-            accessibilityRole="link"
-            onPress={retry}
-            className="min-h-[44px] justify-center self-start"
-          >
-            <Text className="font-body-semibold text-sm text-primary underline">Try again</Text>
-          </Pressable>
-        </View>
+        <ErrorBlock title={"Couldn\u2019t load your profile"} onRetry={retry} />
       )}
     </View>
   );
@@ -93,6 +81,12 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
   // True while the picture is uploading or being removed.
   const [photoBusy, setPhotoBusy] = useState(false);
 
+  const nextName = displayName.trim();
+  const nextBio = normalizeBio(bio);
+  // The picture is not part of this: it is saved the moment it changes.
+  const changed = nextName !== initial.displayName || nextBio !== initial.bio;
+  const { leave, dialog } = useDiscardGuard({ changed, busy: saving });
+
   async function save() {
     if (saving) return;
     const nameMessage = validateDisplayName(displayName);
@@ -100,12 +94,9 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
     setSaveError(null);
     if (nameMessage) return;
 
-    const nextName = displayName.trim();
-    const nextBio = normalizeBio(bio);
-
     // Nothing changed: leave without a network call.
-    if (nextName === initial.displayName && nextBio === initial.bio) {
-      leave();
+    if (!changed) {
+      goBack();
       return;
     }
 
@@ -117,7 +108,7 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
       return;
     }
     // The Profile tab reloads when it comes back into focus, so it shows the new values.
-    leave();
+    leave(goBack);
   }
 
   return (
@@ -169,6 +160,7 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
         ) : null}
         <Button label="Save changes" onPress={save} loading={saving} disabled={photoBusy} />
       </View>
+      {dialog}
     </View>
   );
 }

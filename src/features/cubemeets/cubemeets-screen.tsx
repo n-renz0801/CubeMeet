@@ -10,6 +10,7 @@ import { LoadMore } from "@/components/ui/load-more";
 import { Screen } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
 import { LogInPrompt } from "@/features/auth/log-in-prompt";
 import { colors } from "@/theme/colors";
@@ -144,9 +145,8 @@ export function CubemeetsScreen() {
 function SignedInList() {
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [refreshing, setRefreshing] = useState(false);
   const search = text.trim();
-  const { state: draftsState } = useMyDrafts(true);
+  const { state: draftsState, refresh: refreshDrafts } = useMyDrafts(true);
   const drafts = draftsState.kind === "ready" ? draftsState.items.length : 0;
   const list = useCubemeetsList({
     status: filter === "all" || filter === "mine" ? null : filter,
@@ -154,6 +154,7 @@ function SignedInList() {
     communityId: null,
     search,
   });
+  const pull = usePullRefresh(() => Promise.all([list.refresh(), refreshDrafts()]));
   const chosen = FILTERS.find((item) => item.key === filter) ?? FILTERS[0];
 
   let body;
@@ -205,11 +206,8 @@ function SignedInList() {
           onPress={() => router.push("/create-cubemeet")}
         />
       }
-      refreshing={refreshing}
-      onRefresh={() => {
-        setRefreshing(true);
-        void list.refresh().finally(() => setRefreshing(false));
-      }}
+      outOfDate={list.outOfDate}
+      {...pull}
     >
       <View className="gap-4">
         <SearchField value={text} onChangeText={setText} placeholder="Search Cubemeets" />

@@ -1,14 +1,18 @@
-import { router, useNavigation } from "expo-router";
-import { useEffect, useState } from "react";
+import { router } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { ActionMenu, MenuButton, type MenuItem } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { goBackOr, Screen } from "@/components/ui/screen";
-import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
+import { useCubemeetsList } from "@/features/cubemeets/use-cubemeets-list";
 import { CommunityRecords } from "@/features/records/community-records";
 
 import { memberCountLabel } from "./community-card";
@@ -45,23 +49,21 @@ export function CommunityDetailView({
   communityId: string;
   userId: string;
 }) {
-  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  // The last read failed. What is on screen stays, marked as out of date.
+  const [failed, setFailed] = useState(false);
+  // Goes up with every reload: the records and the people read again too.
+  const [reloadKey, setReloadKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const reload = () => setAttempt((n) => n + 1);
-  const remove = useConfirmAction<CommunityDetail>(
-    (community) => deleteCommunity(community.id),
-    () => router.dismissTo("/communities"),
-  );
-  const leave = useConfirmAction<CommunityDetail>(
-    (community) => leaveCommunity(community.id),
-    reload,
-  );
+  // Only the newest read may change the screen.
+  const latest = useRef(0);
+  const cubemeets = useCubemeetsList({ status: null, mine: false, communityId, search: "" });
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadCommunityDetail(communityId, userId).then((result) => {
-      if (cancelled) return;
+  const load = useCallback(() => {
+    const call = ++latest.current;
+    return loadCommunityDetail(communityId, userId).then((result) => {
+      if (call !== latest.current) return;
+      setFailed(result.status === "error");
       setState((previous) => {
         const version = previous.status === "ready" ? previous.version + 1 : 0;
         if (result.status === "ok") return { status: "ready", detail: result.detail, version };
@@ -73,14 +75,29 @@ export function CommunityDetailView({
         return { status: result.status };
       });
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [communityId, userId, attempt]);
+  }, [communityId, userId]);
 
-  // Coming back to this screen (for example after saving an edit) reloads quietly.
-  const navigation = useNavigation();
-  useEffect(() => navigation.addListener("focus", () => setAttempt((n) => n + 1)), [navigation]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const reload = useCallback(() => {
+    setReloadKey((n) => n + 1);
+    return load();
+  }, [load]);
+  // Coming back to this screen (for example after saving an edit) reloads quietly. The list of
+  // Cubemeets does that by itself.
+  useRefreshOnReturn(reload);
+  const pull = usePullRefresh(() => Promise.all([reload(), cubemeets.refresh()]));
+
+  const remove = useConfirmAction<CommunityDetail>(
+    (community) => deleteCommunity(community.id),
+    () => router.dismissTo("/communities"),
+  );
+  const leave = useConfirmAction<CommunityDetail>(
+    (community) => leaveCommunity(community.id),
+    () => void reload(),
+  );
 
   const back = () => goBackOr("/communities");
 
@@ -88,12 +105,12 @@ export function CommunityDetailView({
     return (
       <Screen title="Community" onBack={back}>
         {state.status === "loading" ? (
-          <LoadingBlock label="Loading community" />
+          <RowSkeleton label="Loading community" />
         ) : state.status === "error" ? (
           <ErrorBlock
             onRetry={() => {
               setState({ status: "loading" });
-              reload();
+              void reload();
             }}
           />
         ) : (
@@ -155,6 +172,8 @@ export function CommunityDetailView({
         ) : null
       }
       headerContent={<Identity detail={detail} />}
+      outOfDate={failed || cubemeets.outOfDate}
+      {...pull}
     >
       <View className="gap-6">
         {detail.transfer ? (
@@ -179,14 +198,14 @@ export function CommunityDetailView({
         {detail.invitation && !detail.transfer ? null : (
           <JoinArea key={"join" + version} detail={detail} onChanged={reload} />
         )}
-        <CommunityCubemeets communityId={detail.id} />
-        <CommunityRecords communityId={detail.id} reloadKey={attempt} />
+        <CommunityCubemeets list={cubemeets} />
+        <CommunityRecords communityId={detail.id} reloadKey={reloadKey} />
         <CommunityPeople
           communityId={detail.id}
           ownerId={detail.ownerId}
           isOwner={isOwner}
           memberCount={detail.memberCount}
-          reloadKey={attempt}
+          reloadKey={reloadKey}
           onChanged={reload}
         />
       </View>

@@ -18,9 +18,6 @@ export type CommunityPeopleData = {
 
 export type LoadPeopleResult = { ok: true; people: CommunityPeopleData } | { ok: false };
 
-export const PEOPLE_FAILED_MESSAGE =
-  "Couldn\u2019t load the members. Check your connection and try again.";
-
 // The embedded `profiles` value is one object, or null when the account is deleted and the
 // policy hides the row. Arrays are accepted too, so a change in the generated shape cannot crash.
 function profileOf(

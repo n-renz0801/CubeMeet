@@ -16,8 +16,6 @@ export type OwnProfile = {
 export const DISPLAY_NAME_MAX = 40;
 export const BIO_MAX = 300;
 
-export const PROFILE_LOAD_FAILED_MESSAGE =
-  "We couldn't load your profile. Check your connection and try again.";
 export const PROFILE_SAVE_FAILED_MESSAGE =
   "We couldn't save your changes. Check your connection and try again.";
 export const DISPLAY_NAME_REQUIRED_MESSAGE = "Enter a display name.";

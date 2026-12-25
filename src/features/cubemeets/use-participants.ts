@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { fetchParticipantsPage, type Participant } from "./participants-api";
 import type { MoreState } from "@/components/ui/load-more";
+
+import {
+  fetchParticipantsPage,
+  PARTICIPANTS_PAGE_SIZE,
+  type Participant,
+} from "./participants-api";
 
 // Loads the participants of one Cubemeet for a (trimmed) search text, same pattern as
 // `use-cubemeets-list.ts`: typing waits a moment before it asks the database, a new search keeps
@@ -24,6 +29,8 @@ export function useParticipants(cubemeetId: string, search: string) {
   const [data, setData] = useState<Loaded | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
+  // The request whose last quiet re-read failed: its list is still shown, but may be old.
+  const [outOfDateKey, setOutOfDateKey] = useState<string | null>(null);
   const [moreState, setMoreState] = useState<MoreState>("idle");
   const key = requestKey(cubemeetId, search, attempt);
 
@@ -38,6 +45,7 @@ export function useParticipants(cubemeetId: string, search: string) {
             setData({ key: finishedKey, items: result.items, hasMore: result.hasMore });
             if (result.total !== null) setTotal(result.total);
             setFailedKey(null);
+            setOutOfDateKey(null);
             setMoreState("idle");
           } else {
             setFailedKey(finishedKey);
@@ -71,6 +79,25 @@ export function useParticipants(cubemeetId: string, search: string) {
     });
   }, [cubemeetId, data, key, moreState, search]);
 
+  // Reads as many rows as are on screen. A failure keeps the old list and marks it out of date.
+  const shownCount = data?.items.length ?? 0;
+  const refresh = useCallback(async () => {
+    const limit = Math.max(shownCount, PARTICIPANTS_PAGE_SIZE);
+    const result = await fetchParticipantsPage(cubemeetId, search, 0, limit);
+    if (!result.ok) {
+      setOutOfDateKey(key);
+      return;
+    }
+    setOutOfDateKey(null);
+    if (result.total !== null) setTotal(result.total);
+    setData((current) =>
+      current === null || current.key === key
+        ? { key, items: result.items, hasMore: result.hasMore }
+        : current,
+    );
+    setFailedKey((current) => (current === key ? null : current));
+  }, [cubemeetId, search, key, shownCount]);
+
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
   const view: "loading" | "error" | "ready" =
@@ -81,9 +108,11 @@ export function useParticipants(cubemeetId: string, search: string) {
     items: data?.items ?? [],
     hasMore: data?.hasMore ?? false,
     stale: data !== null && data.key !== key,
+    outOfDate: view === "ready" && outOfDateKey === key,
     moreState,
     total,
     loadMore,
+    refresh,
     retry,
   };
 }
