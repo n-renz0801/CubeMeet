@@ -15,9 +15,7 @@ import {
   removeAvatar,
   saveAvatar,
 } from "@/features/auth/avatar-api";
-
-// Same value as the `primary` token in tailwind.config.js (icons need a plain color string).
-const PRIMARY = "#2457F5";
+import { colors } from "@/theme/colors";
 
 type AvatarEditorProps = {
   userId: string;
@@ -103,9 +101,9 @@ export function AvatarEditor({
             <View className="overflow-hidden rounded-full bg-card">
               <View className="h-8 w-8 items-center justify-center bg-primary/10">
                 {busy ? (
-                  <ActivityIndicator size="small" color={PRIMARY} />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <Ionicons name="pencil" size={16} color={PRIMARY} />
+                  <Ionicons name="pencil" size={16} color={colors.primary} />
                 )}
               </View>
             </View>

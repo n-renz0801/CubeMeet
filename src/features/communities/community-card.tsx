@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { colors } from "@/theme/colors";
 
 import { membershipTypeOf, type CommunityListItem } from "./communities-api";
 import { CommunityEmblem } from "./community-emblem";
@@ -41,15 +42,15 @@ export function CommunityCard({ community, joined = false, onPress }: CommunityC
             {community.name}
           </Text>
           <Text
-            className="mt-[2px] font-body text-sm text-gray-600"
+            className="mt-[2px] font-body text-sm text-muted"
             style={{ fontVariant: ["tabular-nums"] }}
           >
             {countLabel}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color="#4B5563" />
+        <Ionicons name="chevron-forward" size={20} color={colors.muted} />
       </View>
-      <View className="mt-[12px] flex-row items-center justify-between border-t border-ink/[0.08] pt-[12px]">
+      <View className="mt-[12px] flex-row items-center justify-between border-t border-line pt-[12px]">
         <MemberCircles
           names={community.first_members}
           avatarPaths={community.first_member_avatars}
@@ -59,7 +60,7 @@ export function CommunityCard({ community, joined = false, onPress }: CommunityC
           <Ionicons
             name={joined ? "checkmark-circle" : open ? "lock-open" : "lock-closed"}
             size={14}
-            color="#1B3FB8"
+            color={colors.navy}
           />
           <Text className="font-body-semibold text-sm text-ink">{status}</Text>
         </View>

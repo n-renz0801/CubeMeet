@@ -293,7 +293,7 @@ export default function SignUpScreen() {
       <Button label="Create account" onPress={submit} loading={loading} />
 
       <View className="mt-4 flex-row flex-wrap items-center justify-center">
-        <Text className="font-body text-sm text-gray-600">Already have an account? </Text>
+        <Text className="font-body text-sm text-muted">Already have an account? </Text>
         <Pressable
           accessibilityRole="link"
           onPress={() => router.replace("/login")}

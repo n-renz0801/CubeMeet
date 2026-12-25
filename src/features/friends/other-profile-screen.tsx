@@ -24,9 +24,6 @@ import {
   type PersonData,
 } from "./people-api";
 
-const DIVIDER = "rgba(21,26,36,0.08)";
-const CHEVRON = "rgba(21,26,36,0.55)";
-
 type LoadState =
   | { kind: "loading" }
   | { kind: "ready"; data: PersonData }
@@ -60,7 +57,7 @@ function FriendRow({ person, isFirst, onOpen }: FriendRowProps) {
       }
       onPress={onOpen}
       className="min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:bg-ink/5"
-      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: DIVIDER }}
+      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: colors.line }}
     >
       <Avatar name={person.displayName} path={person.avatarPath} size={44} />
       <View className="flex-1">
@@ -68,12 +65,12 @@ function FriendRow({ person, isFirst, onOpen }: FriendRowProps) {
           {person.displayName}
         </Text>
         {person.username ? (
-          <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+          <Text numberOfLines={1} className="font-body text-sm text-muted">
             @{person.username}
           </Text>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
+      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
   );
 }
@@ -150,15 +147,13 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
   if (!myId) {
     body = (
       <StateCard>
-        <Text className="text-center font-body text-base text-gray-600">
-          Log in to see profiles.
-        </Text>
+        <Text className="text-center font-body text-base text-muted">Log in to see profiles.</Text>
       </StateCard>
     );
   } else if (state.kind === "not_found") {
     body = (
       <StateCard>
-        <Text className="text-center font-body text-base text-gray-600">
+        <Text className="text-center font-body text-base text-muted">
           This person isn&apos;t available.
         </Text>
       </StateCard>
@@ -184,8 +179,8 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         accessibilityLiveRegion="polite"
         className="gap-3"
       >
-        <View className="h-12 rounded-lg bg-gray-200" />
-        <View className="h-[88px] rounded-2xl bg-gray-200" />
+        <View className="h-12 rounded-lg bg-bone" />
+        <View className="h-[88px] rounded-2xl bg-bone" />
       </View>
     );
   } else {
@@ -199,7 +194,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
             <Text accessibilityRole="header" className="font-heading text-lg text-ink">
               Friends
             </Text>
-            <View className="rounded-full bg-gray-200 px-2.5 py-0.5">
+            <View className="rounded-full bg-bone px-2.5 py-0.5">
               <Text className="font-body-medium text-sm text-ink">{data.friendCount}</Text>
             </View>
           </View>
@@ -218,7 +213,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         </View>
         {data.friends.length === 0 ? (
           <StateCard>
-            <Text className="text-center font-body text-base text-gray-600">No friends yet.</Text>
+            <Text className="text-center font-body text-base text-muted">No friends yet.</Text>
           </StateCard>
         ) : (
           <Card>
@@ -243,10 +238,10 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
     <Screen title="Profile" onBack={() => goBackOr("/")}>
       {myId && state.kind === "loading" ? (
         <View className="mb-6 flex-row items-center gap-4">
-          <View className="h-20 w-20 rounded-2xl bg-gray-200" />
+          <View className="h-20 w-20 rounded-2xl bg-bone" />
           <View className="flex-1 gap-2">
-            <View className="h-7 w-32 rounded-md bg-gray-200" />
-            <View className="h-4 w-24 rounded-md bg-gray-200" />
+            <View className="h-7 w-32 rounded-md bg-bone" />
+            <View className="h-4 w-24 rounded-md bg-bone" />
           </View>
         </View>
       ) : null}
@@ -261,9 +256,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
               </Text>
               <View className="flex-row flex-wrap items-center gap-2">
                 {data.profile.username ? (
-                  <Text className="font-body text-base text-gray-600">
-                    @{data.profile.username}
-                  </Text>
+                  <Text className="font-body text-base text-muted">@{data.profile.username}</Text>
                 ) : null}
                 {data.relationship === "friends" ? (
                   <View

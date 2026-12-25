@@ -1,26 +1,12 @@
-// Plain color strings for the places a class name can't reach: icons, spinners, gradients and
-// inline styles. The first group mirrors tailwind.config.js: change both together.
-export const colors = {
-  primary: "#2457F5",
-  onPrimary: "#FFFFFF",
-  ink: "#151A24",
-  surface: "#F6F7F9",
-  error: "#C62828",
-  success: "#17803D",
-  warning: "#C2570C",
+import palette from "./palette.json";
 
-  // Navy, for text and icons on a pale blue fill.
-  navy: "#1B3FB8",
-  // Quiet text and icons (about 7.5 to 1 on white).
-  muted: "#4B5563",
-  // Unselected radio marks and placeholders (about 4.8 to 1 on white).
-  faint: "#6B7280",
-  // Hairlines around cards and between rows (ink at 10 percent).
-  line: "rgba(21, 26, 36, 0.1)",
-  // Loading placeholders.
-  bone: "#E5E7EB",
-  // The fill behind an error message.
-  errorFill: "#FDECEC",
-  // The dimmed area behind a sheet.
-  scrim: "rgba(21, 26, 36, 0.5)",
-} as const;
+// Every color of the app. The values live in palette.json, which tailwind.config.js reads too, so a
+// class name and a plain string can never drift apart. Use a class where one works; use these for
+// icons, spinners and inline styles. Never write a hex value in a screen.
+//
+// primary: what can be tapped. ink, muted, faint: text, from strong to quiet (muted 7.5 to 1, faint
+// 4.8 to 1 on white). line: hairlines. bone: loading shapes. navy: text on a tint. tint: the pale blue
+// behind a chosen or tappable thing (tintMid and tintLight only in generated pictures).
+// error, success, warning: messages and penalties. go, goFill, goRow: ongoing, qualifying, accepted.
+// draft, draftFill, infoFill, neutral: the other status chips. scrim: behind a sheet.
+export const colors = palette;

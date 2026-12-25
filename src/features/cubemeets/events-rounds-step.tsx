@@ -116,7 +116,7 @@ export function EventsRoundsStep({
 
   return (
     <View className="gap-4">
-      <Text className="px-1 font-body text-base leading-6 text-gray-600">
+      <Text className="px-1 font-body text-base leading-6 text-muted">
         Optional. Scrambles are generated when you create the Cubemeet.
       </Text>
 
@@ -153,13 +153,13 @@ export function EventsRoundsStep({
                   ].join(", ") + ". Opens its settings."
                 }
                 onPress={() => setEditing({ code: event.code, index })}
-                className="min-h-[60px] flex-row items-center gap-3 border-t border-ink/[0.08] px-4 py-2 active:bg-ink/5"
+                className="min-h-[60px] flex-row items-center gap-3 border-t border-line px-4 py-2 active:bg-ink/5"
               >
                 <View className="flex-1">
                   <Text className="font-body-medium text-base text-ink">
                     {"Round " + (index + 1) + " \u00b7 " + formatName(round.format)}
                   </Text>
-                  <Text className="font-body text-sm text-gray-600">
+                  <Text className="font-body text-sm text-muted">
                     {advance + ", " + plannedText(round)}
                   </Text>
                 </View>

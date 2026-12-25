@@ -65,7 +65,7 @@ export function ParticipantRemovalSheet({
     <Sheet visible={visible} title={name} onClose={handleClose} onDismiss={onDismissed}>
       {pending ? (
         <View className="gap-3 pb-2">
-          <Text accessibilityRole="alert" className="font-body text-base leading-6 text-gray-600">
+          <Text accessibilityRole="alert" className="font-body text-base leading-6 text-muted">
             {"Remove " +
               name +
               " from " +

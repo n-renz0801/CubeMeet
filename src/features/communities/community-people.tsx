@@ -10,6 +10,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { avatarUrl } from "@/features/auth/avatar-api";
+import { colors } from "@/theme/colors";
 
 import { loadPendingInvitations, withdrawCommunityInvitation } from "./community-invitations-api";
 import {
@@ -23,12 +24,6 @@ import {
   type CommunityPeopleData,
   type PersonRow,
 } from "./community-people-api";
-
-// Same values as the `ink` and `primary` tokens in tailwind.config.js (Ionicons needs plain
-// color strings) and Tailwind gray-200 for the loading skeleton.
-const INK = "#151A24";
-const PRIMARY = "#2457F5";
-const GRAY_200 = "#E5E7EB";
 
 type CommunityPeopleProps = {
   communityId: string;
@@ -219,7 +214,7 @@ export function CommunityPeople({
                       }`}
                     >
                       {withdrawing ? (
-                        <ActivityIndicator size="small" color={PRIMARY} />
+                        <ActivityIndicator size="small" color={colors.primary} />
                       ) : (
                         <Text className="font-body-medium text-base text-primary">Withdraw</Text>
                       )}
@@ -288,7 +283,7 @@ export function CommunityPeople({
                   }}
                   className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
                 >
-                  <Ionicons name="ellipsis-horizontal" size={22} color={INK} />
+                  <Ionicons name="ellipsis-horizontal" size={22} color={colors.ink} />
                 </Pressable>
               );
             }
@@ -320,7 +315,7 @@ function PeopleGroup({ children }: { children: ReactNode }) {
     <View className="overflow-hidden rounded-2xl bg-card" style={CARD_SHADOW}>
       {items.map((item, index) => (
         <View key={index}>
-          {index > 0 ? <View className="ml-[72px] h-px bg-ink/[0.08]" /> : null}
+          {index > 0 ? <View className="ml-[72px] h-px bg-line" /> : null}
           {item}
         </View>
       ))}
@@ -379,7 +374,7 @@ function PersonItem({
         >
           {person.displayName}
         </Text>
-        <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+        <Text numberOfLines={1} className="font-body text-sm text-muted">
           {"@" + person.username}
         </Text>
       </View>
@@ -447,9 +442,9 @@ function RoundButton({
       } ${disabled && !loading ? "opacity-50" : ""}`}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={tone === "blue" ? PRIMARY : INK} />
+        <ActivityIndicator size="small" color={tone === "blue" ? colors.primary : colors.ink} />
       ) : (
-        <Ionicons name={icon} size={22} color={tone === "blue" ? PRIMARY : INK} />
+        <Ionicons name={icon} size={22} color={tone === "blue" ? colors.primary : colors.ink} />
       )}
     </Pressable>
   );
@@ -459,14 +454,14 @@ function RoundButton({
 function PeopleSkeleton() {
   return (
     <View accessible accessibilityLabel="Loading members">
-      <View className="h-6 w-32 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
+      <View className="h-6 w-32 rounded-lg" style={{ backgroundColor: colors.bone }} />
       <View className="mt-3 overflow-hidden rounded-2xl bg-card">
         {[0, 1, 2].map((index) => (
           <View key={index} className="min-h-[68px] flex-row items-center px-4 py-3">
-            <View className="h-11 w-11 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
+            <View className="h-11 w-11 rounded-lg" style={{ backgroundColor: colors.bone }} />
             <View className="ml-3 flex-1">
-              <View className="h-4 w-36 rounded-md" style={{ backgroundColor: GRAY_200 }} />
-              <View className="mt-2 h-3 w-24 rounded-md" style={{ backgroundColor: GRAY_200 }} />
+              <View className="h-4 w-36 rounded-md" style={{ backgroundColor: colors.bone }} />
+              <View className="mt-2 h-3 w-24 rounded-md" style={{ backgroundColor: colors.bone }} />
             </View>
           </View>
         ))}

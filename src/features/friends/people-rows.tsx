@@ -3,22 +3,15 @@ import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
+import { colors } from "@/theme/colors";
 
 import type { Person, SearchPerson } from "./friends-list-api";
 import type { FriendAction } from "./people-api";
 
-// Same values as the `ink`, `on-primary`, `primary`, `success` and `gray-600` tokens (icons and the
-// spinner need plain color strings).
-const INK = "#151A24";
-const ON_PRIMARY = "#FFFFFF";
-const PRIMARY = "#2457F5";
-const SUCCESS = "#17803D";
-const GRAY = "#4B5563";
-
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
 function dividerFor(isFirst: boolean): string {
-  return isFirst ? "" : " border-t border-ink/[0.08]";
+  return isFirst ? "" : " border-t border-line";
 }
 
 function describe(person: Person): string {
@@ -33,7 +26,7 @@ function Names({ person }: { person: Person }) {
         {person.displayName}
       </Text>
       {person.username ? (
-        <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+        <Text numberOfLines={1} className="font-body text-sm text-muted">
           @{person.username}
         </Text>
       ) : null}
@@ -105,10 +98,12 @@ function RowButton({
       }
     >
       {loading ? (
-        <ActivityIndicator color={primary ? ON_PRIMARY : PRIMARY} />
+        <ActivityIndicator color={primary ? colors.onPrimary : colors.primary} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={20} color={primary ? ON_PRIMARY : PRIMARY} /> : null}
+          {icon ? (
+            <Ionicons name={icon} size={20} color={primary ? colors.onPrimary : colors.primary} />
+          ) : null}
           <Text
             className={
               primary
@@ -150,9 +145,9 @@ function IconCircle({ label, icon, tone, loading, disabled, onPress }: IconCircl
       }
     >
       {loading ? (
-        <ActivityIndicator color={primary ? ON_PRIMARY : INK} />
+        <ActivityIndicator color={primary ? colors.onPrimary : colors.ink} />
       ) : (
-        <Ionicons name={icon} size={24} color={primary ? ON_PRIMARY : INK} />
+        <Ionicons name={icon} size={24} color={primary ? colors.onPrimary : colors.ink} />
       )}
     </Pressable>
   );
@@ -261,7 +256,7 @@ export function FriendRow({
           <Text className="font-body-medium text-sm text-primary">You</Text>
         </View>
       ) : null}
-      <Ionicons name="chevron-forward" size={20} color={GRAY} />
+      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
   );
 }
@@ -319,8 +314,8 @@ export function SearchRow({
         importantForAccessibility="no-hide-descendants"
         className="min-h-[44px] flex-row items-center gap-1 pr-2"
       >
-        <Ionicons name="time-outline" size={20} color={GRAY} />
-        <Text className="font-body text-base text-gray-600">Sent</Text>
+        <Ionicons name="time-outline" size={20} color={colors.muted} />
+        <Text className="font-body text-base text-muted">Sent</Text>
       </View>
     );
   } else {
@@ -330,7 +325,7 @@ export function SearchRow({
         importantForAccessibility="no-hide-descendants"
         className="min-h-[44px] flex-row items-center gap-1 pr-2"
       >
-        <Ionicons name="checkmark" size={20} color={SUCCESS} />
+        <Ionicons name="checkmark" size={20} color={colors.success} />
         <Text className="font-body-medium text-base text-success">Friends</Text>
       </View>
     );

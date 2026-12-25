@@ -1,8 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
-
-// Same value as the `ink` token (icons need a plain color string).
-const INK = "#151A24";
+import { colors } from "@/theme/colors";
 
 type Keys = { rows: string[][]; mods: string[] };
 
@@ -59,7 +57,7 @@ function Key({
       }
     >
       {label === "" ? (
-        <Ionicons name="backspace" size={22} color={INK} />
+        <Ionicons name="backspace" size={22} color={colors.ink} />
       ) : (
         <Text className="font-heading-extrabold text-base text-ink">{label}</Text>
       )}
@@ -84,7 +82,7 @@ export function ScramblePad({
       <View className="min-h-[44px] justify-center rounded-lg bg-card px-3 py-2">
         <Text
           accessibilityLiveRegion="polite"
-          className={"font-body-medium text-base " + (last ? "text-ink" : "text-gray-600")}
+          className={"font-body-medium text-base " + (last ? "text-ink" : "text-muted")}
         >
           {last ? moves.join(" ") : "Tap the moves"}
         </Text>

@@ -32,7 +32,7 @@ export function SectionHeading({ icon, title, count, action, right }: SectionHea
         <Text
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          className="font-body-medium text-base text-gray-600"
+          className="font-body-medium text-base text-muted"
           style={{ fontVariant: ["tabular-nums"] }}
         >
           {count.toLocaleString("en-US")}

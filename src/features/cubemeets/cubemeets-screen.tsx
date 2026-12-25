@@ -83,15 +83,13 @@ function FilterChips({
             style={isSelected ? undefined : CARD_SHADOW}
             className={
               "h-[44px] items-center justify-center rounded-full px-4 " +
-              (isSelected ? "bg-primary" : "bg-card active:bg-gray-100")
+              (isSelected ? "bg-primary" : "bg-card active:bg-ink/5")
             }
           >
             <Text
               className={
                 "text-base " +
-                (isSelected
-                  ? "font-body-semibold text-on-primary"
-                  : "font-body-medium text-gray-700")
+                (isSelected ? "font-body-semibold text-on-primary" : "font-body-medium text-ink")
               }
             >
               {label}

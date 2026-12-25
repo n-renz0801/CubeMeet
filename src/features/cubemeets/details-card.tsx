@@ -97,7 +97,7 @@ export function DetailsCard({ cubemeet }: { cubemeet: CubemeetRecord }) {
         <Hairline />
         {link !== "" ? <CopyRow link={link}>{place}</CopyRow> : place}
         {description !== "" ? (
-          <Text className="border-t border-ink/10 py-3 font-body text-base leading-6 text-ink">
+          <Text className="border-t border-line py-3 font-body text-base leading-6 text-ink">
             {description}
           </Text>
         ) : null}

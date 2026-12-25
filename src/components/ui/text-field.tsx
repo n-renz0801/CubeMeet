@@ -1,12 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState, type ReactNode, type Ref } from "react";
 import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
-
-// Same values as the `ink`, `error` and `success` tokens in tailwind.config.js
-// (Ionicons needs plain color strings).
-const INK = "#151A24";
-const ERROR = "#C62828";
-const SUCCESS = "#17803D";
+import { colors } from "@/theme/colors";
 
 type TextFieldProps = Omit<TextInputProps, "style" | "secureTextEntry"> & {
   label: string;
@@ -45,7 +40,7 @@ export function TextField({
   const disabled = inputProps.editable === false;
   const multiline = Boolean(inputProps.multiline);
 
-  let borderClass = "border border-gray-500 px-3";
+  let borderClass = "border border-faint px-3";
   if (focused) {
     borderClass = "border-2 border-primary px-[11px]";
   } else if (hasError) {
@@ -58,7 +53,12 @@ export function TextField({
   if (error) {
     message = (
       <View className="flex-row items-start gap-1.5">
-        <Ionicons name="alert-circle-outline" size={16} color={ERROR} style={{ marginTop: 2 }} />
+        <Ionicons
+          name="alert-circle-outline"
+          size={16}
+          color={colors.error}
+          style={{ marginTop: 2 }}
+        />
         <Text className="flex-1 font-body text-sm text-error">{error}</Text>
       </View>
     );
@@ -68,14 +68,14 @@ export function TextField({
         <Ionicons
           name="checkmark-circle-outline"
           size={16}
-          color={SUCCESS}
+          color={colors.success}
           style={{ marginTop: 2 }}
         />
         <Text className="flex-1 font-body-medium text-sm text-success">{success}</Text>
       </View>
     );
   } else if (hint) {
-    message = <Text className="font-body text-sm text-gray-600">{hint}</Text>;
+    message = <Text className="font-body text-sm text-muted">{hint}</Text>;
   }
 
   return (
@@ -113,14 +113,18 @@ export function TextField({
             onPress={() => setRevealed((value) => !value)}
             className="-mr-2 h-11 w-11 items-center justify-center"
           >
-            <Ionicons name={revealed ? "eye-off-outline" : "eye-outline"} size={22} color={INK} />
+            <Ionicons
+              name={revealed ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={colors.ink}
+            />
           </Pressable>
         ) : null}
       </View>
       {message || counter ? (
         <View className="mt-1.5 flex-row items-start justify-between gap-3">
           <View className="flex-1">{message}</View>
-          {counter ? <Text className="font-body text-sm text-gray-600">{counter}</Text> : null}
+          {counter ? <Text className="font-body text-sm text-muted">{counter}</Text> : null}
         </View>
       ) : null}
     </View>

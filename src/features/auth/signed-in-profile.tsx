@@ -76,10 +76,10 @@ export function SignedInProfile({ userId }: { userId: string }) {
           accessibilityLiveRegion="polite"
           className="mb-8 flex-row items-center gap-4"
         >
-          <View className="h-20 w-20 rounded-2xl bg-gray-200" />
+          <View className="h-20 w-20 rounded-2xl bg-bone" />
           <View className="flex-1 gap-2">
-            <View className="h-7 w-40 rounded-md bg-gray-200" />
-            <View className="h-4 w-24 rounded-md bg-gray-200" />
+            <View className="h-7 w-40 rounded-md bg-bone" />
+            <View className="h-4 w-24 rounded-md bg-bone" />
           </View>
         </View>
       ) : null}
@@ -97,7 +97,7 @@ export function SignedInProfile({ userId }: { userId: string }) {
                 {state.profile.displayName}
               </Text>
               {state.profile.username ? (
-                <Text className="font-body text-base text-gray-600">@{state.profile.username}</Text>
+                <Text className="font-body text-base text-muted">@{state.profile.username}</Text>
               ) : null}
             </View>
           </View>
@@ -137,7 +137,7 @@ export function SignedInProfile({ userId }: { userId: string }) {
           </View>
 
           {joined ? (
-            <Text className="mt-8 text-center font-body text-sm text-gray-600">{joined}</Text>
+            <Text className="mt-8 text-center font-body text-sm text-muted">{joined}</Text>
           ) : null}
         </View>
       )}
@@ -172,7 +172,7 @@ function FriendsCard({
       </View>
       <View className="flex-1">
         <Text className="font-body-semibold text-base text-ink">Friends</Text>
-        <Text className="font-body text-sm text-gray-600">{count}</Text>
+        <Text className="font-body text-sm text-muted">{count}</Text>
       </View>
       {incoming ? (
         <View className="rounded-full bg-primary px-3 py-1">
@@ -181,7 +181,7 @@ function FriendsCard({
           </Text>
         </View>
       ) : null}
-      <Ionicons name="chevron-forward" size={20} color="#4B5563" />
+      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
   );
 }

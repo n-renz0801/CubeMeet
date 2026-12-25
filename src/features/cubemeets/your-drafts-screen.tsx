@@ -60,7 +60,7 @@ export function YourDraftsScreen() {
               <Text numberOfLines={2} className="font-body-medium text-base text-ink">
                 {draftTitle(draft)}
               </Text>
-              <Text className="font-body text-sm text-gray-600">
+              <Text className="font-body text-sm text-muted">
                 {"Last saved " + draft.savedLabel}
               </Text>
             </Pressable>
@@ -92,7 +92,7 @@ export function YourDraftsScreen() {
             <Text numberOfLines={2} className="text-center font-heading text-lg text-ink">
               {draftTitle(remove.target)}
             </Text>
-            <Text className="font-body text-sm text-gray-600">
+            <Text className="font-body text-sm text-muted">
               {"Last saved " + remove.target.savedLabel}
             </Text>
           </View>

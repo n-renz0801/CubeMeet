@@ -22,7 +22,7 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Tests: 1452 pgTAP tests passing (local); typecheck, lint and expo-doctor clean (25 Dec 2026).
 
 ## Current state (session 87, 25 Dec 2026)
-- Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: phase 1 of 5 built (tokens, header, keyboard, sheet, icon). Next: 2 color, 3 states, 4 touch, 5 screens. Not merged, not pushed.
+- Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: phases 1 and 2 of 5 built (tokens, header, keyboard, sheet, icon; one palette, covers). Next: 3 states, 4 touch, 5 screens. Not merged, not pushed.
 - Git: the simplification is committed on `main` (`cc954fa`); `a.out` stays untracked.
 - Hosted: up to date through `20261225100000` (pushed 25 Dec).
 - NEXT: owner tries the app and commits. Then PRD section 21 (Future updates).

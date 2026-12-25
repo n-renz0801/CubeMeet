@@ -72,7 +72,7 @@ export function EventsSection({
             <View className="flex-1">
               <Text className="font-body-medium text-base text-ink">{main}</Text>
               {detail ? (
-                <Text numberOfLines={3} className="font-body text-sm text-gray-600">
+                <Text numberOfLines={3} className="font-body text-sm text-muted">
                   {detail}
                 </Text>
               ) : null}
@@ -125,7 +125,7 @@ export function EventsSection({
               <EventIcon code={event.code} size={26} hidden />
               <View className="flex-1">
                 <Text className="font-body-medium text-base text-ink">{event.name}</Text>
-                <Text className="font-body text-sm text-gray-600">{line}</Text>
+                <Text className="font-body text-sm text-muted">{line}</Text>
               </View>
               {live ? <StatusChip status="ongoing" /> : null}
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />

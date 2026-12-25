@@ -157,7 +157,7 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
             />
           ))}
         </Card>
-        <Text className="mt-3 px-1 font-body text-sm leading-5 text-gray-600">
+        <Text className="mt-3 px-1 font-body text-sm leading-5 text-muted">
           {isCreator && !live
             ? "Organizers can\u2019t be changed after this Cubemeet is concluded."
             : "Organizers help manage this Cubemeet. Only the creator can add or remove them."}

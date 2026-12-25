@@ -123,9 +123,9 @@ export default function LoginScreen() {
       </View>
 
       <View className="my-4 flex-row items-center gap-3">
-        <View className="h-px flex-1 bg-gray-300" />
-        <Text className="font-body text-xs text-gray-600">or</Text>
-        <View className="h-px flex-1 bg-gray-300" />
+        <View className="h-px flex-1 bg-line" />
+        <Text className="font-body text-xs text-muted">or</Text>
+        <View className="h-px flex-1 bg-line" />
       </View>
 
       <Button

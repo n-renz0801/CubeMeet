@@ -95,11 +95,11 @@ export function InvitePeopleScreen({
 
   function rightOf(person: RowPerson, data: InviteData): ReactNode {
     if (data.memberIds.includes(person.id)) {
-      return <Text className="font-body text-base text-gray-600">Member</Text>;
+      return <Text className="font-body text-base text-muted">Member</Text>;
     }
     const requested = data.requestIds.includes(person.id);
     if (!requested && data.invitedIds.includes(person.id)) {
-      return <Text className="font-body text-base text-gray-600">Invited</Text>;
+      return <Text className="font-body text-base text-muted">Invited</Text>;
     }
     const mine = busy !== null && busy.id === person.id;
     return (
@@ -169,7 +169,7 @@ export function InvitePeopleScreen({
       onBack={() => goBackOr("/communities")}
       headerContent={
         state.status === "ready" ? (
-          <Text numberOfLines={2} className="font-body text-base text-gray-600">
+          <Text numberOfLines={2} className="font-body text-base text-muted">
             {"to " + state.data.communityName}
           </Text>
         ) : null

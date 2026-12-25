@@ -74,17 +74,13 @@ export function ActionMenu({
                       <Text
                         className={
                           "font-body-medium text-base " +
-                          (item.disabled
-                            ? "text-gray-600"
-                            : item.danger
-                              ? "text-error"
-                              : "text-ink")
+                          (item.disabled ? "text-muted" : item.danger ? "text-error" : "text-ink")
                         }
                       >
                         {item.label}
                       </Text>
                       {item.detail ? (
-                        <Text className="font-body text-sm text-gray-600">{item.detail}</Text>
+                        <Text className="font-body text-sm text-muted">{item.detail}</Text>
                       ) : null}
                     </View>
                   </Pressable>

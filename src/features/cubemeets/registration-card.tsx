@@ -133,7 +133,7 @@ export function RegistrationCard({
             <View className="flex-1">
               <Text className="font-body-medium text-base text-ink">You&apos;re registered</Text>
               {(events ?? []).length > 0 ? (
-                <Text className="font-body text-sm text-gray-600">
+                <Text className="font-body text-sm text-muted">
                   {mine.length === 0 ? "No events yet" : mine.map((event) => event.name).join(", ")}
                 </Text>
               ) : null}
@@ -163,7 +163,7 @@ export function RegistrationCard({
         >
           <View className="flex-1">
             <Text className="font-body-medium text-base text-ink">{countText(registration)}</Text>
-            {detail ? <Text className="font-body text-sm text-gray-600">{detail}</Text> : null}
+            {detail ? <Text className="font-body text-sm text-muted">{detail}</Text> : null}
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.muted} />
         </Pressable>

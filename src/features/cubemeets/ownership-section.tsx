@@ -61,7 +61,7 @@ export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
                 <Text numberOfLines={3} className="font-body-medium text-base text-ink">
                   {"Offer sent to " + offer.to.name}
                 </Text>
-                <Text className="font-body text-sm leading-5 text-gray-600">
+                <Text className="font-body text-sm leading-5 text-muted">
                   {(now === 0 ? "" : "Sent " + savedText(offer.sentAt, now) + ". ") +
                     "Waiting for a reply. You are still the creator."}
                 </Text>
@@ -85,7 +85,7 @@ export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
           >
             <View className="flex-1">
               <Text className="font-body-medium text-base text-ink">Transfer ownership</Text>
-              <Text className="font-body text-sm text-gray-600">Choose a new creator</Text>
+              <Text className="font-body text-sm text-muted">Choose a new creator</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.muted} />
           </Pressable>

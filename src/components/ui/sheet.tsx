@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -9,11 +9,39 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from "react-native";
-import Animated, { SlideInDown } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/theme/colors";
+
+const SLIDE_MS = 220;
+
+// Slides its content up from the bottom edge. It only moves the drawing (a transform): a layout
+// animation would keep the position of the first layout, which Android still changes in a new window.
+function SlideUp({ style, children }: { style: ViewStyle; children: ReactNode }) {
+  const { height } = useWindowDimensions();
+  const still = useReducedMotion();
+  const offset = useSharedValue(still ? 0 : height);
+
+  useEffect(() => {
+    offset.set(withTiming(0, { duration: SLIDE_MS }));
+  }, [offset]);
+
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }));
+
+  return (
+    <Animated.View accessibilityViewIsModal style={[style, slide]}>
+      {children}
+    </Animated.View>
+  );
+}
 
 // The one bottom sheet of the app. The page behind it dims while the sheet slides up (it just appears
 // when the phone asks for less motion). It has 28 px top corners, a title and a close circle, a scrolling
@@ -64,9 +92,7 @@ export function Sheet({
           behavior="padding"
           style={{ flex: 1, justifyContent: "flex-end" }}
         >
-          <Animated.View
-            entering={SlideInDown.duration(220)}
-            accessibilityViewIsModal
+          <SlideUp
             style={{
               backgroundColor: colors.onPrimary,
               borderTopLeftRadius: 28,
@@ -106,7 +132,7 @@ export function Sheet({
               {children}
             </ScrollView>
             {footer ? <View className="px-4 pt-3">{footer}</View> : null}
-          </Animated.View>
+          </SlideUp>
         </KeyboardAvoidingView>
       </View>
     </Modal>

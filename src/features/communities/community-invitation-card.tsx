@@ -51,7 +51,7 @@ export function InvitationCard({ communityId, invitation, onChanged }: Invitatio
         <View className="ml-3 flex-1">
           <Text className="font-body-medium text-base leading-6 text-ink">{headline}</Text>
           {time ? (
-            <Text className="mt-0.5 font-body text-sm leading-5 text-gray-600">{time}</Text>
+            <Text className="mt-0.5 font-body text-sm leading-5 text-muted">{time}</Text>
           ) : null}
         </View>
       </View>

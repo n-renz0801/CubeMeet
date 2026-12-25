@@ -4,19 +4,10 @@ import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { colors } from "@/theme/colors";
 
 import { formatNotificationTime } from "./notification-time";
 import type { ActionKind, ActionStatus, NotificationItem } from "./notifications-api";
-
-// Same values as the `error`, `primary` and `gray-600` tokens (icons need plain color strings).
-const ERROR = "#C62828";
-const GRAY = "#4B5563";
-const PRIMARY = "#2457F5";
-// Status chips: green for a yes, gray for everything else (the text says it, color is not alone).
-const OK_FILL = "#E3F4E8";
-const OK_TEXT = "#17623A";
-const NO_FILL = "#ECEEF2";
-const NO_TEXT = "#3B4458";
 
 // The text after the sender's name. `withCommunity` means the community name follows it.
 function describe(
@@ -111,31 +102,31 @@ function statusText(kind: ActionKind, status: ActionStatus): string {
 // The small circle on the avatar that says what kind of notification it is.
 function TypeBadge({ type }: { type: string }) {
   let icon: ReactElement | null = null;
-  let fill = PRIMARY;
+  let fill = colors.primary;
   if (type === "community_invitation_received") {
-    icon = <Ionicons name="mail" size={11} color="#FFFFFF" />;
+    icon = <Ionicons name="mail" size={11} color={colors.onPrimary} />;
   } else if (type === "community_transfer_received") {
-    icon = <MaterialCommunityIcons name="crown" size={12} color="#FFFFFF" />;
+    icon = <MaterialCommunityIcons name="crown" size={12} color={colors.onPrimary} />;
   } else if (type === "friend_request_received") {
-    icon = <Ionicons name="person-add" size={11} color="#FFFFFF" />;
+    icon = <Ionicons name="person-add" size={11} color={colors.onPrimary} />;
   } else if (type === "friend_request_accepted") {
-    icon = <Ionicons name="checkmark" size={12} color="#FFFFFF" />;
-    fill = OK_TEXT;
+    icon = <Ionicons name="checkmark" size={12} color={colors.onPrimary} />;
+    fill = colors.go;
   } else if (type === "ownership_offer_received") {
-    icon = <MaterialCommunityIcons name="crown" size={12} color="#FFFFFF" />;
+    icon = <MaterialCommunityIcons name="crown" size={12} color={colors.onPrimary} />;
   } else if (type === "ownership_offer_accepted") {
-    icon = <Ionicons name="checkmark" size={12} color="#FFFFFF" />;
-    fill = OK_TEXT;
+    icon = <Ionicons name="checkmark" size={12} color={colors.onPrimary} />;
+    fill = colors.go;
   } else if (type === "ownership_offer_declined") {
-    icon = <Ionicons name="close" size={12} color="#FFFFFF" />;
-    fill = NO_TEXT;
+    icon = <Ionicons name="close" size={12} color={colors.onPrimary} />;
+    fill = colors.neutral;
   } else if (type === "organizer_appointed") {
-    icon = <Ionicons name="ribbon" size={11} color="#FFFFFF" />;
+    icon = <Ionicons name="ribbon" size={11} color={colors.onPrimary} />;
   } else if (type === "participant_withdrew" || type === "event_withdrew") {
-    icon = <Ionicons name="exit" size={11} color="#FFFFFF" />;
-    fill = NO_TEXT;
+    icon = <Ionicons name="exit" size={11} color={colors.onPrimary} />;
+    fill = colors.neutral;
   } else if (type === "registration_deadline_changed") {
-    icon = <Ionicons name="time" size={11} color="#FFFFFF" />;
+    icon = <Ionicons name="time" size={11} color={colors.onPrimary} />;
   }
   if (!icon) return null;
   return (
@@ -204,7 +195,7 @@ export function NotificationRow({
   const time = formatNotificationTime(item.createdAt);
   const unread = item.readAt === null;
   const tone = unread ? "bg-primary/10" : "bg-card";
-  const divider = isFirst ? "" : " border-t border-ink/[0.08]";
+  const divider = isFirst ? "" : " border-t border-line";
   const action = item.action;
   const status =
     action && action.status !== "pending" ? statusText(action.kind, action.status) : null;
@@ -248,7 +239,7 @@ export function NotificationRow({
                           : "ticket")
                   }
                   size={22}
-                  color={removal ? NO_TEXT : PRIMARY}
+                  color={removal ? colors.neutral : colors.primary}
                 />
               </View>
             ) : (
@@ -268,7 +259,7 @@ export function NotificationRow({
                 <> {targetIsName ? <Text className="font-body-semibold">{target}</Text> : target}</>
               ) : null}
             </Text>
-            <Text className="font-body text-sm text-gray-600">{time}</Text>
+            <Text className="font-body text-sm text-muted">{time}</Text>
           </View>
         </Pressable>
         {/* The dot and the "..." button keep their space while the row is open (hidden, not
@@ -292,7 +283,7 @@ export function NotificationRow({
             onPress={onOpenMenu}
             className="ml-1 h-11 w-11 items-center justify-center rounded-full active:bg-ink/5"
           >
-            <Ionicons name="ellipsis-horizontal" size={22} color={GRAY} />
+            <Ionicons name="ellipsis-horizontal" size={22} color={colors.muted} />
           </Pressable>
         </View>
       </View>
@@ -312,7 +303,7 @@ export function NotificationRow({
             accessible
             accessibilityLabel={status}
             className="flex-row items-center gap-1.5 rounded-full py-1 pl-2 pr-3"
-            style={{ backgroundColor: good ? OK_FILL : NO_FILL }}
+            style={{ backgroundColor: good ? colors.goFill : colors.bone }}
           >
             <Ionicons
               name={
@@ -323,9 +314,12 @@ export function NotificationRow({
                     : "remove-circle-outline"
               }
               size={16}
-              color={good ? OK_TEXT : NO_TEXT}
+              color={good ? colors.go : colors.neutral}
             />
-            <Text className="font-body-medium text-sm" style={{ color: good ? OK_TEXT : NO_TEXT }}>
+            <Text
+              className="font-body-medium text-sm"
+              style={{ color: good ? colors.go : colors.neutral }}
+            >
               {status}
             </Text>
           </View>
@@ -339,7 +333,7 @@ export function NotificationRow({
             onPress={onDelete}
             className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-lg bg-error/10 px-4 active:bg-error/20"
           >
-            <Ionicons name="trash-outline" size={20} color={ERROR} />
+            <Ionicons name="trash-outline" size={20} color={colors.error} />
             <Text className="font-body-medium text-base text-error">Delete</Text>
           </Pressable>
           <Pressable

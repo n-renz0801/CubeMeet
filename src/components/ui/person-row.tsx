@@ -57,7 +57,7 @@ export function PersonRow({
           {person.name}
         </Text>
         {person.username ? (
-          <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+          <Text numberOfLines={1} className="font-body text-sm text-muted">
             {"@" + person.username}
           </Text>
         ) : null}

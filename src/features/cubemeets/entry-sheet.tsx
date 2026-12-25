@@ -55,7 +55,7 @@ function Choice({
         (selected ? "bg-primary" : "bg-primary/10 active:bg-primary/20")
       }
     >
-      <Text className={"font-body-medium text-base " + (selected ? "text-white" : "text-ink")}>
+      <Text className={"font-body-medium text-base " + (selected ? "text-on-primary" : "text-ink")}>
         {label}
       </Text>
     </Pressable>
@@ -460,13 +460,13 @@ export function EntrySheet({
                     (on ? "bg-primary" : "bg-card")
                   }
                 >
-                  <Text className={"font-body text-sm " + (on ? "text-white" : "text-gray-600")}>
+                  <Text className={"font-body text-sm " + (on ? "text-on-primary" : "text-muted")}>
                     {number}
                   </Text>
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
-                    className={"font-body-medium text-sm " + (on ? "text-white" : "text-ink")}
+                    className={"font-body-medium text-sm " + (on ? "text-on-primary" : "text-ink")}
                   >
                     {text}
                   </Text>
@@ -476,7 +476,7 @@ export function EntrySheet({
           </View>
           {scramble !== undefined ? (
             <View style={CARD_SHADOW} className="mb-3 rounded-2xl bg-card px-4 py-3">
-              <Text className="font-body text-sm text-gray-600">{"Scramble " + selected}</Text>
+              <Text className="font-body text-sm text-muted">{"Scramble " + selected}</Text>
               <Text selectable className="font-heading-extrabold text-lg text-ink">
                 {scramble}
               </Text>
@@ -500,14 +500,14 @@ export function EntrySheet({
           {kind === "time" ? (
             <View>
               <View className="flex-row items-center gap-2">
-                <View className="min-h-[52px] flex-[2] flex-row items-center rounded-lg border border-gray-500 bg-card">
+                <View className="min-h-[52px] flex-[2] flex-row items-center rounded-lg border border-faint bg-card">
                   <View className="w-11" />
                   <Text
                     accessibilityLiveRegion="polite"
                     accessibilityLabel={"Time of attempt " + selected + ", " + (typed || "empty")}
                     className={
                       "flex-1 text-center font-heading-extrabold text-xl " +
-                      (typed === "" ? "text-gray-500" : "text-ink")
+                      (typed === "" ? "text-faint" : "text-ink")
                     }
                   >
                     {typed || "0.00"}

@@ -1,7 +1,6 @@
 import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { Platform, Pressable, Text, View } from "react-native";
-
-const PRIMARY = "#2457F5";
+import { colors } from "@/theme/colors";
 
 // The native date or time picker (Android and iOS). Android shows the Material dialog, which opens
 // when this component mounts and is unmounted by the caller after a pick or a dismiss. iOS shows
@@ -23,7 +22,7 @@ export function PickerPanel({
         value={value}
         mode={mode}
         presentation="dialog"
-        accentColor={PRIMARY}
+        accentColor={colors.primary}
         onValueChange={(_event, selected) => {
           onPick(selected);
           onClose();
@@ -34,13 +33,13 @@ export function PickerPanel({
   }
 
   return (
-    <View className="mt-3 rounded-2xl bg-white p-2">
+    <View className="mt-3 rounded-2xl bg-card p-2">
       <DateTimePicker
         value={value}
         mode={mode}
         display={mode === "date" ? "inline" : "spinner"}
         themeVariant="light"
-        accentColor={PRIMARY}
+        accentColor={colors.primary}
         onValueChange={(_event, selected) => onPick(selected)}
       />
       <Pressable

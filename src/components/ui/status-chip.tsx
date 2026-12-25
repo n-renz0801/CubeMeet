@@ -1,14 +1,15 @@
 import { Text, View } from "react-native";
+import { colors } from "@/theme/colors";
 
 // One look for every status in the app (Cubemeets, events and rounds). Dark text on a pale fill,
 // all above 4.5 to 1, and the chip always carries its word.
 const CHIPS = {
-  draft: { label: "Draft", fill: "#FFEDD5", text: "#9A3412" },
-  upcoming: { label: "Upcoming", fill: "#E0E7FF", text: "#1B3FB8" },
-  ongoing: { label: "Ongoing", fill: "#DCFCE7", text: "#166534" },
-  completed: { label: "Completed", fill: "#E5E7EB", text: "#374151" },
-  concluded: { label: "Concluded", fill: "#E5E7EB", text: "#374151" },
-  ended: { label: "Ended", fill: "#E5E7EB", text: "#374151" },
+  draft: { label: "Draft", fill: colors.draftFill, text: colors.draft },
+  upcoming: { label: "Upcoming", fill: colors.infoFill, text: colors.navy },
+  ongoing: { label: "Ongoing", fill: colors.goFill, text: colors.go },
+  completed: { label: "Completed", fill: colors.bone, text: colors.neutral },
+  concluded: { label: "Concluded", fill: colors.bone, text: colors.neutral },
+  ended: { label: "Ended", fill: colors.bone, text: colors.neutral },
 } as const;
 
 export type ChipStatus = keyof typeof CHIPS;

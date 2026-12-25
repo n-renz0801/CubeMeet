@@ -144,10 +144,10 @@ export function AddEventsSheet({
                 accessibilityLabel={item.name}
                 accessibilityState={{ checked, disabled: busy }}
                 onPress={() => toggle(item.code)}
-                style={[CARD_SHADOW, { borderColor: checked ? colors.primary : "transparent" }]}
+                style={[CARD_SHADOW, { borderColor: checked ? colors.primary : colors.line }]}
                 className={
                   "min-h-[104px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-1 py-3 active:opacity-80 " +
-                  (checked ? "bg-[#E8EDFC]" : "bg-card")
+                  (checked ? "bg-tint" : "bg-card")
                 }
               >
                 <EventIcon

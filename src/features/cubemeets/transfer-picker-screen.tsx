@@ -94,7 +94,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
       {load.kind === "ready" ? (
         <View className="gap-5">
           <View className="gap-3">
-            <Text className="px-1 font-body text-base leading-6 text-gray-600">
+            <Text className="px-1 font-body text-base leading-6 text-muted">
               Choose the new creator. They must accept first.
             </Text>
             <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />

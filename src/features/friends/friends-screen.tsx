@@ -9,6 +9,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useSession } from "@/features/auth/auth-provider";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
+import { colors } from "@/theme/colors";
 
 import {
   applyFriendAction,
@@ -22,9 +23,6 @@ import { groupByLetter } from "./group-by-letter";
 import { runFriendAction, type FriendAction, type Relationship } from "./people-api";
 import { FriendRow, ReceivedRow, SearchRow, SentRow } from "./people-rows";
 
-// Same values as the `primary` token and the navy (plain strings for the spinner and the counts).
-const PRIMARY = "#2457F5";
-const NAVY = "#1B3FB8";
 const SEARCH_DELAY_MS = 300;
 const MIN_SEARCH_LENGTH = 2;
 
@@ -77,21 +75,21 @@ function SegmentButton({
     >
       <Text
         className={
-          selected ? "font-body-medium text-base" : "font-body-medium text-base text-gray-600"
+          selected ? "font-body-medium text-base" : "font-body-medium text-base text-muted"
         }
-        style={selected ? { color: NAVY } : undefined}
+        style={selected ? { color: colors.navy } : undefined}
       >
         {label}
       </Text>
       <View
         className={
           "min-w-[24px] items-center rounded-full px-2 py-0.5 " +
-          (selected ? "bg-primary/10" : "bg-gray-200")
+          (selected ? "bg-primary/10" : "bg-bone")
         }
       >
         <Text
           className="font-body-medium text-sm"
-          style={{ color: selected ? NAVY : "#374151", fontVariant: ["tabular-nums"] }}
+          style={{ color: selected ? colors.navy : colors.neutral, fontVariant: ["tabular-nums"] }}
         >
           {count}
         </Text>
@@ -255,7 +253,7 @@ export function FriendsScreen() {
   if (!userId) {
     body = (
       <StateBlock>
-        <Text className="text-center font-body text-base text-gray-600">
+        <Text className="text-center font-body text-base text-muted">
           Log in to see your friends.
         </Text>
       </StateBlock>
@@ -266,8 +264,8 @@ export function FriendsScreen() {
     } else if (settled === null) {
       body = (
         <StateBlock>
-          <ActivityIndicator accessibilityLabel="Searching" color={PRIMARY} />
-          <Text className="mt-3 font-body text-base text-gray-600">Searching...</Text>
+          <ActivityIndicator accessibilityLabel="Searching" color={colors.primary} />
+          <Text className="mt-3 font-body text-base text-muted">Searching...</Text>
         </StateBlock>
       );
     } else if (!settled.ok) {
@@ -297,7 +295,7 @@ export function FriendsScreen() {
   } else if (data === null) {
     body = (
       <StateBlock>
-        <ActivityIndicator accessibilityLabel="Loading friends" color={PRIMARY} />
+        <ActivityIndicator accessibilityLabel="Loading friends" color={colors.primary} />
       </StateBlock>
     );
   } else {
@@ -317,7 +315,7 @@ export function FriendsScreen() {
               <View className="min-w-[28px] items-center rounded-full bg-primary/10 px-2 py-0.5">
                 <Text
                   className="font-body-medium text-sm"
-                  style={{ color: NAVY, fontVariant: ["tabular-nums"] }}
+                  style={{ color: colors.navy, fontVariant: ["tabular-nums"] }}
                 >
                   {requestCount}
                 </Text>
@@ -352,7 +350,7 @@ export function FriendsScreen() {
                   className={
                     activeTab === "received"
                       ? "overflow-hidden rounded-2xl bg-primary/10"
-                      : "overflow-hidden rounded-2xl border border-ink/10 bg-card"
+                      : "overflow-hidden rounded-2xl border border-line bg-card"
                   }
                 >
                   {requestList.map((person, index) =>
@@ -398,7 +396,7 @@ export function FriendsScreen() {
             <View key={group.letter}>
               <Text
                 accessibilityRole="header"
-                className="mb-1 mt-3 px-2 font-body-medium text-sm text-gray-600"
+                className="mb-1 mt-3 px-2 font-body-medium text-sm text-muted"
               >
                 {group.letter}
               </Text>

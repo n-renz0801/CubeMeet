@@ -48,7 +48,7 @@ export function QualificationPicker({
           onChange={(next) => onChange({ method, value: next })}
         />
       ) : null}
-      <Text className="px-1 font-body text-sm text-gray-600">
+      <Text className="px-1 font-body text-sm text-muted">
         Only people with a result can advance.
       </Text>
     </View>

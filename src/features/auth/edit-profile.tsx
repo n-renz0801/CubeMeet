@@ -64,8 +64,8 @@ export function EditProfile({ userId }: { userId: string }) {
           accessibilityLiveRegion="polite"
           className="items-center"
         >
-          <View className="h-24 w-24 rounded-3xl bg-gray-200" />
-          <View className="mt-7 h-12 w-full rounded-lg bg-gray-200" />
+          <View className="h-24 w-24 rounded-3xl bg-bone" />
+          <View className="mt-7 h-12 w-full rounded-lg bg-bone" />
         </View>
       ) : (
         <View>

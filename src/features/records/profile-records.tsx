@@ -7,6 +7,7 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { EventIcon } from "@/features/cubemeets/event-icon";
+import { colors } from "@/theme/colors";
 
 import {
   RECORDS_FAILED_MESSAGE,
@@ -19,8 +20,6 @@ import {
   type RecordDetail,
 } from "./records-api";
 
-const MUTED = "#4B5563";
-const DIVIDER = "rgba(21,26,36,0.08)";
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
 type LoadState =
@@ -109,11 +108,7 @@ export function ProfileRecords({ userId }: { userId: string }) {
               <Text style={TABULAR} className="font-heading-extrabold text-xl text-ink">
                 {figure.value}
               </Text>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                className="font-body text-sm text-gray-600"
-              >
+              <Text numberOfLines={1} adjustsFontSizeToFit className="font-body text-sm text-muted">
                 {figure.label}
               </Text>
             </View>
@@ -125,24 +120,24 @@ export function ProfileRecords({ userId }: { userId: string }) {
         <SectionHeading icon="trophy" title="Personal records" />
         <View style={CARD_SHADOW} className="rounded-2xl bg-card">
           {personal.length === 0 ? (
-            <Text className="px-4 py-5 text-center font-body text-base text-gray-600">
+            <Text className="px-4 py-5 text-center font-body text-base text-muted">
               No records yet. They count after a Cubemeet is concluded.
             </Text>
           ) : (
             <View>
               <View className="flex-row items-center gap-3 px-4 pt-3">
-                <Text className="flex-1 font-body text-sm text-gray-600">Event</Text>
+                <Text className="flex-1 font-body text-sm text-muted">Event</Text>
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.3}
-                  className="w-[76px] text-right font-body text-sm text-gray-600"
+                  className="w-[76px] text-right font-body text-sm text-muted"
                 >
                   Single
                 </Text>
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.3}
-                  className="w-[76px] text-right font-body text-sm text-gray-600"
+                  className="w-[76px] text-right font-body text-sm text-muted"
                 >
                   Average
                 </Text>
@@ -181,7 +176,7 @@ function PersonalRow({ record, isFirst }: { record: PersonalRecord; isFirst: boo
   const average = record.average ? formatRecordTime(record.average.valueCs) : null;
 
   return (
-    <View style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: DIVIDER }}>
+    <View style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: colors.line }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -202,7 +197,7 @@ function PersonalRow({ record, isFirst }: { record: PersonalRecord; isFirst: boo
           {average ?? "\u2013"}
         </Text>
         <View className="w-4 items-center">
-          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={MUTED} />
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
         </View>
       </Pressable>
       {open ? (
@@ -227,11 +222,11 @@ function RecordLink({ label, detail }: { label: string; detail: RecordDetail }) 
         <Text numberOfLines={1} className="font-body-medium text-sm text-ink">
           {label}: {detail.cubemeetName}
         </Text>
-        <Text className="font-body text-sm text-gray-600">
+        <Text className="font-body text-sm text-muted">
           Round {detail.roundNumber}, {formatRecordDate(detail.achievedAt)}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={MUTED} />
+      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Pressable>
   );
 }
@@ -249,14 +244,14 @@ function CommunityRow({ record, isFirst }: { record: CommunityRecord; isFirst: b
         router.push({ pathname: "/communities/[id]", params: { id: record.communityId } })
       }
       className="min-h-[60px] flex-row items-center gap-3 px-4 py-2 active:opacity-70"
-      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: DIVIDER }}
+      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: colors.line }}
     >
       <EventIcon code={record.code} size={20} hidden />
       <View className="flex-1">
         <Text numberOfLines={1} className="font-body-medium text-base text-ink">
           {record.communityName}
         </Text>
-        <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+        <Text numberOfLines={1} className="font-body text-sm text-muted">
           {record.eventName} {type}
         </Text>
       </View>

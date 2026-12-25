@@ -51,7 +51,7 @@ export function Podium({ roundId }: { roundId: string }) {
     return (
       <Text
         accessibilityLiveRegion="polite"
-        className="border-t border-ink/[0.08] px-4 py-3 font-body text-sm text-gray-600"
+        className="border-t border-line px-4 py-3 font-body text-sm text-muted"
       >
         {line}
       </Text>
@@ -59,7 +59,7 @@ export function Podium({ roundId }: { roundId: string }) {
   }
 
   return (
-    <View className="border-t border-ink/[0.08] py-2">
+    <View className="border-t border-line py-2">
       {state.rows.map((row) => {
         const result = resultText(row);
         const kind = row.averageKind !== null ? "Average" : "Best single";
@@ -81,7 +81,7 @@ export function Podium({ roundId }: { roundId: string }) {
             </Text>
             <View className="items-end">
               <Text className="font-heading-extrabold text-base text-ink">{result}</Text>
-              <Text className="font-body text-sm text-gray-600">{kind}</Text>
+              <Text className="font-body text-sm text-muted">{kind}</Text>
             </View>
           </View>
         );

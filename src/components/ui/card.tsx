@@ -18,5 +18,5 @@ export function Card({ children, padded = false }: { children: ReactNode; padded
 
 // The class of a row's top divider: none on the first row of a card.
 export function rowDivider(isFirst: boolean): string {
-  return isFirst ? "" : " border-t border-ink/[0.08]";
+  return isFirst ? "" : " border-t border-line";
 }

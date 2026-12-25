@@ -113,7 +113,7 @@ export function PeoplePicker({
     <View className="gap-5">
       {friends === null ? <LoadingBlock label="Loading your friends" /> : null}
       {friends === "error" ? (
-        <Text className="px-1 font-body text-sm text-gray-600">
+        <Text className="px-1 font-body text-sm text-muted">
           {"Couldn\u2019t load your friends. You can still search everyone."}
         </Text>
       ) : null}
@@ -133,7 +133,7 @@ export function PeoplePicker({
         <StateBlock icon="person-add" title="No friends yet" line={emptyLine} />
       ) : null}
       {term !== "" && !searchable ? (
-        <Text className="px-1 text-center font-body text-base text-gray-600">
+        <Text className="px-1 text-center font-body text-base text-muted">
           Type 2 or more letters to search everyone.
         </Text>
       ) : null}

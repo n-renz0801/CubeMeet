@@ -75,7 +75,7 @@ export function DeleteAccount() {
       <View className="mt-8">
         <SectionHeading icon="key" title={"Confirm it\u2019s you"} />
         <View style={CARD_SHADOW} className="rounded-2xl bg-card p-4">
-          <Text className="mb-4 font-body text-base text-gray-600">
+          <Text className="mb-4 font-body text-base text-muted">
             Deleting your account can&apos;t be undone. Hand over or delete the communities you own
             and the unfinished Cubemeets you created first.
           </Text>
@@ -131,7 +131,7 @@ function List({ lines }: { lines: ComponentProps<typeof Text>["children"][] }) {
           <Text
             accessibilityElementsHidden
             importantForAccessibility="no"
-            className="font-body text-base text-gray-600"
+            className="font-body text-base text-muted"
           >
             {"\u2022"}
           </Text>

@@ -133,7 +133,7 @@ export function AccountsSheet({
                     {name}
                   </Text>
                   {handle ? (
-                    <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+                    <Text numberOfLines={1} className="font-body text-sm text-muted">
                       {handle}
                     </Text>
                   ) : null}
@@ -165,7 +165,7 @@ export function AccountsSheet({
         <Pressable
           accessibilityRole="button"
           onPress={() => openLogin()}
-          className="min-h-[64px] flex-row items-center gap-3 border-t border-ink/[0.08] px-4 py-3 active:opacity-80"
+          className="min-h-[64px] flex-row items-center gap-3 border-t border-line px-4 py-3 active:opacity-80"
         >
           <View className="h-[40px] w-[40px] items-center justify-center rounded-full bg-primary/10">
             <Ionicons name="person-add" size={20} color={colors.primary} />

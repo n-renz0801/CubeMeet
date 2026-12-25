@@ -127,7 +127,7 @@ function SignOutOtherDevices() {
             </View>
           ) : (
             <View>
-              <Text className="font-body text-sm leading-5 text-gray-600">
+              <Text className="font-body text-sm leading-5 text-muted">
                 You will stay signed in here. Every other device will need to log in again.
               </Text>
               {error ? (

@@ -1,12 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
-
-// Same values as the `primary` token and the header navy (icons need plain color strings).
-const PRIMARY = "#2457F5";
-const NAVY = "#1B3FB8";
-// Dimmed steps: gray text about 5.7 to 1 on the pale part of the header, a pale blue outline.
-const DIM_TEXT = "#475066";
-const DIM_BORDER = "#C3D2F5";
+import { colors } from "@/theme/colors";
 
 const CIRCLE = 32;
 
@@ -47,7 +41,7 @@ export function CreateStepIndicator({ current }: { current: number }) {
                   marginRight: CIRCLE / 2 + 6,
                   height: 2,
                   borderRadius: 1,
-                  backgroundColor: isDone ? PRIMARY : DIM_BORDER,
+                  backgroundColor: isDone ? colors.primary : colors.bone,
                 }}
               />
             ) : null}
@@ -58,17 +52,17 @@ export function CreateStepIndicator({ current }: { current: number }) {
                 borderRadius: CIRCLE / 2,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: isActive || isDone ? PRIMARY : "#FFFFFF",
+                backgroundColor: isActive || isDone ? colors.primary : colors.onPrimary,
                 borderWidth: isActive || isDone ? 0 : 1.5,
-                borderColor: DIM_BORDER,
+                borderColor: colors.bone,
               }}
             >
               {isDone ? (
-                <Ionicons name="checkmark" size={18} color="#FFFFFF" />
+                <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
               ) : (
                 <Text
                   className="font-body-semibold text-sm"
-                  style={{ color: isActive ? "#FFFFFF" : DIM_TEXT }}
+                  style={{ color: isActive ? colors.onPrimary : colors.muted }}
                 >
                   {index + 1}
                 </Text>
@@ -81,7 +75,7 @@ export function CreateStepIndicator({ current }: { current: number }) {
               className={
                 isActive ? "mt-1.5 font-body-semibold text-sm" : "mt-1.5 font-body text-sm"
               }
-              style={{ color: isActive ? NAVY : DIM_TEXT }}
+              style={{ color: isActive ? colors.navy : colors.muted }}
             >
               {item.label}
             </Text>

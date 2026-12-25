@@ -25,7 +25,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function rowClass(index: number) {
-  return "px-4 py-3" + (index === 0 ? "" : " border-t border-ink/[0.08]");
+  return "px-4 py-3" + (index === 0 ? "" : " border-t border-line");
 }
 
 // Organizers add and look over the scrambles of one round (Phase 11 slice 11b).
@@ -172,7 +172,7 @@ export function ScramblesSheet({
             const canReplace = item !== undefined && spares.length > 0 && !data.timed.has(attempt);
             return (
               <View key={attempt} className={rowClass(index)}>
-                <Text className="font-body text-sm text-gray-600">{"Attempt " + attempt}</Text>
+                <Text className="font-body text-sm text-muted">{"Attempt " + attempt}</Text>
                 <Text selectable className="font-body-medium text-base text-ink">
                   {item?.body ?? "Not added"}
                 </Text>
@@ -190,7 +190,7 @@ export function ScramblesSheet({
                 ) : null}
                 {canReplace && confirming === attempt ? (
                   <View className="mt-2 gap-2">
-                    <Text className="font-body text-sm text-gray-600">
+                    <Text className="font-body text-sm text-muted">
                       Use the next spare? This scramble can&apos;t be used again.
                     </Text>
                     <Button
@@ -214,7 +214,7 @@ export function ScramblesSheet({
         </Group>
         <Group title="Spares">
           {spares.length === 0 ? (
-            <Text className="px-4 py-3 font-body text-base text-gray-600">No spares left</Text>
+            <Text className="px-4 py-3 font-body text-base text-muted">No spares left</Text>
           ) : (
             spares.map((item, index) => (
               <View key={item.id} className={rowClass(index)}>
@@ -230,7 +230,7 @@ export function ScramblesSheet({
           <Group title="Redos">
             {redos.map((item, index) => (
               <View key={item.id} className={rowClass(index)}>
-                <Text className="font-body text-sm text-gray-600">
+                <Text className="font-body text-sm text-muted">
                   {(people.find((p) => p.profileId === item.profileId)?.name ?? "Someone") +
                     " \u00b7 attempt " +
                     item.attempt}

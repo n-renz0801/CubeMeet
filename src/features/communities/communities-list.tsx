@@ -116,7 +116,7 @@ export function CommunitiesList({ userId }: { userId: string }) {
     );
   } else {
     empty = (
-      <Text className="px-1 font-body text-base text-gray-600">
+      <Text className="px-1 font-body text-base text-muted">
         You&apos;ve joined every community.
       </Text>
     );

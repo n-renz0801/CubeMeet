@@ -30,7 +30,7 @@ export function CommunityCubemeets({ communityId }: { communityId: string }) {
         <ErrorBlock title={"Couldn\u2019t load Cubemeets"} onRetry={list.retry} />
       ) : list.items.length === 0 ? (
         <Card padded>
-          <Text className="font-body text-base text-gray-600">No Cubemeets yet.</Text>
+          <Text className="font-body text-base text-muted">No Cubemeets yet.</Text>
         </Card>
       ) : (
         <Card>
@@ -52,7 +52,7 @@ export function CommunityCubemeets({ communityId }: { communityId: string }) {
                   {item.name}
                 </Text>
                 {item.dateLabel ? (
-                  <Text className="font-body text-sm text-gray-600">{item.dateLabel}</Text>
+                  <Text className="font-body text-sm text-muted">{item.dateLabel}</Text>
                 ) : null}
               </View>
               <StatusChip status={item.status} />
@@ -63,7 +63,7 @@ export function CommunityCubemeets({ communityId }: { communityId: string }) {
             <Pressable
               accessibilityRole="button"
               onPress={() => setAll(true)}
-              className="min-h-[52px] items-center justify-center border-t border-ink/[0.08] active:bg-ink/5"
+              className="min-h-[52px] items-center justify-center border-t border-line active:bg-ink/5"
             >
               <Text className="font-body-medium text-base text-primary">Show all</Text>
             </Pressable>

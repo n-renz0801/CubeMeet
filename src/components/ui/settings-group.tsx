@@ -1,12 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Children, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-
-// Same values as the `ink` and `error` tokens in tailwind.config.js and Tailwind gray-600
-// (Ionicons and ActivityIndicator need plain color strings).
-const INK = "#151A24";
-const ERROR = "#C62828";
-const GRAY_600 = "#4B5563";
+import { colors } from "@/theme/colors";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -19,7 +14,7 @@ export function SettingsGroup({ children }: { children: ReactNode }) {
     <View className="overflow-hidden rounded-2xl bg-card">
       {items.map((item, index) => (
         <View key={index}>
-          {index > 0 ? <View className="ml-[64px] h-px bg-ink/[0.08]" /> : null}
+          {index > 0 ? <View className="ml-[64px] h-px bg-line" /> : null}
           {item}
         </View>
       ))}
@@ -66,7 +61,7 @@ export function SettingsRow({
         importantForAccessibility="no-hide-descendants"
         className="h-9 w-9 items-center justify-center rounded-lg bg-ink/[0.06]"
       >
-        <Ionicons name={icon} size={20} color={danger ? ERROR : INK} />
+        <Ionicons name={icon} size={20} color={danger ? colors.error : colors.ink} />
       </View>
       <Text
         className={
@@ -78,10 +73,10 @@ export function SettingsRow({
         {label}
       </Text>
       {loading ? (
-        <ActivityIndicator color={danger ? ERROR : INK} />
+        <ActivityIndicator color={danger ? colors.error : colors.ink} />
       ) : trailing ? (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Ionicons name={trailing} size={20} color={GRAY_600} />
+          <Ionicons name={trailing} size={20} color={colors.muted} />
         </View>
       ) : null}
     </Pressable>

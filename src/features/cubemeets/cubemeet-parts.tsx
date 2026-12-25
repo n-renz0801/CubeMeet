@@ -57,13 +57,13 @@ export function InfoRow({
         <Text
           numberOfLines={2}
           className={
-            muted ? "font-body text-base text-gray-600" : "font-body-medium text-base text-ink"
+            muted ? "font-body text-base text-muted" : "font-body-medium text-base text-ink"
           }
         >
           {main}
         </Text>
         {detail ? (
-          <Text numberOfLines={2} className="font-body text-sm text-gray-600">
+          <Text numberOfLines={2} className="font-body text-sm text-muted">
             {detail}
           </Text>
         ) : null}
@@ -73,5 +73,5 @@ export function InfoRow({
 }
 
 export function Hairline() {
-  return <View className="ml-[60px] h-px bg-ink/10" />;
+  return <View className="ml-[60px] h-px bg-line" />;
 }

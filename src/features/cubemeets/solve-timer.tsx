@@ -5,14 +5,10 @@ import { ActivityIndicator, Modal, Pressable, Text, Vibration, View } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
+import { colors } from "@/theme/colors";
 
 import { formatTime } from "./round-results-api";
 import type { Solve, SolveResult } from "./solves-api";
-
-// Plain color strings (icons and styles need them): the Ongoing chip's green, navy and primary.
-const GO_FILL = "#DCFCE7";
-const NAVY = "#1B3FB8";
-const PRIMARY = "#2457F5";
 
 // How long the screen is held before the solve can start.
 const HOLD_MS = 300;
@@ -213,7 +209,7 @@ export function SolveTimer({
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={requestClose}>
       <View
         className="flex-1 bg-card"
-        style={hold === "armed" ? { backgroundColor: GO_FILL } : undefined}
+        style={hold === "armed" ? { backgroundColor: colors.goFill } : undefined}
       >
         <Pressable
           accessibilityRole="button"
@@ -256,8 +252,8 @@ export function SolveTimer({
               {note}
             </Text>
           )}
-          {phase === "saving" ? <ActivityIndicator color={PRIMARY} /> : null}
-          <Text className="mt-2 text-center font-body text-base text-gray-600">{hint}</Text>
+          {phase === "saving" ? <ActivityIndicator color={colors.primary} /> : null}
+          <Text className="mt-2 text-center font-body text-base text-muted">{hint}</Text>
         </Pressable>
         {phase === "failed" && result ? (
           <View className="gap-2 px-6" style={{ paddingBottom: insets.bottom + 24 }}>
@@ -276,7 +272,7 @@ export function SolveTimer({
             className="absolute right-4 h-11 w-11 items-center justify-center rounded-full bg-primary/10 active:bg-primary/20"
             style={{ top: insets.top + 8 }}
           >
-            <Ionicons name="close" size={22} color={NAVY} />
+            <Ionicons name="close" size={22} color={colors.navy} />
           </Pressable>
         ) : null}
       </View>

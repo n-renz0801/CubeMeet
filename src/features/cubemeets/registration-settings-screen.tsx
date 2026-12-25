@@ -17,9 +17,6 @@ import { updateRegistrationSettings } from "./registration-settings-api";
 import { formatFieldTime } from "./time-zones";
 import { useRegistration } from "./use-registration";
 
-// The look of the fields of the Dates sheet.
-const FIELD_FILL = "#EEF2FF";
-const FIELD_BORDER = "#C3CDEE";
 // The time field only needs room for "5:00 PM"; the rest goes to the date.
 const TIME_FIELD_WIDTH = 116;
 
@@ -70,11 +67,11 @@ function PickerField({
         alignItems: "center",
         gap: 8,
         paddingHorizontal: 12,
-        backgroundColor: FIELD_FILL,
+        backgroundColor: colors.tint,
         borderRadius: 10,
         borderCurve: "continuous",
         borderWidth: active ? 2 : 1,
-        borderColor: active ? colors.primary : FIELD_BORDER,
+        borderColor: active ? colors.primary : colors.line,
       }}
     >
       <Ionicons name={icon} size={20} color={colors.navy} />
@@ -121,7 +118,7 @@ function GroupHeading({
 }
 
 function GroupDivider() {
-  return <View className="my-4 h-px bg-ink/10" />;
+  return <View className="my-4 h-px bg-line" />;
 }
 
 // The Open and Closed switch (same look as the Received and Sent switch of the Friends screen).
@@ -148,7 +145,7 @@ function ChoiceSwitch({ value, onChange }: { value: Choice; onChange: (choice: C
           >
             <Text
               className={
-                selected ? "font-body-medium text-base" : "font-body-medium text-base text-gray-600"
+                selected ? "font-body-medium text-base" : "font-body-medium text-base text-muted"
               }
               style={selected ? { color: colors.navy } : undefined}
             >
@@ -288,7 +285,7 @@ function SettingsForm({
       <Card padded>
         <GroupHeading title="Registration" />
         <ChoiceSwitch value={shown} onChange={chooseSwitch} />
-        <Text accessibilityLiveRegion="polite" className="mt-2 font-body text-sm text-gray-600">
+        <Text accessibilityLiveRegion="polite" className="mt-2 font-body text-sm text-muted">
           {caption}
         </Text>
 
@@ -346,7 +343,7 @@ function SettingsForm({
             onClose={() => setPanel(null)}
           />
         ) : null}
-        <Text className="mt-2 font-body text-sm text-gray-600">
+        <Text className="mt-2 font-body text-sm text-muted">
           {deadlinePast
             ? "This time has already passed. Everyone registered is told when the deadline changes."
             : "Shown in your time zone. Everyone registered is told when the deadline changes."}

@@ -280,7 +280,7 @@ function JoinArea({ detail, onChanged }: { detail: CommunityDetail; onChanged: (
     <View className="gap-3">
       {error ? <FormError message={error} /> : null}
       {pending ? (
-        <Text className="px-1 font-body text-base text-gray-600">
+        <Text className="px-1 font-body text-base text-muted">
           Your request is waiting for the owner.
         </Text>
       ) : null}

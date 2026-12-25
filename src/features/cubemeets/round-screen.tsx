@@ -37,11 +37,6 @@ import type { ScrambleData } from "./scrambles-api";
 import { ScramblesSheet } from "./scrambles-sheet";
 import { useRound } from "./use-round";
 
-// Qualifying rows: a filled green rank box (white number, a shape as well as a color) on a pale
-// green row. The rule line above the card carries the same box as its key.
-const QUALIFY = "#166534";
-const QUALIFY_ROW = "#ECFDF3";
-
 type OpenSheet = "people" | "edit" | "review" | "scrambles";
 type Question = "complete" | "reset" | "remove";
 
@@ -83,16 +78,16 @@ function Row({
       accessibilityLabel={onPress ? spoken + ". Opens entry." : spoken}
       onPress={onPress}
       disabled={!onPress}
-      style={qualifying ? { backgroundColor: QUALIFY_ROW } : undefined}
+      style={qualifying ? { backgroundColor: colors.goRow } : undefined}
       className={"min-h-[68px] flex-row items-center gap-3 px-4 py-3" + rowDivider(isFirst)}
     >
       <View
         className="h-8 w-8 items-center justify-center rounded-lg"
-        style={qualifying ? { backgroundColor: QUALIFY } : undefined}
+        style={qualifying ? { backgroundColor: colors.go } : undefined}
       >
         <Text
           className={
-            "font-heading-extrabold text-base " + (qualifying ? "text-white" : "text-primary")
+            "font-heading-extrabold text-base " + (qualifying ? "text-on-primary" : "text-primary")
           }
         >
           {row.rank ?? "\u2013"}
@@ -103,14 +98,14 @@ function Row({
         <Text numberOfLines={1} className="font-body-medium text-base text-ink">
           {row.name}
         </Text>
-        <Text className="font-body text-sm text-gray-600">
+        <Text className="font-body text-sm text-muted">
           {times.length === 0 ? "No attempts yet" : times.join("  ")}
         </Text>
       </View>
       <View className="items-end">
         <Text className="font-heading-extrabold text-base text-ink">{average}</Text>
         {single === "" ? null : (
-          <Text className="font-body text-sm text-gray-600">{"Best " + single}</Text>
+          <Text className="font-body text-sm text-muted">{"Best " + single}</Text>
         )}
       </View>
     </Pressable>
@@ -280,7 +275,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
               <Ionicons name="shuffle" size={22} color={colors.primary} />
               <View className="flex-1">
                 <Text className="font-body-medium text-base text-ink">Scrambles</Text>
-                <Text className="font-body text-sm text-gray-600">
+                <Text className="font-body text-sm text-muted">
                   {scramblesText(data.scrambles, FORMAT_ATTEMPTS[round.format])}
                 </Text>
               </View>
@@ -290,14 +285,14 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
         ) : null}
         <View className="gap-2">
           {data.canEnter && data.rows.length > 0 ? (
-            <Text className="px-1 font-body text-sm text-gray-600">
+            <Text className="px-1 font-body text-sm text-muted">
               Tap a person to enter their times.
             </Text>
           ) : null}
           {data.showRule ? (
             <View className="flex-row items-center gap-2 px-1">
-              <View className="h-3.5 w-3.5 rounded-sm" style={{ backgroundColor: QUALIFY }} />
-              <Text className="flex-1 font-body text-sm text-gray-600">
+              <View className="h-3.5 w-3.5 rounded-sm" style={{ backgroundColor: colors.go }} />
+              <Text className="flex-1 font-body text-sm text-muted">
                 {ruleText(round.rule) + (round.status === "ongoing" ? " \u00b7 live" : "")}
               </Text>
             </View>
@@ -365,7 +360,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
         round ? (
           <View className="mt-1 flex-row items-center gap-3">
             <StatusChip status={round.status} />
-            <Text className="font-body-medium text-base text-gray-600">
+            <Text className="font-body-medium text-base text-muted">
               {formatName(round.format)}
             </Text>
           </View>

@@ -4,13 +4,11 @@ import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { colors } from "@/theme/colors";
 
 import type { CommunityListItem } from "./communities-api";
 import { memberCountLabel } from "./community-card";
 import { CommunityEmblem } from "./community-emblem";
-
-// Tailwind gray-600, the same gray as the secondary text in the rest of the app.
-const GRAY_600 = "#4B5563";
 
 // The "Your communities" card on the Profile tab: one row per community (emblem, name, member
 // count, chevron) with an inset divider. Each row opens the community detail screen.
@@ -18,7 +16,7 @@ export function MyCommunitiesGroup({ items }: { items: CommunityListItem[] }) {
   if (items.length === 0) {
     return (
       <View style={CARD_SHADOW} className="rounded-2xl bg-card p-4">
-        <Text className="mb-4 text-center font-body text-base text-gray-600">
+        <Text className="mb-4 text-center font-body text-base text-muted">
           You aren&apos;t in a community yet.
         </Text>
         <Button
@@ -34,7 +32,7 @@ export function MyCommunitiesGroup({ items }: { items: CommunityListItem[] }) {
     <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
       {items.map((item, index) => (
         <View key={item.id}>
-          {index > 0 ? <View className="ml-[68px] h-px bg-ink/[0.08]" /> : null}
+          {index > 0 ? <View className="ml-[68px] h-px bg-line" /> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${item.name}, ${memberCountLabel(item.member_count)}`}
@@ -47,13 +45,13 @@ export function MyCommunitiesGroup({ items }: { items: CommunityListItem[] }) {
                 {item.name}
               </Text>
               <Text
-                className="font-body text-sm text-gray-600"
+                className="font-body text-sm text-muted"
                 style={{ fontVariant: ["tabular-nums"] }}
               >
                 {memberCountLabel(item.member_count)}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={GRAY_600} />
+            <Ionicons name="chevron-forward" size={20} color={colors.muted} />
           </Pressable>
         </View>
       ))}

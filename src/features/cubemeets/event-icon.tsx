@@ -1,4 +1,5 @@
 import { Text } from "react-native";
+import { colors } from "@/theme/colors";
 
 // One WCA event icon, drawn from the @cubing/icons font (MIT license, copy beside the font in
 // assets/fonts). This is the ONLY file that knows where the icons come from, so the source can
@@ -27,15 +28,12 @@ const GLYPHS: Record<string, string> = {
   "333mbf": "\uf107",
 };
 
-// Plain color string that mirrors the gray-700 token.
-const DEFAULT_COLOR = "#374151";
-
 // `name` is the spoken event name. `hidden` takes the icon out of the focus order (use it inside a
 // button whose own label already names the events). A code the font does not have draws nothing.
 export function EventIcon({
   code,
   size = 22,
-  color = DEFAULT_COLOR,
+  color = colors.neutral,
   name,
   hidden = false,
 }: {

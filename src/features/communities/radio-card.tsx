@@ -1,9 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
-
-// Same values as the `primary` and `ink` tokens (icons need plain color strings).
-const PRIMARY = "#2457F5";
-const INK = "#151A24";
+import { colors } from "@/theme/colors";
 
 type RadioCardProps = {
   title: string;
@@ -40,11 +37,11 @@ export function RadioCard({
       <Ionicons
         name={selected ? "radio-button-on" : "radio-button-off"}
         size={24}
-        color={selected ? PRIMARY : INK}
+        color={selected ? colors.primary : colors.ink}
       />
       <View className="ml-3 flex-1">
         <Text className="font-body-medium text-base text-ink">{title}</Text>
-        <Text className="font-body text-sm text-gray-600">{description}</Text>
+        <Text className="font-body text-sm text-muted">{description}</Text>
       </View>
     </Pressable>
   );

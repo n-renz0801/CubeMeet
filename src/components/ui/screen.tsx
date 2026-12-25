@@ -91,7 +91,7 @@ export function Screen({
         </ScrollView>
         {footer ? (
           <View
-            className="border-t border-ink/10 bg-card"
+            className="border-t border-line bg-card"
             style={{ paddingBottom: Math.max(insets.bottom, 12) }}
           >
             <View className="w-full max-w-[560px] self-center px-4 pt-3">{footer}</View>

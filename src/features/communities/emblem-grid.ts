@@ -1,11 +1,9 @@
+import { colors } from "@/theme/colors";
+
 // The default community picture: a 3x3 grid of sticker squares generated from the name.
 // The same name always gives the same grid (case and surrounding spaces are ignored, so renaming
 // "SPACED OUT" to "Spaced Out" does not change the picture). Only these four blues and the ink
 // color are used; cube colors stay reserved for meaning.
-export const EMBLEM_INK = "#151A24";
-export const EMBLEM_PRIMARY = "#2457F5";
-export const EMBLEM_MID = "#7FA1FF";
-export const EMBLEM_LIGHT = "#DCE9FF";
 
 // 32-bit FNV-1a hash of the text.
 function hashText(text: string): number {
@@ -35,13 +33,13 @@ export function emblemGrid(name: string): string[] {
   for (let i = 0; i < 9; i += 1) {
     const roll = random();
     if (roll < 0.12) {
-      cells.push(EMBLEM_INK);
+      cells.push(colors.ink);
     } else if (roll < 0.47) {
-      cells.push(EMBLEM_PRIMARY);
+      cells.push(colors.primary);
     } else if (roll < 0.72) {
-      cells.push(EMBLEM_MID);
+      cells.push(colors.tintMid);
     } else {
-      cells.push(EMBLEM_LIGHT);
+      cells.push(colors.tintLight);
     }
   }
   return cells;

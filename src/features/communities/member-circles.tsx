@@ -2,11 +2,7 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 
 import { avatarUrl } from "@/features/auth/avatar-api";
-
-// Same values as the `primary` token and a light blue tint of it (needs plain strings for the
-// background style), and Tailwind gray-200 for the "+n" circle.
-const TINT = "#DCE9FF";
-const COUNT_BG = "#E5E7EB";
+import { colors } from "@/theme/colors";
 
 const CIRCLE = 44;
 const OVERLAP = 14;
@@ -56,7 +52,7 @@ export function MemberCircles({ names, avatarPaths, total }: MemberCirclesProps)
             style={{
               width: CIRCLE,
               height: CIRCLE,
-              backgroundColor: TINT,
+              backgroundColor: colors.tintLight,
               marginLeft: index === 0 ? 0 : -OVERLAP,
               zIndex: 3 - index,
             }}
@@ -81,7 +77,7 @@ export function MemberCircles({ names, avatarPaths, total }: MemberCirclesProps)
           style={{
             width: CIRCLE,
             height: CIRCLE,
-            backgroundColor: COUNT_BG,
+            backgroundColor: colors.bone,
             marginLeft: shown.length === 0 ? 0 : -OVERLAP,
             zIndex: 0,
           }}
@@ -90,7 +86,7 @@ export function MemberCircles({ names, avatarPaths, total }: MemberCirclesProps)
             allowFontScaling={false}
             numberOfLines={1}
             adjustsFontSizeToFit
-            className="font-body-semibold text-xs text-gray-600"
+            className="font-body-semibold text-xs text-muted"
             style={{ fontVariant: ["tabular-nums"] }}
           >
             {"+" + extra.toLocaleString("en-US")}

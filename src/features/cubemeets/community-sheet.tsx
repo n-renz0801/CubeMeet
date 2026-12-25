@@ -12,9 +12,6 @@ import { colors } from "@/theme/colors";
 
 import type { OwnedCommunity } from "./cubemeets-api";
 
-// The unselected radio ring: about 3.4 to 1 on white. The selected one also carries a check.
-const RING = "#7C8DB5";
-
 // The choice: null means Independent (the default), otherwise a community the person owns. Only
 // the owner of a community may attach a Cubemeet to it (decisions section 9).
 export type CommunityChoice = { id: string; name: string } | null;
@@ -41,7 +38,7 @@ function RadioMark({ selected }: { selected: boolean }) {
       className="h-6 w-6 items-center justify-center rounded-full"
       style={{
         borderWidth: 2,
-        borderColor: selected ? colors.primary : RING,
+        borderColor: selected ? colors.primary : colors.faint,
         backgroundColor: selected ? colors.primary : "transparent",
       }}
     >
@@ -125,7 +122,7 @@ export function CommunitySheet({
             accessibilityLabel="Independent, not part of any community"
             onPress={() => setChoice(null)}
           >
-            <Text className="font-body text-sm text-gray-600">Not part of any community.</Text>
+            <Text className="font-body text-sm text-muted">Not part of any community.</Text>
           </ChoiceRow>
         </Card>
 
@@ -143,7 +140,7 @@ export function CommunitySheet({
             <Card>
               {communities.map((community, index) => (
                 <View key={community.id}>
-                  {index > 0 ? <View className="ml-[52px] h-px bg-ink/10" /> : null}
+                  {index > 0 ? <View className="ml-[52px] h-px bg-line" /> : null}
                   <ChoiceRow
                     selected={choice?.id === community.id}
                     label={community.name}
@@ -151,7 +148,7 @@ export function CommunitySheet({
                     onPress={() => setChoice({ id: community.id, name: community.name })}
                     leading={<CommunityEmblem name={community.name} size={44} />}
                   >
-                    <Text className="font-body text-sm text-gray-600">
+                    <Text className="font-body text-sm text-muted">
                       {memberText(community.memberCount)}
                     </Text>
                   </ChoiceRow>
@@ -160,7 +157,7 @@ export function CommunitySheet({
             </Card>
           </View>
         ) : (
-          <Text className="px-1 font-body text-base text-gray-600">
+          <Text className="px-1 font-body text-base text-muted">
             Communities you own show up here.
           </Text>
         )}

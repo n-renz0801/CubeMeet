@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { Pressable, Text, View } from "react-native";
+import { colors } from "@/theme/colors";
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");
@@ -49,14 +50,14 @@ export function PickerPanel({
       padding: "0 12px",
       fontSize: 16,
       borderRadius: 14,
-      border: "1px solid #C3CDEE",
-      backgroundColor: "#EEF2FF",
-      color: "#151A24",
+      border: "1px solid " + colors.line,
+      backgroundColor: colors.tint,
+      color: colors.ink,
     },
   });
 
   return (
-    <View className="mt-3 rounded-2xl bg-white p-2">
+    <View className="mt-3 rounded-2xl bg-card p-2">
       {input}
       <Pressable
         accessibilityRole="button"

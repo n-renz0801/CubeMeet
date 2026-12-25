@@ -117,7 +117,7 @@ export function AdvancementSheet({
                 <Text numberOfLines={1} className="font-body-medium text-base text-ink">
                   {person.name}
                 </Text>
-                <Text className="font-body text-sm text-gray-600">
+                <Text className="font-body text-sm text-muted">
                   {note === "" ? rank : rank + " \u00b7 " + note}
                 </Text>
               </View>

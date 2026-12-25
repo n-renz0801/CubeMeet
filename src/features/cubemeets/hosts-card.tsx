@@ -41,7 +41,7 @@ function HostRow({
         <Text numberOfLines={2} className="font-body-medium text-base text-ink">
           {title}
         </Text>
-        <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+        <Text numberOfLines={1} className="font-body text-sm text-muted">
           {subtitle}
         </Text>
       </View>

@@ -1,11 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-
-// Same values as the `on-primary` and `error` tokens in tailwind.config.js
-// (Ionicons needs plain color strings).
-const ON_PRIMARY = "#FFFFFF";
-const ERROR = "#C62828";
+import { colors } from "@/theme/colors";
 
 type CheckboxFieldProps = {
   // Spoken by screen readers for the box, for example "I agree to the Terms and the Privacy Policy".
@@ -32,7 +28,7 @@ export function CheckboxField({
     ? "border-primary bg-primary"
     : error
       ? "border-2 border-error bg-card"
-      : "border-gray-500 bg-card";
+      : "border-faint bg-card";
 
   return (
     <View className={disabled ? "opacity-60" : ""}>
@@ -46,7 +42,7 @@ export function CheckboxField({
           className="h-11 w-6 items-start justify-center"
         >
           <View className={`h-6 w-6 items-center justify-center rounded-md border ${boxClass}`}>
-            {checked ? <Ionicons name="checkmark" size={18} color={ON_PRIMARY} /> : null}
+            {checked ? <Ionicons name="checkmark" size={18} color={colors.onPrimary} /> : null}
           </View>
         </Pressable>
         <Text
@@ -58,7 +54,12 @@ export function CheckboxField({
       </View>
       {error ? (
         <View className="flex-row items-start gap-1.5">
-          <Ionicons name="alert-circle-outline" size={16} color={ERROR} style={{ marginTop: 2 }} />
+          <Ionicons
+            name="alert-circle-outline"
+            size={16}
+            color={colors.error}
+            style={{ marginTop: 2 }}
+          />
           <Text className="flex-1 font-body text-sm text-error">{error}</Text>
         </View>
       ) : null}

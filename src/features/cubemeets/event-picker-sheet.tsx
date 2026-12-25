@@ -88,7 +88,7 @@ export function EventPickerSheet({
             <>
               <Text
                 accessibilityRole="alert"
-                className="pb-1 text-center font-body text-base text-gray-600"
+                className="pb-1 text-center font-body text-base text-muted"
               >
                 {"You\u2019ll drop " +
                   dropped.map((event) => event.name).join(", ") +
@@ -137,9 +137,7 @@ export function EventPickerSheet({
             >
               <EventIcon code={event.code} hidden />
               <Text className="flex-1 font-body-medium text-base text-ink">{event.name}</Text>
-              {event.isEnded ? (
-                <Text className="font-body text-sm text-gray-600">Ended</Text>
-              ) : null}
+              {event.isEnded ? <Text className="font-body text-sm text-muted">Ended</Text> : null}
               <Ionicons
                 name={checked ? "checkbox" : "square-outline"}
                 size={24}

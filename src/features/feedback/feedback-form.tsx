@@ -16,11 +16,7 @@ import {
   type FeedbackCategory,
   type Screenshot,
 } from "@/features/feedback/feedback-api";
-
-// Same values as the `primary`, `success` and `ink` tokens (Ionicons needs plain color strings).
-const PRIMARY = "#2457F5";
-const SUCCESS = "#17803D";
-const INK = "#151A24";
+import { colors } from "@/theme/colors";
 
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 2000;
@@ -106,7 +102,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
                     if (!sending) setCategory(item.value);
                   }}
                   className={`min-h-[48px] flex-row items-center justify-between px-4 active:bg-ink/5 ${
-                    index > 0 ? "border-t border-ink/10" : ""
+                    index > 0 ? "border-t border-line" : ""
                   }`}
                 >
                   <Text
@@ -116,7 +112,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
                   >
                     {item.label}
                   </Text>
-                  {selected ? <Ionicons name="checkmark" size={20} color={PRIMARY} /> : null}
+                  {selected ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : null}
                 </Pressable>
               );
             })}
@@ -184,7 +180,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
                     className="absolute right-0 top-0 h-[44px] w-[44px] items-end p-1"
                   >
                     <View className="rounded-full bg-card">
-                      <Ionicons name="close-circle" size={24} color={INK} />
+                      <Ionicons name="close-circle" size={24} color={colors.ink} />
                     </View>
                   </Pressable>
                 </View>
@@ -197,12 +193,12 @@ export function FeedbackForm({ userId }: { userId: string }) {
                   style={THUMB}
                   className="items-center justify-center bg-primary/10 active:bg-primary/20"
                 >
-                  <Ionicons name="add" size={24} color={PRIMARY} />
+                  <Ionicons name="add" size={24} color={colors.primary} />
                   <Text className="font-body-medium text-sm text-primary">Add</Text>
                 </Pressable>
               ) : null}
             </View>
-            <Text className="mt-3 font-body text-sm text-gray-600">
+            <Text className="mt-3 font-body text-sm text-muted">
               Optional, up to {MAX_SCREENSHOTS}.
             </Text>
           </View>
@@ -249,7 +245,7 @@ function Confirmation({ sent }: { sent: Sent }) {
     <View className="gap-6">
       <View className="items-center gap-3 pt-4">
         <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-success/10">
-          <Ionicons name="checkmark-circle" size={44} color={SUCCESS} />
+          <Ionicons name="checkmark-circle" size={44} color={colors.success} />
         </View>
         <Text accessibilityRole="header" className="font-heading-extrabold text-lg text-ink">
           Feedback sent
@@ -257,8 +253,8 @@ function Confirmation({ sent }: { sent: Sent }) {
       </View>
       <Card>
         {rows.map(([label, value], index) => (
-          <View key={label} className={`px-4 py-3 ${index > 0 ? "border-t border-ink/10" : ""}`}>
-            <Text className="font-body text-sm text-gray-600">{label}</Text>
+          <View key={label} className={`px-4 py-3 ${index > 0 ? "border-t border-line" : ""}`}>
+            <Text className="font-body text-sm text-muted">{label}</Text>
             <Text selectable className="font-body-medium text-base text-ink">
               {value}
             </Text>

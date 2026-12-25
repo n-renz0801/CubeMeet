@@ -128,9 +128,7 @@ export function ConfirmDialog({
                 {title}
               </Text>
               {message ? (
-                <Text className="mt-2 text-center font-body text-base text-gray-600">
-                  {message}
-                </Text>
+                <Text className="mt-2 text-center font-body text-base text-muted">{message}</Text>
               ) : null}
               {failed ? (
                 <View className="mt-4">
@@ -150,7 +148,7 @@ export function ConfirmDialog({
                     editable={!working}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    className="min-h-[48px] rounded-lg border border-gray-500 px-3 font-body text-base text-ink"
+                    className="min-h-[48px] rounded-lg border border-faint px-3 font-body text-base text-ink"
                   />
                 </View>
               ) : null}

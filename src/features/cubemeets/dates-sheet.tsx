@@ -28,10 +28,6 @@ import {
   zoneInfo,
 } from "./time-zones";
 
-const FIELD_FILL = "#EEF2FF";
-// A subtle border (owner choice, 9 Dec 2026). Focus and error are 2 px.
-const FIELD_BORDER = "#C3CDEE";
-const CALLOUT_FILL = "#E3EAFB";
 // The time field only needs room for "10:25"; everything else goes to the date.
 const TIME_FIELD_WIDTH = 116;
 
@@ -73,11 +69,11 @@ function PickerField({
         alignItems: "center",
         gap: 8,
         paddingHorizontal: 12,
-        backgroundColor: FIELD_FILL,
+        backgroundColor: colors.tint,
         borderRadius: 10,
         borderCurve: "continuous",
         borderWidth: active || hasError ? 2 : 1,
-        borderColor: hasError ? colors.error : active ? colors.primary : FIELD_BORDER,
+        borderColor: hasError ? colors.error : active ? colors.primary : colors.line,
       }}
     >
       <Ionicons name={icon} size={20} color={hasError ? colors.error : colors.navy} />
@@ -126,7 +122,7 @@ function GroupHeading({
 
 // A hairline between the groups inside the one white card.
 function GroupDivider() {
-  return <View className="my-4 h-px bg-ink/10" />;
+  return <View className="my-4 h-px bg-line" />;
 }
 
 // Dates and time zone. One white card holds three groups separated by hairlines:
@@ -257,7 +253,7 @@ export function DatesSheet({
       >
         <Card>
           {matches.length === 0 ? (
-            <Text className="px-4 py-6 text-center font-body text-sm text-gray-600">
+            <Text className="px-4 py-6 text-center font-body text-sm text-muted">
               No time zone matches that.
             </Text>
           ) : (
@@ -287,9 +283,9 @@ export function DatesSheet({
                     alignItems: "center",
                     gap: 12,
                     paddingHorizontal: 16,
-                    backgroundColor: selected ? CALLOUT_FILL : undefined,
+                    backgroundColor: selected ? colors.tint : undefined,
                     borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                    borderTopColor: "rgba(21, 26, 36, 0.12)",
+                    borderTopColor: colors.line,
                   }}
                 >
                   <View className="h-6 w-6 items-center justify-center">
@@ -302,12 +298,12 @@ export function DatesSheet({
                       {item.city}
                     </Text>
                     {detail !== "" ? (
-                      <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+                      <Text numberOfLines={1} className="font-body text-sm text-muted">
                         {detail}
                       </Text>
                     ) : null}
                   </View>
-                  <Text className="font-body text-sm text-gray-600">
+                  <Text className="font-body text-sm text-muted">
                     {offsetLabel(offsetMinutes(refMs, item.id))}
                   </Text>
                 </Pressable>
@@ -326,7 +322,7 @@ export function DatesSheet({
       onClose={close}
       footer={<Button label="Confirm dates" large disabled={hasError} onPress={confirm} />}
     >
-      <Text className="mb-2 px-1 font-body text-sm text-gray-600">All fields are optional.</Text>
+      <Text className="mb-2 px-1 font-body text-sm text-muted">All fields are optional.</Text>
       <Card padded>
         <GroupHeading
           title="Start"
@@ -419,11 +415,11 @@ export function DatesSheet({
             alignItems: "center",
             gap: 8,
             paddingHorizontal: 12,
-            backgroundColor: FIELD_FILL,
+            backgroundColor: colors.tint,
             borderRadius: 10,
             borderCurve: "continuous",
             borderWidth: 1,
-            borderColor: FIELD_BORDER,
+            borderColor: colors.line,
           }}
         >
           <Ionicons name="globe-outline" size={20} color={colors.navy} />
@@ -435,7 +431,7 @@ export function DatesSheet({
       </Card>
 
       {hasError ? null : preview.kind === "ready" ? (
-        <View style={{ backgroundColor: CALLOUT_FILL }} className="mt-4 rounded-2xl p-4">
+        <View style={{ backgroundColor: colors.tint }} className="mt-4 rounded-2xl p-4">
           <View className="flex-row items-center gap-2">
             <Ionicons name="eye-outline" size={18} color={colors.navy} />
             <Text className="font-body-medium text-sm" style={{ color: colors.navy }}>
@@ -448,13 +444,13 @@ export function DatesSheet({
           <Text className="mt-0.5 font-body-semibold text-base" style={{ color: colors.ink }}>
             {preview.timeLine}
           </Text>
-          <Text className="mt-2 font-body text-sm text-gray-600">
+          <Text className="mt-2 font-body text-sm text-muted">
             {preview.original ?? "People in other time zones see this in their own local time."}
           </Text>
         </View>
       ) : (
         <View
-          style={{ backgroundColor: CALLOUT_FILL }}
+          style={{ backgroundColor: colors.tint }}
           className="mt-4 flex-row items-start gap-3 rounded-2xl p-4"
         >
           <Ionicons name="information-circle-outline" size={22} color={colors.navy} />
@@ -462,7 +458,7 @@ export function DatesSheet({
             <Text className="font-body-semibold text-base" style={{ color: colors.ink }}>
               {preview.kind === "needsTime" ? "Add a start time" : "Dates aren\u2019t set"}
             </Text>
-            <Text className="mt-0.5 font-body text-sm text-gray-600">
+            <Text className="mt-0.5 font-body text-sm text-muted">
               {preview.kind === "needsTime"
                 ? "Then you can see how it looks in other time zones."
                 : "People will see that they\u2019re not set."}

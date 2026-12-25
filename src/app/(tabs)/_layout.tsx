@@ -1,21 +1,15 @@
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-
-// Same values as the `ink`, `primary` and `card` tokens in tailwind.config.js.
-// NativeTabs needs plain color strings, not classes.
-const INK = "#151A24";
-const PRIMARY = "#2457F5";
-const PRIMARY_TINT = "rgba(36, 87, 245, 0.12)";
-const CARD = "#FFFFFF";
+import { colors } from "@/theme/colors";
 
 export default function TabsLayout() {
   return (
     <NativeTabs
-      backgroundColor={CARD}
-      iconColor={{ default: INK, selected: PRIMARY }}
-      indicatorColor={PRIMARY_TINT}
+      backgroundColor={colors.onPrimary}
+      iconColor={{ default: colors.ink, selected: colors.primary }}
+      indicatorColor={colors.tint}
       labelStyle={{
-        default: { color: INK, fontFamily: "InstrumentSans_600SemiBold" },
-        selected: { color: PRIMARY, fontFamily: "InstrumentSans_600SemiBold" },
+        default: { color: colors.ink, fontFamily: "InstrumentSans_600SemiBold" },
+        selected: { color: colors.primary, fontFamily: "InstrumentSans_600SemiBold" },
       }}
     >
       <NativeTabs.Trigger name="index">

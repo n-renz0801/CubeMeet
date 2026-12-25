@@ -6,10 +6,10 @@ import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { EventIcon } from "@/features/cubemeets/event-icon";
+import { colors } from "@/theme/colors";
 
 import { fetchCommunityRecords, formatRecordTime, type CommunityHolder } from "./records-api";
 
-const DIVIDER = "rgba(21,26,36,0.08)";
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
 const FAILED_MESSAGE = "We couldn't load community records. Check your connection and try again.";
 
@@ -74,7 +74,7 @@ export function CommunityRecords({ communityId, reloadKey }: CommunityRecordsPro
     body = (
       <View style={CARD_SHADOW} className="rounded-2xl bg-card">
         {state.records.length === 0 ? (
-          <Text className="px-4 py-5 text-center font-body text-base text-gray-600">
+          <Text className="px-4 py-5 text-center font-body text-base text-muted">
             No records yet. They count after a Cubemeet is concluded.
           </Text>
         ) : (
@@ -109,14 +109,14 @@ function HolderRow({ record, isFirst }: { record: CommunityHolder; isFirst: bool
       accessibilityHint="Opens the Cubemeet"
       onPress={() => router.push({ pathname: "/cubemeet", params: { id: record.cubemeetId } })}
       className="min-h-[60px] flex-row items-center gap-3 px-4 py-2 active:opacity-70"
-      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: DIVIDER }}
+      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: colors.line }}
     >
       <EventIcon code={record.code} size={20} hidden />
       <View className="flex-1">
         <Text numberOfLines={1} className="font-body-medium text-base text-ink">
           {record.eventName} {record.type}
         </Text>
-        <Text numberOfLines={1} className="font-body text-sm text-gray-600">
+        <Text numberOfLines={1} className="font-body text-sm text-muted">
           {record.holderName}
         </Text>
       </View>

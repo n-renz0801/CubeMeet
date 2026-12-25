@@ -93,7 +93,7 @@ export function GenerateScramblesModal({
           {stopped ? null : <ActivityIndicator size="large" color={colors.primary} />}
           <Text
             accessibilityLiveRegion="polite"
-            className="text-center font-body text-base text-gray-600"
+            className="text-center font-body text-base text-muted"
           >
             {stopped
               ? "Your Cubemeet was created. Generate the rest from each round\u2019s Scrambles sheet."

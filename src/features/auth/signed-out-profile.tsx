@@ -42,7 +42,7 @@ export function SignedOutProfile() {
           >
             Log in to see your profile
           </Text>
-          <Text className="mt-2 text-center font-body text-base leading-6 text-gray-600">
+          <Text className="mt-2 text-center font-body text-base leading-6 text-muted">
             Create an account to build your cubing profile.
           </Text>
         </View>

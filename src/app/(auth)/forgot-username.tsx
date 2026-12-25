@@ -57,7 +57,7 @@ export default function ForgotUsernameScreen() {
             <Text className="font-body-semibold">{sentTo}</Text>
             {", we've sent its username to that address."}
           </Text>
-          <Text className="mb-6 font-body text-base leading-6 text-gray-600">
+          <Text className="mb-6 font-body text-base leading-6 text-muted">
             It can take a few minutes, so check your spam folder too. We send at most one email an
             hour.
           </Text>

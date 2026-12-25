@@ -88,19 +88,19 @@ function EventCard({
             ". Opens the round."
           }
           onPress={() => onOpenRound(round)}
-          className="min-h-[60px] flex-row items-center gap-3 border-t border-ink/[0.08] px-4 py-2 active:bg-ink/5"
+          className="min-h-[60px] flex-row items-center gap-3 border-t border-line px-4 py-2 active:bg-ink/5"
         >
           <View className="flex-1">
             <Text className="font-body-medium text-base text-ink">{"Round " + round.number}</Text>
-            <Text className="font-body text-sm text-gray-600">{formatName(round.format)}</Text>
+            <Text className="font-body text-sm text-muted">{formatName(round.format)}</Text>
           </View>
           <StatusChip status={round.status} />
           <Ionicons name="chevron-forward" size={20} color={colors.muted} />
         </Pressable>
       ))}
       {rounds.length === 0 ? (
-        <View className="min-h-[52px] flex-row items-center border-t border-ink/[0.08] px-4">
-          <Text className="flex-1 font-body text-base text-gray-600">No rounds yet</Text>
+        <View className="min-h-[52px] flex-row items-center border-t border-line px-4">
+          <Text className="flex-1 font-body text-base text-muted">No rounds yet</Text>
           {onAddRound ? (
             <Pressable
               accessibilityRole="button"

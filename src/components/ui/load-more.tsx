@@ -9,7 +9,7 @@ export function LoadMore({ state, onPress }: { state: MoreState; onPress: () => 
   return (
     <View className="mt-4 items-center">
       {state === "error" ? (
-        <Text className="mb-2 text-center font-body text-base text-gray-600">
+        <Text className="mb-2 text-center font-body text-base text-muted">
           Couldn&apos;t load more.
         </Text>
       ) : null}

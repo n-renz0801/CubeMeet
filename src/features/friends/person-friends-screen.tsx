@@ -7,13 +7,11 @@ import { CountPill } from "@/components/ui/count-pill";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useSession } from "@/features/auth/auth-provider";
+import { colors } from "@/theme/colors";
 
 import { fetchFriendsOf, type PersonFriendsResult } from "./friends-list-api";
 import { groupByLetter } from "./group-by-letter";
 import { FriendRow } from "./people-rows";
-
-// Same value as the `primary` token (the spinner needs a plain color string).
-const PRIMARY = "#2457F5";
 
 type LoadState = { kind: "loading" } | PersonFriendsResult;
 
@@ -80,7 +78,7 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
   } else if (state.kind === "loading") {
     body = (
       <StateBlock>
-        <ActivityIndicator accessibilityLabel="Loading friends" color={PRIMARY} />
+        <ActivityIndicator accessibilityLabel="Loading friends" color={colors.primary} />
       </StateBlock>
     );
   } else if (state.kind === "not_found") {
@@ -104,7 +102,7 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
               accessibilityRole="header"
               className={
                 (groupIndex === 0 ? "mt-0" : "mt-3") +
-                " mb-1 px-2 font-body-medium text-sm text-gray-600"
+                " mb-1 px-2 font-body-medium text-sm text-muted"
               }
             >
               {group.letter}

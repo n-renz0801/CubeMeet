@@ -22,9 +22,7 @@ import {
   RESEND_COOLDOWN_SECONDS,
   digitsOnly,
 } from "@/features/auth/verify-email-api";
-
-// Same value as the `success` token in tailwind.config.js (Ionicons needs a plain color string).
-const SUCCESS = "#17803D";
+import { colors } from "@/theme/colors";
 
 // The session exists once the code worked, so the screens that opened on top of the tabs are
 // closed all the way down. Falls back to the home route if there is nothing to dismiss.
@@ -166,7 +164,7 @@ export default function ResetPasswordScreen() {
               <Ionicons
                 name="checkmark-circle-outline"
                 size={16}
-                color={SUCCESS}
+                color={colors.success}
                 style={{ marginTop: 2 }}
               />
               <Text className="flex-1 font-body-medium text-sm text-success">New code sent.</Text>
@@ -232,7 +230,7 @@ export default function ResetPasswordScreen() {
           </View>
 
           <View className="mt-4 flex-row flex-wrap items-center justify-center">
-            <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
+            <Text className="font-body text-sm text-muted">Wrong address? </Text>
             <Pressable
               accessibilityRole="link"
               onPress={changeEmail}

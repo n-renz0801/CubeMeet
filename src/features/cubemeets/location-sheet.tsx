@@ -1,4 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -7,8 +6,6 @@ import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { colors } from "@/theme/colors";
-
-const TRACK_FILL = "#E3EAFB";
 
 const VENUE_MAX = 100;
 const ADDRESS_MAX = 200;
@@ -91,17 +88,7 @@ function TypeSegment({
       onPress={onPress}
       style={{ flex: 1, borderRadius: 9, overflow: "hidden" }}
     >
-      {selected ? (
-        <LinearGradient
-          colors={[colors.navy, "#2F5FE0"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-        >
-          {content}
-        </LinearGradient>
-      ) : (
-        content
-      )}
+      {selected ? <View className="bg-primary">{content}</View> : content}
     </Pressable>
   );
 }
@@ -148,7 +135,7 @@ export function LocationSheet({
         <View
           accessibilityRole="tablist"
           style={{
-            backgroundColor: TRACK_FILL,
+            backgroundColor: colors.tint,
             borderRadius: 12,
             padding: 3,
             flexDirection: "row",
@@ -234,7 +221,7 @@ export function LocationSheet({
         </Card>
       ) : null}
       {value.type === "none" ? (
-        <Text className="px-1 py-2 font-body text-base leading-6 text-gray-600">
+        <Text className="px-1 py-2 font-body text-base leading-6 text-muted">
           {"You can add it later. People will see that it isn\u2019t set."}
         </Text>
       ) : null}

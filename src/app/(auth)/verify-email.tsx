@@ -16,9 +16,7 @@ import {
   resendSignupCode,
   verifySignupCode,
 } from "@/features/auth/verify-email-api";
-
-// Same value as the `success` token in tailwind.config.js (Ionicons needs a plain color string).
-const SUCCESS = "#17803D";
+import { colors } from "@/theme/colors";
 
 export default function VerifyEmailScreen() {
   const params = useLocalSearchParams<{ email?: string; from?: string }>();
@@ -114,7 +112,7 @@ export default function VerifyEmailScreen() {
               <Ionicons
                 name="checkmark-circle-outline"
                 size={16}
-                color={SUCCESS}
+                color={colors.success}
                 style={{ marginTop: 2 }}
               />
               <Text className="flex-1 font-body-medium text-sm text-success">New code sent.</Text>
@@ -152,7 +150,7 @@ export default function VerifyEmailScreen() {
           {fromLogin ? null : (
             <>
               <View className="mt-4 flex-row flex-wrap items-center justify-center">
-                <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
+                <Text className="font-body text-sm text-muted">Wrong address? </Text>
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => router.replace("/sign-up")}
@@ -165,7 +163,7 @@ export default function VerifyEmailScreen() {
               </View>
 
               <View className="flex-row flex-wrap items-center justify-center">
-                <Text className="font-body text-sm text-gray-600">Already have an account? </Text>
+                <Text className="font-body text-sm text-muted">Already have an account? </Text>
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => router.replace("/login")}

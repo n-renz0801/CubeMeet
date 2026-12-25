@@ -107,7 +107,7 @@ export function TransferOwnershipScreen({
     body = (
       <View className="gap-5">
         <View className="gap-3">
-          <Text className="px-1 font-body text-base leading-6 text-gray-600">
+          <Text className="px-1 font-body text-base leading-6 text-muted">
             Choose the new owner. They must accept first.
           </Text>
           <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
@@ -136,7 +136,7 @@ export function TransferOwnershipScreen({
       onBack={goBack}
       headerContent={
         state.status === "ready" ? (
-          <Text numberOfLines={2} className="font-body text-base text-gray-600">
+          <Text numberOfLines={2} className="font-body text-base text-muted">
             {"of " + state.data.communityName}
           </Text>
         ) : null
@@ -200,7 +200,7 @@ function WaitingRequest({
 
   return (
     <View className="gap-3">
-      <Text className="px-1 font-body text-base leading-6 text-gray-600">
+      <Text className="px-1 font-body text-base leading-6 text-muted">
         You stay the owner until they accept.
       </Text>
       <Card>
@@ -213,9 +213,7 @@ function WaitingRequest({
             avatarPath: person?.avatarPath ?? null,
           }}
           isFirst
-          below={
-            <Text className="font-body-medium text-sm text-gray-600">Waiting for an answer</Text>
-          }
+          below={<Text className="font-body-medium text-sm text-muted">Waiting for an answer</Text>}
         />
       </Card>
       {error ? <FormError message={error} /> : null}

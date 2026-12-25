@@ -1,11 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, View, useWindowDimensions } from "react-native";
-
-// Same values as the `success` and `error` tokens in tailwind.config.js, and gray-600 for the
-// unmet icon (Ionicons needs plain color strings).
-const SUCCESS = "#17803D";
-const ERROR = "#C62828";
-const MUTED = "#4B5563";
+import { colors } from "@/theme/colors";
 
 // At this text scale and above, the two columns become one so labels do not get cramped.
 const ONE_COLUMN_FONT_SCALE = 1.3;
@@ -35,12 +30,12 @@ export function RuleChecklist({ rules, failed = false }: RuleChecklistProps) {
           : unmetFailed
             ? "alert-circle"
             : "ellipse-outline";
-        const iconColor = rule.met ? SUCCESS : unmetFailed ? ERROR : MUTED;
+        const iconColor = rule.met ? colors.success : unmetFailed ? colors.error : colors.muted;
         const textClass = rule.met
           ? "font-body-medium text-success"
           : unmetFailed
             ? "font-body text-error"
-            : "font-body text-gray-600";
+            : "font-body text-muted";
 
         return (
           <View

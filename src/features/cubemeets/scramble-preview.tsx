@@ -1,6 +1,8 @@
 import { View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 
+import { colors } from "@/theme/colors";
+
 import { PuzzlePicture } from "./puzzle-picture";
 
 type Vec = [number, number, number];
@@ -124,7 +126,7 @@ export function ScramblePreview({ event, scramble }: { event: string; scramble?:
               width={0.92}
               height={0.92}
               fill={sticker.color}
-              stroke="#151A24"
+              stroke={colors.ink}
               strokeWidth={0.06}
             />
           );

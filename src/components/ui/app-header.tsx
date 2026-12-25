@@ -41,7 +41,7 @@ export function AppHeader({
 
   return (
     <View
-      className="border-b border-ink/10 bg-card pb-3"
+      className="border-b border-line bg-card pb-3"
       style={{ paddingTop: insets.top + (onBack ? 0 : TAB_BAR_ROOM) + 8 }}
     >
       <View className="w-full max-w-[560px] self-center px-4">

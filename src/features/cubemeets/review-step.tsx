@@ -126,7 +126,7 @@ export function ReviewStep({
             {name === "" ? "Untitled Cubemeet" : name}
           </Text>
           {description !== "" ? (
-            <Text numberOfLines={3} className="mt-1 font-body text-base text-gray-600">
+            <Text numberOfLines={3} className="mt-1 font-body text-base text-muted">
               {description}
             </Text>
           ) : null}
@@ -139,7 +139,7 @@ export function ReviewStep({
               muted={dates.detail === null}
             />
             {zoneNote ? (
-              <Text className="mb-3 font-body text-sm text-gray-600">{zoneNote}</Text>
+              <Text className="mb-3 font-body text-sm text-muted">{zoneNote}</Text>
             ) : null}
             <Hairline />
             <InfoRow
@@ -169,7 +169,7 @@ export function ReviewStep({
           onEdit={onEditEvents}
         >
           {events.length === 0 ? (
-            <Text className="p-4 font-body text-base text-gray-600">
+            <Text className="p-4 font-body text-base text-muted">
               None yet. You can add them later.
             </Text>
           ) : (
@@ -183,9 +183,9 @@ export function ReviewStep({
                 </View>
                 <View className="flex-1">
                   <Text className="font-body-medium text-base text-ink">{event.name}</Text>
-                  <Text className="font-body text-sm text-gray-600">{line}</Text>
+                  <Text className="font-body text-sm text-muted">{line}</Text>
                   {notes.map((note) => (
-                    <Text key={note} className="font-body text-sm text-gray-600">
+                    <Text key={note} className="font-body text-sm text-muted">
                       {note}
                     </Text>
                   ))}
@@ -195,7 +195,7 @@ export function ReviewStep({
           )}
         </Section>
         {events.length > 0 ? (
-          <Text className="px-1 font-body text-sm text-gray-600">
+          <Text className="px-1 font-body text-sm text-muted">
             {"One scramble per solve, plus " +
               DEFAULT_SPARES +
               " spares in each round" +
