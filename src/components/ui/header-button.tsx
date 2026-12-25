@@ -4,7 +4,7 @@ import { Pressable } from "react-native";
 
 import { colors } from "@/theme/colors";
 
-// A round icon button in the blue header, for example "+" on a tab.
+// A round icon button in the header, for example "+" on a tab.
 export function HeaderButton({
   icon,
   label,
@@ -20,10 +20,9 @@ export function HeaderButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={2}
-      className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
+      className="h-11 w-11 items-center justify-center rounded-full bg-primary/10 active:bg-primary/20"
     >
-      <Ionicons name={icon} size={26} color={colors.onPrimary} />
+      <Ionicons name={icon} size={26} color={colors.primary} />
     </Pressable>
   );
 }

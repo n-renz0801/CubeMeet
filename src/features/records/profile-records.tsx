@@ -106,7 +106,7 @@ export function ProfileRecords({ userId }: { userId: string }) {
               accessibilityLabel={`${figure.label}: ${figure.value}`}
               className="flex-1 items-center"
             >
-              <Text style={TABULAR} className="font-heading-extrabold text-2xl text-ink">
+              <Text style={TABULAR} className="font-heading-extrabold text-xl text-ink">
                 {figure.value}
               </Text>
               <Text
@@ -132,8 +132,20 @@ export function ProfileRecords({ userId }: { userId: string }) {
             <View>
               <View className="flex-row items-center gap-3 px-4 pt-3">
                 <Text className="flex-1 font-body text-sm text-gray-600">Event</Text>
-                <Text className="w-[72px] text-right font-body text-sm text-gray-600">Single</Text>
-                <Text className="w-[72px] text-right font-body text-sm text-gray-600">Average</Text>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.3}
+                  className="w-[76px] text-right font-body text-sm text-gray-600"
+                >
+                  Single
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.3}
+                  className="w-[76px] text-right font-body text-sm text-gray-600"
+                >
+                  Average
+                </Text>
                 <View className="w-4" />
               </View>
               {personal.map((record, index) => (
@@ -183,10 +195,10 @@ function PersonalRow({ record, isFirst }: { record: PersonalRecord; isFirst: boo
             {record.name}
           </Text>
         </View>
-        <Text style={TABULAR} className="w-[72px] text-right font-body-semibold text-base text-ink">
+        <Text style={TABULAR} className="w-[76px] text-right font-body-semibold text-base text-ink">
           {single ?? "\u2013"}
         </Text>
-        <Text style={TABULAR} className="w-[72px] text-right font-body-semibold text-base text-ink">
+        <Text style={TABULAR} className="w-[76px] text-right font-body-semibold text-base text-ink">
           {average ?? "\u2013"}
         </Text>
         <View className="w-4 items-center">
@@ -209,7 +221,7 @@ function RecordLink({ label, detail }: { label: string; detail: RecordDetail }) 
       accessibilityRole="link"
       accessibilityHint="Opens the Cubemeet"
       onPress={() => router.push({ pathname: "/cubemeet", params: { id: detail.cubemeetId } })}
-      className="min-h-[44px] flex-row items-center gap-3 rounded-[10px] bg-surface px-3 py-2 active:opacity-70 mb-2"
+      className="min-h-[44px] flex-row items-center gap-3 rounded-lg bg-surface px-3 py-2 active:opacity-70 mb-2"
     >
       <View className="flex-1">
         <Text numberOfLines={1} className="font-body-medium text-sm text-ink">

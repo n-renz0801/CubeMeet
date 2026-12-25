@@ -122,7 +122,7 @@ export function ReviewStep({
         onEdit={onEditDetails}
       >
         <View className="px-4 pb-1 pt-4">
-          <Text className="font-heading-extrabold text-[22px] leading-7 text-ink">
+          <Text className="font-heading-extrabold text-lg text-ink">
             {name === "" ? "Untitled Cubemeet" : name}
           </Text>
           {description !== "" ? (

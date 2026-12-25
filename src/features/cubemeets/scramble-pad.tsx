@@ -54,7 +54,7 @@ function Key({
       disabled={disabled}
       onPress={onPress}
       className={
-        "min-h-[44px] flex-1 items-center justify-center rounded-[10px] bg-card active:bg-primary/10" +
+        "min-h-[44px] flex-1 items-center justify-center rounded-lg bg-card active:bg-primary/10" +
         (disabled ? " opacity-60" : "")
       }
     >
@@ -81,7 +81,7 @@ export function ScramblePad({
   const last = moves[moves.length - 1];
   return (
     <View className="gap-1.5">
-      <View className="min-h-[44px] justify-center rounded-[10px] bg-card px-3 py-2">
+      <View className="min-h-[44px] justify-center rounded-lg bg-card px-3 py-2">
         <Text
           accessibilityLiveRegion="polite"
           className={"font-body-medium text-base " + (last ? "text-ink" : "text-gray-600")}

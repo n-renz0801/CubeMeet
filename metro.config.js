@@ -3,4 +3,6 @@ const { withNativeWind } = require("nativewind/metro");
 
 const config = getDefaultConfig(__dirname);
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+// inlineRem: phones use the same 16 px base as the web, so `h-11` is 44 px everywhere (NativeWind's
+// default on phones is 14).
+module.exports = withNativeWind(config, { input: "./global.css", inlineRem: 16 });

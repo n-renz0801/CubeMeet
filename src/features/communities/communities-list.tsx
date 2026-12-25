@@ -2,11 +2,10 @@ import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, Text, View } from "react-native";
 
+import { AppHeader } from "@/components/ui/app-header";
 import { Button } from "@/components/ui/button";
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
 import { HeaderButton } from "@/components/ui/header-button";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
-import { useLightStatusBar } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
@@ -56,8 +55,6 @@ export function CommunitiesList({ userId }: { userId: string }) {
       cancelled = true;
     };
   }, [userId, attempt]);
-
-  useLightStatusBar();
 
   useEffect(() => {
     let cancelled = false;
@@ -126,10 +123,11 @@ export function CommunitiesList({ userId }: { userId: string }) {
   }
 
   return (
-    <View className="flex-1 bg-surface">
-      <GradientHeader
+    <View className="flex-1 bg-card">
+      <AppHeader
         title="Communities"
         large
+        showBell
         right={
           <HeaderButton
             icon="add"
@@ -138,58 +136,49 @@ export function CommunitiesList({ userId }: { userId: string }) {
           />
         }
       />
-      <View
-        className="flex-1 overflow-hidden bg-surface"
-        style={{ marginTop: -HEADER_OVERLAP, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}
-      >
-        <FlatList
-          className="w-full max-w-[560px] self-center"
-          data={items}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <CommunityCard
-              community={item}
-              joined={joined.has(item.id)}
-              onPress={() => openCommunity(item.id)}
-            />
-          )}
-          ListHeaderComponent={
-            <View>
-              <View className="mb-4">
-                <SearchField
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Search communities"
-                />
-              </View>
-              {ready && !searching && mine.length > 0 ? (
-                <View className="mb-6">
-                  <SectionHeading icon="people" title="Your communities" />
-                  <MyCommunitiesGroup items={mine} />
-                </View>
-              ) : null}
-              {ready && items.length > 0 ? (
-                <SectionHeading
-                  icon={searching ? "search" : "compass"}
-                  title={
-                    searching
-                      ? "Results (" + items.length + ")"
-                      : mine.length > 0
-                        ? "Discover"
-                        : "All communities"
-                  }
-                />
-              ) : null}
+      <FlatList
+        className="w-full max-w-[560px] self-center"
+        data={items}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <CommunityCard
+            community={item}
+            joined={joined.has(item.id)}
+            onPress={() => openCommunity(item.id)}
+          />
+        )}
+        ListHeaderComponent={
+          <View>
+            <View className="mb-4">
+              <SearchField value={query} onChangeText={setQuery} placeholder="Search communities" />
             </View>
-          }
-          ListEmptyComponent={empty}
-          ItemSeparatorComponent={Separator}
-          contentContainerClassName="px-4 pt-6"
-          contentContainerStyle={{ paddingBottom: 32 }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-        />
-      </View>
+            {ready && !searching && mine.length > 0 ? (
+              <View className="mb-6">
+                <SectionHeading icon="people" title="Your communities" />
+                <MyCommunitiesGroup items={mine} />
+              </View>
+            ) : null}
+            {ready && items.length > 0 ? (
+              <SectionHeading
+                icon={searching ? "search" : "compass"}
+                title={
+                  searching
+                    ? "Results (" + items.length + ")"
+                    : mine.length > 0
+                      ? "Discover"
+                      : "All communities"
+                }
+              />
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={empty}
+        ItemSeparatorComponent={Separator}
+        contentContainerClassName="px-4 pt-6"
+        contentContainerStyle={{ paddingBottom: 32 }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      />
     </View>
   );
 }

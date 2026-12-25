@@ -10,11 +10,13 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated, { SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/theme/colors";
 
-// The one bottom sheet of the app: 28 px top corners, a title and a close circle, a scrolling
+// The one bottom sheet of the app. The page behind it dims while the sheet slides up (it just appears
+// when the phone asks for less motion). It has 28 px top corners, a title and a close circle, a scrolling
 // body and an optional footer that stays in view (for the confirm button).
 export function Sheet({
   visible,
@@ -44,7 +46,7 @@ export function Sheet({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}
       onDismiss={onDismiss}
@@ -62,10 +64,11 @@ export function Sheet({
           behavior="padding"
           style={{ flex: 1, justifyContent: "flex-end" }}
         >
-          <View
+          <Animated.View
+            entering={SlideInDown.duration(220)}
             accessibilityViewIsModal
             style={{
-              backgroundColor: colors.surface,
+              backgroundColor: colors.onPrimary,
               borderTopLeftRadius: 28,
               borderTopRightRadius: 28,
               paddingBottom: Math.max(insets.bottom, 12) + 8,
@@ -76,16 +79,11 @@ export function Sheet({
               flexShrink: 1,
             }}
           >
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              className="mb-3 mt-2 h-1.5 w-10 self-center rounded-full bg-ink/20"
-            />
-            <View className="flex-row items-center justify-between gap-3 px-4 pb-3">
+            <View className="flex-row items-center justify-between gap-3 px-4 pb-3 pt-4">
               <Text
                 accessibilityRole="header"
                 numberOfLines={2}
-                className="flex-1 font-heading-extrabold text-[22px] leading-7 text-ink"
+                className="flex-1 font-heading-extrabold text-lg text-ink"
               >
                 {title}
               </Text>
@@ -108,7 +106,7 @@ export function Sheet({
               {children}
             </ScrollView>
             {footer ? <View className="px-4 pt-3">{footer}</View> : null}
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
       </View>
     </Modal>

@@ -1,17 +1,13 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
-import { HEADER_END, HEADER_START } from "@/components/ui/gradient-header";
+import { colors } from "@/theme/colors";
 
 import type { CommunityTransfer } from "./community-detail-api";
 import { respondToOwnershipTransfer } from "./community-transfers-api";
-
-// Navy at 30 percent, the same fill as the chips on the community header.
-const DECLINE_FILL = "rgba(11,31,102,0.30)";
-const ON_PRIMARY = "#FFFFFF";
 
 type TransferCardProps = {
   communityId: string;
@@ -21,8 +17,8 @@ type TransferCardProps = {
   onChanged: () => void;
 };
 
-// The card for the person who is offered ownership: a gradient card with a crown circle,
-// "<name> wants to make you the owner", a white Accept and a navy-tint Decline. There is no second
+// The card for the person who is offered ownership: a pale blue card with a crown circle,
+// "<name> wants to make you the owner", Accept and Decline. There is no second
 // confirmation (approved design). It is shown instead of an invitation card.
 export function TransferCard({ communityId, transfer, onChanged }: TransferCardProps) {
   // Which button is running. It stays set after a success until the reload replaces this card.
@@ -45,95 +41,44 @@ export function TransferCard({ communityId, transfer, onChanged }: TransferCardP
 
   return (
     <View>
-      <LinearGradient
-        colors={[HEADER_START, HEADER_END]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={{ borderRadius: 16, overflow: "hidden", padding: 16 }}
-      >
+      <View className="rounded-2xl bg-primary/10 p-4">
         <View accessible accessibilityLabel={headline} className="flex-row items-center">
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            className="h-11 w-11 items-center justify-center rounded-full bg-white/20"
+            className="h-11 w-11 items-center justify-center rounded-full bg-card"
           >
-            <MaterialCommunityIcons name="crown-outline" size={24} color={ON_PRIMARY} />
+            <MaterialCommunityIcons name="crown" size={24} color={colors.primary} />
           </View>
-          <Text className="ml-3 flex-1 font-body-medium text-base leading-6 text-on-primary">
-            {headline}
-          </Text>
+          <Text className="ml-3 flex-1 font-body-medium text-base text-ink">{headline}</Text>
         </View>
         <View className="mt-4 flex-row gap-3">
           <View className="flex-1">
-            <CardButton
+            <Button
               label="Accept"
-              tone="light"
+              large
               loading={running === "accept"}
               disabled={running === "decline"}
               onPress={() => void answer(true)}
             />
           </View>
           <View className="flex-1">
-            <CardButton
+            <Button
               label="Decline"
-              tone="dark"
+              variant="tonal"
+              large
               loading={running === "decline"}
               disabled={running === "accept"}
               onPress={() => void answer(false)}
             />
           </View>
         </View>
-      </LinearGradient>
+      </View>
       {error ? (
         <View className="mt-3">
           <FormError message={error} />
         </View>
       ) : null}
     </View>
-  );
-}
-
-type CardButtonProps = {
-  label: string;
-  // light: white fill with blue text (Accept). dark: navy tint with white text (Decline).
-  tone: "light" | "dark";
-  loading: boolean;
-  disabled: boolean;
-  onPress: () => void;
-};
-
-// The two buttons on the gradient. The shared Button has no variant for a colored surface, so
-// this small one is private to the card. Same 48 px height and 8 px corners as the shared Button.
-function CardButton({ label, tone, loading, disabled, onPress }: CardButtonProps) {
-  const light = tone === "light";
-  const inactive = loading || disabled;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy: loading, disabled }}
-      onPress={inactive ? undefined : onPress}
-      className={
-        (light
-          ? "min-h-[48px] items-center justify-center rounded-lg bg-white px-4 active:opacity-90"
-          : "min-h-[48px] items-center justify-center rounded-lg px-4 active:opacity-80") +
-        (disabled ? " opacity-60" : "")
-      }
-      style={light ? undefined : { backgroundColor: DECLINE_FILL }}
-    >
-      {loading ? (
-        <ActivityIndicator color={light ? HEADER_START : ON_PRIMARY} />
-      ) : (
-        <Text
-          className={
-            light
-              ? "font-body-medium text-base text-primary"
-              : "font-body-medium text-base text-on-primary"
-          }
-        >
-          {label}
-        </Text>
-      )}
-    </Pressable>
   );
 }

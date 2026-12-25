@@ -43,7 +43,7 @@ export function MyCommunitiesGroup({ items }: { items: CommunityListItem[] }) {
           >
             <CommunityEmblem name={item.name} size={40} />
             <View className="flex-1">
-              <Text numberOfLines={1} className="font-body-semibold text-[17px] leading-6 text-ink">
+              <Text numberOfLines={1} className="font-body-semibold text-base text-ink">
                 {item.name}
               </Text>
               <Text

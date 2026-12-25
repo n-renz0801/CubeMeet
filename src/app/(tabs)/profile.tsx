@@ -4,7 +4,7 @@ import { useSession } from "@/features/auth/auth-provider";
 import { SignedInProfile } from "@/features/auth/signed-in-profile";
 import { SignedOutProfile } from "@/features/auth/signed-out-profile";
 
-// Both views draw their own gradient header. While the session loads only the background shows.
+// Both views draw their own header. While the session loads only the background shows.
 export default function ProfileScreen() {
   const { session, isLoading } = useSession();
 
@@ -12,7 +12,7 @@ export default function ProfileScreen() {
     return <SignedInProfile key={session.user.id} userId={session.user.id} />;
   }
 
-  if (isLoading) return <View className="flex-1 bg-surface" />;
+  if (isLoading) return <View className="flex-1 bg-card" />;
 
   return <SignedOutProfile />;
 }

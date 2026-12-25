@@ -1,18 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { goBackOr, Screen } from "@/components/ui/screen";
 import { useSession } from "@/features/auth/auth-provider";
 import { PROFILE_LOAD_FAILED_MESSAGE } from "@/features/auth/profile-api";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
 
 import { ProfileRecords } from "@/features/records/profile-records";
+import { colors } from "@/theme/colors";
 
 import { FriendButtonArea } from "./friend-button-area";
 import {
@@ -23,9 +24,6 @@ import {
   type PersonData,
 } from "./people-api";
 
-// Navy at 30 percent with white text (about 6:1), the same fill as Clear all on the Notifications
-// screen. White at 20 percent would fall below 4.5:1 on the lighter part of the gradient.
-const CHIP_FILL = "rgba(11,31,102,0.30)";
 const DIVIDER = "rgba(21,26,36,0.08)";
 const CHEVRON = "rgba(21,26,36,0.55)";
 
@@ -36,7 +34,11 @@ type LoadState =
   | { kind: "error" };
 
 function StateCard({ children }: { children: ReactNode }) {
-  return <View className="items-center rounded-[20px] bg-card px-6 py-8">{children}</View>;
+  return (
+    <Card>
+      <View className="items-center px-6 py-8">{children}</View>
+    </Card>
+  );
 }
 
 function firstName(displayName: string): string {
@@ -62,7 +64,7 @@ function FriendRow({ person, isFirst, onOpen }: FriendRowProps) {
     >
       <Avatar name={person.displayName} path={person.avatarPath} size={44} />
       <View className="flex-1">
-        <Text numberOfLines={1} className="font-body-medium text-[17px] text-ink">
+        <Text numberOfLines={1} className="font-body-medium text-base text-ink">
           {person.displayName}
         </Text>
         {person.username ? (
@@ -91,14 +93,6 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmingUnfriend, setConfirmingUnfriend] = useState(false);
 
-  // The header is blue behind the status bar, so its icons turn white while this screen is shown.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle("dark");
-    }, []),
-  );
-
   useEffect(() => {
     if (isSelf) router.replace("/profile");
   }, [isSelf]);
@@ -120,11 +114,6 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
       cancelled = true;
     };
   }, [myId, userId, isSelf, reloadTick]);
-
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
-  }
 
   function retry() {
     setState({ kind: "loading" });
@@ -196,7 +185,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         className="gap-3"
       >
         <View className="h-12 rounded-lg bg-gray-200" />
-        <View className="h-[88px] rounded-[20px] bg-gray-200" />
+        <View className="h-[88px] rounded-2xl bg-gray-200" />
       </View>
     );
   } else {
@@ -207,7 +196,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
 
         <View className="mb-1 mt-5 flex-row items-center justify-between">
           <View className="flex-row items-center gap-3">
-            <Text accessibilityRole="header" className="font-heading text-xl text-ink">
+            <Text accessibilityRole="header" className="font-heading text-lg text-ink">
               Friends
             </Text>
             <View className="rounded-full bg-gray-200 px-2.5 py-0.5">
@@ -232,7 +221,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
             <Text className="text-center font-body text-base text-gray-600">No friends yet.</Text>
           </StateCard>
         ) : (
-          <View className="overflow-hidden rounded-[20px] bg-card">
+          <Card>
             {data.friends.map((person, index) => (
               <FriendRow
                 key={person.id}
@@ -241,7 +230,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
                 onOpen={() => openPerson(person.id)}
               />
             ))}
-          </View>
+          </Card>
         )}
         <View className="mt-8">
           <ProfileRecords key={userId} userId={userId} />
@@ -251,75 +240,51 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
   }
 
   return (
-    <ScrollView
-      className="flex-1 bg-surface"
-      contentContainerStyle={{ flexGrow: 1 }}
-      showsVerticalScrollIndicator={false}
-    >
-      <GradientHeader onBack={goBack} showBell={false}>
-        {myId && state.kind === "loading" ? (
-          <View accessible accessibilityLabel="Loading profile" className="mt-4">
-            <View className="flex-row items-center gap-4">
-              <View className="h-[72px] w-[72px] rounded-[21px] bg-white/20" />
-              <View className="flex-1">
-                <View className="h-7 w-32 rounded bg-white/20" />
-                <View className="mt-2 h-4 w-24 rounded bg-white/20" />
-              </View>
-            </View>
+    <Screen title="Profile" onBack={() => goBackOr("/")}>
+      {myId && state.kind === "loading" ? (
+        <View className="mb-6 flex-row items-center gap-4">
+          <View className="h-20 w-20 rounded-2xl bg-gray-200" />
+          <View className="flex-1 gap-2">
+            <View className="h-7 w-32 rounded-md bg-gray-200" />
+            <View className="h-4 w-24 rounded-md bg-gray-200" />
           </View>
-        ) : null}
+        </View>
+      ) : null}
 
-        {data ? (
-          <View className="mt-4">
-            <View className="flex-row items-center gap-4">
-              <Avatar
-                name={data.profile.displayName}
-                path={data.profile.avatarPath}
-                size={72}
-                outlined
-              />
-              <View className="flex-1">
-                <Text
-                  accessibilityRole="header"
-                  className="font-heading text-[30px] leading-[36px] text-on-primary"
-                >
-                  {data.profile.displayName}
-                </Text>
-                <View className="flex-row flex-wrap items-center gap-2">
-                  {data.profile.username ? (
-                    <Text className="font-body text-base text-on-primary/90">
-                      @{data.profile.username}
-                    </Text>
-                  ) : null}
-                  {data.relationship === "friends" ? (
-                    <View
-                      accessible
-                      accessibilityLabel="Friends"
-                      className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
-                      style={{ backgroundColor: CHIP_FILL }}
-                    >
-                      <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-                      <Text className="font-body-medium text-sm text-on-primary">Friends</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            </View>
-            {data.profile.bio ? (
-              <Text className="mt-4 font-body text-base leading-6 text-on-primary">
-                {data.profile.bio}
+      {data ? (
+        <View className="mb-6 gap-4">
+          <View className="flex-row items-center gap-4">
+            <Avatar name={data.profile.displayName} path={data.profile.avatarPath} size={80} />
+            <View className="flex-1">
+              <Text accessibilityRole="header" className="font-heading-extrabold text-xl text-ink">
+                {data.profile.displayName}
               </Text>
-            ) : null}
+              <View className="flex-row flex-wrap items-center gap-2">
+                {data.profile.username ? (
+                  <Text className="font-body text-base text-gray-600">
+                    @{data.profile.username}
+                  </Text>
+                ) : null}
+                {data.relationship === "friends" ? (
+                  <View
+                    accessible
+                    accessibilityLabel="Friends"
+                    className="flex-row items-center gap-1 rounded-full bg-success/10 px-2.5 py-1"
+                  >
+                    <Ionicons name="checkmark" size={14} color={colors.success} />
+                    <Text className="font-body-medium text-sm text-success">Friends</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
           </View>
-        ) : null}
-      </GradientHeader>
+          {data.profile.bio ? (
+            <Text className="font-body text-base text-ink">{data.profile.bio}</Text>
+          ) : null}
+        </View>
+      ) : null}
 
-      <View
-        className="grow rounded-t-[28px] bg-surface px-5 pb-8 pt-5"
-        style={{ marginTop: -HEADER_OVERLAP }}
-      >
-        <View className="w-full max-w-[560px] self-center">{body}</View>
-      </View>
+      {body}
 
       <ConfirmDialog
         visible={confirmingUnfriend}
@@ -330,6 +295,6 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         onConfirm={() => runAction("unfriend")}
         phase={busy === "unfriend" ? "working" : "ready"}
       />
-    </ScrollView>
+    </Screen>
   );
 }

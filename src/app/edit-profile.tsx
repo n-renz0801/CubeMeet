@@ -1,7 +1,6 @@
 import { Redirect } from "expo-router";
-import { View } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
+import { goBackOr, Screen } from "@/components/ui/screen";
 import { useSession } from "@/features/auth/auth-provider";
 import { EditProfile } from "@/features/auth/edit-profile";
 
@@ -13,9 +12,8 @@ export default function EditProfileScreen() {
   if (!session) return <Redirect href="/" />;
 
   return (
-    <View className="flex-1 bg-surface">
-      <BackHeader title="Edit profile" />
+    <Screen title="Edit profile" onBack={() => goBackOr("/profile")}>
       <EditProfile userId={session.user.id} />
-    </View>
+    </Screen>
   );
 }

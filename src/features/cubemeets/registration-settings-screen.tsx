@@ -142,7 +142,7 @@ function ChoiceSwitch({ value, onChange }: { value: Choice; onChange: (choice: C
             accessibilityLabel={option.label}
             onPress={() => onChange(option.key)}
             className={
-              "min-h-[44px] flex-1 items-center justify-center rounded-xl" +
+              "min-h-[44px] flex-1 items-center justify-center rounded-lg" +
               (selected ? " bg-card" : "")
             }
           >

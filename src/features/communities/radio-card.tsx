@@ -31,7 +31,7 @@ export function RadioCard({
       accessibilityState={{ checked: selected, selected, disabled }}
       accessibilityLabel={`${title}. ${description}`}
       onPress={disabled ? undefined : onPress}
-      className={`min-h-[64px] flex-row items-center rounded-xl border-2 px-4 py-3 ${
+      className={`min-h-[64px] flex-row items-center rounded-lg border-2 px-4 py-3 ${
         selected
           ? "border-primary bg-primary/10"
           : "border-transparent bg-surface active:bg-primary/5"
@@ -43,8 +43,8 @@ export function RadioCard({
         color={selected ? PRIMARY : INK}
       />
       <View className="ml-3 flex-1">
-        <Text className="font-body-medium text-[17px] leading-6 text-ink">{title}</Text>
-        <Text className="font-body text-[15px] leading-5 text-gray-600">{description}</Text>
+        <Text className="font-body-medium text-base text-ink">{title}</Text>
+        <Text className="font-body text-sm text-gray-600">{description}</Text>
       </View>
     </Pressable>
   );

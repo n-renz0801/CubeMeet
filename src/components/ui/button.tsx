@@ -84,7 +84,10 @@ export function Button({
       ) : (
         <View className="flex-row items-center justify-center gap-2">
           {icon ? <Ionicons name={icon} size={20} color={TINT[variant]} /> : null}
-          <Text className={"text-center font-body-medium text-base " + LABEL[variant]}>
+          <Text
+            maxFontSizeMultiplier={1.4}
+            className={"text-center font-body-medium text-base " + LABEL[variant]}
+          >
             {label}
           </Text>
         </View>

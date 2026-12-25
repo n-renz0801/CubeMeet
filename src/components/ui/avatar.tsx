@@ -16,14 +16,12 @@ type AvatarProps = {
   // Side of the square in px. 96 is the original size (28 px corners, 44 px initial); other sizes
   // scale those proportions.
   size?: number;
-  // A white ring on a darker blue fill, for use on the gradient header.
-  outlined?: boolean;
 };
 
 // A blue rounded square with the person's initial. When there is a picture it covers the initial,
 // so the initial still shows while the picture loads or if it cannot load. It is decorative,
 // because the name is always shown as text next to it.
-export function Avatar({ name, path, size = 96, outlined = false }: AvatarProps) {
+export function Avatar({ name, path, size = 96 }: AvatarProps) {
   const radius = Math.round(size * 0.29);
   const fontSize = Math.round(size * 0.46);
   const lineHeight = Math.round(size * 0.54);
@@ -37,9 +35,6 @@ export function Avatar({ name, path, size = 96, outlined = false }: AvatarProps)
         width: size,
         height: size,
         borderRadius: radius,
-        ...(outlined
-          ? { backgroundColor: "#1B3FB8", borderWidth: 2, borderColor: "rgba(255,255,255,0.85)" }
-          : null),
       }}
     >
       {/* Fixed size on purpose: the initial must stay inside the tile at any font scale. */}

@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { CARD_SHADOW } from "./card-shadow";
 
-// The white 16 px card of the in-app screens. Rows inside draw their own padding; pass `padded`
+// A group with 16 px corners and a hairline edge. Rows inside draw their own padding; pass `padded`
 // for a card that holds plain content.
 export function Card({ children, padded = false }: { children: ReactNode; padded?: boolean }) {
   return (

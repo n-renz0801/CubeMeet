@@ -98,8 +98,8 @@ export function ActionMenu({
   );
 }
 
-// The button that opens a menu. In the blue header it is a white-on-blue pill with its word; on a
-// card it is a quiet "..." circle.
+// The button that opens a menu. In the header it is a pale blue pill with its word; on a card it is a
+// quiet "..." circle.
 export function MenuButton({
   label,
   onPress,
@@ -116,9 +116,11 @@ export function MenuButton({
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
-        className="min-h-[44px] justify-center rounded-full bg-white/20 px-4 active:bg-white/30"
+        className="min-h-[44px] justify-center rounded-full bg-primary/10 px-4 active:bg-primary/20"
       >
-        <Text className="font-body-semibold text-base text-on-primary">{label}</Text>
+        <Text maxFontSizeMultiplier={1.3} className="font-body-semibold text-base text-primary">
+          {label}
+        </Text>
       </Pressable>
     );
   }

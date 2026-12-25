@@ -32,16 +32,16 @@ export function CommunityCard({ community, joined = false, onPress }: CommunityC
       accessibilityLabel={`${community.name}, ${countLabel}, ${spoken}`}
       onPress={onPress}
       style={CARD_SHADOW}
-      className="rounded-[16px] bg-card p-[16px] active:opacity-90"
+      className="rounded-2xl bg-card p-[16px] active:opacity-90"
     >
       <View className="flex-row items-center gap-[12px]">
         <CommunityEmblem name={community.name} size={56} />
         <View className="flex-1">
-          <Text numberOfLines={2} className="font-heading text-[20px] leading-[26px] text-ink">
+          <Text numberOfLines={2} className="font-heading text-lg text-ink">
             {community.name}
           </Text>
           <Text
-            className="mt-[2px] font-body text-[14px] text-gray-600"
+            className="mt-[2px] font-body text-sm text-gray-600"
             style={{ fontVariant: ["tabular-nums"] }}
           >
             {countLabel}
@@ -61,7 +61,7 @@ export function CommunityCard({ community, joined = false, onPress }: CommunityC
             size={14}
             color="#1B3FB8"
           />
-          <Text className="font-body-semibold text-[13px] text-ink">{status}</Text>
+          <Text className="font-body-semibold text-sm text-ink">{status}</Text>
         </View>
       </View>
     </Pressable>

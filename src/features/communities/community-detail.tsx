@@ -25,12 +25,8 @@ import {
 } from "./community-membership-api";
 import { CommunityPeople } from "./community-people";
 import { TransferCard } from "./community-transfer-card";
-import { StickerDecoration } from "./sticker-decoration";
 
-// The chips on the gradient: navy at 30 percent with white text.
-const CHIP_FILL = "rgba(11,31,102,0.30)";
-const EMBLEM_SIZE = 68;
-const EMBLEM_RING = 4;
+const EMBLEM_SIZE = 64;
 
 // `version` goes up every time a reload finishes. The cards are keyed by it, so their own state (a
 // running action, an open dialog, an error) starts fresh with the new data.
@@ -153,7 +149,6 @@ export function CommunityDetailView({
   return (
     <Screen
       onBack={back}
-      headerDecoration={<StickerDecoration />}
       headerRight={
         items.length > 0 ? (
           <MenuButton label={menuTitle} onHeader onPress={() => setMenuOpen(true)} />
@@ -224,25 +219,15 @@ export function CommunityDetailView({
   );
 }
 
-// The emblem in a white ring, the full name and two chips (member count, Open or Approval).
+// The emblem, the full name and two chips (member count, Open or Approval).
 function Identity({ detail }: { detail: CommunityDetail }) {
   const countLabel = memberCountLabel(detail.memberCount);
   const open = detail.membershipType === "open";
   return (
-    <View className="mt-4 flex-row items-center">
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="rounded-[20px] bg-card"
-        style={{ width: EMBLEM_SIZE, height: EMBLEM_SIZE, padding: EMBLEM_RING }}
-      >
-        <CommunityEmblem name={detail.name} size={EMBLEM_SIZE - EMBLEM_RING * 2} />
-      </View>
+    <View className="mt-2 flex-row items-center">
+      <CommunityEmblem name={detail.name} size={EMBLEM_SIZE} />
       <View className="ml-4 flex-1">
-        <Text
-          accessibilityRole="header"
-          className="font-heading-extrabold text-[22px] leading-7 text-on-primary"
-        >
+        <Text accessibilityRole="header" className="font-heading-extrabold text-xl text-ink">
           {detail.name}
         </Text>
         <View
@@ -262,11 +247,8 @@ function Identity({ detail }: { detail: CommunityDetail }) {
 
 function Chip({ label }: { label: string }) {
   return (
-    <View className="rounded-full px-3 py-1" style={{ backgroundColor: CHIP_FILL }}>
-      <Text
-        className="font-body-medium text-sm text-on-primary"
-        style={{ fontVariant: ["tabular-nums"] }}
-      >
+    <View className="rounded-full bg-ink/[0.06] px-3 py-1">
+      <Text className="font-body-medium text-sm text-ink" style={{ fontVariant: ["tabular-nums"] }}>
         {label}
       </Text>
     </View>

@@ -18,10 +18,7 @@ function GoingCount({ count }: { count: number }) {
   return (
     <View className="shrink-0 flex-row items-center gap-[4px]">
       <Ionicons name="people-outline" size={16} color={colors.muted} />
-      <Text
-        className="font-body text-[14px] text-gray-600"
-        style={{ fontVariant: ["tabular-nums"] }}
-      >
+      <Text className="font-body text-sm text-gray-600" style={{ fontVariant: ["tabular-nums"] }}>
         {count + " going"}
       </Text>
     </View>
@@ -39,7 +36,7 @@ function DetailItem({
   return (
     <View className="flex-1 flex-row items-center gap-[8px]">
       <Ionicons name={icon} size={16} color={colors.muted} />
-      <Text numberOfLines={1} className="shrink font-body text-[14px] text-gray-600">
+      <Text numberOfLines={1} className="shrink font-body text-sm text-gray-600">
         {text}
       </Text>
     </View>
@@ -85,7 +82,7 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
       accessibilityLabel={spoken}
       onPress={onOpen}
       style={CARD_SHADOW}
-      className="rounded-[16px] bg-card p-[16px] active:opacity-90"
+      className="rounded-2xl bg-card p-[16px] active:opacity-90"
     >
       <View className="flex-row items-start gap-[12px]">
         <CubemeetCover status={item.status} size={groupHeight ?? COVER_FALLBACK} radius={10} />
@@ -100,13 +97,10 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
             <StatusChip status={item.status} />
             <GoingCount count={item.goingCount} />
           </View>
-          <Text
-            numberOfLines={2}
-            className="mt-[8px] font-heading text-[20px] leading-[26px] text-ink"
-          >
+          <Text numberOfLines={2} className="mt-[8px] font-heading text-lg text-ink">
             {item.name}
           </Text>
-          <Text numberOfLines={1} className="mt-[2px] font-body text-[14px] text-gray-600">
+          <Text numberOfLines={1} className="mt-[2px] font-body text-sm text-gray-600">
             {community}
           </Text>
         </View>
@@ -137,7 +131,7 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
               <EventIcon key={code} code={code} name={item.eventNames[index]} hidden />
             ))}
             {moreEvents > 0 ? (
-              <Text className="font-body-medium text-[13px] text-gray-600">{"+" + moreEvents}</Text>
+              <Text className="font-body-medium text-sm text-gray-600">{"+" + moreEvents}</Text>
             ) : null}
           </View>
         </View>
@@ -158,13 +152,13 @@ export function CardSkeletonList() {
       className="gap-[16px]"
     >
       {[0, 1, 2].map((index) => (
-        <View key={index} className="rounded-[16px] bg-card p-[16px]">
+        <View key={index} className="rounded-2xl bg-card p-[16px]">
           <View className="flex-row items-start gap-[12px]">
-            <View style={{ width: 72, height: 72 }} className="rounded-[10px] bg-gray-200" />
+            <View style={{ width: 72, height: 72 }} className="rounded-lg bg-gray-200" />
             <View className="flex-1 gap-[8px]">
-              <View className="h-[13px] w-1/3 rounded-[6px] bg-gray-200" />
-              <View className="h-[20px] w-3/4 rounded-[6px] bg-gray-200" />
-              <View className="h-[14px] w-1/2 rounded-[6px] bg-gray-200" />
+              <View className="h-[13px] w-1/3 rounded-md bg-gray-200" />
+              <View className="h-[20px] w-3/4 rounded-md bg-gray-200" />
+              <View className="h-[14px] w-1/2 rounded-md bg-gray-200" />
             </View>
           </View>
           <View className="my-[12px] h-[1px] bg-ink/10" />
@@ -173,7 +167,7 @@ export function CardSkeletonList() {
               <View
                 key={slot}
                 style={{ width: 22, height: 22 }}
-                className="rounded-[6px] bg-gray-200"
+                className="rounded-md bg-gray-200"
               />
             ))}
           </View>

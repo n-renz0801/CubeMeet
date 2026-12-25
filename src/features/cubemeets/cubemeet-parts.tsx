@@ -42,14 +42,12 @@ export function InfoRow({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="h-12 w-12 items-center justify-center rounded-[11px] bg-primary/10"
+        className="h-12 w-12 items-center justify-center rounded-lg bg-primary/10"
       >
         {tile ? (
           <>
             <Text className="font-body-medium text-xs leading-4 text-primary">{tile.month}</Text>
-            <Text className="font-heading-extrabold text-xl leading-6 text-primary">
-              {tile.day}
-            </Text>
+            <Text className="font-heading-extrabold text-lg text-primary">{tile.day}</Text>
           </>
         ) : (
           <Ionicons name={icon} size={22} color={colors.primary} />

@@ -1,21 +1,13 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  type TextInput,
-} from "react-native";
+import { Pressable, Text, View, type TextInput } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/checkbox-field";
 import { FormError } from "@/components/ui/form-error";
 import { RuleChecklist } from "@/components/ui/rule-checklist";
 import { TextField } from "@/components/ui/text-field";
+import { AuthScreen } from "@/features/auth/auth-screen";
 import {
   PASSWORD_RULES,
   SIGN_UP_FAILURE_MESSAGES,
@@ -170,160 +162,146 @@ export default function SignUpScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white">
-      <BackHeader />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView contentContainerClassName="px-5 pb-8 pt-6" keyboardShouldPersistTaps="handled">
-          <View className="w-full max-w-[420px] self-center">
-            <Text accessibilityRole="header" className="mb-4 font-heading text-2xl text-ink">
-              Create account
-            </Text>
+    <AuthScreen title="Create account">
+      {formError ? (
+        <View className="mb-4">
+          <FormError message={formError} />
+        </View>
+      ) : null}
 
-            {formError ? (
-              <View className="mb-4">
-                <FormError message={formError} />
-              </View>
-            ) : null}
+      <View className="gap-4">
+        <TextField
+          label="Username"
+          value={username}
+          onChangeText={(text) => {
+            const next = text.toLowerCase();
+            setUsername(next);
+            // Illegal characters or too long: say so at once. Too short waits for blur.
+            const value = normalizeUsername(next);
+            const formatError = validateUsername(next);
+            const illegal = /[^a-z0-9_]/.test(value) || value.length > 20;
+            setUsernameError(formatError && illegal ? formatError : null);
+          }}
+          onBlur={() => {
+            if (!username.trim()) return;
+            const formatError = validateUsername(username);
+            if (formatError) setUsernameError(formatError);
+          }}
+          error={shownUsernameError}
+          success={usernameSuccess}
+          hint={checking ? "Checking username\u2026" : USERNAME_HINT}
+          editable={!loading}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username-new"
+          textContentType="username"
+          returnKeyType="next"
+          onSubmitEditing={() => displayNameRef.current?.focus()}
+        />
+        <TextField
+          label="Display name"
+          inputRef={displayNameRef}
+          value={displayName}
+          onChangeText={(text) => {
+            setDisplayName(text);
+            setDisplayNameError(null);
+          }}
+          error={displayNameError}
+          editable={!loading}
+          autoCapitalize="words"
+          autoComplete="name"
+          textContentType="name"
+          returnKeyType="next"
+          onSubmitEditing={() => emailRef.current?.focus()}
+        />
+        <TextField
+          label="Email"
+          inputRef={emailRef}
+          value={email}
+          onChangeText={(text) => {
+            setEmail(text);
+            setEmailError(null);
+          }}
+          error={emailError}
+          editable={!loading}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+        />
+        <View>
+          <TextField
+            label="Password"
+            inputRef={passwordRef}
+            value={password}
+            onChangeText={(text) => {
+              setPassword(text);
+              setPasswordError(null);
+              setPasswordSubmitFailed(false);
+            }}
+            error={passwordError}
+            success={passwordSuccess}
+            invalid={passwordSubmitFailed}
+            editable={!loading}
+            isPassword
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
+          {passwordMet ? null : (
+            <RuleChecklist rules={passwordRules} failed={passwordSubmitFailed} />
+          )}
+        </View>
+      </View>
 
-            <View className="gap-4">
-              <TextField
-                label="Username"
-                value={username}
-                onChangeText={(text) => {
-                  const next = text.toLowerCase();
-                  setUsername(next);
-                  // Illegal characters or too long: say so at once. Too short waits for blur.
-                  const value = normalizeUsername(next);
-                  const formatError = validateUsername(next);
-                  const illegal = /[^a-z0-9_]/.test(value) || value.length > 20;
-                  setUsernameError(formatError && illegal ? formatError : null);
-                }}
-                onBlur={() => {
-                  if (!username.trim()) return;
-                  const formatError = validateUsername(username);
-                  if (formatError) setUsernameError(formatError);
-                }}
-                error={shownUsernameError}
-                success={usernameSuccess}
-                hint={checking ? "Checking username\u2026" : USERNAME_HINT}
-                editable={!loading}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username-new"
-                textContentType="username"
-                returnKeyType="next"
-                onSubmitEditing={() => displayNameRef.current?.focus()}
-              />
-              <TextField
-                label="Display name"
-                inputRef={displayNameRef}
-                value={displayName}
-                onChangeText={(text) => {
-                  setDisplayName(text);
-                  setDisplayNameError(null);
-                }}
-                error={displayNameError}
-                editable={!loading}
-                autoCapitalize="words"
-                autoComplete="name"
-                textContentType="name"
-                returnKeyType="next"
-                onSubmitEditing={() => emailRef.current?.focus()}
-              />
-              <TextField
-                label="Email"
-                inputRef={emailRef}
-                value={email}
-                onChangeText={(text) => {
-                  setEmail(text);
-                  setEmailError(null);
-                }}
-                error={emailError}
-                editable={!loading}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                keyboardType="email-address"
-                textContentType="emailAddress"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-              />
-              <View>
-                <TextField
-                  label="Password"
-                  inputRef={passwordRef}
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    setPasswordError(null);
-                    setPasswordSubmitFailed(false);
-                  }}
-                  error={passwordError}
-                  success={passwordSuccess}
-                  invalid={passwordSubmitFailed}
-                  editable={!loading}
-                  isPassword
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="new-password"
-                  textContentType="newPassword"
-                  returnKeyType="go"
-                  onSubmitEditing={submit}
-                />
-                {passwordMet ? null : (
-                  <RuleChecklist rules={passwordRules} failed={passwordSubmitFailed} />
-                )}
-              </View>
-            </View>
+      <View className="mb-4 mt-3">
+        <CheckboxField
+          accessibilityLabel="I agree to the Terms and the Privacy Policy"
+          checked={accepted}
+          onToggle={() => {
+            setAccepted((value) => !value);
+            setTermsError(null);
+          }}
+          error={termsError}
+          disabled={loading}
+        >
+          {"I agree to the "}
+          <Text
+            accessibilityRole="link"
+            onPress={() => router.push("/legal/terms")}
+            className="font-body-semibold text-primary underline"
+          >
+            Terms
+          </Text>
+          {" and the "}
+          <Text
+            accessibilityRole="link"
+            onPress={() => router.push("/legal/privacy")}
+            className="font-body-semibold text-primary underline"
+          >
+            Privacy Policy
+          </Text>
+        </CheckboxField>
+      </View>
 
-            <View className="mb-4 mt-3">
-              <CheckboxField
-                accessibilityLabel="I agree to the Terms and the Privacy Policy"
-                checked={accepted}
-                onToggle={() => {
-                  setAccepted((value) => !value);
-                  setTermsError(null);
-                }}
-                error={termsError}
-                disabled={loading}
-              >
-                {"I agree to the "}
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => router.push("/legal/terms")}
-                  className="font-body-semibold text-primary underline"
-                >
-                  Terms
-                </Text>
-                {" and the "}
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => router.push("/legal/privacy")}
-                  className="font-body-semibold text-primary underline"
-                >
-                  Privacy Policy
-                </Text>
-              </CheckboxField>
-            </View>
+      <Button label="Create account" onPress={submit} loading={loading} />
 
-            <Button label="Create account" onPress={submit} loading={loading} />
-
-            <View className="mt-4 flex-row flex-wrap items-center justify-center">
-              <Text className="font-body text-sm text-gray-600">Already have an account? </Text>
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => router.replace("/login")}
-                className="min-h-[44px] justify-center"
-              >
-                <Text className="font-body-semibold text-sm text-primary underline">Log in</Text>
-              </Pressable>
-            </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+      <View className="mt-4 flex-row flex-wrap items-center justify-center">
+        <Text className="font-body text-sm text-gray-600">Already have an account? </Text>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.replace("/login")}
+          className="min-h-[44px] justify-center"
+        >
+          <Text className="font-body-semibold text-sm text-primary underline">Log in</Text>
+        </Pressable>
+      </View>
+    </AuthScreen>
   );
 }

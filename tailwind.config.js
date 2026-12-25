@@ -3,6 +3,26 @@ module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
+    // The whole type scale: six sizes, each with its line height. Nothing in between.
+    fontSize: {
+      xs: ["12px", { lineHeight: "16px" }],
+      sm: ["14px", { lineHeight: "20px" }],
+      base: ["16px", { lineHeight: "24px" }],
+      lg: ["20px", { lineHeight: "26px" }],
+      xl: ["28px", { lineHeight: "34px" }],
+      "2xl": ["40px", { lineHeight: "46px" }],
+    },
+    // Corners by role: sm and md for marks, lg for fields and small buttons, 2xl for cards, 3xl for
+    // sheets, full for pills and circles.
+    borderRadius: {
+      none: "0px",
+      sm: "4px",
+      md: "6px",
+      lg: "10px",
+      "2xl": "16px",
+      "3xl": "28px",
+      full: "9999px",
+    },
     extend: {
       colors: {
         // Layer 1: primitive colors (raw values, never used directly in screens)

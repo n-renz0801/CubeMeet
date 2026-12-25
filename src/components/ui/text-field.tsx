@@ -83,7 +83,7 @@ export function TextField({
       <Text className="mb-1 font-body-medium text-sm text-ink">{label}</Text>
       <View
         className={`flex-row rounded-lg bg-card ${
-          multiline ? "min-h-[112px] items-start" : "h-12 items-center"
+          multiline ? "min-h-[112px] items-start" : "min-h-[48px] items-center"
         } ${borderClass} ${disabled ? "opacity-60" : ""}`}
       >
         <TextInput
@@ -103,7 +103,7 @@ export function TextField({
           className={
             multiline
               ? "min-h-[108px] flex-1 py-3 font-body text-base text-ink"
-              : "h-full flex-1 py-0 font-body text-base text-ink"
+              : "min-h-[44px] flex-1 py-0 font-body text-base text-ink"
           }
         />
         {isPassword ? (

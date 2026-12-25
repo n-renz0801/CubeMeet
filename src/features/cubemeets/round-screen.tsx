@@ -87,7 +87,7 @@ function Row({
       className={"min-h-[68px] flex-row items-center gap-3 px-4 py-3" + rowDivider(isFirst)}
     >
       <View
-        className="h-8 w-8 items-center justify-center rounded-[10px]"
+        className="h-8 w-8 items-center justify-center rounded-lg"
         style={qualifying ? { backgroundColor: QUALIFY } : undefined}
       >
         <Text
@@ -278,10 +278,12 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
               className="min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:bg-ink/5"
             >
               <Ionicons name="shuffle" size={22} color={colors.primary} />
-              <Text className="flex-1 font-body-medium text-base text-ink">Scrambles</Text>
-              <Text className="font-body text-sm text-gray-600">
-                {scramblesText(data.scrambles, FORMAT_ATTEMPTS[round.format])}
-              </Text>
+              <View className="flex-1">
+                <Text className="font-body-medium text-base text-ink">Scrambles</Text>
+                <Text className="font-body text-sm text-gray-600">
+                  {scramblesText(data.scrambles, FORMAT_ATTEMPTS[round.format])}
+                </Text>
+              </View>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Pressable>
           </Card>
@@ -294,8 +296,8 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           ) : null}
           {data.showRule ? (
             <View className="flex-row items-center gap-2 px-1">
-              <View className="h-3.5 w-3.5 rounded-[4px]" style={{ backgroundColor: QUALIFY }} />
-              <Text className="font-body text-sm text-gray-600">
+              <View className="h-3.5 w-3.5 rounded-sm" style={{ backgroundColor: QUALIFY }} />
+              <Text className="flex-1 font-body text-sm text-gray-600">
                 {ruleText(round.rule) + (round.status === "ongoing" ? " \u00b7 live" : "")}
               </Text>
             </View>
@@ -361,9 +363,9 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       }
       headerContent={
         round ? (
-          <View className="mt-3 flex-row items-center gap-3">
+          <View className="mt-1 flex-row items-center gap-3">
             <StatusChip status={round.status} />
-            <Text className="font-body-medium text-base text-on-primary">
+            <Text className="font-body-medium text-base text-gray-600">
               {formatName(round.format)}
             </Text>
           </View>

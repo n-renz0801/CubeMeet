@@ -442,7 +442,7 @@ export function DatesSheet({
               How others will see it
             </Text>
           </View>
-          <Text className="mt-2 font-heading-extrabold text-xl" style={{ color: colors.ink }}>
+          <Text className="mt-2 font-heading-extrabold text-lg" style={{ color: colors.ink }}>
             {preview.dateLine}
           </Text>
           <Text className="mt-0.5 font-body-semibold text-base" style={{ color: colors.ink }}>

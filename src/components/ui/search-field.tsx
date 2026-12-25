@@ -4,8 +4,6 @@ import { Pressable, TextInput, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 
-import { CARD_SHADOW } from "./card-shadow";
-
 type SearchFieldProps = {
   value: string;
   onChangeText: (text: string) => void;
@@ -16,7 +14,7 @@ type SearchFieldProps = {
   onSubmit?: () => void;
 };
 
-// The one search box of the app: a white field with the card shadow, a blue ring while it has
+// The one search box of the app: a light gray field, a blue ring while it has
 // focus, and a clear button while there is text.
 export function SearchField({
   value,
@@ -30,11 +28,8 @@ export function SearchField({
 
   return (
     <View
-      style={[
-        CARD_SHADOW,
-        { borderWidth: 2, borderColor: focused ? colors.primary : "transparent" },
-      ]}
-      className="h-[50px] flex-row items-center rounded-[10px] bg-card pl-3"
+      style={{ borderWidth: 2, borderColor: focused ? colors.primary : "transparent" }}
+      className="min-h-[48px] flex-row items-center rounded-lg bg-ink/[0.06] pl-3"
     >
       <Ionicons name="search" size={20} color={colors.muted} />
       <TextInput
@@ -51,7 +46,7 @@ export function SearchField({
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={maxLength}
-        className="ml-2 h-12 flex-1 p-0 font-body text-base text-ink"
+        className="ml-2 min-h-[44px] flex-1 p-0 font-body text-base text-ink"
       />
       {value !== "" ? (
         <Pressable

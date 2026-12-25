@@ -1,21 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  type TextInput,
-} from "react-native";
+import { Pressable, Text, View, type TextInput } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { RuleChecklist } from "@/components/ui/rule-checklist";
 import { TextField } from "@/components/ui/text-field";
+import { AuthScreen } from "@/features/auth/auth-screen";
 import {
   RESET_FAILURE_MESSAGES,
   SEND_CODE_FAILURE_MESSAGES,
@@ -154,131 +146,112 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white">
-      <BackHeader />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView contentContainerClassName="px-5 pb-8 pt-6" keyboardShouldPersistTaps="handled">
-          <View className="w-full max-w-[420px] self-center">
-            <Text accessibilityRole="header" className="mb-2 font-heading text-2xl text-ink">
-              Enter your code
-            </Text>
+    <AuthScreen title="Enter your code">
+      {email ? (
+        <>
+          <Text className="mb-6 font-body text-base leading-6 text-ink">
+            {`If an account uses `}
+            <Text className="font-body-semibold">{email}</Text>
+            {`, we sent a ${OTP_LENGTH}-digit code to it. Enter it and choose a new password.`}
+          </Text>
 
-            {email ? (
-              <>
-                <Text className="mb-6 font-body text-base leading-6 text-ink">
-                  {`If an account uses `}
-                  <Text className="font-body-semibold">{email}</Text>
-                  {`, we sent a ${OTP_LENGTH}-digit code to it. Enter it and choose a new password.`}
-                </Text>
+          {formError ? (
+            <View className="mb-4">
+              <FormError message={formError} />
+            </View>
+          ) : null}
 
-                {formError ? (
-                  <View className="mb-4">
-                    <FormError message={formError} />
-                  </View>
-                ) : null}
+          {resendNotice ? (
+            <View accessibilityLiveRegion="polite" className="mb-4 flex-row items-start gap-1.5">
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={16}
+                color={SUCCESS}
+                style={{ marginTop: 2 }}
+              />
+              <Text className="flex-1 font-body-medium text-sm text-success">New code sent.</Text>
+            </View>
+          ) : null}
 
-                {resendNotice ? (
-                  <View
-                    accessibilityLiveRegion="polite"
-                    className="mb-4 flex-row items-start gap-1.5"
-                  >
-                    <Ionicons
-                      name="checkmark-circle-outline"
-                      size={16}
-                      color={SUCCESS}
-                      style={{ marginTop: 2 }}
-                    />
-                    <Text className="flex-1 font-body-medium text-sm text-success">
-                      New code sent.
-                    </Text>
-                  </View>
-                ) : null}
+          <View className="gap-4">
+            <TextField
+              label="Code"
+              value={code}
+              onChangeText={(text) => {
+                setCode(digitsOnly(text));
+                setCodeError(null);
+              }}
+              error={codeError}
+              editable={!loading && !codeVerified}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              autoCorrect={false}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
+            <View>
+              <TextField
+                label="New password"
+                inputRef={passwordRef}
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  setPasswordError(null);
+                  setPasswordSubmitFailed(false);
+                }}
+                error={passwordError}
+                success={passwordSuccess}
+                invalid={passwordSubmitFailed}
+                editable={!loading}
+                isPassword
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                returnKeyType="go"
+                onSubmitEditing={submit}
+              />
+              {passwordMet ? null : (
+                <RuleChecklist rules={passwordRules} failed={passwordSubmitFailed} />
+              )}
+            </View>
+          </View>
 
-                <View className="gap-4">
-                  <TextField
-                    label="Code"
-                    value={code}
-                    onChangeText={(text) => {
-                      setCode(digitsOnly(text));
-                      setCodeError(null);
-                    }}
-                    error={codeError}
-                    editable={!loading && !codeVerified}
-                    keyboardType="number-pad"
-                    autoComplete="one-time-code"
-                    textContentType="oneTimeCode"
-                    autoCorrect={false}
-                    returnKeyType="next"
-                    onSubmitEditing={() => passwordRef.current?.focus()}
-                  />
-                  <View>
-                    <TextField
-                      label="New password"
-                      inputRef={passwordRef}
-                      value={password}
-                      onChangeText={(text) => {
-                        setPassword(text);
-                        setPasswordError(null);
-                        setPasswordSubmitFailed(false);
-                      }}
-                      error={passwordError}
-                      success={passwordSuccess}
-                      invalid={passwordSubmitFailed}
-                      editable={!loading}
-                      isPassword
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="new-password"
-                      textContentType="newPassword"
-                      returnKeyType="go"
-                      onSubmitEditing={submit}
-                    />
-                    {passwordMet ? null : (
-                      <RuleChecklist rules={passwordRules} failed={passwordSubmitFailed} />
-                    )}
-                  </View>
-                </View>
-
-                <View className="mt-4 gap-3">
-                  <Button label="Reset password" onPress={submit} loading={loading} />
-                  {codeVerified ? null : (
-                    <Button
-                      label={secondsLeft > 0 ? `Resend code in ${secondsLeft} s` : "Resend code"}
-                      variant="secondary"
-                      onPress={resend}
-                      loading={resending}
-                      disabled={secondsLeft > 0}
-                    />
-                  )}
-                </View>
-
-                <View className="mt-4 flex-row flex-wrap items-center justify-center">
-                  <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
-                  <Pressable
-                    accessibilityRole="link"
-                    onPress={changeEmail}
-                    className="min-h-[44px] justify-center"
-                  >
-                    <Text className="font-body-semibold text-sm text-primary underline">
-                      Use a different email
-                    </Text>
-                  </Pressable>
-                </View>
-              </>
-            ) : (
-              <>
-                <Text className="mb-6 font-body text-base leading-6 text-ink">
-                  We couldn&rsquo;t tell which email to check. Go back and start again.
-                </Text>
-                <Button label="Start again" onPress={() => router.replace("/forgot-password")} />
-              </>
+          <View className="mt-4 gap-3">
+            <Button label="Reset password" onPress={submit} loading={loading} />
+            {codeVerified ? null : (
+              <Button
+                label={secondsLeft > 0 ? `Resend code in ${secondsLeft} s` : "Resend code"}
+                variant="secondary"
+                onPress={resend}
+                loading={resending}
+                disabled={secondsLeft > 0}
+              />
             )}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+
+          <View className="mt-4 flex-row flex-wrap items-center justify-center">
+            <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
+            <Pressable
+              accessibilityRole="link"
+              onPress={changeEmail}
+              className="min-h-[44px] justify-center"
+            >
+              <Text className="font-body-semibold text-sm text-primary underline">
+                Use a different email
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text className="mb-6 font-body text-base leading-6 text-ink">
+            We couldn&rsquo;t tell which email to check. Go back and start again.
+          </Text>
+          <Button label="Start again" onPress={() => router.replace("/forgot-password")} />
+        </>
+      )}
+    </AuthScreen>
   );
 }

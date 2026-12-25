@@ -78,9 +78,9 @@ function Keypad({ disabled, onKey }: { disabled: boolean; onKey: (key: string) =
           disabled={disabled}
           onPress={() => onKey(key)}
           style={[CARD_SHADOW, { width: "32%" }]}
-          className="h-12 items-center justify-center rounded-[10px] bg-card active:bg-primary/10"
+          className="h-12 items-center justify-center rounded-lg bg-card active:bg-primary/10"
         >
-          <Text className="font-heading-extrabold text-xl text-ink">{key}</Text>
+          <Text className="font-heading-extrabold text-lg text-ink">{key}</Text>
         </Pressable>
       ))}
     </View>
@@ -456,7 +456,7 @@ export function EntrySheet({
                   onPress={() => solves !== null && pick(number, solves)}
                   style={CARD_SHADOW}
                   className={
-                    "min-h-[52px] flex-1 items-center justify-center rounded-[10px] px-1 " +
+                    "min-h-[52px] flex-1 items-center justify-center rounded-lg px-1 " +
                     (on ? "bg-primary" : "bg-card")
                   }
                 >
@@ -500,13 +500,13 @@ export function EntrySheet({
           {kind === "time" ? (
             <View>
               <View className="flex-row items-center gap-2">
-                <View className="min-h-[52px] flex-[2] flex-row items-center rounded-[10px] border border-gray-500 bg-card">
+                <View className="min-h-[52px] flex-[2] flex-row items-center rounded-lg border border-gray-500 bg-card">
                   <View className="w-11" />
                   <Text
                     accessibilityLiveRegion="polite"
                     accessibilityLabel={"Time of attempt " + selected + ", " + (typed || "empty")}
                     className={
-                      "flex-1 text-center font-heading-extrabold text-2xl " +
+                      "flex-1 text-center font-heading-extrabold text-xl " +
                       (typed === "" ? "text-gray-500" : "text-ink")
                     }
                   >

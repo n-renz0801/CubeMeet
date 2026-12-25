@@ -114,7 +114,7 @@ export function ConfirmDialog({
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   className={
-                    "mb-4 h-14 w-14 items-center justify-center self-center rounded-xl " +
+                    "mb-4 h-14 w-14 items-center justify-center self-center rounded-lg " +
                     (danger ? "bg-error/10" : "bg-primary/10")
                   }
                 >
@@ -123,12 +123,12 @@ export function ConfirmDialog({
               ) : null}
               <Text
                 accessibilityRole="header"
-                className="text-center font-heading-extrabold text-[22px] leading-7 text-ink"
+                className="text-center font-heading-extrabold text-lg text-ink"
               >
                 {title}
               </Text>
               {message ? (
-                <Text className="mt-2 text-center font-body text-[15px] leading-[22px] text-gray-600">
+                <Text className="mt-2 text-center font-body text-base text-gray-600">
                   {message}
                 </Text>
               ) : null}
@@ -140,7 +140,7 @@ export function ConfirmDialog({
               {children ? <View className="mt-4">{children}</View> : null}
               {confirmText !== undefined ? (
                 <View className="mt-4 gap-2">
-                  <Text className="font-body-medium text-[15px] leading-5 text-ink">
+                  <Text className="font-body-medium text-sm text-ink">
                     {"Type \u201c" + confirmText + "\u201d to confirm"}
                   </Text>
                   <TextInput
@@ -150,7 +150,7 @@ export function ConfirmDialog({
                     editable={!working}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    className="min-h-[48px] rounded-[10px] border border-gray-500 px-3 font-body text-base text-ink"
+                    className="min-h-[48px] rounded-lg border border-gray-500 px-3 font-body text-base text-ink"
                   />
                 </View>
               ) : null}

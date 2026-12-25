@@ -99,7 +99,7 @@ export function AvatarEditor({
           className="absolute bottom-0 right-0 h-12 w-12 items-center justify-center active:opacity-80"
         >
           {/* A gap in the screen color, then a solid light blue circle over any picture. */}
-          <View className="rounded-full bg-surface p-[3px]">
+          <View className="rounded-full bg-card p-[3px]">
             <View className="overflow-hidden rounded-full bg-card">
               <View className="h-8 w-8 items-center justify-center bg-primary/10">
                 {busy ? (

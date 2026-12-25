@@ -88,7 +88,7 @@ export function EventPickerSheet({
             <>
               <Text
                 accessibilityRole="alert"
-                className="pb-1 text-center font-body text-[15px] leading-[22px] text-gray-600"
+                className="pb-1 text-center font-body text-base text-gray-600"
               >
                 {"You\u2019ll drop " +
                   dropped.map((event) => event.name).join(", ") +

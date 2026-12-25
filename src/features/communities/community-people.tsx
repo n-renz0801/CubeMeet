@@ -357,7 +357,7 @@ function PersonItem({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-primary"
+        className="h-11 w-11 items-center justify-center overflow-hidden rounded-lg bg-primary"
       >
         {/* Fixed size on purpose: the initial must stay inside the tile at any font scale. */}
         <Text allowFontScaling={false} className="font-heading text-lg text-on-primary">
@@ -463,7 +463,7 @@ function PeopleSkeleton() {
       <View className="mt-3 overflow-hidden rounded-2xl bg-card">
         {[0, 1, 2].map((index) => (
           <View key={index} className="min-h-[68px] flex-row items-center px-4 py-3">
-            <View className="h-11 w-11 rounded-xl" style={{ backgroundColor: GRAY_200 }} />
+            <View className="h-11 w-11 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
             <View className="ml-3 flex-1">
               <View className="h-4 w-36 rounded-md" style={{ backgroundColor: GRAY_200 }} />
               <View className="mt-2 h-3 w-24 rounded-md" style={{ backgroundColor: GRAY_200 }} />

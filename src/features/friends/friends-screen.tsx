@@ -1,19 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Keyboard,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Keyboard, Pressable, Text, View } from "react-native";
 
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { Card } from "@/components/ui/card";
+import { CountPill } from "@/components/ui/count-pill";
+import { goBackOr, Screen } from "@/components/ui/screen";
+import { SearchField } from "@/components/ui/search-field";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useSession } from "@/features/auth/auth-provider";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
@@ -30,18 +22,9 @@ import { groupByLetter } from "./group-by-letter";
 import { runFriendAction, type FriendAction, type Relationship } from "./people-api";
 import { FriendRow, ReceivedRow, SearchRow, SentRow } from "./people-rows";
 
-// Same values as the `primary`, `error` and `ink` tokens and the header navy (icons, the
-// spinner and the placeholder need plain color strings).
+// Same values as the `primary` token and the navy (plain strings for the spinner and the counts).
 const PRIMARY = "#2457F5";
 const NAVY = "#1B3FB8";
-const INK = "#151A24";
-// Placeholder gray on the white field: about 4.8 to 1.
-const PLACEHOLDER = "#6B7280";
-// The count pill on the gradient: navy at 30 percent with white text (the same fill as the
-// Friends chip on another person's profile; white at 20 percent measured below 4.5 to 1).
-const PILL_FILL = "rgba(11,31,102,0.30)";
-// The ring around the focused search field (about 3.4 to 1 against the gradient).
-const FOCUS_RING = "rgba(255,255,255,0.6)";
 const SEARCH_DELAY_MS = 300;
 const MIN_SEARCH_LENGTH = 2;
 
@@ -88,7 +71,7 @@ function SegmentButton({
       accessibilityLabel={label + ", " + count}
       onPress={onPress}
       className={
-        "min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-xl" +
+        "min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-lg" +
         (selected ? " bg-card" : "")
       }
     >
@@ -125,7 +108,6 @@ function openProfile(personId: string) {
 // shows your requests (a Received and Sent switch) and your friends by letter. With 2 or more
 // letters in the field it shows the search results instead, on the same screen.
 export function FriendsScreen() {
-  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const userId = session?.user.id ?? null;
   const { changeTick } = useUnreadNotifications();
@@ -137,10 +119,8 @@ export function FriendsScreen() {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [searchState, setSearchState] = useState<SearchState | null>(null);
-  const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState<{ id: string; action: FriendAction } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const inputRef = useRef<TextInput>(null);
 
   // Loads the requests and the friends. `isActive` lets the caller ignore an answer that arrives
   // after the screen lost focus. State is only set in promise callbacks. A refresh that fails
@@ -161,16 +141,13 @@ export function FriendsScreen() {
     [userId],
   );
 
-  // Runs whenever the screen comes into focus (also when coming back from a profile). The header
-  // is blue behind the status bar, so its icons turn white while this screen is shown.
+  // Runs whenever the screen comes into focus (also when coming back from a profile).
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      setStatusBarStyle("light");
       load(() => active);
       return () => {
         active = false;
-        setStatusBarStyle("dark");
       };
     }, [load]),
   );
@@ -218,21 +195,9 @@ export function FriendsScreen() {
   const settled = searchState !== null && searchState.term === trimmed ? searchState.result : null;
   const locked = busy !== null;
 
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
-  }
-
   function handleChangeText(text: string) {
     setQuery(text);
     setActionError(null);
-  }
-
-  function handleClear() {
-    setQuery("");
-    setDebounced("");
-    setActionError(null);
-    inputRef.current?.focus();
   }
 
   function handleSubmit() {
@@ -280,19 +245,10 @@ export function FriendsScreen() {
 
   const pill =
     data && !searching ? (
-      <View
-        accessible
-        accessibilityLabel={friends.length + (friends.length === 1 ? " friend" : " friends")}
-        className="rounded-full px-3 py-1"
-        style={{ backgroundColor: PILL_FILL }}
-      >
-        <Text
-          className="font-body-medium text-sm text-on-primary"
-          style={{ fontVariant: ["tabular-nums"] }}
-        >
-          {friends.length > 99 ? "99+" : friends.length}
-        </Text>
-      </View>
+      <CountPill
+        count={friends.length}
+        label={friends.length + (friends.length === 1 ? " friend" : " friends")}
+      />
     ) : null;
 
   let body: ReactNode;
@@ -320,7 +276,7 @@ export function FriendsScreen() {
       body = <StateBlock icon="search" title="No one found" line="Try a shorter name." />;
     } else {
       body = (
-        <View className="overflow-hidden rounded-[20px] bg-card">
+        <Card>
           {settled.people.map((person, index) => (
             <SearchRow
               key={person.id}
@@ -333,7 +289,7 @@ export function FriendsScreen() {
               onAccept={() => runAction("accept", person, "friends")}
             />
           ))}
-        </View>
+        </Card>
       );
     }
   } else if (data === null && loadFailed) {
@@ -354,7 +310,7 @@ export function FriendsScreen() {
               <Text
                 accessibilityRole="header"
                 accessibilityLabel={"Requests, " + requestCount}
-                className="font-heading text-xl text-ink"
+                className="font-heading text-lg text-ink"
               >
                 Requests
               </Text>
@@ -395,8 +351,8 @@ export function FriendsScreen() {
                 <View
                   className={
                     activeTab === "received"
-                      ? "overflow-hidden rounded-[20px] bg-primary/10"
-                      : "overflow-hidden rounded-[20px] bg-card"
+                      ? "overflow-hidden rounded-2xl bg-primary/10"
+                      : "overflow-hidden rounded-2xl border border-ink/10 bg-card"
                   }
                 >
                   {requestList.map((person, index) =>
@@ -431,7 +387,7 @@ export function FriendsScreen() {
 
         <Text
           accessibilityRole="header"
-          className={(requestCount > 0 ? "mt-8" : "mt-1") + " mb-1 font-heading text-xl text-ink"}
+          className={(requestCount > 0 ? "mt-8" : "mt-1") + " mb-1 font-heading text-lg text-ink"}
         >
           All friends
         </Text>
@@ -446,7 +402,7 @@ export function FriendsScreen() {
               >
                 {group.letter}
               </Text>
-              <View className="overflow-hidden rounded-[20px] bg-card">
+              <Card>
                 {group.people.map((person, index) => (
                   <FriendRow
                     key={person.id}
@@ -455,7 +411,7 @@ export function FriendsScreen() {
                     onOpen={() => openProfile(person.id)}
                   />
                 ))}
-              </View>
+              </Card>
             </View>
           ))
         )}
@@ -464,65 +420,29 @@ export function FriendsScreen() {
   }
 
   return (
-    <View className="flex-1 bg-surface">
-      <GradientHeader title="Friends" onBack={goBack} showBell={false} right={pill}>
-        {userId ? (
-          <View
-            className="mt-4 h-[54px] flex-row items-center rounded-2xl bg-card pl-3"
-            style={{ borderWidth: 3, borderColor: focused ? FOCUS_RING : "transparent" }}
-          >
-            <Ionicons name="search" size={22} color={PRIMARY} />
-            <TextInput
-              ref={inputRef}
-              accessibilityLabel="Find people"
-              placeholder="Find people"
-              placeholderTextColor={PLACEHOLDER}
+    <Screen
+      title="Friends"
+      onBack={() => goBackOr("/profile")}
+      headerRight={pill}
+      headerContent={
+        userId ? (
+          <View className="mt-2">
+            <SearchField
               value={query}
               onChangeText={handleChangeText}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              onSubmitEditing={handleSubmit}
-              returnKeyType="search"
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={60}
-              className="ml-2 h-12 flex-1 p-0 font-body text-base text-ink"
+              placeholder="Find people"
+              onSubmit={handleSubmit}
             />
-            {query.length > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-                onPress={handleClear}
-                className="h-11 w-11 items-center justify-center"
-              >
-                <Ionicons name="close" size={22} color={INK} />
-              </Pressable>
-            ) : null}
           </View>
-        ) : null}
-      </GradientHeader>
-
-      <ScrollView
-        className="flex-1 bg-surface"
-        style={{
-          marginTop: -HEADER_OVERLAP,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          overflow: "hidden",
-        }}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-      >
-        <View className="w-full max-w-[560px] self-center px-4 pt-5">
-          {actionError ? (
-            <Text accessibilityRole="alert" className="mb-3 px-1 font-body text-sm text-error">
-              {actionError}
-            </Text>
-          ) : null}
-          {body}
-        </View>
-      </ScrollView>
-    </View>
+        ) : null
+      }
+    >
+      {actionError ? (
+        <Text accessibilityRole="alert" className="mb-3 px-1 font-body text-sm text-error">
+          {actionError}
+        </Text>
+      ) : null}
+      {body}
+    </Screen>
   );
 }

@@ -62,7 +62,7 @@ export function PickerPanel({
         accessibilityRole="button"
         accessibilityLabel="Done"
         onPress={onClose}
-        className="mt-2 min-h-[44px] items-center justify-center rounded-xl bg-primary/10 active:bg-primary/20"
+        className="mt-2 min-h-[44px] items-center justify-center rounded-lg bg-primary/10 active:bg-primary/20"
       >
         <Text className="font-body-medium text-base text-primary">Done</Text>
       </Pressable>

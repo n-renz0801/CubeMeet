@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { TextField } from "@/components/ui/text-field";
+import { AuthScreen } from "@/features/auth/auth-screen";
 import {
   CODE_INCOMPLETE_MESSAGE,
   OTP_LENGTH,
@@ -90,125 +90,101 @@ export default function VerifyEmailScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white">
-      <BackHeader />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView contentContainerClassName="px-5 pb-8 pt-6" keyboardShouldPersistTaps="handled">
-          <View className="w-full max-w-[420px] self-center">
-            <Text accessibilityRole="header" className="mb-2 font-heading text-2xl text-ink">
-              Check your email
-            </Text>
+    <AuthScreen title="Check your email">
+      {email ? (
+        <>
+          <Text className="mb-6 font-body text-base leading-6 text-ink">
+            {fromLogin
+              ? `Your email isn't confirmed yet. We sent a ${OTP_LENGTH}-digit code to `
+              : "If "}
+            <Text className="font-body-semibold">{email}</Text>
+            {fromLogin
+              ? "."
+              : ` can start a new account, we sent a ${OTP_LENGTH}-digit code to it.`}
+          </Text>
 
-            {email ? (
-              <>
-                <Text className="mb-6 font-body text-base leading-6 text-ink">
-                  {fromLogin
-                    ? `Your email isn't confirmed yet. We sent a ${OTP_LENGTH}-digit code to `
-                    : "If "}
-                  <Text className="font-body-semibold">{email}</Text>
-                  {fromLogin
-                    ? "."
-                    : ` can start a new account, we sent a ${OTP_LENGTH}-digit code to it.`}
-                </Text>
+          {formError ? (
+            <View className="mb-4">
+              <FormError message={formError} />
+            </View>
+          ) : null}
 
-                {formError ? (
-                  <View className="mb-4">
-                    <FormError message={formError} />
-                  </View>
-                ) : null}
+          {resendNotice ? (
+            <View accessibilityLiveRegion="polite" className="mb-4 flex-row items-start gap-1.5">
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={16}
+                color={SUCCESS}
+                style={{ marginTop: 2 }}
+              />
+              <Text className="flex-1 font-body-medium text-sm text-success">New code sent.</Text>
+            </View>
+          ) : null}
 
-                {resendNotice ? (
-                  <View
-                    accessibilityLiveRegion="polite"
-                    className="mb-4 flex-row items-start gap-1.5"
-                  >
-                    <Ionicons
-                      name="checkmark-circle-outline"
-                      size={16}
-                      color={SUCCESS}
-                      style={{ marginTop: 2 }}
-                    />
-                    <Text className="flex-1 font-body-medium text-sm text-success">
-                      New code sent.
-                    </Text>
-                  </View>
-                ) : null}
+          <TextField
+            label="Code"
+            value={code}
+            onChangeText={(text) => {
+              setCode(digitsOnly(text));
+              setCodeError(null);
+            }}
+            error={codeError}
+            editable={!loading}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            autoCorrect={false}
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
 
-                <TextField
-                  label="Code"
-                  value={code}
-                  onChangeText={(text) => {
-                    setCode(digitsOnly(text));
-                    setCodeError(null);
-                  }}
-                  error={codeError}
-                  editable={!loading}
-                  keyboardType="number-pad"
-                  autoComplete="one-time-code"
-                  textContentType="oneTimeCode"
-                  autoCorrect={false}
-                  returnKeyType="go"
-                  onSubmitEditing={submit}
-                />
-
-                <View className="mt-4 gap-3">
-                  <Button label="Verify email" onPress={submit} loading={loading} />
-                  <Button
-                    label={secondsLeft > 0 ? `Resend code in ${secondsLeft} s` : "Resend code"}
-                    variant="secondary"
-                    onPress={resend}
-                    loading={resending}
-                    disabled={secondsLeft > 0}
-                  />
-                </View>
-
-                {fromLogin ? null : (
-                  <>
-                    <View className="mt-4 flex-row flex-wrap items-center justify-center">
-                      <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
-                      <Pressable
-                        accessibilityRole="link"
-                        onPress={() => router.replace("/sign-up")}
-                        className="min-h-[44px] justify-center"
-                      >
-                        <Text className="font-body-semibold text-sm text-primary underline">
-                          Use a different email
-                        </Text>
-                      </Pressable>
-                    </View>
-
-                    <View className="flex-row flex-wrap items-center justify-center">
-                      <Text className="font-body text-sm text-gray-600">
-                        Already have an account?{" "}
-                      </Text>
-                      <Pressable
-                        accessibilityRole="link"
-                        onPress={() => router.replace("/login")}
-                        className="min-h-[44px] justify-center"
-                      >
-                        <Text className="font-body-semibold text-sm text-primary underline">
-                          Log in
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-                <Text className="mb-6 font-body text-base leading-6 text-ink">
-                  We couldn&rsquo;t tell which email to check. Go back and create your account
-                  again.
-                </Text>
-                <Button label="Create account" onPress={() => router.replace("/sign-up")} />
-              </>
-            )}
+          <View className="mt-4 gap-3">
+            <Button label="Verify email" onPress={submit} loading={loading} />
+            <Button
+              label={secondsLeft > 0 ? `Resend code in ${secondsLeft} s` : "Resend code"}
+              variant="secondary"
+              onPress={resend}
+              loading={resending}
+              disabled={secondsLeft > 0}
+            />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+
+          {fromLogin ? null : (
+            <>
+              <View className="mt-4 flex-row flex-wrap items-center justify-center">
+                <Text className="font-body text-sm text-gray-600">Wrong address? </Text>
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => router.replace("/sign-up")}
+                  className="min-h-[44px] justify-center"
+                >
+                  <Text className="font-body-semibold text-sm text-primary underline">
+                    Use a different email
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View className="flex-row flex-wrap items-center justify-center">
+                <Text className="font-body text-sm text-gray-600">Already have an account? </Text>
+                <Pressable
+                  accessibilityRole="link"
+                  onPress={() => router.replace("/login")}
+                  className="min-h-[44px] justify-center"
+                >
+                  <Text className="font-body-semibold text-sm text-primary underline">Log in</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <Text className="mb-6 font-body text-base leading-6 text-ink">
+            We couldn&rsquo;t tell which email to check. Go back and create your account again.
+          </Text>
+          <Button label="Create account" onPress={() => router.replace("/sign-up")} />
+        </>
+      )}
+    </AuthScreen>
   );
 }

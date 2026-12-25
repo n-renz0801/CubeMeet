@@ -26,7 +26,11 @@ export function StatusChip({ status }: { status: ChipStatus }) {
       className="rounded-full px-2.5 py-1"
       style={{ backgroundColor: chip.fill }}
     >
-      <Text className="font-body-medium text-sm" style={{ color: chip.text }}>
+      <Text
+        maxFontSizeMultiplier={1.3}
+        className="font-body-medium text-sm"
+        style={{ color: chip.text }}
+      >
         {chip.label}
       </Text>
     </View>

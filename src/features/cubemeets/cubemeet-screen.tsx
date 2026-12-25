@@ -15,7 +15,6 @@ import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { colors } from "@/theme/colors";
 
 import { accessOf } from "./cubemeet-access";
-import { FrostedSquares } from "./cubemeet-cube-art";
 import { concludeCubemeet, deleteCubemeet, startCubemeet } from "./cubemeets-api";
 import { DetailsCard } from "./details-card";
 import { EventsSection, openEvents, openRound } from "./events-section";
@@ -134,7 +133,7 @@ export function CubemeetScreen({
 
   if (state.kind !== "ready") {
     return (
-      <Screen title="Cubemeet" onBack={back} headerDecoration={<FrostedSquares />}>
+      <Screen title="Cubemeet" onBack={back}>
         {state.kind === "loading" ? <RowSkeleton label="Loading this Cubemeet" /> : null}
         {state.kind === "error" ? (
           <ErrorBlock title={"Couldn\u2019t load this Cubemeet"} onRetry={retry} />
@@ -220,18 +219,14 @@ export function CubemeetScreen({
   return (
     <Screen
       onBack={back}
-      headerDecoration={<FrostedSquares />}
       headerRight={
         items.length > 0 ? (
           <MenuButton label="Manage" onHeader onPress={() => setMenuOpen(true)} />
         ) : null
       }
       headerContent={
-        <View className="mt-4 gap-3">
-          <Text
-            accessibilityRole="header"
-            className="font-heading-extrabold text-[26px] leading-8 text-on-primary"
-          >
+        <View className="mt-1 gap-2">
+          <Text accessibilityRole="header" className="font-heading-extrabold text-xl text-ink">
             {nameOf(state)}
           </Text>
           <View className="self-start">

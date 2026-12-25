@@ -10,7 +10,7 @@ const GRAY_600 = "#4B5563";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-// A white group with rounded corners on the surface grey. Faint dividers sit between the
+// A group with rounded corners. Faint dividers sit between the
 // rows, starting at the label so they line up with the text.
 export function SettingsGroup({ children }: { children: ReactNode }) {
   const items = Children.toArray(children);
@@ -64,7 +64,7 @@ export function SettingsRow({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="h-9 w-9 items-center justify-center rounded-[10px] bg-ink/[0.06]"
+        className="h-9 w-9 items-center justify-center rounded-lg bg-ink/[0.06]"
       >
         <Ionicons name={icon} size={20} color={danger ? ERROR : INK} />
       </View>

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
@@ -56,31 +56,29 @@ export function EditProfile({ userId }: { userId: string }) {
   }
 
   return (
-    <View className="flex-1 px-5 pt-8">
-      <View className="w-full max-w-[420px] self-center">
-        {state.kind === "loading" ? (
-          <View
-            accessible
-            accessibilityLabel="Loading your profile"
-            accessibilityLiveRegion="polite"
-            className="items-center"
+    <View className="w-full max-w-[420px] self-center">
+      {state.kind === "loading" ? (
+        <View
+          accessible
+          accessibilityLabel="Loading your profile"
+          accessibilityLiveRegion="polite"
+          className="items-center"
+        >
+          <View className="h-24 w-24 rounded-3xl bg-gray-200" />
+          <View className="mt-7 h-12 w-full rounded-lg bg-gray-200" />
+        </View>
+      ) : (
+        <View>
+          <FormError message={PROFILE_LOAD_FAILED_MESSAGE} />
+          <Pressable
+            accessibilityRole="link"
+            onPress={retry}
+            className="min-h-[44px] justify-center self-start"
           >
-            <View className="h-24 w-24 rounded-[28px] bg-gray-200" />
-            <View className="mt-7 h-12 w-full rounded-lg bg-gray-200" />
-          </View>
-        ) : (
-          <View>
-            <FormError message={PROFILE_LOAD_FAILED_MESSAGE} />
-            <Pressable
-              accessibilityRole="link"
-              onPress={retry}
-              className="min-h-[44px] justify-center self-start"
-            >
-              <Text className="font-body-semibold text-sm text-primary underline">Try again</Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
+            <Text className="font-body-semibold text-sm text-primary underline">Try again</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -123,61 +121,54 @@ function EditProfileForm({ userId, initial }: { userId: string; initial: OwnProf
   }
 
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 32, paddingBottom: 40 }}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
-      <View className="w-full max-w-[420px] self-center">
-        <AvatarEditor
-          userId={userId}
-          name={displayName}
-          path={avatarPath}
-          onPathChange={setAvatarPath}
-          busy={photoBusy}
-          onBusyChange={setPhotoBusy}
+    <View className="w-full max-w-[420px] self-center">
+      <AvatarEditor
+        userId={userId}
+        name={displayName}
+        path={avatarPath}
+        onPathChange={setAvatarPath}
+        busy={photoBusy}
+        onBusyChange={setPhotoBusy}
+      />
+
+      <View className="mt-3">
+        <TextField
+          label="Display name"
+          value={displayName}
+          onChangeText={(value) => {
+            setDisplayName(value);
+            setNameError(null);
+          }}
+          maxLength={DISPLAY_NAME_MAX}
+          counter={`${displayName.length}/${DISPLAY_NAME_MAX}`}
+          error={nameError}
+          autoCapitalize="words"
+          autoCorrect={false}
+          returnKeyType="next"
         />
-
-        <View className="mt-3">
-          <TextField
-            label="Display name"
-            value={displayName}
-            onChangeText={(value) => {
-              setDisplayName(value);
-              setNameError(null);
-            }}
-            maxLength={DISPLAY_NAME_MAX}
-            counter={`${displayName.length}/${DISPLAY_NAME_MAX}`}
-            error={nameError}
-            autoCapitalize="words"
-            autoCorrect={false}
-            returnKeyType="next"
-          />
-        </View>
-
-        <View className="mt-4">
-          <TextField
-            label="Bio"
-            value={bio}
-            onChangeText={setBio}
-            maxLength={BIO_MAX}
-            counter={`${bio.length}/${BIO_MAX}`}
-            hint="Optional. Shown on your profile."
-            multiline
-            autoCapitalize="sentences"
-          />
-        </View>
-
-        <View className="mt-6">
-          {saveError ? (
-            <View className="mb-3">
-              <FormError message={saveError} />
-            </View>
-          ) : null}
-          <Button label="Save changes" onPress={save} loading={saving} disabled={photoBusy} />
-        </View>
       </View>
-    </ScrollView>
+
+      <View className="mt-4">
+        <TextField
+          label="Bio"
+          value={bio}
+          onChangeText={setBio}
+          maxLength={BIO_MAX}
+          counter={`${bio.length}/${BIO_MAX}`}
+          hint="Optional. Shown on your profile."
+          multiline
+          autoCapitalize="sentences"
+        />
+      </View>
+
+      <View className="mt-6">
+        {saveError ? (
+          <View className="mb-3">
+            <FormError message={saveError} />
+          </View>
+        ) : null}
+        <Button label="Save changes" onPress={save} loading={saving} disabled={photoBusy} />
+      </View>
+    </View>
   );
 }

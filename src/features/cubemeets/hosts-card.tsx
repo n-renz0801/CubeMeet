@@ -99,7 +99,7 @@ export function HostsCard({
           <HostRow
             isFirst={false}
             leading={
-              <View className="h-11 w-11 items-center justify-center rounded-[10px] bg-primary/10">
+              <View className="h-11 w-11 items-center justify-center rounded-lg bg-primary/10">
                 <Ionicons name="people" size={22} color={colors.primary} />
               </View>
             }

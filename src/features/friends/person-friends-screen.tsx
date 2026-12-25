@@ -1,10 +1,10 @@
-import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { Card } from "@/components/ui/card";
+import { CountPill } from "@/components/ui/count-pill";
+import { goBackOr, Screen } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useSession } from "@/features/auth/auth-provider";
 
@@ -14,8 +14,6 @@ import { FriendRow } from "./people-rows";
 
 // Same value as the `primary` token (the spinner needs a plain color string).
 const PRIMARY = "#2457F5";
-// The count pill on the gradient: navy at 30 percent with white text, as on the Friends screen.
-const PILL_FILL = "rgba(11,31,102,0.30)";
 
 type LoadState = { kind: "loading" } | PersonFriendsResult;
 
@@ -27,21 +25,12 @@ function firstName(displayName: string): string {
 // part 2): every friend of one other person, by letter, in the same rows as All friends on the
 // Friends screen. A row that is you shows a "You" chip and opens the Profile tab.
 export function PersonFriendsScreen({ userId }: { userId: string }) {
-  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const myId = session?.user.id ?? null;
   const isSelf = myId !== null && myId === userId;
 
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [reloadTick, setReloadTick] = useState(0);
-
-  // The header is blue behind the status bar, so its icons turn white while this screen is shown.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle("dark");
-    }, []),
-  );
 
   // Your own friends live on the Friends screen.
   useEffect(() => {
@@ -62,11 +51,6 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
     };
   }, [myId, userId, isSelf, reloadTick]);
 
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
-  }
-
   function retry() {
     setState({ kind: "loading" });
     setReloadTick((tick) => tick + 1);
@@ -84,19 +68,10 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
   const title = ok ? name + "\u2019s friends" : "Friends";
 
   const pill = ok ? (
-    <View
-      accessible
-      accessibilityLabel={ok.people.length + (ok.people.length === 1 ? " friend" : " friends")}
-      className="rounded-full px-3 py-1"
-      style={{ backgroundColor: PILL_FILL }}
-    >
-      <Text
-        className="font-body-medium text-sm text-on-primary"
-        style={{ fontVariant: ["tabular-nums"] }}
-      >
-        {ok.people.length > 99 ? "99+" : ok.people.length}
-      </Text>
-    </View>
+    <CountPill
+      count={ok.people.length}
+      label={ok.people.length + (ok.people.length === 1 ? " friend" : " friends")}
+    />
   ) : null;
 
   let body: ReactNode;
@@ -134,7 +109,7 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
             >
               {group.letter}
             </Text>
-            <View className="overflow-hidden rounded-[20px] bg-card">
+            <Card>
               {group.people.map((person, index) => (
                 <FriendRow
                   key={person.id}
@@ -144,7 +119,7 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
                   onOpen={() => openProfile(person.id)}
                 />
               ))}
-            </View>
+            </Card>
           </View>
         ))}
       </View>
@@ -152,21 +127,12 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
   }
 
   return (
-    <View className="flex-1 bg-surface">
-      <GradientHeader title={title} onBack={goBack} showBell={false} right={pill} />
-
-      <ScrollView
-        className="flex-1 bg-surface"
-        style={{
-          marginTop: -HEADER_OVERLAP,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          overflow: "hidden",
-        }}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      >
-        <View className="w-full max-w-[560px] self-center px-4 pt-5">{body}</View>
-      </ScrollView>
-    </View>
+    <Screen
+      title={title}
+      onBack={() => goBackOr({ pathname: "/users/[id]", params: { id: userId } })}
+      headerRight={pill}
+    >
+      {body}
+    </Screen>
   );
 }

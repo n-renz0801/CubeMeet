@@ -1,19 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  type TextInput,
-} from "react-native";
+import { Pressable, Text, View, type TextInput } from "react-native";
 
-import { BackHeader } from "@/components/ui/back-header";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { TextField } from "@/components/ui/text-field";
+import { AuthScreen } from "@/features/auth/auth-screen";
 import { LOGIN_FAILURE_MESSAGES, logIn } from "@/features/auth/login-api";
 import { resendSignupCode } from "@/features/auth/verify-email-api";
 
@@ -65,100 +57,82 @@ export default function LoginScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white">
-      <BackHeader />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView contentContainerClassName="px-5 pb-8 pt-6" keyboardShouldPersistTaps="handled">
-          <View className="w-full max-w-[420px] self-center">
-            <Text accessibilityRole="header" className="mb-4 font-heading text-2xl text-ink">
-              Log in
-            </Text>
+    <AuthScreen title="Log in">
+      {formError ? (
+        <View className="mb-4">
+          <FormError message={formError} />
+        </View>
+      ) : null}
 
-            {formError ? (
-              <View className="mb-4">
-                <FormError message={formError} />
-              </View>
-            ) : null}
+      <View className="gap-4">
+        <TextField
+          label="Username or email"
+          value={identifier}
+          onChangeText={(text) => {
+            setIdentifier(text);
+            setIdentifierError(null);
+          }}
+          error={identifierError}
+          editable={!loading}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username"
+          textContentType="username"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+        />
+        <TextField
+          label="Password"
+          inputRef={passwordRef}
+          value={password}
+          onChangeText={(text) => {
+            setPassword(text);
+            setPasswordError(null);
+          }}
+          error={passwordError}
+          editable={!loading}
+          isPassword
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={submit}
+        />
+      </View>
 
-            <View className="gap-4">
-              <TextField
-                label="Username or email"
-                value={identifier}
-                onChangeText={(text) => {
-                  setIdentifier(text);
-                  setIdentifierError(null);
-                }}
-                error={identifierError}
-                editable={!loading}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username"
-                textContentType="username"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-              />
-              <TextField
-                label="Password"
-                inputRef={passwordRef}
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
-                  setPasswordError(null);
-                }}
-                error={passwordError}
-                editable={!loading}
-                isPassword
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="current-password"
-                textContentType="password"
-                returnKeyType="go"
-                onSubmitEditing={submit}
-              />
-            </View>
+      <View className="flex-row flex-wrap justify-between gap-x-6">
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/forgot-password")}
+          className="min-h-[44px] justify-center"
+        >
+          <Text className="font-body-medium text-sm text-primary underline">Forgot password?</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/forgot-username")}
+          className="min-h-[44px] justify-center"
+        >
+          <Text className="font-body-medium text-sm text-primary underline">Forgot username?</Text>
+        </Pressable>
+      </View>
 
-            <View className="flex-row flex-wrap justify-between gap-x-6">
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => router.push("/forgot-password")}
-                className="min-h-[44px] justify-center"
-              >
-                <Text className="font-body-medium text-sm text-primary underline">
-                  Forgot password?
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="link"
-                onPress={() => router.push("/forgot-username")}
-                className="min-h-[44px] justify-center"
-              >
-                <Text className="font-body-medium text-sm text-primary underline">
-                  Forgot username?
-                </Text>
-              </Pressable>
-            </View>
+      <View className="mt-2">
+        <Button label="Log in" onPress={submit} loading={loading} />
+      </View>
 
-            <View className="mt-2">
-              <Button label="Log in" onPress={submit} loading={loading} />
-            </View>
+      <View className="my-4 flex-row items-center gap-3">
+        <View className="h-px flex-1 bg-gray-300" />
+        <Text className="font-body text-xs text-gray-600">or</Text>
+        <View className="h-px flex-1 bg-gray-300" />
+      </View>
 
-            <View className="my-4 flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-gray-300" />
-              <Text className="font-body text-xs text-gray-600">or</Text>
-              <View className="h-px flex-1 bg-gray-300" />
-            </View>
-
-            <Button
-              label="Create account"
-              variant="secondary"
-              onPress={() => router.replace("/sign-up")}
-            />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+      <Button
+        label="Create account"
+        variant="secondary"
+        onPress={() => router.replace("/sign-up")}
+      />
+    </AuthScreen>
   );
 }

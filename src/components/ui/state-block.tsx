@@ -22,7 +22,7 @@ export function StateBlock({
     <View className="items-center px-6 py-8">
       {icon ? <Ionicons name={icon} size={28} color={colors.primary} /> : null}
       {title ? (
-        <Text className="mt-2 text-center font-heading text-xl text-ink">{title}</Text>
+        <Text className="mt-2 text-center font-heading text-lg text-ink">{title}</Text>
       ) : null}
       {line ? (
         <Text
@@ -49,7 +49,7 @@ export function ErrorBlock({
   return (
     <View accessibilityRole="alert" className="items-center px-6 py-8">
       <Ionicons name="cloud-offline" size={28} color={colors.error} />
-      <Text className="mt-2 text-center font-heading text-xl text-ink">{title}</Text>
+      <Text className="mt-2 text-center font-heading text-lg text-ink">{title}</Text>
       <Text className="mt-1 text-center font-body text-base text-gray-600">{line}</Text>
       <View className="mt-4 min-w-[160px]">
         <Button label="Try again" variant="tonal" onPress={onRetry} />

@@ -44,7 +44,6 @@ export function SectionHeading({ icon, title, count, action, right }: SectionHea
           accessibilityRole="button"
           accessibilityLabel={action.accessibilityLabel ?? action.label}
           onPress={action.onPress}
-          hitSlop={4}
           className="min-h-[44px] justify-center pl-2 active:opacity-70"
         >
           <Text className="font-body-medium text-base text-primary">{action.label}</Text>

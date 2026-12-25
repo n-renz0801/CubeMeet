@@ -169,7 +169,7 @@ export function InvitePeopleScreen({
       onBack={() => goBackOr("/communities")}
       headerContent={
         state.status === "ready" ? (
-          <Text numberOfLines={2} className="mt-2 font-body text-base text-on-primary">
+          <Text numberOfLines={2} className="font-body text-base text-gray-600">
             {"to " + state.data.communityName}
           </Text>
         ) : null

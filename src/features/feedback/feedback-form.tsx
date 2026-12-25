@@ -222,8 +222,8 @@ export function FeedbackForm({ userId }: { userId: string }) {
 // The shadow sits on a wrapper so the inner clipping does not cut it off.
 function Card({ children }: { children: ReactNode }) {
   return (
-    <View style={CARD_SHADOW} className="rounded-[16px]">
-      <View className="overflow-hidden rounded-[16px] bg-card">{children}</View>
+    <View style={CARD_SHADOW} className="rounded-2xl">
+      <View className="overflow-hidden rounded-2xl bg-card">{children}</View>
     </View>
   );
 }

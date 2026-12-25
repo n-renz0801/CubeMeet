@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useKeepAwake } from "expo-keep-awake";
-import { setStatusBarStyle } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, Text, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -70,11 +69,9 @@ export function SolveTimer({
   }
 
   useEffect(() => {
-    setStatusBarStyle("dark");
     return () => {
       clearInterval(ticker.current);
       clearTimeout(holder.current);
-      setStatusBarStyle("light");
     };
   }, []);
 
@@ -215,7 +212,7 @@ export function SolveTimer({
   return (
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={requestClose}>
       <View
-        className="flex-1 bg-surface"
+        className="flex-1 bg-card"
         style={hold === "armed" ? { backgroundColor: GO_FILL } : undefined}
       >
         <Pressable
@@ -239,7 +236,7 @@ export function SolveTimer({
             </Text>
           )}
           {scramble && (phase === "ready" || phase === "inspecting") ? (
-            <Text className="mt-4 text-center font-heading-extrabold text-2xl text-ink">
+            <Text className="mt-4 text-center font-heading-extrabold text-lg text-ink">
               {scramble}
             </Text>
           ) : null}
@@ -254,7 +251,7 @@ export function SolveTimer({
           {note === "" ? null : (
             <Text
               accessibilityLiveRegion="polite"
-              className="mb-2 font-heading-extrabold text-2xl text-primary"
+              className="mb-2 font-heading-extrabold text-lg text-primary"
             >
               {note}
             </Text>

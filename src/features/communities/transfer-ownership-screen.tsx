@@ -136,7 +136,7 @@ export function TransferOwnershipScreen({
       onBack={goBack}
       headerContent={
         state.status === "ready" ? (
-          <Text numberOfLines={2} className="mt-2 font-body text-base text-on-primary">
+          <Text numberOfLines={2} className="font-body text-base text-gray-600">
             {"of " + state.data.communityName}
           </Text>
         ) : null
