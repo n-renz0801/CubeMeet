@@ -3,7 +3,8 @@ import { supabase } from "@/lib/supabase";
 // The scrambles of a round, for organizers (Phase 11). The database returns no rows to anyone else.
 export type Scramble = {
   id: string;
-  body: string;
+  // null: hidden. Nobody reads a scramble before its round starts, organizers included.
+  body: string | null;
   // null: a spare.
   attempt: number | null;
   // Set: a redo for one person.
@@ -27,7 +28,7 @@ export async function fetchScrambles(
       data: {
         items: list.data.map((row) => ({
           id: row.scramble_id,
-          body: row.body,
+          body: row.body as string | null,
           attempt: row.attempt_number ?? null,
           profileId: row.profile_id ?? null,
         })),

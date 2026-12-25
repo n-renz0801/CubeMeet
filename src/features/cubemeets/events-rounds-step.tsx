@@ -2,11 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
+import { IconButton } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Sheet } from "@/components/ui/sheet";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { colors } from "@/theme/colors";
 
 import { AddEventsSheet } from "./add-events-sheet";
@@ -85,9 +87,10 @@ export function EventsRoundsStep({
   const [editing, setEditing] = useState<{ code: string; index: number } | null>(null);
   const editingEvent = events.find((event) => event.code === editing?.code);
   const editingRound = editingEvent?.rounds[editing?.index ?? 0];
-  // The event whose "..." menu is open. It stays set while the menu slides away.
-  const [optionsFor, setOptionsFor] = useState<EventPlan | null>(null);
-  const [optionsOpen, setOptionsOpen] = useState(false);
+  const remove = useConfirmAction<EventPlan>(
+    async () => ({ ok: true }),
+    (event) => onChange(events.filter((item) => item.code !== event.code)),
+  );
   // Only the last round can be removed, and never the first.
   const canRemoveRound =
     editing !== null &&
@@ -130,13 +133,19 @@ export function EventsRoundsStep({
             >
               {event.name}
             </Text>
-            <MenuButton
-              label={"More for " + event.name}
-              onPress={() => {
-                setOptionsFor(event);
-                setOptionsOpen(true);
-              }}
-            />
+            <View className="flex-row">
+              <IconButton
+                icon="add"
+                tone="blue"
+                label={"Add a round to " + event.name}
+                onPress={() => setRounds(event.code, [...event.rounds, newRound(event.code)])}
+              />
+              <IconButton
+                icon="trash"
+                label={"Remove " + event.name}
+                onPress={() => remove.ask(event)}
+              />
+            </View>
           </View>
           {event.rounds.map((round, index) => {
             const advance = advanceText(event.rounds, index, "Everyone advances").text;
@@ -225,26 +234,11 @@ export function EventsRoundsStep({
         </View>
       </Sheet>
 
-      <ActionMenu
-        visible={optionsOpen}
-        title={optionsFor?.name ?? ""}
-        onClose={() => setOptionsOpen(false)}
-        items={[
-          {
-            label: "Add round",
-            icon: "add-circle",
-            onPress: () => {
-              const event = events.find((item) => item.code === optionsFor?.code);
-              if (event) setRounds(event.code, [...event.rounds, newRound(event.code)]);
-            },
-          },
-          {
-            label: "Remove event",
-            icon: "trash",
-            danger: true,
-            onPress: () => onChange(events.filter((item) => item.code !== optionsFor?.code)),
-          },
-        ]}
+      <ConfirmDialog
+        {...remove.dialog}
+        title={"Remove " + (remove.target?.name ?? "") + "?"}
+        message="Its rounds and their settings go too. You can add the event again."
+        confirmLabel="Remove"
       />
     </View>
   );

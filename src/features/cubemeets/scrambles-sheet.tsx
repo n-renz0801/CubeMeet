@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -10,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { colors } from "@/theme/colors";
 
 import type { ResultRow } from "./round-results-api";
 import { ScrambleGenerator } from "./scramble-generator";
@@ -31,11 +33,13 @@ function rowClass(index: number) {
   return "px-4 py-3" + (index === 0 ? "" : " border-t border-line");
 }
 
-// Organizers add and look over the scrambles of one round (Phase 11 slice 11b).
+// Organizers prepare the scrambles of one round and look them over once it has started. Before that
+// only their number shows.
 export function ScramblesSheet({
   roundId,
   eventCode,
   attempts,
+  hidden,
   data,
   people,
   onClose,
@@ -44,6 +48,8 @@ export function ScramblesSheet({
   roundId: string;
   eventCode: string;
   attempts: number;
+  // The round has not started: the scrambles stay secret.
+  hidden: boolean;
   data: ScrambleData;
   people: ResultRow[];
   onClose: () => void;
@@ -163,63 +169,77 @@ export function ScramblesSheet({
             planned +
             " spares"}
         </Text>
-        <Group title="Attempts">
-          {slots.map((attempt, index) => {
-            const item = data.items.find((s) => s.attempt === attempt && s.profileId === null);
-            const canReplace = item !== undefined && spares.length > 0 && !data.timed.has(attempt);
-            return (
-              <View key={attempt} className={rowClass(index)}>
-                <Text className="font-body text-sm text-muted">{"Attempt " + attempt}</Text>
-                <Text selectable className="font-body-medium text-base text-ink">
-                  {item?.body ?? "Not added"}
-                </Text>
-                <ScramblePreview event={eventCode} scramble={item?.body} />
-                {canReplace ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={"Replace the scramble of attempt " + attempt}
-                    disabled={working}
-                    onPress={() => replace.ask(attempt)}
-                    className="min-h-[44px] justify-center self-start active:opacity-70"
-                  >
-                    <Text className="font-body-medium text-base text-primary">Replace</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })}
-        </Group>
-        <Group title="Spares">
-          {spares.length === 0 ? (
-            <Text className="px-4 py-3 font-body text-base text-muted">No spares left</Text>
-          ) : (
-            spares.map((item, index) => (
-              <View key={item.id} className={rowClass(index)}>
-                <Text selectable className="font-body-medium text-base text-ink">
-                  {item.body}
-                </Text>
-                <ScramblePreview event={eventCode} scramble={item.body} />
-              </View>
-            ))
-          )}
-        </Group>
-        {redos.length > 0 ? (
-          <Group title="Redos">
-            {redos.map((item, index) => (
-              <View key={item.id} className={rowClass(index)}>
-                <Text className="font-body text-sm text-muted">
-                  {(people.find((p) => p.profileId === item.profileId)?.name ?? "Someone") +
-                    " \u00b7 attempt " +
-                    item.attempt}
-                </Text>
-                <Text selectable className="font-body-medium text-base text-ink">
-                  {item.body}
-                </Text>
-                <ScramblePreview event={eventCode} scramble={item.body} />
-              </View>
-            ))}
-          </Group>
-        ) : null}
+        {hidden ? (
+          <Card>
+            <View className="flex-row items-center gap-3 px-4 py-3">
+              <Ionicons name="lock-closed" size={22} color={colors.neutral} />
+              <Text className="flex-1 font-body text-base text-ink">
+                Hidden until the round starts. Nobody can see them before, organizers included.
+              </Text>
+            </View>
+          </Card>
+        ) : (
+          <>
+            <Group title="Attempts">
+              {slots.map((attempt, index) => {
+                const item = data.items.find((s) => s.attempt === attempt && s.profileId === null);
+                const canReplace =
+                  item !== undefined && spares.length > 0 && !data.timed.has(attempt);
+                return (
+                  <View key={attempt} className={rowClass(index)}>
+                    <Text className="font-body text-sm text-muted">{"Attempt " + attempt}</Text>
+                    <Text selectable className="font-body-medium text-base text-ink">
+                      {item?.body ?? "Not added"}
+                    </Text>
+                    <ScramblePreview event={eventCode} scramble={item?.body ?? undefined} />
+                    {canReplace ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={"Replace the scramble of attempt " + attempt}
+                        disabled={working}
+                        onPress={() => replace.ask(attempt)}
+                        className="min-h-[44px] justify-center self-start active:opacity-70"
+                      >
+                        <Text className="font-body-medium text-base text-primary">Replace</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </Group>
+            <Group title="Spares">
+              {spares.length === 0 ? (
+                <Text className="px-4 py-3 font-body text-base text-muted">No spares left</Text>
+              ) : (
+                spares.map((item, index) => (
+                  <View key={item.id} className={rowClass(index)}>
+                    <Text selectable className="font-body-medium text-base text-ink">
+                      {item.body}
+                    </Text>
+                    <ScramblePreview event={eventCode} scramble={item.body ?? undefined} />
+                  </View>
+                ))
+              )}
+            </Group>
+            {redos.length > 0 ? (
+              <Group title="Redos">
+                {redos.map((item, index) => (
+                  <View key={item.id} className={rowClass(index)}>
+                    <Text className="font-body text-sm text-muted">
+                      {(people.find((p) => p.profileId === item.profileId)?.name ?? "Someone") +
+                        " \u00b7 attempt " +
+                        item.attempt}
+                    </Text>
+                    <Text selectable className="font-body-medium text-base text-ink">
+                      {item.body}
+                    </Text>
+                    <ScramblePreview event={eventCode} scramble={item.body ?? undefined} />
+                  </View>
+                ))}
+              </Group>
+            ) : null}
+          </>
+        )}
         {byHand ? (
           <View className="gap-3">
             <SectionHeading title="Add by hand" />

@@ -44,6 +44,7 @@ select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-ccccccc
 select is((select count(*) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')),
   0::bigint, 'nothing shows on an Upcoming round');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+select public.start_cubemeet(current_setting('test.meet')::uuid);
 select public.set_round_status(current_setting('test.r1')::uuid, 'ongoing');
 select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}', true);
 select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')),

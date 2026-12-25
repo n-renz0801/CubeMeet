@@ -2,9 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { MenuButton } from "@/components/ui/action-menu";
+import { IconButton } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
-import { Card, rowDivider } from "@/components/ui/card";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -19,11 +18,12 @@ import { ScramblePreview } from "./scramble-preview";
 import { fetchEntryScrambles, giveRedo, type EntryScrambles } from "./scrambles-api";
 import { SolveTimer } from "./solve-timer";
 import {
-  csToText,
+  csToTyped,
   deleteSolve,
   fetchSolves,
   saveSolve,
   textToCs,
+  typedTime,
   typeKey,
   type Solve,
   type SolveKind,
@@ -94,10 +94,11 @@ function Keypad({ disabled, onKey }: { disabled: boolean; onKey: (key: string) =
   );
 }
 
-// The rarer things to do with a person's attempts. They live behind the "..." of the sheet, and each
-// asks in a dialog before it runs.
+// The rarer things to do with a person's attempts. They stand as icons beside the scramble, and
+// each asks in a dialog before it runs.
 type ExtraAction = {
-  label: string;
+  // What a screen reader says for the icon.
+  spoken: string;
   icon: "shuffle" | "trash" | "refresh" | "person-remove";
   // The dialog: the question, what happens, and the button.
   title: string;
@@ -136,12 +137,11 @@ export function EntrySheet({
   const [solves, setSolves] = useState<Solve[] | null>(null);
   const [selected, setSelected] = useState(1);
   const [kind, setKind] = useState<SolveKind>("time");
+  // The keys as pressed; `time` below is what they stand for.
   const [typed, setTyped] = useState("");
   const [plus2, setPlus2] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
-  // What the sheet shows: the attempts or the "..." list.
-  const [panel, setPanel] = useState<"entry" | "more">("entry");
   const [message, setMessage] = useState("");
   const [timing, setTiming] = useState(false);
   const [scrambles, setScrambles] = useState<EntryScrambles | null>(null);
@@ -156,10 +156,9 @@ export function EntrySheet({
     const solve = list.find((item) => item.attempt === attempt);
     setSelected(attempt);
     setKind(solve?.kind ?? "time");
-    setTyped(solve && solve.cs !== null ? csToText(solve.cs) : "");
+    setTyped(solve && solve.cs !== null ? csToTyped(solve.cs) : "");
     setPlus2(solve?.plus2 ?? false);
     setConfirmSave(false);
-    setPanel("entry");
     setMessage("");
   }
 
@@ -186,7 +185,8 @@ export function EntrySheet({
   const saved = solves?.find((item) => item.attempt === selected);
   // Only organizers change a DNS.
   const locked = solves === null || (!organizer && saved?.kind === "dns");
-  const cs = kind === "time" ? textToCs(typed) : null;
+  const time = typedTime(typed);
+  const cs = kind === "time" ? textToCs(time) : null;
   const canSave = !locked && !busy && (kind !== "time" || cs !== null);
   const badTime = kind === "time" && typed !== "" && cs === null;
 
@@ -255,21 +255,18 @@ export function EntrySheet({
   const actions: ExtraAction[] = [];
   if (organizer && scrambles?.hasSpare && solves !== null && !saved) {
     actions.push({
-      label: "Give redo scramble",
+      spoken: "Give a redo scramble for attempt " + selected,
       icon: "shuffle",
       title: "Give " + name + " a redo scramble?",
       message: "They get the next spare for attempt " + selected + ". It can\u2019t be undone.",
       confirm: "Give redo scramble",
       run: () => giveRedo(roundId, profileId, selected),
-      done: () => {
-        setPanel("entry");
-        loadScrambles();
-      },
+      done: loadScrambles,
     });
   }
   if (saved && !locked) {
     actions.push({
-      label: "Delete attempt " + selected,
+      spoken: "Delete attempt " + selected,
       icon: "trash",
       title: "Delete attempt " + selected + "?",
       message: "The " + solveText(saved) + " of attempt " + selected + " will be deleted.",
@@ -285,7 +282,7 @@ export function EntrySheet({
   }
   if (organizer && solveCount > 0) {
     actions.push({
-      label: "Reset this person\u2019s solves",
+      spoken: "Reset " + name + "\u2019s solves",
       icon: "refresh",
       title: "Reset " + name + "\u2019s solves?",
       message:
@@ -303,7 +300,7 @@ export function EntrySheet({
   }
   if (organizer && solves !== null) {
     actions.push({
-      label: "Remove from round",
+      spoken: "Remove " + name + " from this round",
       icon: "person-remove",
       title: "Remove " + name + " from this round?",
       message:
@@ -318,25 +315,36 @@ export function EntrySheet({
       done: onClose,
     });
   }
-  const entering = panel === "entry";
 
-  // Close, the dimmed area and Android Back leave the "..." list first, then the sheet.
+  // What the attempt is, with the icons for it at the right.
+  function tools(title: string) {
+    return (
+      <View className="-mr-3 min-h-[36px] flex-row items-center">
+        <Text className="flex-1 font-body text-sm text-muted">{title}</Text>
+        {actions.map((action) => (
+          <IconButton
+            key={action.icon}
+            icon={action.icon}
+            label={action.spoken}
+            onPress={() => {
+              if (!busy) extra.ask(action);
+            }}
+          />
+        ))}
+      </View>
+    );
+  }
+
   function handleClose() {
-    if (busy) return;
-    if (entering) {
-      onClose();
-      return;
-    }
-    setMessage("");
-    setPanel("entry");
+    if (!busy) onClose();
   }
 
   const note =
     message !== ""
       ? message
-      : entering && badTime
+      : badTime
         ? "That isn\u2019t a valid time."
-        : entering && solves !== null && locked
+        : solves !== null && locked
           ? "Only organizers can change a DNS."
           : null;
 
@@ -346,17 +354,6 @@ export function EntrySheet({
       tall
       title={name}
       onClose={handleClose}
-      titleRight={
-        entering && actions.length > 0 ? (
-          <MenuButton
-            label={"More for " + name}
-            onPress={() => {
-              setMessage("");
-              setPanel("more");
-            }}
-          />
-        ) : null
-      }
       footer={
         <View className="gap-2">
           {note ? (
@@ -364,161 +361,136 @@ export function EntrySheet({
               {note}
             </Text>
           ) : null}
-          {entering ? (
-            <>
-              {completed ? (
-                <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
-                  This round is completed. Results will recalculate.
-                </Text>
-              ) : null}
-              <Button
-                label={!completed ? "Save" : confirmSave ? "Tap again to save" : "Save correction"}
-                loading={busy}
-                disabled={!canSave}
-                onPress={save}
-              />
-            </>
-          ) : (
-            <Button label="Back" variant="tonal" large onPress={handleClose} />
-          )}
+          {completed ? (
+            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
+              This round is completed. Results will recalculate.
+            </Text>
+          ) : null}
+          <Button
+            label={!completed ? "Save" : confirmSave ? "Tap again to save" : "Save correction"}
+            loading={busy}
+            disabled={!canSave}
+            onPress={save}
+          />
         </View>
       }
     >
-      {panel === "more" ? (
-        <Card>
-          {actions.map((action, index) => (
+      <View className="mb-4 flex-row gap-2">
+        {attempts.map((number) => {
+          const text = solveText(solves?.find((item) => item.attempt === number));
+          const on = number === selected;
+          return (
             <Pressable
-              key={action.label}
+              key={number}
               accessibilityRole="button"
-              accessibilityLabel={action.label}
-              onPress={() => extra.ask(action)}
+              accessibilityLabel={"Attempt " + number + ", " + (text === "\u2013" ? "empty" : text)}
+              accessibilityState={{ selected: on }}
+              disabled={solves === null || busy}
+              onPress={() => solves !== null && pick(number, solves)}
+              style={CARD_SHADOW}
               className={
-                "min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:bg-ink/5" +
-                rowDivider(index === 0)
+                "min-h-[52px] flex-1 items-center justify-center rounded-lg px-1 " +
+                (on ? "bg-primary active:opacity-90" : "bg-card active:bg-primary/10")
               }
             >
-              <Ionicons name={action.icon} size={22} color={colors.error} />
-              <Text className="flex-1 font-body-medium text-base text-error">{action.label}</Text>
-            </Pressable>
-          ))}
-        </Card>
-      ) : null}
-      {entering ? (
-        <>
-          <View className="mb-4 flex-row gap-2">
-            {attempts.map((number) => {
-              const text = solveText(solves?.find((item) => item.attempt === number));
-              const on = number === selected;
-              return (
-                <Pressable
-                  key={number}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    "Attempt " + number + ", " + (text === "\u2013" ? "empty" : text)
-                  }
-                  accessibilityState={{ selected: on }}
-                  disabled={solves === null || busy}
-                  onPress={() => solves !== null && pick(number, solves)}
-                  style={CARD_SHADOW}
-                  className={
-                    "min-h-[52px] flex-1 items-center justify-center rounded-lg px-1 " +
-                    (on ? "bg-primary active:opacity-90" : "bg-card active:bg-primary/10")
-                  }
-                >
-                  <Text className={"font-body text-sm " + (on ? "text-on-primary" : "text-muted")}>
-                    {number}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    style={TABULAR}
-                    className={"font-body-medium text-sm " + (on ? "text-on-primary" : "text-ink")}
-                  >
-                    {text}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {scramble !== undefined ? (
-            <View style={CARD_SHADOW} className="mb-3 rounded-2xl bg-card px-4 py-3">
-              <Text className="font-body text-sm text-muted">{"Scramble " + selected}</Text>
-              <Text selectable className="font-heading-extrabold text-lg text-ink">
-                {scramble}
+              <Text className={"font-body text-sm " + (on ? "text-on-primary" : "text-muted")}>
+                {number}
               </Text>
-              <ScramblePreview event={eventCode} scramble={scramble} />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={TABULAR}
+                className={"font-body-medium text-sm " + (on ? "text-on-primary" : "text-ink")}
+              >
+                {text}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {scramble !== undefined ? (
+        <View style={CARD_SHADOW} className="mb-3 rounded-2xl bg-card px-4 pb-3 pt-1">
+          {tools("Scramble " + selected)}
+          <Text selectable className="font-heading-extrabold text-lg text-ink">
+            {scramble}
+          </Text>
+          <ScramblePreview event={eventCode} scramble={scramble} small />
+        </View>
+      ) : actions.length > 0 ? (
+        <View className="mb-2 pl-4 pr-4">{tools("Attempt " + selected)}</View>
+      ) : null}
+      <View className="mb-3">
+        <SegmentedControl
+          options={(organizer ? KINDS : KINDS.slice(0, 2)).map((key) => ({
+            key,
+            label: key === "time" ? "Time" : key.toUpperCase(),
+          }))}
+          value={kind}
+          disabled={locked || busy}
+          onChange={(next) => {
+            setKind(next);
+            setConfirmSave(false);
+          }}
+        />
+      </View>
+      {kind === "time" ? (
+        <View>
+          <View className="flex-row items-center gap-2">
+            <View className="min-h-[52px] flex-[2] flex-row items-center rounded-lg border border-faint bg-card">
+              <View className="w-11" />
+              <Text
+                style={TABULAR}
+                accessibilityLiveRegion="polite"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                accessibilityLabel={
+                  "Time of attempt " + selected + ", " + (typed === "" ? "empty" : time)
+                }
+                className={
+                  "flex-1 text-center font-heading-extrabold text-xl " +
+                  (typed === "" ? "text-faint" : "text-ink")
+                }
+              >
+                {typed === "" ? "0.00" : time}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Delete last digit"
+                disabled={locked || busy}
+                onPress={() => press("delete")}
+                onLongPress={() => {
+                  setTyped("");
+                  setConfirmSave(false);
+                }}
+                className="h-11 w-11 items-center justify-center rounded-lg active:bg-primary/10"
+              >
+                <Ionicons name="backspace" size={22} color={colors.navy} />
+              </Pressable>
             </View>
-          ) : null}
-          <View className="mb-3">
-            <SegmentedControl
-              options={(organizer ? KINDS : KINDS.slice(0, 2)).map((key) => ({
-                key,
-                label: key === "time" ? "Time" : key.toUpperCase(),
-              }))}
-              value={kind}
+            <PenaltyPill
+              selected={plus2}
               disabled={locked || busy}
-              onChange={(next) => {
-                setKind(next);
+              onPress={() => {
+                setPlus2((value) => !value);
                 setConfirmSave(false);
               }}
             />
           </View>
-          {kind === "time" ? (
-            <View>
-              <View className="flex-row items-center gap-2">
-                <View className="min-h-[52px] flex-[2] flex-row items-center rounded-lg border border-faint bg-card">
-                  <View className="w-11" />
-                  <Text
-                    style={TABULAR}
-                    accessibilityLiveRegion="polite"
-                    accessibilityLabel={"Time of attempt " + selected + ", " + (typed || "empty")}
-                    className={
-                      "flex-1 text-center font-heading-extrabold text-xl " +
-                      (typed === "" ? "text-faint" : "text-ink")
-                    }
-                  >
-                    {typed || "0.00"}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete last character"
-                    disabled={locked || busy}
-                    onPress={() => press("delete")}
-                    onLongPress={() => {
-                      setTyped("");
-                      setConfirmSave(false);
-                    }}
-                    className="h-11 w-11 items-center justify-center rounded-lg active:bg-primary/10"
-                  >
-                    <Ionicons name="backspace" size={22} color={colors.navy} />
-                  </Pressable>
-                </View>
-                <PenaltyPill
-                  selected={plus2}
-                  disabled={locked || busy}
-                  onPress={() => {
-                    setPlus2((value) => !value);
-                    setConfirmSave(false);
-                  }}
-                />
-              </View>
-              <Keypad disabled={locked || busy} onKey={press} />
-              {/* The timer fills an empty attempt; it never replaces or corrects a saved one. */}
-              {!completed && !saved && !locked ? (
-                <View className="mt-3">
-                  <Button
-                    label="Use timer"
-                    icon="stopwatch"
-                    variant="tonal"
-                    large
-                    disabled={busy}
-                    onPress={() => setTiming(true)}
-                  />
-                </View>
-              ) : null}
+          <Keypad disabled={locked || busy} onKey={press} />
+          {/* The timer fills an empty attempt; it never replaces or corrects a saved one. */}
+          {!completed && !saved && !locked ? (
+            <View className="mt-3">
+              <Button
+                label="Use timer"
+                icon="stopwatch"
+                variant="tonal"
+                large
+                disabled={busy}
+                onPress={() => setTiming(true)}
+              />
             </View>
           ) : null}
-        </>
+        </View>
       ) : null}
       {timing ? (
         <SolveTimer

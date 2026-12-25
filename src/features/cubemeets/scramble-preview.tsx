@@ -108,14 +108,31 @@ function place(sticker: Sticker, n: number): [string, number, number] {
 }
 
 // A flat 2D picture of the cube after the scramble. Other puzzles use cubing.js.
-export function ScramblePreview({ event, scramble }: { event: string; scramble?: string }) {
+export function ScramblePreview({
+  event,
+  scramble,
+  small = false,
+}: {
+  event: string;
+  scramble?: string;
+  // Leaves room for the keypad of the time entry.
+  small?: boolean;
+}) {
   const n = sizeOf(event);
   if (!scramble) return null;
   if (n === null) return <PuzzlePicture event={event} scramble={scramble} />;
   const face = n + 0.3;
   return (
-    <View accessible accessibilityLabel="Picture of the scrambled cube" className="mt-2">
-      <Svg width={192} height={144} viewBox={`0 0 ${face * 4} ${face * 3}`}>
+    <View
+      accessible
+      accessibilityLabel="Picture of the scrambled cube"
+      className={small ? "mt-1" : "mt-2"}
+    >
+      <Svg
+        width={small ? 144 : 192}
+        height={small ? 108 : 144}
+        viewBox={`0 0 ${face * 4} ${face * 3}`}
+      >
         {scrambled(n, scramble).map((sticker, index) => {
           const [name, column, row] = place(sticker, n);
           return (

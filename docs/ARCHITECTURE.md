@@ -10,7 +10,7 @@ One Expo app (Android, iOS and web; iOS is untested so far) talks directly to Su
 
 ## Backend (Supabase)
 - Postgres for all data; migrations in `supabase/migrations/` via Supabase CLI v3 (`--remote` for the hosted project)
-- Auth for accounts and sessions; Storage for images; Realtime only for live rankings, notifications, announcements
+- Auth for accounts and sessions; Storage for images; Realtime only for live rankings and round status, notifications, announcements
 - RLS on every table; role checks via `security definer` helper functions (creator, organizer, participant, community owner/member)
 - RPC functions for atomic operations: registration with capacity check, withdrawal/removal cascades, ownership transfer, round advancement, solve entry and recalculation, scramble assignment, conclusion
 - WCA format calculations (Bo1/2/3, Mo3, Ao5, DNF/DNS, ties, competition ranking) implemented in SQL; results always derived from solves

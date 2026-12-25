@@ -4,7 +4,6 @@ import { Pressable, Text, View } from "react-native";
 
 import { Card, rowDivider } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { StatusChip } from "@/components/ui/status-chip";
 import { colors } from "@/theme/colors";
 
 import type { CubemeetStatus } from "./cubemeets-api";
@@ -20,19 +19,14 @@ export function openEvents(cubemeetId: string) {
   router.push({ pathname: "/cubemeet-events", params: { id: cubemeetId } });
 }
 
-// The round someone most likely wants from an event: the one being solved now, else the newest one
-// with results, else the first.
+// The round someone most likely wants from an event: the newest one with results, else the first.
 function roundToOpen(rounds: Round[]): Round | null {
-  return (
-    rounds.find((round) => round.status === "ongoing") ??
-    [...rounds].reverse().find((round) => round.status === "completed") ??
-    rounds[0] ??
-    null
-  );
+  return [...rounds].reverse().find((round) => round.status === "completed") ?? rounds[0] ?? null;
 }
 
-// The events on the Cubemeet page. Before the start one row says what will be competed in. Once it
-// is Ongoing, each event is a row that opens its current round, or its latest results.
+// The events on the Cubemeet page. Before the start one row says what will be competed in.
+// Once it is Concluded, each event is a row that opens its latest results. (The page of an Ongoing
+// Cubemeet has the rounds themselves.)
 export function EventsSection({
   cubemeetId,
   status,
@@ -99,10 +93,8 @@ export function EventsSection({
         {events.map((event, index) => {
           const own = rounds.filter((round) => round.eventCode === event.code);
           const target = roundToOpen(own);
-          const live = status === "ongoing" && target?.status === "ongoing";
-          const line = live
-            ? "Round " + target.number + " of " + own.length
-            : status === "concluded" && own.length > 0
+          const line =
+            own.length > 0
               ? own.length + (own.length === 1 ? " round" : " rounds")
               : roundSummary(own, event.isEnded);
           return (
@@ -113,7 +105,6 @@ export function EventsSection({
                 event.name +
                 ", " +
                 line +
-                (live ? ", ongoing" : "") +
                 (target ? ". Opens round " + target.number + "." : ". Opens the events.")
               }
               onPress={() => (target ? openRound(cubemeetId, target.id) : openEvents(cubemeetId))}
@@ -127,7 +118,6 @@ export function EventsSection({
                 <Text className="font-body-medium text-base text-ink">{event.name}</Text>
                 <Text className="font-body text-sm text-muted">{line}</Text>
               </View>
-              {live ? <StatusChip status="ongoing" /> : null}
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Pressable>
           );

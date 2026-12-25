@@ -66,19 +66,21 @@ function warnings(
   return lines;
 }
 
-// The Edit round sheet (Phase 7 slice 7b): a round's status (any direction, by hand), its solve
-// format and who advances from it (Phase 9). Save sends only what changed, the format first. The screen mounts this sheet only while
+// The Edit round sheet (Phase 7 slice 7b): a round's status (`statuses` holds the ones it can have
+// now), its solve format and who advances from it (Phase 9). Save sends only what changed, the format first. The screen mounts this sheet only while
 // a round is being edited, so the choices always start from that round's saved values. A risky
 // change shows a confirmation step first (slice 8d). After a
 // failure the reason shows above the choices; if something was already saved, or the page was out
 // of date, the screen reads its list again (`onReload`).
 export function EditRoundSheet({
   round,
+  statuses,
   onClose,
   onSaved,
   onReload,
 }: {
   round: Round;
+  statuses: RoundStatus[];
   onClose: () => void;
   onSaved: () => void;
   onReload: () => void;
@@ -200,14 +202,16 @@ export function EditRoundSheet({
           </View>
         ) : (
           <>
-            <OptionGroup
-              icon="flag"
-              title="Status"
-              options={ROUND_STATUSES}
-              value={status}
-              disabled={busy}
-              onChange={setStatus}
-            />
+            {statuses.length > 1 ? (
+              <OptionGroup
+                icon="flag"
+                title="Status"
+                options={ROUND_STATUSES.filter((item) => statuses.includes(item.code))}
+                value={status}
+                disabled={busy}
+                onChange={setStatus}
+              />
+            ) : null}
             <OptionGroup
               icon="stopwatch"
               title="Solve format"

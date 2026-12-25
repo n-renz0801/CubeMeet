@@ -29,6 +29,8 @@ select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-2222222
 select public.register_for_cubemeet(current_setting('test.meet')::uuid, array['333']::text[]);
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select set_config('test.r1', public.add_round(current_setting('test.meet')::uuid, '333', 'ao5')::text, true);
+select public.start_cubemeet(current_setting('test.meet')::uuid);
+select public.set_round_status(current_setting('test.r1')::uuid, 'ongoing');
 select public.save_solve(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 1, 'time', 800, 'none');
 select public.save_solve(current_setting('test.r1')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 1, 'time', 1000, 'none');
 select public.save_solve(current_setting('test.r1')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 2, 'time', 1000, 'none');

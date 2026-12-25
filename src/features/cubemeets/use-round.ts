@@ -1,11 +1,19 @@
 import { useCallback, useRef, useState } from "react";
 
 import { fetchAdvancement, fetchStanding, type AdvancementRow } from "./advancement-api";
-import { fetchEvents } from "./events-api";
+import { currentUserId, fetchStatus, type CubemeetStatus } from "./cubemeets-api";
+import { fetchEvents, type CubemeetEvent } from "./events-api";
 import { fetchRegistration } from "./registration-api";
 import { fetchRoundResults, type ResultRow } from "./round-results-api";
-import { fetchRounds, type Round } from "./rounds-api";
+import { fetchRounds, roundLock, type Round } from "./rounds-api";
 import { fetchScrambles, type ScrambleData } from "./scrambles-api";
+
+// The Cubemeet around the round. It is read together with the round, so both always agree.
+export type RoundFrame = {
+  status: CubemeetStatus;
+  events: CubemeetEvent[];
+  rounds: Round[];
+};
 
 export type RoundView = {
   // Null when the round was removed.
@@ -23,43 +31,56 @@ export type RoundView = {
   isLast: boolean;
   // Organizers only.
   scrambles: ScrambleData | null;
-  // Organizers always; a participant only while the round is Ongoing.
+  // Why the round can't be used yet, or null.
+  lock: string | null;
+  // Nobody enters times before the round starts; after it ends only organizers do.
   canEnter: boolean;
+  // The signed-in person.
+  myId: string | null;
 };
 
-async function loadRound(cubemeetId: string, roundId: string): Promise<RoundView | null> {
-  const [rounds, events, results, registration, advancement, standing, scrambles] =
+type Loaded = { frame: RoundFrame; view: RoundView | null };
+
+const GONE: RoundView = {
+  round: null,
+  eventName: "",
+  rows: [],
+  showRule: false,
+  qualifying: new Set(),
+  review: null,
+  organizer: false,
+  isLast: false,
+  scrambles: null,
+  lock: null,
+  canEnter: false,
+  myId: null,
+};
+
+async function loadRound(cubemeetId: string, roundId: string | null): Promise<Loaded | null> {
+  const none = Promise.resolve(null);
+  const [status, rounds, events, registration, myId, results, advancement, standing, scrambles] =
     await Promise.all([
+      fetchStatus(cubemeetId),
       fetchRounds(cubemeetId),
       fetchEvents(cubemeetId),
-      fetchRoundResults(roundId),
       fetchRegistration(cubemeetId),
-      fetchAdvancement(roundId),
-      fetchStanding(roundId),
-      fetchScrambles(roundId),
+      currentUserId().catch(() => null),
+      roundId === null ? none : fetchRoundResults(roundId),
+      roundId === null ? none : fetchAdvancement(roundId),
+      roundId === null ? none : fetchStanding(roundId),
+      roundId === null ? none : fetchScrambles(roundId),
     ]);
-  if (!rounds.ok || !events.ok) return null;
+  if (status === null || !rounds.ok || !events.ok) return null;
+  const frame = { status, rounds: rounds.items, events: events.items };
+  if (roundId === null) return { frame, view: null };
   const round = rounds.items.find((item) => item.id === roundId) ?? null;
   // A removed round is "gone", not a failed load.
-  if (round === null) {
-    return {
-      round,
-      eventName: "",
-      rows: [],
-      showRule: false,
-      qualifying: new Set(),
-      review: null,
-      organizer: false,
-      isLast: false,
-      scrambles: null,
-      canEnter: false,
-    };
-  }
-  if (!results.ok || !advancement.ok || !standing.ok) return null;
+  if (round === null) return { frame, view: GONE };
+  if (!results?.ok || !advancement?.ok || !standing?.ok) return null;
 
   const event = events.items.find((item) => item.code === round.eventCode);
   const mine = registration.ok ? registration.registration : null;
-  const open = event !== undefined && !event.isEnded && mine?.state !== "concluded";
+  const open = event !== undefined && !event.isEnded && status !== "concluded";
   const organizer = open && mine?.canManage === true;
   const hasNext = rounds.items.some(
     (item) => item.eventCode === round.eventCode && item.number === round.number + 1,
@@ -88,7 +109,9 @@ async function loadRound(cubemeetId: string, roundId: string): Promise<RoundView
       .map((row) => row.profileId);
   }
 
-  return {
+  const lock = roundLock(round, rounds.items, status);
+  const started = lock === null && round.status !== "upcoming";
+  const view: RoundView = {
     round,
     eventName: event?.name ?? "",
     rows,
@@ -97,18 +120,32 @@ async function loadRound(cubemeetId: string, roundId: string): Promise<RoundView
     review: organizer && completed && hasNext ? advancement.rows : null,
     organizer,
     isLast: !hasNext,
-    scrambles: organizer && scrambles.ok ? scrambles.data : null,
-    canEnter: organizer || (open && mine?.isRegistered === true && round.status === "ongoing"),
+    scrambles: organizer && scrambles?.ok ? scrambles.data : null,
+    lock,
+    canEnter:
+      started && (organizer || (open && mine?.isRegistered === true && round.status === "ongoing")),
+    myId,
   };
+  return { frame, view };
 }
 
 // Reads one round. `load` is called directly after every change (the React Compiler is on, so a
 // counter in an effect's dependencies is not a reliable trigger); only the newest read may change
-// the screen.
-export function useRound(cubemeetId: string, roundId: string) {
-  const [data, setData] = useState<RoundView | null>(null);
-  const [failed, setFailed] = useState(false);
+// the screen. The views are kept per round, so going back to one shows it at once while it is read
+// again, and one round never shows the people of another. `roundId` is null while the event has no
+// round; the frame is read all the same.
+export function useRound(
+  cubemeetId: string,
+  roundId: string | null,
+  // Called with every frame that was read. Pass a stable function.
+  onFrame?: (frame: RoundFrame) => void,
+) {
+  const [frame, setFrame] = useState<RoundFrame | null>(null);
+  const [views, setViews] = useState<Record<string, RoundView>>({});
+  // The round whose last read failed.
+  const [failedId, setFailedId] = useState<string | null>(null);
   const latest = useRef(0);
+  const key = roundId ?? "";
 
   const load = useCallback(() => {
     const call = ++latest.current;
@@ -116,16 +153,20 @@ export function useRound(cubemeetId: string, roundId: string) {
       .catch(() => null)
       .then((next) => {
         if (call !== latest.current) return;
-        if (next) setData(next);
-        setFailed(next === null);
+        if (next) {
+          const { view } = next;
+          setFrame(next.frame);
+          onFrame?.(next.frame);
+          if (view) setViews((old) => ({ ...old, [key]: view }));
+        }
+        setFailedId(next === null ? key : null);
       });
-  }, [cubemeetId, roundId]);
+  }, [cubemeetId, roundId, key, onFrame]);
 
   const retry = useCallback(() => {
-    setFailed(false);
-    setData(null);
+    setFailedId(null);
     void load();
   }, [load]);
 
-  return { data, failed, load, retry };
+  return { frame, data: views[key] ?? null, failed: failedId === key, load, retry };
 }

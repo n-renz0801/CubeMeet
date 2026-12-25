@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 
-import { ActionMenu, MenuButton, type MenuItem } from "@/components/ui/action-menu";
+import { ActionBar, type BarAction } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
@@ -18,8 +18,9 @@ import { colors } from "@/theme/colors";
 import { accessOf } from "./cubemeet-access";
 import { concludeCubemeet, deleteCubemeet, startCubemeet } from "./cubemeets-api";
 import { DetailsCard } from "./details-card";
-import { EventsSection, openEvents, openRound } from "./events-section";
+import { EventsSection } from "./events-section";
 import { HostsCard } from "./hosts-card";
+import { OngoingCubemeet } from "./ongoing-cubemeet";
 import { RegisterAction } from "./register-action";
 import { RegistrationCard } from "./registration-card";
 import { useCubemeetPage, type CubemeetPage } from "./use-cubemeet-page";
@@ -32,7 +33,7 @@ const QUESTIONS: Record<
 > = {
   start: {
     title: "Start Cubemeet?",
-    message: "This changes the Cubemeet from Upcoming to Ongoing.",
+    message: "Rounds can start, and people can enter times. It can\u2019t go back to Upcoming.",
     confirm: "Start",
     icon: "play",
   },
@@ -71,22 +72,9 @@ function mainActionOf(
   onStart: () => void,
   onChanged: () => Promise<void>,
 ): ReactNode {
-  const { cubemeet, role, registration, events, rounds } = page;
+  const { cubemeet, role, registration, events } = page;
   if (accessOf(cubemeet.status, role).canStart) {
     return <Button label="Start Cubemeet" icon="play" onPress={onStart} />;
-  }
-  if (role !== "visitor" && cubemeet.status === "ongoing") {
-    const current = rounds.find((round) => round.status === "ongoing");
-    if (!current) {
-      return <Button label="Open events and rounds" onPress={() => openEvents(cubemeet.id)} />;
-    }
-    const name = events?.find((event) => event.code === current.eventCode)?.name ?? "";
-    return (
-      <Button
-        label={("Open " + name).trim() + " round " + current.number}
-        onPress={() => openRound(cubemeet.id, current.id)}
-      />
-    );
   }
   if (role === "visitor" && registration?.state === "open" && !registration.isRegistered) {
     return (
@@ -101,9 +89,10 @@ function mainActionOf(
   return null;
 }
 
-// The Cubemeet page (route `/cubemeet?id=`): what it is, then the one thing to do next, which stays
-// in view at the bottom. Everything else an organizer can do is in Manage. `justCreated` shows a
-// short message after the create flow.
+// The Cubemeet page (route `/cubemeet?id=`). Before the start it says what the Cubemeet is; while it
+// is Ongoing the rounds take over (`OngoingCubemeet`); afterwards the results come first. The one
+// thing to do next stays in view at the bottom, and what else an organizer can do is a row of icons.
+// `justCreated` shows a short message after the create flow.
 export function CubemeetScreen({
   cubemeetId,
   justCreated,
@@ -113,7 +102,6 @@ export function CubemeetScreen({
 }) {
   const { state, outOfDate, refresh, retry } = useCubemeetPage(cubemeetId);
   const pull = usePullRefresh(refresh);
-  const [menuOpen, setMenuOpen] = useState(false);
   const manage = useConfirmAction<ManageKind>(
     async (kind) => {
       const result = await RUN[kind](cubemeetId);
@@ -156,16 +144,18 @@ export function CubemeetScreen({
   const kind = manage.target ?? "start";
   const question = QUESTIONS[kind];
 
-  const items: MenuItem[] = [];
+  const actions: BarAction[] = [];
   if (access.canEdit) {
-    items.push(
+    actions.push(
       {
-        label: "Edit details",
+        label: "Edit",
+        accessibilityLabel: "Edit details",
         icon: "pencil",
         onPress: () => router.push({ pathname: "/create-cubemeet", params: { id: cubemeetId } }),
       },
       {
-        label: "Registration settings",
+        label: "Registration",
+        accessibilityLabel: "Registration settings",
         icon: "settings",
         onPress: () =>
           router.push({
@@ -182,16 +172,17 @@ export function CubemeetScreen({
     );
   }
   if (access.canConclude) {
-    items.push({
-      label: "Conclude Cubemeet",
+    actions.push({
+      label: "Conclude",
+      accessibilityLabel: "Conclude Cubemeet",
       icon: "checkmark-circle",
-      detail: "Makes it read-only for good.",
       onPress: () => manage.ask("conclude"),
     });
   }
   if (access.canDelete) {
-    items.push({
-      label: "Delete Cubemeet",
+    actions.push({
+      label: "Delete",
+      accessibilityLabel: "Delete Cubemeet",
       icon: "trash",
       danger: true,
       onPress: () => manage.ask("delete"),
@@ -217,14 +208,44 @@ export function CubemeetScreen({
     />
   );
 
+  const hosts = <HostsCard cubemeet={cubemeet} organizers={state.organizers} />;
+  const dialog = (
+    <ConfirmDialog
+      {...manage.dialog}
+      tone={kind === "delete" ? "danger" : "primary"}
+      icon={question.icon}
+      title={question.title}
+      message={kind === "delete" && concluded ? DELETE_CONCLUDED : question.message}
+      confirmLabel={question.confirm}
+      confirmText={kind === "delete" && concluded ? nameOf(state) : undefined}
+    />
+  );
+
+  if (cubemeet.status === "ongoing") {
+    return (
+      <OngoingCubemeet
+        page={state}
+        about={
+          <>
+            <DetailsCard cubemeet={cubemeet} />
+            {registrationCard}
+            {hosts}
+          </>
+        }
+        manageActions={actions}
+        outOfDate={outOfDate}
+        onRefresh={refresh}
+        onConclude={access.canConclude ? () => manage.ask("conclude") : undefined}
+        onBack={back}
+      >
+        {dialog}
+      </OngoingCubemeet>
+    );
+  }
+
   return (
     <Screen
       onBack={back}
-      headerRight={
-        items.length > 0 ? (
-          <MenuButton label="Manage" onHeader onPress={() => setMenuOpen(true)} />
-        ) : null
-      }
       headerContent={
         <View className="mt-1 gap-2">
           <Text accessibilityRole="header" className="font-heading-extrabold text-xl text-ink">
@@ -246,28 +267,14 @@ export function CubemeetScreen({
             <Text className="flex-1 font-body-medium text-base text-ink">Cubemeet created</Text>
           </View>
         ) : null}
-        {concluded ? eventsSection : null}
+        {concluded ? eventsSection : <ActionBar actions={actions} />}
         <DetailsCard cubemeet={cubemeet} />
         {registrationCard}
         {concluded ? null : eventsSection}
-        <HostsCard cubemeet={cubemeet} organizers={state.organizers} />
+        {hosts}
+        {concluded ? <ActionBar actions={actions} /> : null}
       </View>
-
-      <ActionMenu
-        visible={menuOpen}
-        title="Manage"
-        items={items}
-        onClose={() => setMenuOpen(false)}
-      />
-      <ConfirmDialog
-        {...manage.dialog}
-        tone={kind === "delete" ? "danger" : "primary"}
-        icon={question.icon}
-        title={question.title}
-        message={kind === "delete" && concluded ? DELETE_CONCLUDED : question.message}
-        confirmLabel={question.confirm}
-        confirmText={kind === "delete" && concluded ? nameOf(state) : undefined}
-      />
+      {dialog}
     </Screen>
   );
 }

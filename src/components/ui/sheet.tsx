@@ -54,7 +54,6 @@ export function Sheet({
   header,
   footer,
   onDismiss,
-  titleRight,
   tall = false,
 }: {
   visible: boolean;
@@ -66,8 +65,6 @@ export function Sheet({
   footer?: ReactNode;
   // iOS only: the sheet has left the screen, so another modal can open.
   onDismiss?: () => void;
-  // Left of the close circle (a "..." button).
-  titleRight?: ReactNode;
   // The content may use the whole height of the screen (the keypad of the time entry).
   tall?: boolean;
 }) {
@@ -116,7 +113,6 @@ export function Sheet({
               >
                 {title}
               </Text>
-              {titleRight}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close"

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 
-import { MenuButton } from "@/components/ui/action-menu";
+import { IconButton } from "@/components/ui/action-bar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadMore } from "@/components/ui/load-more";
 import { PersonRow } from "@/components/ui/person-row";
@@ -42,7 +42,7 @@ function spokenExtraOf(person: Participant): string {
 }
 
 // Everyone registered, alphabetical, 20 at a time. A row opens the profile; the people who may
-// remove someone get a "..." on that row. A Concluded Cubemeet lists its participants too.
+// remove someone get an icon for it on that row. A Concluded Cubemeet lists its participants too.
 export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   const [query, setQuery] = useState("");
   const rights = useRemovalRights(cubemeetId);
@@ -133,7 +133,11 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
           spokenExtra={spokenExtraOf(person)}
           right={
             canRemove(person) ? (
-              <MenuButton label={"More for " + person.name} onPress={() => openSheet(person)} />
+              <IconButton
+                icon="person-remove"
+                label={"Remove " + person.name}
+                onPress={() => openSheet(person)}
+              />
             ) : null
           }
           below={<EventIcons person={person} />}

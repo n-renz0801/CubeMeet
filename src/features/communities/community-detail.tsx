@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
-import { ActionMenu, MenuButton, type MenuItem } from "@/components/ui/action-menu";
+import { ActionBar, IconButton, type BarAction } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
@@ -41,7 +41,8 @@ type LoadState =
   | { status: "ready"; detail: CommunityDetail; version: number };
 
 // The community page: who they are, the one thing to do (join, or answer an invitation), then its
-// Cubemeets, records and people. What the owner can do is in Manage; a member leaves from More.
+// Cubemeets, records and people. What the owner can do is a row of icons on top; a
+// member leaves with the icon in the header.
 export function CommunityDetailView({
   communityId,
   userId,
@@ -54,7 +55,6 @@ export function CommunityDetailView({
   const [failed, setFailed] = useState(false);
   // Goes up with every reload: the records and the people read again too.
   const [reloadKey, setReloadKey] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
   // Only the newest read may change the screen.
   const latest = useRef(0);
   const cubemeets = useCubemeetsList({ status: null, mine: false, communityId, search: "" });
@@ -134,41 +134,35 @@ export function CommunityDetailView({
   const { detail, version } = state;
   const params = { id: detail.id };
   const isOwner = detail.relation === "owner";
-  const items: MenuItem[] = isOwner
+  const actions: BarAction[] = isOwner
     ? [
         {
-          label: "Edit details",
+          label: "Edit",
+          accessibilityLabel: "Edit details",
           icon: "pencil",
           onPress: () => router.push({ pathname: "/communities/edit/[id]", params }),
         },
         {
-          label: "Invite people",
+          label: "Invite",
+          accessibilityLabel: "Invite people",
           icon: "person-add",
           onPress: () => router.push({ pathname: "/invite-people", params }),
         },
         {
-          label: "Transfer ownership",
+          label: "Transfer",
+          accessibilityLabel: "Transfer ownership",
           icon: "swap-horizontal",
           onPress: () => router.push({ pathname: "/transfer-ownership", params }),
         },
         {
-          label: "Delete community",
+          label: "Delete",
+          accessibilityLabel: "Delete community",
           icon: "trash",
           danger: true,
           onPress: () => remove.ask(detail),
         },
       ]
-    : detail.relation === "member"
-      ? [
-          {
-            label: "Leave community",
-            icon: "log-out",
-            danger: true,
-            onPress: () => leave.ask(detail),
-          },
-        ]
-      : [];
-  const menuTitle = isOwner ? "Manage" : "More";
+    : [];
   // Owners and members have nothing to do here. Accept and Decline of an invitation take the place
   // of the button.
   const canJoin =
@@ -179,8 +173,8 @@ export function CommunityDetailView({
     <Screen
       onBack={back}
       headerRight={
-        items.length > 0 ? (
-          <MenuButton label={menuTitle} onHeader onPress={() => setMenuOpen(true)} />
+        detail.relation === "member" ? (
+          <IconButton icon="log-out" label="Leave community" onPress={() => leave.ask(detail)} />
         ) : null
       }
       headerContent={<Identity detail={detail} />}
@@ -192,6 +186,7 @@ export function CommunityDetailView({
       }
     >
       <View className="gap-6">
+        {isOwner ? <ActionBar actions={actions} /> : null}
         {detail.transfer ? (
           <TransferCard
             key={"transfer" + version}
@@ -216,12 +211,6 @@ export function CommunityDetailView({
       </View>
       {people.dialogs}
 
-      <ActionMenu
-        visible={menuOpen}
-        title={menuTitle}
-        items={items}
-        onClose={() => setMenuOpen(false)}
-      />
       <ConfirmDialog
         {...remove.dialog}
         title="Delete this community?"

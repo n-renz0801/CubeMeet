@@ -68,6 +68,7 @@ select throws_ok(
   'P0001', 'no_rounds', 'an event without rounds cannot be ended');
 select set_config('test.r1', public.add_round(current_setting('test.meet')::uuid, '333', 'ao5')::text, true);
 select set_config('test.r2', public.add_round(current_setting('test.meet')::uuid, '333', 'ao5')::text, true);
+select public.start_cubemeet(current_setting('test.meet')::uuid);
 select lives_ok(
   $$select public.set_round_status(current_setting('test.r1')::uuid, 'completed')$$,
   'round 1 is completed');

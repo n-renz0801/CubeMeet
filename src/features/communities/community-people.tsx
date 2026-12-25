@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
+import { IconButton } from "@/components/ui/action-bar";
 import { AnswerButtons } from "@/components/ui/answer-buttons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -74,9 +74,6 @@ export function useCommunityPeople({
   const memberCount = detail?.memberCount ?? 0;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  // The member whose "..." was tapped. They stay set while the menu slides away.
-  const [menuFor, setMenuFor] = useState<PersonRow | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState<BusyAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -244,12 +241,12 @@ export function useCommunityPeople({
         tag={person.userId === ownerId ? "Owner" : undefined}
         right={
           isOwner && person.userId !== ownerId ? (
-            <MenuButton
-              label={"More options for " + person.displayName}
+            <IconButton
+              icon="person-remove"
+              label={"Remove " + person.displayName + " from the community"}
               onPress={() => {
                 setActionError(null);
-                setMenuFor(person);
-                setMenuOpen(true);
+                remove.ask(person);
               }}
             />
           ) : null
@@ -261,19 +258,6 @@ export function useCommunityPeople({
 
   const dialogs = (
     <>
-      <ActionMenu
-        visible={menuOpen}
-        title={menuFor?.displayName ?? ""}
-        onClose={() => setMenuOpen(false)}
-        items={[
-          {
-            label: "Remove from community",
-            icon: "person-remove",
-            danger: true,
-            onPress: () => menuFor && remove.ask(menuFor),
-          },
-        ]}
-      />
       <ConfirmDialog
         {...remove.dialog}
         title={"Remove " + (remove.target?.displayName ?? "") + " from this community?"}

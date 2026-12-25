@@ -11,7 +11,7 @@ import {
 } from "react";
 import { View } from "react-native";
 
-import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
+import { IconButton } from "@/components/ui/action-bar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
@@ -86,7 +86,6 @@ export function NotificationsScreen() {
   const latest = useRef(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   // What the person answered on this screen, by notification id. It wins over the loaded state,
   // because a declined friend request is deleted by the database and a reload could not say
   // "Declined" any more.
@@ -289,7 +288,16 @@ export function NotificationsScreen() {
       onBack={() => goBackOr("/")}
       headerRight={
         shown !== null && shown.length > 0 ? (
-          <MenuButton label="More" onHeader onPress={() => setMenuOpen(true)} />
+          <>
+            {unreadCount > 0 ? (
+              <IconButton
+                icon="checkmark-done"
+                label="Mark all read"
+                onPress={() => void handleMarkAllRead()}
+              />
+            ) : null}
+            <IconButton icon="trash" label="Clear all" onPress={() => clear.ask(true)} />
+          </>
         ) : null
       }
       outOfDate={loadFailed && shown !== null}
@@ -305,21 +313,6 @@ export function NotificationsScreen() {
       }
     >
       {body}
-      <ActionMenu
-        visible={menuOpen}
-        title="Notifications"
-        onClose={() => setMenuOpen(false)}
-        items={[
-          {
-            label: "Mark all read",
-            icon: "checkmark-done",
-            detail: unreadCount === 0 ? "Everything is read" : unreadCount + " unread",
-            disabled: unreadCount === 0,
-            onPress: () => void handleMarkAllRead(),
-          },
-          { label: "Clear all", icon: "trash", danger: true, onPress: () => clear.ask(true) },
-        ]}
-      />
       <ConfirmDialog
         {...clear.dialog}
         title="Clear all notifications?"

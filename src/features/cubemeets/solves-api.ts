@@ -32,6 +32,7 @@ export type SolveResult = { ok: true } | { ok: false; message: string; stale: bo
 const FAILED = "Couldn\u2019t save. Check your connection and try again.";
 
 const MESSAGES: [string, string][] = [
+  ["cubemeet_not_started", "This Cubemeet hasn\u2019t started yet."],
   ["round_not_open", "This round isn\u2019t open for entries."],
   ["round_not_found", "This round isn\u2019t there any more."],
   ["not_in_round", "This person isn\u2019t in the round any more."],
@@ -87,10 +88,32 @@ export async function deleteSolve(
   }
 }
 
-// A time as typed: "12.34", "12.3", "75.34" or "1:05.34". Null when it is not a real time. With a
+// How a time is typed. Digits fill in from the right, the way cubers write times: 1234 is 12.34 and
+// 10534 is 1:05.34. A "." or ":" after one or two digits makes those digits whole seconds or minutes
+// instead, so 12.34 and 1:05.34 can also be typed as they are written.
+
+const MAX_DIGITS = 7;
+
+function digitsToText(digits: string): string {
+  const padded = digits.padStart(3, "0");
+  const parts: string[] = [];
+  let whole = padded.slice(0, -2);
+  while (whole.length > 2) {
+    parts.unshift(whole.slice(-2));
+    whole = whole.slice(0, -2);
+  }
+  return [whole, ...parts].join(":") + "." + padded.slice(-2);
+}
+
+// The typed keys as the time they stand for. This is what the person sees and what is saved.
+export function typedTime(typed: string): string {
+  return /^\d+$/.test(typed) ? digitsToText(typed) : typed;
+}
+
+// "12.34", "12.3", "75.34" or "1:05.34" in hundredths. Null when it is not a real time. With a
 // colon, the part after it must be under 60.
 export function textToCs(text: string): number | null {
-  const match = /^(?:(?:(\d{1,2}):)?(\d{1,2}):)?(\d{1,5})(?:\.(\d{0,2}))?$/.exec(text);
+  const match = /^(?:(?:(\d{1,2}):)?(\d{1,2}):)?(\d{1,2})(?:\.(\d{0,2}))?$/.exec(text);
   if (!match) return null;
   const [, hours, minutes, seconds, fraction = ""] = match;
   if (minutes !== undefined && Number(seconds) > 59) return null;
@@ -103,30 +126,35 @@ export function textToCs(text: string): number | null {
   return cs >= 1 && cs <= 8639999 ? cs : null;
 }
 
-// The saved time as text for editing (hundredths always kept).
-export function csToText(cs: number): string {
+// A saved time as the digits that type it, so Delete takes off its last digit.
+export function csToTyped(cs: number): string {
   const two = (value: number) => String(value).padStart(2, "0");
-  const hours = Math.floor(cs / 360000);
-  const minutes = Math.floor(cs / 6000) % 60;
-  const seconds = Math.floor(cs / 100) % 60;
-  const rest = "." + two(cs % 100);
-  if (hours > 0) return hours + ":" + two(minutes) + ":" + two(seconds) + rest;
-  if (minutes > 0) return minutes + ":" + two(seconds) + rest;
-  return seconds + rest;
+  const text =
+    String(Math.floor(cs / 360000)) +
+    two(Math.floor(cs / 6000) % 60) +
+    two(Math.floor(cs / 100) % 60) +
+    two(cs % 100);
+  return text.replace(/^0+/, "");
 }
 
-// What a key press does to the typed text. A key that would not make sense changes nothing.
-export function typeKey(text: string, key: string): string {
-  if (key === "delete") return text.slice(0, -1);
-  const [whole, fraction] = text.split(".");
-  if (key === ".") return fraction !== undefined ? text : (text || "0") + ".";
-  if (key === ":") {
-    const allowed = fraction === undefined && /\d$/.test(text) && text.split(":").length < 3;
-    return allowed ? text + ":" : text;
+// What a key press does to the typed keys. A key that would not make sense changes nothing.
+export function typeKey(typed: string, key: string): string {
+  if (key === "delete") return typed.slice(0, -1);
+  const plain = !/[.:]/.test(typed);
+  if (plain && key !== "." && key !== ":") {
+    const digits = (typed + key).replace(/^0+/, "");
+    return digits.length > MAX_DIGITS ? typed : digits;
   }
-  if (fraction !== undefined) return fraction.length < 2 ? text + key : text;
+  const [whole, fraction] = typed.split(".");
   const part = whole.split(":").pop() ?? "";
-  if (part === "0" && !whole.includes(":")) return text.slice(0, -1) + key;
-  const limit = whole.includes(":") ? 2 : 5;
-  return part.length < limit ? text + key : text;
+  if (key === ".") {
+    if (fraction !== undefined || part.length > 2) return typed;
+    return (typed || "0") + (whole.endsWith(":") ? "0." : ".");
+  }
+  if (key === ":") {
+    const allowed = fraction === undefined && part.length >= 1 && part.length <= 2;
+    return allowed && whole.split(":").length < 3 ? typed + ":" : typed;
+  }
+  if (fraction !== undefined) return fraction.length < 2 ? typed + key : typed;
+  return part.length < 2 ? typed + key : typed;
 }

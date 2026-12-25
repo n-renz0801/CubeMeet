@@ -6,6 +6,7 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 
 - Branch `redesign/scoreboard`, local only. Not pushed, not merged. `main` is untouched at `cc954fa`.
 - `7f749b6` is phase 1, `956bac5` is phase 2, `e348d01` is phase 3, `37b59ae` is phase 4, and phase 5 is the commit after it. All five are built.
+- After phase 5, one more commit at his request: `1234` types 12.34, Upcoming Cubemeets and rounds are locked in the database (`20261226120000`, not on hosted yet), the page of an Ongoing Cubemeet is built around its rounds (`ongoing-cubemeet.tsx`, `use-round-panel.tsx`), and every "..." menu became visible icons (`action-bar.tsx`). `ActionMenu` is gone.
 - Nothing is uncommitted except the untracked `a.out` (leave that one alone).
 - Renz has given no verdict yet: he chose to finish every phase first and then try them all on his phone. **Start the next session by asking what he found.**
 
@@ -17,7 +18,7 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 
 **The look:** white page, near-black type, results as the biggest thing on screen, blue only on what can be tapped. Lines between rows; a card only for something that stands alone. No gradients, no shadows. Light mode only.
 
-**Must not change:** tabs, routes, links, permissions, the database, or what a screen does. Wording changes only for finding 028.
+**Must not change:** tabs, routes, links, permissions, the database, or what a screen does (he lifted this himself for the round locks and the Ongoing page). Wording changes only for finding 028.
 
 **Left out on purpose:** dark mode (he deferred it), and Scrambles as its own screen (finding 023, adds a route: ask him separately).
 
@@ -69,7 +70,7 @@ Same rubric and math as the first review, scored by the session that built it: D
 - Phase 3 not seen on screen: the Podium after a pull (it is not re-read), the Add people sheet placeholder, and leaving a form while a save is running.
 - Phase 5 was seen on Android (normal size, and 360 px with 1.3x text) and partly on the web after log-in (Cubemeets, Round, community, time entry). Not seen: password autofill, the transfer and invite screens, more than 50 people in a list.
 - On an emulator that ran for hours, Android itself kept crashing and lost taps. Restart the emulator before blaming the app.
-- Not checked at all: iOS, a real phone, Android's three-button bar since the redesign, and the participant's view.
+- Not checked at all: iOS, a real phone and Android's three-button bar since the redesign.
 
 ## Testing without touching real data
 

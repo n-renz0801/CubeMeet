@@ -35,6 +35,8 @@ select public.register_for_cubemeet(current_setting('test.meet')::uuid, array['3
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select set_config('test.r1', public.add_round(current_setting('test.meet')::uuid, '333', 'bo1')::text, true);
 select set_config('test.r2', public.add_round(current_setting('test.meet')::uuid, '333', 'bo1')::text, true);
+select public.start_cubemeet(current_setting('test.meet')::uuid);
+select public.set_round_status(current_setting('test.r1')::uuid, 'ongoing');
 select public.save_solve(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 1, 'time', 1000, 'none');
 select public.save_solve(current_setting('test.r1')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 1, 'time', 1100, 'none');
 select public.save_solve(current_setting('test.r1')::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff', 1, 'time', 1100, 'none');
@@ -79,6 +81,7 @@ select public.confirm_advancement(current_setting('test.r1')::uuid, array['ccccc
 reset role;
 select is((select count(*) from public.notifications where type = 'advanced_to_round' and round_number = 2), 3::bigint, 'confirming again notifies nobody twice');
 set local role authenticated;
+select public.set_round_status(current_setting('test.r2')::uuid, 'ongoing');
 select public.save_solve(current_setting('test.r2')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 1, 'time', 900, 'none');
 select is((select next_solves from public.list_round_advancement(current_setting('test.r1')::uuid) where profile_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'), 1, 'the solves at risk are counted');
 select lives_ok($$select public.confirm_advancement(current_setting('test.r1')::uuid, array['cccccccc-cccc-cccc-cccc-cccccccccccc', '22222222-2222-2222-2222-222222222222']::uuid[])$$, 'a person can be taken out again');

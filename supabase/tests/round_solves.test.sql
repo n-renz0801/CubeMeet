@@ -126,7 +126,10 @@ select is(
       and profile_id = '99999999-9999-9999-9999-999999999999'),
   0::bigint, 'a late registrant does not join round 2');
 
--- Who may write solves: a participant only on an Ongoing round, an organizer on any round
+-- Who may write solves: a participant only on an Ongoing round, an organizer also on a Completed one
+select set_config('request.jwt.claims',
+  '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+select public.start_cubemeet(current_setting('test.meet')::uuid);
 select set_config('request.jwt.claims',
   '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}', true);
 select throws_ok(
@@ -134,14 +137,15 @@ select throws_ok(
   'P0001', 'round_not_open', 'a participant cannot save on an Upcoming round');
 select set_config('request.jwt.claims',
   '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
-select lives_ok(
+select throws_ok(
   $$select public.save_solve(current_setting('test.r1')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1, 'time', 1234, 'none')$$,
-  'an organizer can save on an Upcoming round');
+  'P0001', 'round_not_open', 'an organizer cannot save on an Upcoming round either');
 select set_config('request.jwt.claims',
   '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select lives_ok(
   $$select public.set_round_status(current_setting('test.r1')::uuid, 'ongoing')$$,
   'round 1 becomes Ongoing');
+select public.save_solve(current_setting('test.r1')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1, 'time', 1234, 'none');
 select set_config('request.jwt.claims',
   '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}', true);
 select lives_ok(
@@ -291,6 +295,8 @@ select is(
 select throws_ok(
   $$select public.add_round_entry(current_setting('test.r2')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee')$$,
   'P0001', 'not_registered_for_event', 'a person must be registered for the event');
+select public.set_round_status(current_setting('test.r1')::uuid, 'completed');
+select public.set_round_status(current_setting('test.r2')::uuid, 'ongoing');
 select throws_ok(
   $$select public.save_solve(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 4, 'time', 1000, 'none')$$,
   'P0001', 'invalid_attempt', 'Best of 3 has no fourth attempt');
@@ -463,6 +469,8 @@ select lives_ok(
   $$select public.register_for_cubemeet(current_setting('test.meet2')::uuid, array['333']::text[])$$,
   'alice registers for it');
 select set_config('test.r4', public.add_round(current_setting('test.meet2')::uuid, '333', 'ao5')::text, true);
+select public.start_cubemeet(current_setting('test.meet2')::uuid);
+select public.set_round_status(current_setting('test.r4')::uuid, 'ongoing');
 select lives_ok(
   $$select public.save_solve(current_setting('test.r4')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1, 'time', 1000, 'none')$$,
   'alice saves a solve');
@@ -500,6 +508,8 @@ select lives_ok(
   $$select public.register_for_cubemeet(current_setting('test.meet3')::uuid, array['333']::text[])$$,
   'alice registers for the third');
 select set_config('test.r5', public.add_round(current_setting('test.meet3')::uuid, '333', 'ao5')::text, true);
+select public.start_cubemeet(current_setting('test.meet3')::uuid);
+select public.set_round_status(current_setting('test.r5')::uuid, 'ongoing');
 select lives_ok(
   $$select public.save_solve(current_setting('test.r5')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 1, 'time', 1000, 'none')$$,
   'alice saves a solve in the third');

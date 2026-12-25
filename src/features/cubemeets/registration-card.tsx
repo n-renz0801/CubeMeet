@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 
-import { ActionMenu, type MenuItem } from "@/components/ui/action-menu";
+import { IconButton } from "@/components/ui/action-bar";
 import { Card, rowDivider } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -59,7 +59,7 @@ function eventsLocked(registration: Registration): boolean {
 }
 
 // Registration on the Cubemeet page: how many are in (opens the participants), how it stands, and
-// my own registration with Change (events, withdraw). The Register button is here only when the
+// my own registration with its two icons (change events, withdraw). The Register button is here only when the
 // page's main action is something else (`offerRegister`).
 export function RegistrationCard({
   cubemeetId,
@@ -77,7 +77,6 @@ export function RegistrationCard({
   offerRegister: boolean;
   onChanged: () => Promise<void>;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const withdraw = useConfirmAction<string>(
     async () => {
@@ -105,23 +104,6 @@ export function RegistrationCard({
   const concluded = registration.state === "concluded";
   const detail = stateText(registration);
   const mine = (events ?? []).filter((event) => myEventCodes.includes(event.code));
-  const locked = eventsLocked(registration);
-  const items: MenuItem[] = [];
-  if ((events ?? []).length > 0) {
-    items.push({
-      label: "Change events",
-      icon: "grid",
-      detail: locked ? "Not while registration is closed." : undefined,
-      disabled: locked,
-      onPress: () => setPicking(true),
-    });
-  }
-  items.push({
-    label: "Withdraw",
-    icon: "exit",
-    danger: true,
-    onPress: () => withdraw.ask(cubemeetId),
-  });
 
   return (
     <View>
@@ -138,14 +120,20 @@ export function RegistrationCard({
                 </Text>
               ) : null}
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Change your registration"
-              onPress={() => setMenuOpen(true)}
-              className="min-h-[44px] justify-center pl-2 active:opacity-70"
-            >
-              <Text className="font-body-medium text-base text-primary">Change</Text>
-            </Pressable>
+            <View className="-mr-2 flex-row">
+              {(events ?? []).length > 0 && !eventsLocked(registration) ? (
+                <IconButton
+                  icon="pencil"
+                  label="Change your events"
+                  onPress={() => setPicking(true)}
+                />
+              ) : null}
+              <IconButton
+                icon="exit"
+                label="Withdraw from this Cubemeet"
+                onPress={() => withdraw.ask(cubemeetId)}
+              />
+            </View>
           </View>
         ) : null}
         <Pressable
@@ -179,12 +167,6 @@ export function RegistrationCard({
         ) : null}
       </Card>
 
-      <ActionMenu
-        visible={menuOpen}
-        title="Your registration"
-        items={items}
-        onClose={() => setMenuOpen(false)}
-      />
       {picking && events ? (
         <EventPickerSheet
           mode="change"

@@ -1,10 +1,12 @@
 import { supabase } from "@/lib/supabase";
 
+import type { CubemeetStatus } from "./cubemeets-api";
+
 // Database access for the rounds of a Cubemeet (Phase 7 slice 7b). The rules are in
 // docs/DECISIONS_AND_OPEN_ITEMS.md, section 9 (bullet "Phase 7 slice 7b rounds"): rounds are
-// numbered in order per event; only the LAST round of an event can be removed; a round's status
-// changes in any direction, by hand; the solve format is picked when the round is added (Average of
-// 5 preselected) and can change later. The creator and organizers of an Upcoming or Ongoing
+// numbered in order per event; only the LAST round of an event can be removed; a round starts by hand,
+// once its Cubemeet is Ongoing and the round before it is Completed; the solve format is picked when
+// the round is added (Average of 5 preselected) and can change later. The creator and organizers of an Upcoming or Ongoing
 // Cubemeet change rounds; everyone who can read the Cubemeet can read them.
 
 export type RoundFormat = "bo1" | "bo2" | "bo3" | "bo5" | "mo3" | "ao5";
@@ -99,6 +101,53 @@ function toStatus(value: string): RoundStatus {
   return value === "ongoing" || value === "completed" ? value : "upcoming";
 }
 
+// Why nothing of a round can be used yet, in one line, or null. The database keeps the same rule:
+// until then nobody starts it, enters a time or sees a scramble. `rounds` may hold other events too.
+export function roundLock(round: Round, rounds: Round[], cubemeet: CubemeetStatus): string | null {
+  if (cubemeet === "draft" || cubemeet === "upcoming") {
+    return "Rounds can start once the Cubemeet has started.";
+  }
+  if (round.status !== "upcoming") return null;
+  const waitsFor = rounds.find(
+    (item) =>
+      item.eventCode === round.eventCode &&
+      item.number < round.number &&
+      item.status !== "completed",
+  );
+  return waitsFor ? "Round " + waitsFor.number + " must be completed first." : null;
+}
+
+// The statuses a round can have now, its own included.
+export function allowedStatuses(
+  round: Round,
+  rounds: Round[],
+  cubemeet: CubemeetStatus,
+): RoundStatus[] {
+  const locked = roundLock(round, rounds, cubemeet) !== null;
+  const nextStarted = rounds.some(
+    (item) =>
+      item.eventCode === round.eventCode &&
+      item.number > round.number &&
+      item.status !== "upcoming",
+  );
+  return ROUND_STATUSES.map((item) => item.code).filter((code) => {
+    if (code === round.status) return true;
+    if (code !== "completed" && nextStarted) return false;
+    return code === "upcoming" || !locked;
+  });
+}
+
+// The round of one event that people want now: the one being solved, else the next one that can
+// start, else the newest with results.
+export function currentRound(rounds: Round[]): Round | null {
+  const ongoing = rounds.find((round) => round.status === "ongoing");
+  if (ongoing) return ongoing;
+  const next = rounds.findIndex((round) => round.status === "upcoming");
+  if (next < 0) return rounds[rounds.length - 1] ?? null;
+  const before = rounds[next - 1];
+  return before === undefined || before.advancementConfirmed ? rounds[next] : before;
+}
+
 // "No rounds yet", or "2 rounds · Ongoing" (the rounds of ONE event).
 export function roundSummary(rounds: Round[], ended = false): string {
   if (rounds.length === 0) return "No rounds yet";
@@ -129,6 +178,15 @@ function failFrom(text: string, fallback: string) {
     text.includes("invalid_qualification")
   ) {
     return fail(INVALID_MESSAGE);
+  }
+  if (text.includes("cubemeet_not_started")) {
+    return fail("Start the Cubemeet first. Its rounds can start after that.", true);
+  }
+  if (text.includes("previous_round_not_completed")) {
+    return fail("Complete the round before this one first.", true);
+  }
+  if (text.includes("next_round_started")) {
+    return fail("The next round has started, so this one stays completed.", true);
   }
   if (text.includes("event_ended")) {
     return fail("This event has ended. Reopen it to change its rounds.", true);

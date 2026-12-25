@@ -148,7 +148,7 @@ type NotificationRowProps = {
   expanded: boolean;
   // A tap on the row (marks it read and opens the sender's profile or the community).
   onOpen: () => void;
-  // The "..." button.
+  // The delete button.
   onOpenMenu: () => void;
   onCloseMenu: () => void;
   onDelete: () => void;
@@ -159,9 +159,9 @@ type NotificationRowProps = {
 // One notification (approved pictures p4-02 and p3e-06, and the inline-action mockup approved on
 // 9 Dec 2026): a 44 px picture with a type badge, the sender's name in bold followed by the text
 // (and, for the community types, the community name in bold), the time, and for an unread row a
-// tint, a blue dot and a 44 px "..." button. A row that asks for an answer shows Accept and
-// Decline under the text; once answered or closed it shows a status chip instead. The "..." opens
-// Delete and Cancel inside the row. An open row keeps its tint and hides the dot and the "..."
+// tint, a blue dot and a 44 px delete button. A row that asks for an answer shows Accept and
+// Decline under the text; once answered or closed it shows a status chip instead. The delete button opens
+// Delete and Cancel inside the row. An open row keeps its tint and hides the dot and the delete
 // button without giving up their space, so the text does not re-wrap.
 export function NotificationRow({
   item,
@@ -262,7 +262,7 @@ export function NotificationRow({
             <Text className="font-body text-sm text-muted">{time}</Text>
           </View>
         </Pressable>
-        {/* The dot and the "..." button keep their space while the row is open (hidden, not
+        {/* The dot and the delete button keep their space while the row is open (hidden, not
             removed), so the text wraps the same way and nothing jumps. */}
         <View
           className={expanded ? "flex-row items-center opacity-0" : "flex-row items-center"}
@@ -279,11 +279,11 @@ export function NotificationRow({
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="More options"
+            accessibilityLabel="Delete this notification"
             onPress={onOpenMenu}
             className="ml-1 h-11 w-11 items-center justify-center rounded-full active:bg-ink/5"
           >
-            <Ionicons name="ellipsis-horizontal" size={22} color={colors.muted} />
+            <Ionicons name="trash" size={20} color={colors.muted} />
           </Pressable>
         </View>
       </View>

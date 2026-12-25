@@ -110,7 +110,8 @@ select is(
   (select count(*) from public.list_cubemeet_rounds(current_setting('test.meet')::uuid)),
   3::bigint, 'the refused adds changed nothing');
 
--- Status changes by hand, in any direction; the event status follows (PRD 7.1)
+-- Status changes by hand once the Cubemeet is Ongoing; the event status follows (PRD 7.1)
+select public.start_cubemeet(current_setting('test.meet')::uuid);
 select lives_ok(
   $$select public.set_round_status((select round_id from public.list_cubemeet_rounds(current_setting('test.meet')::uuid) where event_code = '333' and round_number = 1), 'ongoing')$$,
   'round 1 of 3x3 becomes Ongoing');
@@ -188,6 +189,7 @@ select set_config('request.jwt.claims',
 select lives_ok(
   $$select public.add_round(current_setting('test.meet')::uuid, '222', 'bo1')$$,
   'bob adds round 2 of 2x2');
+select public.set_round_status((select round_id from public.list_cubemeet_rounds(current_setting('test.meet')::uuid) where event_code = '222' and round_number = 1), 'completed');
 select lives_ok(
   $$select public.set_round_status((select round_id from public.list_cubemeet_rounds(current_setting('test.meet')::uuid) where event_code = '222' and round_number = 2), 'ongoing')$$,
   'bob sets round 2 of 2x2 Ongoing');

@@ -46,6 +46,9 @@ select set_config('test.r1', public.add_round(current_setting('test.meet')::uuid
 select set_config('test.r2', public.add_round(current_setting('test.meet')::uuid, '222', 'bo3')::text, true);
 select set_config('request.jwt.claims',
   '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
+select public.start_cubemeet(current_setting('test.meet')::uuid);
+select public.set_round_status(current_setting('test.r1')::uuid, 'ongoing');
+select public.set_round_status(current_setting('test.r2')::uuid, 'ongoing');
 select public.save_solve(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 1, 'time', 1000, 'none');
 select public.save_solve(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 2, 'dns');
 select public.save_solve(current_setting('test.r1')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 1, 'time', 1100, 'plus2');
@@ -106,7 +109,7 @@ select throws_ok(
   $$select public.reset_round_solves(current_setting('test.r1')::uuid)$$,
   'P0001', 'invalid_status', 'no round is reset after conclusion');
 reset role;
-update public.cubemeets set status = 'upcoming' where id = current_setting('test.meet')::uuid;
+update public.cubemeets set status = 'ongoing' where id = current_setting('test.meet')::uuid;
 set local role authenticated;
 
 -- One person

@@ -11,7 +11,7 @@ import { colors } from "@/theme/colors";
 import { EventIcon } from "./event-icon";
 import type { ParticipantEvent } from "./participants-api";
 
-// The "..." menu of a participant, for organizers (Phase 7 slice 7c): remove them from one event
+// The sheet behind the remove icon of a participant, for organizers (Phase 7 slice 7c): remove them from one event
 // (the dialog opens over the sheet, which stays for the next event) or from the whole Cubemeet. The
 // parent gives it a new `key` each time it opens, so no error is left over. `onRemoveEvent` answers
 // null on success, or the reason to show.

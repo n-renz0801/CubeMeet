@@ -267,6 +267,20 @@ export function deleteCubemeet(id: string): Promise<ManageResult> {
 
 // ---- Reading one Cubemeet ----
 
+// Only the status, for screens that show one part of a Cubemeet. Null when it could not be read.
+export async function fetchStatus(id: string): Promise<CubemeetStatus | null> {
+  try {
+    const { data, error } = await supabase
+      .from("cubemeets")
+      .select("status")
+      .eq("id", id)
+      .maybeSingle();
+    return error || !data ? null : toStatus(data.status);
+  } catch {
+    return null;
+  }
+}
+
 export type CubemeetRecord = {
   id: string;
   creatorId: string;

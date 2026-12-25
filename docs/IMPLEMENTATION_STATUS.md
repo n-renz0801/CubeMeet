@@ -18,13 +18,14 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - The creator can delete a concluded Cubemeet by typing its name (`20261223160000`); good in the emulator (owner).
 - Create Cubemeet events and rounds step, with advancement, spares and scramble generation at creation (`20261223170000`, `20261223180000`), and the Cubemeet page redesign.
 - Tidied events and rounds and review steps; owner approved on the emulator.
-- UX simplification (owner approved the plan 25 Dec 2026): one main action per screen, Manage and More menus, rounds inside Events and rounds, round actions on the Round screen, shorter creation, shared UI parts; `/cubemeet-rounds`, `/cubemeet-created` and `/help` removed; "Mine" filter and a Cubemeets list on community pages (`20261225100000`).
-- Tests: 1452 pgTAP tests passing (local); typecheck, lint and expo-doctor clean (25 Dec 2026).
+- UX simplification (owner approved the plan 25 Dec 2026): one main action per screen, rounds inside Events and rounds, shorter creation, shared UI parts; `/cubemeet-rounds`, `/cubemeet-created` and `/help` removed; "Mine" filter and a Cubemeets list on community pages (`20261225100000`).
+- Tests: 1485 pgTAP tests passing (local); typecheck and lint clean (26 Dec 2026).
 
 ## Current state (session 87, 25 Dec 2026)
 - Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: all 5 phases built, one commit each; the facts are in `docs/redesign-handoff.md`. Review score C+ to A (own rerun, not a second opinion). Not merged, not pushed.
+- After phase 5 (owner, 26 Dec): times typed as 1234 = 12.34, Upcoming Cubemeets and rounds locked, page of an Ongoing Cubemeet built around its rounds, menus replaced by visible icons.
 - Git: the simplification is committed on `main` (`cc954fa`); `a.out` stays untracked.
-- Hosted: up to date through `20261225100000` (pushed 25 Dec).
+- Hosted: up to date through `20261225100000`. **`20261226120000_lock_upcoming_rounds` is NOT on hosted yet: push it before trying the app on a phone.**
 - NEXT: owner tries all 5 phases on his phone (restart Metro first: `npx expo start -c`), then fixes, then merge. After that: PRD section 21 (Future updates).
 
 ## Not verified (one list; do not repeat per session)

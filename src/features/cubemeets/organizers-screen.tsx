@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
 
-import { MenuButton, ActionMenu } from "@/components/ui/action-menu";
+import { IconButton } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -73,8 +73,6 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
   const [view, setView] = useState<ViewState>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
   const [adding, setAdding] = useState(false);
-  const [menuFor, setMenuFor] = useState<OrganizerPerson | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const remove = useConfirmAction<OrganizerPerson>(
     (person) =>
       removeOrganizer(cubemeetId, person.id).then((result) => ({
@@ -144,12 +142,10 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
               onPress={person.username ? () => openProfile(person) : undefined}
               right={
                 canEdit ? (
-                  <MenuButton
-                    label={"More for " + person.name}
-                    onPress={() => {
-                      setMenuFor(person);
-                      setMenuOpen(true);
-                    }}
+                  <IconButton
+                    icon="person-remove"
+                    label={"Remove " + person.name + " as organizer"}
+                    onPress={() => remove.ask(person)}
                   />
                 ) : null
               }
@@ -188,19 +184,6 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
           onAdd={onAdded}
         />
       ) : null}
-      <ActionMenu
-        visible={menuOpen}
-        title={menuFor?.name ?? ""}
-        onClose={() => setMenuOpen(false)}
-        items={[
-          {
-            label: "Remove as organizer",
-            icon: "person-remove",
-            danger: true,
-            onPress: () => menuFor && remove.ask(menuFor),
-          },
-        ]}
-      />
       <ConfirmDialog
         {...remove.dialog}
         title={"Remove " + (remove.target?.name ?? "") + " as an organizer?"}
