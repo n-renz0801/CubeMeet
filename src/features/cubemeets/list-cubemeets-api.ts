@@ -1,10 +1,10 @@
 import { supabase } from "@/lib/supabase";
 
-import { buildDateLabel } from "./cubemeets-list";
+import { buildDateLabel } from "./date-labels";
 
 // The list of every Cubemeet that is not a draft, behind the Cubemeets tab (Phase 5 slice 4).
-// One database call, `list_cubemeets`: Ongoing first, then Upcoming, then Concluded, with an
-// optional status filter, an optional name search and paging. The database decides the order.
+// One database call, `list_cubemeets`: Ongoing first, then Upcoming, then Concluded, with optional
+// filters, a name search and paging. The database decides the order. Community pages use it too.
 
 export type ListedStatus = "upcoming" | "ongoing" | "concluded";
 
@@ -27,6 +27,18 @@ export type ListedCubemeet = {
 };
 
 export const LIST_PAGE_SIZE = 20;
+// The database returns 50 rows at most, and one row more than asked says whether there are others.
+const MAX_ROWS = 49;
+
+export type ListQuery = {
+  // Null means every status.
+  status: ListedStatus | null;
+  // Only what the person created, helps to run or is registered for.
+  mine: boolean;
+  communityId: string | null;
+  // Already trimmed; empty means no search.
+  search: string;
+};
 
 export type ListPageResult =
   { ok: true; items: ListedCubemeet[]; hasMore: boolean } | { ok: false };
@@ -41,25 +53,28 @@ function placeLabelOf(locationType: string): string | null {
   return null;
 }
 
-// One page. `status` null means every status. `search` is already trimmed; an empty string means
-// no search. The call asks for one row more than a page, only to know whether another exists.
+// Rows from `offset` on: one page, or more to read a longer list again.
 export async function fetchCubemeetsPage(
-  status: ListedStatus | null,
-  search: string,
+  query: ListQuery,
   offset: number,
+  count = LIST_PAGE_SIZE,
 ): Promise<ListPageResult> {
+  const size = Math.min(count, MAX_ROWS);
   try {
     const { data, error } = await supabase.rpc("list_cubemeets", {
-      p_status: status ?? undefined,
-      p_search: search === "" ? undefined : search,
-      p_limit: LIST_PAGE_SIZE + 1,
+      p_status: query.status ?? undefined,
+      p_search: query.search === "" ? undefined : query.search,
+      p_limit: size + 1,
       p_offset: offset,
+      // Only sent when they are used.
+      ...(query.mine ? { p_mine: true } : {}),
+      ...(query.communityId ? { p_community_id: query.communityId } : {}),
     });
     if (error || !data) return { ok: false };
 
     const thisYear = new Date().getFullYear();
     const items: ListedCubemeet[] = [];
-    for (const row of data.slice(0, LIST_PAGE_SIZE)) {
+    for (const row of data.slice(0, size)) {
       const rowStatus = toListedStatus(row.status);
       if (rowStatus === null) continue;
       items.push({
@@ -75,7 +90,7 @@ export async function fetchCubemeetsPage(
         goingCount: row.going_count,
       });
     }
-    return { ok: true, items, hasMore: data.length > LIST_PAGE_SIZE };
+    return { ok: true, items, hasMore: data.length > size };
   } catch {
     return { ok: false };
   }

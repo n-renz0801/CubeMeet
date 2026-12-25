@@ -2,11 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { Card } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form-error";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 
 import type { ResultRow } from "./round-results-api";
-import { BottomSheet } from "./rounds-parts";
 import { ScrambleGenerator } from "./scramble-generator";
 import { ScramblePreview } from "./scramble-preview";
 import { padKeys, ScramblePad } from "./scramble-pad";
@@ -15,16 +17,9 @@ import { DEFAULT_SPARES, fetchRoundSpares } from "./spares-api";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View className="mb-4">
-      <Text
-        accessibilityRole="header"
-        className="mb-2 px-1 font-heading-extrabold text-lg text-ink"
-      >
-        {title}
-      </Text>
-      <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
-        {children}
-      </View>
+    <View>
+      <SectionHeading title={title} />
+      <Card>{children}</Card>
     </View>
   );
 }
@@ -56,6 +51,8 @@ export function ScramblesSheet({
   const keys = padKeys(eventCode);
   const [mode, setMode] = useState<"tap" | "paste">("tap");
   const tapping = keys !== null && mode === "tap";
+  // Adding by hand is the rare case, so its fields open on request.
+  const [byHand, setByHand] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   // The attempt waiting for a second tap, because a replaced scramble is gone for good.
@@ -126,179 +123,193 @@ export function ScramblesSheet({
   }
 
   return (
-    <BottomSheet
+    <Sheet
       visible
       title="Scrambles"
-      closeLabel="Close scrambles"
       onClose={onClose}
       footer={
         <View className="gap-2">
-          {message !== "" ? (
-            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-error">
-              {message}
-            </Text>
-          ) : null}
-          {keys !== null ? (
-            <View accessibilityRole="tablist" className="flex-row gap-1.5">
-              {(["tap", "paste"] as const).map((item) => (
-                <Pressable
-                  key={item}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: mode === item }}
-                  onPress={() => {
-                    setMode(item);
-                    setMessage("");
-                  }}
-                  className={
-                    "min-h-[44px] flex-1 items-center justify-center rounded-full " +
-                    (mode === item ? "bg-primary" : "bg-primary/10")
-                  }
-                >
-                  <Text
-                    className={
-                      "font-body-semibold text-base " +
-                      (mode === item ? "text-on-primary" : "text-ink")
-                    }
-                  >
-                    {item === "tap" ? "Tap" : "Paste"}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          {tapping ? (
-            <ScramblePad keys={keys} moves={moves} disabled={working} onChange={setMoves} />
-          ) : (
-            <TextField
-              label="New scrambles"
-              hint="One scramble per line"
-              multiline
-              numberOfLines={4}
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!working}
-              value={text}
-              onChangeText={setText}
-            />
-          )}
+          {message !== "" ? <FormError message={message} /> : null}
           <Button
-            label={tapping ? "Add scramble" : "Add scrambles"}
-            loading={working && confirming === null}
-            disabled={working || (tapping ? moves.length === 0 : text.trim() === "")}
-            onPress={add}
+            label={"Generate " + (wanted === 1 ? "1 scramble" : wanted + " scrambles")}
+            variant={short > 0 ? "primary" : "tonal"}
+            large
+            loading={generating > 0}
+            disabled={generating === 0 && working}
+            onPress={() => {
+              setMessage("");
+              setGenerating(wanted);
+            }}
           />
+          {generating > 0 ? (
+            <ScrambleGenerator
+              eventCode={eventCode}
+              count={generating}
+              onDone={saveGenerated}
+              onError={(reason) => {
+                setGenerating(0);
+                setMessage("Couldn\u2019t generate: " + reason);
+              }}
+            />
+          ) : null}
         </View>
       }
     >
-      <View className="mb-4">
-        <Button
-          label={"Generate " + (wanted === 1 ? "1 scramble" : wanted + " scrambles")}
-          loading={generating > 0}
-          disabled={generating > 0 || working}
-          onPress={() => {
-            setMessage("");
-            setGenerating(wanted);
-          }}
-        />
-        {generating > 0 ? (
-          <ScrambleGenerator
-            eventCode={eventCode}
-            count={generating}
-            onDone={saveGenerated}
-            onError={(reason) => {
-              setGenerating(0);
-              setMessage("Couldn\u2019t generate: " + reason);
+      <View className="gap-5">
+        <Text className="px-1 font-body-medium text-base text-ink">
+          {filled +
+            " of " +
+            attempts +
+            " scrambles \u00b7 " +
+            spares.length +
+            " of " +
+            planned +
+            " spares"}
+        </Text>
+        <Group title="Attempts">
+          {slots.map((attempt, index) => {
+            const item = data.items.find((s) => s.attempt === attempt && s.profileId === null);
+            const canReplace = item !== undefined && spares.length > 0 && !data.timed.has(attempt);
+            return (
+              <View key={attempt} className={rowClass(index)}>
+                <Text className="font-body text-sm text-gray-600">{"Attempt " + attempt}</Text>
+                <Text selectable className="font-body-medium text-base text-ink">
+                  {item?.body ?? "Not added"}
+                </Text>
+                <ScramblePreview event={eventCode} scramble={item?.body} />
+                {canReplace && confirming !== attempt ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={"Replace the scramble of attempt " + attempt}
+                    disabled={working}
+                    onPress={() => setConfirming(attempt)}
+                    className="min-h-[44px] justify-center self-start"
+                  >
+                    <Text className="font-body-medium text-base text-primary">Replace</Text>
+                  </Pressable>
+                ) : null}
+                {canReplace && confirming === attempt ? (
+                  <View className="mt-2 gap-2">
+                    <Text className="font-body text-sm text-gray-600">
+                      Use the next spare? This scramble can&apos;t be used again.
+                    </Text>
+                    <Button
+                      label="Replace scramble"
+                      variant="danger"
+                      loading={working}
+                      disabled={working}
+                      onPress={() => replace(attempt)}
+                    />
+                    <Button
+                      label="Cancel"
+                      variant="tonal"
+                      disabled={working}
+                      onPress={() => setConfirming(null)}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </Group>
+        <Group title="Spares">
+          {spares.length === 0 ? (
+            <Text className="px-4 py-3 font-body text-base text-gray-600">No spares left</Text>
+          ) : (
+            spares.map((item, index) => (
+              <View key={item.id} className={rowClass(index)}>
+                <Text selectable className="font-body-medium text-base text-ink">
+                  {item.body}
+                </Text>
+                <ScramblePreview event={eventCode} scramble={item.body} />
+              </View>
+            ))
+          )}
+        </Group>
+        {redos.length > 0 ? (
+          <Group title="Redos">
+            {redos.map((item, index) => (
+              <View key={item.id} className={rowClass(index)}>
+                <Text className="font-body text-sm text-gray-600">
+                  {(people.find((p) => p.profileId === item.profileId)?.name ?? "Someone") +
+                    " \u00b7 attempt " +
+                    item.attempt}
+                </Text>
+                <Text selectable className="font-body-medium text-base text-ink">
+                  {item.body}
+                </Text>
+                <ScramblePreview event={eventCode} scramble={item.body} />
+              </View>
+            ))}
+          </Group>
+        ) : null}
+        {byHand ? (
+          <View className="gap-3">
+            <SectionHeading title="Add by hand" />
+            {keys !== null ? (
+              <View accessibilityRole="tablist" className="flex-row gap-1.5">
+                {(["tap", "paste"] as const).map((item) => (
+                  <Pressable
+                    key={item}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: mode === item }}
+                    onPress={() => {
+                      setMode(item);
+                      setMessage("");
+                    }}
+                    className={
+                      "min-h-[44px] flex-1 items-center justify-center rounded-full " +
+                      (mode === item ? "bg-primary" : "bg-primary/10")
+                    }
+                  >
+                    <Text
+                      className={
+                        "font-body-semibold text-base " +
+                        (mode === item ? "text-on-primary" : "text-ink")
+                      }
+                    >
+                      {item === "tap" ? "Tap" : "Paste"}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {tapping ? (
+              <ScramblePad keys={keys} moves={moves} disabled={working} onChange={setMoves} />
+            ) : (
+              <TextField
+                label="New scrambles"
+                hint="One scramble per line"
+                multiline
+                numberOfLines={4}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!working}
+                value={text}
+                onChangeText={setText}
+              />
+            )}
+            <Button
+              label={tapping ? "Add scramble" : "Add scrambles"}
+              variant="tonal"
+              large
+              loading={working && confirming === null}
+              disabled={working || (tapping ? moves.length === 0 : text.trim() === "")}
+              onPress={add}
+            />
+          </View>
+        ) : (
+          <Button
+            label="Add by hand"
+            variant="tonal"
+            large
+            onPress={() => {
+              setByHand(true);
+              setMessage("");
             }}
           />
-        ) : null}
-      </View>
-      <Text className="mb-3 px-1 font-body-medium text-base text-ink">
-        {filled +
-          " of " +
-          attempts +
-          " scrambles \u00b7 " +
-          spares.length +
-          " of " +
-          planned +
-          " spares"}
-      </Text>
-      <Group title="Attempts">
-        {slots.map((attempt, index) => {
-          const item = data.items.find((s) => s.attempt === attempt && s.profileId === null);
-          const canReplace = item !== undefined && spares.length > 0 && !data.timed.has(attempt);
-          return (
-            <View key={attempt} className={rowClass(index)}>
-              <Text className="font-body text-sm text-gray-600">{"Attempt " + attempt}</Text>
-              <Text selectable className="font-body-medium text-base text-ink">
-                {item?.body ?? "Not added"}
-              </Text>
-              <ScramblePreview event={eventCode} scramble={item?.body} />
-              {canReplace && confirming !== attempt ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={"Replace the scramble of attempt " + attempt}
-                  disabled={working}
-                  onPress={() => setConfirming(attempt)}
-                  className="min-h-[44px] justify-center self-start"
-                >
-                  <Text className="font-body-medium text-base text-primary">Replace</Text>
-                </Pressable>
-              ) : null}
-              {canReplace && confirming === attempt ? (
-                <View className="mt-2 gap-2">
-                  <Text className="font-body text-sm text-gray-600">
-                    Use the next spare? This scramble can&apos;t be used again.
-                  </Text>
-                  <Button
-                    label="Replace scramble"
-                    variant="danger"
-                    loading={working}
-                    disabled={working}
-                    onPress={() => replace(attempt)}
-                  />
-                  <Button
-                    label="Cancel"
-                    variant="tonal"
-                    disabled={working}
-                    onPress={() => setConfirming(null)}
-                  />
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-      </Group>
-      <Group title="Spares">
-        {spares.length === 0 ? (
-          <Text className="px-4 py-3 font-body text-base text-gray-600">No spares left</Text>
-        ) : (
-          spares.map((item, index) => (
-            <View key={item.id} className={rowClass(index)}>
-              <Text selectable className="font-body-medium text-base text-ink">
-                {item.body}
-              </Text>
-              <ScramblePreview event={eventCode} scramble={item.body} />
-            </View>
-          ))
         )}
-      </Group>
-      {redos.length > 0 ? (
-        <Group title="Redos">
-          {redos.map((item, index) => (
-            <View key={item.id} className={rowClass(index)}>
-              <Text className="font-body text-sm text-gray-600">
-                {(people.find((p) => p.profileId === item.profileId)?.name ?? "Someone") +
-                  " \u00b7 attempt " +
-                  item.attempt}
-              </Text>
-              <Text selectable className="font-body-medium text-base text-ink">
-                {item.body}
-              </Text>
-              <ScramblePreview event={eventCode} scramble={item.body} />
-            </View>
-          ))}
-        </Group>
-      ) : null}
-    </BottomSheet>
+      </View>
+    </Sheet>
   );
 }

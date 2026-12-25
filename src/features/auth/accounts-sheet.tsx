@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { Card, rowDivider } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form-error";
+import { Sheet } from "@/components/ui/sheet";
 import { forgetAccount, listAccounts, type SavedAccount } from "@/features/auth/account-store";
 import { SWITCH_FAILED_MESSAGE, switchAccount } from "@/features/auth/account-switch";
-import { BottomSheet } from "@/features/cubemeets/rounds-parts";
-
-// Plain color strings (icons need them).
-const PRIMARY = "#2457F5";
-const ERROR = "#C62828";
+import { colors } from "@/theme/colors";
 
 // The Accounts sheet (approved 21 Dec 2026): the current account first, then the others by last
 // use, then Add account. An account whose session stopped working offers Log in again and Remove.
@@ -19,10 +17,13 @@ export function AccountsSheet({
   visible,
   currentUserId,
   onClose,
+  onSwitched,
 }: {
   visible: boolean;
   currentUserId: string;
   onClose: () => void;
+  // Another account is now the current one.
+  onSwitched?: () => void;
 }) {
   const [accounts, setAccounts] = useState<SavedAccount[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -65,7 +66,7 @@ export function AccountsSheet({
     router.push(identifier ? { pathname: "/login", params: { identifier } } : "/login");
   }
 
-  // On success the Profile screen is rebuilt for the new account, which also removes this sheet.
+  // The tabs are rebuilt for the new account.
   function choose(account: SavedAccount) {
     if (busyId) return;
     if (account.userId === currentUserId) {
@@ -82,6 +83,7 @@ export function AccountsSheet({
       setBusyId(null);
       if (result === "ok") {
         onClose();
+        onSwitched?.();
         return;
       }
       if (result === "failed") setErrorText(SWITCH_FAILED_MESSAGE);
@@ -95,21 +97,14 @@ export function AccountsSheet({
   }
 
   return (
-    <BottomSheet
-      visible={visible}
-      title="Accounts"
-      closeLabel="Close accounts"
-      onClose={close}
-      footer={null}
-    >
+    <Sheet visible={visible} title="Accounts" onClose={close}>
       {errorText ? (
-        <View accessibilityRole="alert" className="mb-3 flex-row items-center gap-3 px-1">
-          <Ionicons name="alert-circle" size={20} color={ERROR} />
-          <Text className="flex-1 font-body-medium text-sm leading-5 text-error">{errorText}</Text>
+        <View className="mb-3">
+          <FormError message={errorText} />
         </View>
       ) : null}
 
-      <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
+      <Card>
         {accounts.map((account, index) => {
           const current = account.userId === currentUserId;
           const expired = account.needsLogin && !current;
@@ -119,9 +114,7 @@ export function AccountsSheet({
           return (
             <View
               key={account.userId}
-              className={
-                "flex-row items-center" + (index === 0 ? "" : " border-t border-ink/[0.08]")
-              }
+              className={"flex-row items-center" + rowDivider(index === 0)}
             >
               <Pressable
                 accessibilityRole="button"
@@ -148,10 +141,10 @@ export function AccountsSheet({
                     <Text className="font-body-medium text-sm text-error">Log in again</Text>
                   ) : null}
                 </View>
-                {busyId === account.userId ? <ActivityIndicator color={PRIMARY} /> : null}
+                {busyId === account.userId ? <ActivityIndicator color={colors.primary} /> : null}
                 {current ? (
                   <View className="flex-row items-center gap-1">
-                    <Ionicons name="checkmark-circle" size={20} color={PRIMARY} />
+                    <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
                     <Text className="font-body-semibold text-sm text-primary">Current</Text>
                   </View>
                 ) : null}
@@ -175,11 +168,11 @@ export function AccountsSheet({
           className="min-h-[64px] flex-row items-center gap-3 border-t border-ink/[0.08] px-4 py-3 active:opacity-80"
         >
           <View className="h-[40px] w-[40px] items-center justify-center rounded-full bg-primary/10">
-            <Ionicons name="person-add" size={20} color={PRIMARY} />
+            <Ionicons name="person-add" size={20} color={colors.primary} />
           </View>
           <Text className="flex-1 font-body-semibold text-base text-primary">Add account</Text>
         </Pressable>
-      </View>
-    </BottomSheet>
+      </Card>
+    </Sheet>
   );
 }

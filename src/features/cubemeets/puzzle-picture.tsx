@@ -1,6 +1,8 @@
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
 
+import { PAGE_ADDRESS, picturePage } from "./cubing/cubing-pages";
+
 // The cubing.js names of the puzzles that are not cubes.
 const PUZZLES: Record<string, string> = {
   pyram: "pyraminx",
@@ -11,42 +13,18 @@ const PUZZLES: Record<string, string> = {
   fto: "fto",
 };
 
-// A 2D picture from cubing.js in a web view, loaded only when asked for.
+// A 2D picture drawn by the app's own copy of cubing.js in a web view.
 export function PuzzlePicture({ event, scramble }: { event: string; scramble: string }) {
-  const open = true;
   const puzzle = PUZZLES[event];
   if (!puzzle) return null;
-  const html = `<meta name="viewport" content="width=device-width, initial-scale=1">
-    <body style="margin:0;background:#ffffff">
-    <script type="module">
-      import { TwistyPlayer } from "https://cdn.cubing.net/v0/js/cubing/twisty";
-      const player = new TwistyPlayer({
-        puzzle: ${JSON.stringify(puzzle)},
-        experimentalSetupAlg: ${JSON.stringify(scramble)},
-        visualization: "2D",
-        controlPanel: "none",
-        background: "none",
-      });
-      player.style.width = "100%";
-      player.style.height = "100vh";
-      document.body.appendChild(player);
-    </script></body>`;
   return (
-    <View>
-      {open ? (
-        <View
-          accessible
-          accessibilityLabel="Picture of the scrambled puzzle"
-          style={{ height: 200 }}
-        >
-          <WebView
-            key={scramble}
-            originWhitelist={["*"]}
-            source={{ html, baseUrl: "https://cdn.cubing.net" }}
-            scrollEnabled={false}
-          />
-        </View>
-      ) : null}
+    <View accessible accessibilityLabel="Picture of the scrambled puzzle" style={{ height: 200 }}>
+      <WebView
+        key={scramble}
+        originWhitelist={["*"]}
+        source={{ html: picturePage(puzzle, scramble), baseUrl: PAGE_ADDRESS }}
+        scrollEnabled={false}
+      />
     </View>
   );
 }

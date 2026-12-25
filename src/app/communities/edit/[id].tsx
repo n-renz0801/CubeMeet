@@ -1,28 +1,10 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
+import { useLocalSearchParams } from "expo-router";
 
-import { useSession } from "@/features/auth/auth-provider";
+import { useRequireSession } from "@/features/auth/use-require-session";
 import { EditCommunity } from "@/features/communities/community-edit";
 
-export default function EditCommunityScreen() {
+export default function EditCommunityRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, isLoading } = useSession();
-  const signedOut = !isLoading && !session;
-
-  // Same rule as the detail screen.
-  useEffect(() => {
-    if (!signedOut) return;
-    if (router.canDismiss()) {
-      router.dismissAll();
-    } else {
-      router.replace("/profile");
-    }
-  }, [signedOut]);
-
-  if (isLoading || !session) return null;
-
-  // The screen draws its own gradient header (slice 3e), so there is no BackHeader here.
-  return (
-    <EditCommunity communityId={typeof id === "string" ? id : ""} userId={session.user.id} />
-  );
+  const userId = useRequireSession();
+  return userId ? <EditCommunity communityId={id ?? ""} userId={userId} /> : null;
 }

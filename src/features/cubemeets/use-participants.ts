@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchParticipantsPage, type Participant } from "./participants-api";
-import type { MoreState } from "./use-cubemeets-list";
+import type { MoreState } from "@/components/ui/load-more";
 
 // Loads the participants of one Cubemeet for a (trimmed) search text, same pattern as
 // `use-cubemeets-list.ts`: typing waits a moment before it asks the database, a new search keeps

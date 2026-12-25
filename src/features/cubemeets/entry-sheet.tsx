@@ -2,12 +2,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { MenuButton } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
+import { Card, rowDivider } from "@/components/ui/card";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { Sheet } from "@/components/ui/sheet";
+import { colors } from "@/theme/colors";
 
 import { removeRoundEntry, resetPersonSolves } from "./round-entries-api";
 import { formatTime } from "./round-results-api";
-import { BottomSheet } from "./rounds-parts";
 import { ScramblePreview } from "./scramble-preview";
 import { fetchEntryScrambles, giveRedo, type EntryScrambles } from "./scrambles-api";
 import { SolveTimer } from "./solve-timer";
@@ -84,6 +87,19 @@ function Keypad({ disabled, onKey }: { disabled: boolean; onKey: (key: string) =
   );
 }
 
+// The rarer things to do with a person's attempts. They live behind the "..." of the sheet, and each
+// says what it does before it runs.
+type Extra = "redo" | "delete" | "reset" | "remove";
+type ExtraAction = {
+  key: Extra;
+  label: string;
+  icon: "shuffle" | "trash" | "refresh" | "person-remove";
+  // What happens, shown before the confirm button.
+  message: string;
+  confirm: string;
+  run: () => void;
+};
+
 // One person's attempts in a round (Phase 8 slice 8c). Saving moves to the next empty attempt and
 // closes the sheet when there is none.
 export function EntrySheet({
@@ -115,14 +131,12 @@ export function EntrySheet({
   const [typed, setTyped] = useState("");
   const [plus2, setPlus2] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
+  // What the sheet shows: the attempts, the "..." list, or the question of one of its actions.
+  const [panel, setPanel] = useState<"entry" | "more" | Extra>("entry");
   const [message, setMessage] = useState("");
   const [timing, setTiming] = useState(false);
   const [scrambles, setScrambles] = useState<EntryScrambles | null>(null);
-  const [confirmRedo, setConfirmRedo] = useState(false);
 
   // Read again after every change: a participant's next scramble appears once a time is saved.
   function loadScrambles() {
@@ -136,9 +150,8 @@ export function EntrySheet({
     setKind(solve?.kind ?? "time");
     setTyped(solve && solve.cs !== null ? csToText(solve.cs) : "");
     setPlus2(solve?.plus2 ?? false);
-    setConfirmDelete(false);
     setConfirmSave(false);
-    setConfirmRedo(false);
+    setPanel("entry");
     setMessage("");
   }
 
@@ -219,10 +232,6 @@ export function EntrySheet({
 
   function remove() {
     if (busy || solves === null) return;
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
     setBusy(true);
     void deleteSolve(roundId, profileId, selected).then((result) =>
       finish(result, () => {
@@ -237,10 +246,6 @@ export function EntrySheet({
   // Takes the person out of the round and deletes their solves in it.
   function removeFromRound() {
     if (busy || solves === null) return;
-    if (!confirmRemove) {
-      setConfirmRemove(true);
-      return;
-    }
     setBusy(true);
     void removeRoundEntry(roundId, profileId).then((result) => finish(result, onClose));
   }
@@ -248,35 +253,27 @@ export function EntrySheet({
   // Deletes all of this person's solves in the round. They stay in the round.
   function reset() {
     if (busy || solves === null) return;
-    if (!confirmReset) {
-      setConfirmReset(true);
-      return;
-    }
     setBusy(true);
-    void resetPersonSolves(roundId, profileId).then((result) => {
-      setConfirmReset(false);
+    void resetPersonSolves(roundId, profileId).then((result) =>
       finish(result, () => {
         setSolves([]);
         pick(1, []);
         loadScrambles();
-      });
-    });
+      }),
+    );
   }
 
   const solveCount = solves?.length ?? 0;
   const scramble = scrambles?.byAttempt.get(selected);
 
   function redo() {
-    if (!confirmRedo) {
-      setConfirmRedo(true);
-      return;
-    }
+    if (busy) return;
     setBusy(true);
     setMessage("");
     void giveRedo(roundId, profileId, selected).then((result) => {
       setBusy(false);
-      setConfirmRedo(false);
-      if (!result.ok) setMessage(result.message);
+      if (result.ok) setPanel("entry");
+      else setMessage(result.message);
       if (result.ok || result.stale) {
         loadScrambles();
         onChanged();
@@ -284,204 +281,278 @@ export function EntrySheet({
     });
   }
 
+  const actions: ExtraAction[] = [];
+  if (organizer && scrambles?.hasSpare && solves !== null && !saved) {
+    actions.push({
+      key: "redo",
+      label: "Give redo scramble",
+      icon: "shuffle",
+      message: "They get the next spare for attempt " + selected + ". It can\u2019t be undone.",
+      confirm: "Give redo scramble",
+      run: redo,
+    });
+  }
+  if (saved && !locked) {
+    actions.push({
+      key: "delete",
+      label: "Delete attempt " + selected,
+      icon: "trash",
+      message: "The " + solveText(saved) + " of attempt " + selected + " will be deleted.",
+      confirm: "Delete attempt " + selected,
+      run: remove,
+    });
+  }
+  if (organizer && solveCount > 0) {
+    actions.push({
+      key: "reset",
+      label: "Reset this person\u2019s solves",
+      icon: "refresh",
+      message:
+        "All " +
+        (solveCount === 1 ? "1 solve" : solveCount + " solves") +
+        " in this round will be deleted. They stay in the round.",
+      confirm: "Reset solves",
+      run: reset,
+    });
+  }
+  if (organizer && solves !== null) {
+    actions.push({
+      key: "remove",
+      label: "Remove from round",
+      icon: "person-remove",
+      message:
+        solveCount > 0
+          ? "Their " +
+            solveCount +
+            (solveCount === 1 ? " solve" : " solves") +
+            " in this round will be deleted."
+          : "They will be removed from this round.",
+      confirm: "Remove from round",
+      run: removeFromRound,
+    });
+  }
+  const asked = actions.find((action) => action.key === panel);
+  const entering = panel === "entry" || (panel !== "more" && asked === undefined);
+
+  // Close, the dimmed area and Android Back leave the "..." list first, then the sheet.
+  function handleClose() {
+    if (busy) return;
+    if (entering) {
+      onClose();
+      return;
+    }
+    setMessage("");
+    setPanel("entry");
+  }
+
+  const note =
+    message !== ""
+      ? message
+      : entering && badTime
+        ? "That isn\u2019t a valid time."
+        : entering && solves !== null && locked
+          ? "Only organizers can change a DNS."
+          : null;
+
   return (
-    <BottomSheet
+    <Sheet
       visible
       title={name}
-      closeLabel="Close entry"
-      onClose={onClose}
+      onClose={handleClose}
+      titleRight={
+        entering && actions.length > 0 ? (
+          <MenuButton
+            label={"More for " + name}
+            onPress={() => {
+              setMessage("");
+              setPanel("more");
+            }}
+          />
+        ) : null
+      }
       footer={
         <View className="gap-2">
-          {completed ? (
-            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
-              This round is completed. Results will recalculate.
+          {note ? (
+            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-error">
+              {note}
             </Text>
           ) : null}
-          <Button
-            label={!completed ? "Save" : confirmSave ? "Tap again to save" : "Save correction"}
-            loading={busy}
-            disabled={!canSave}
-            onPress={save}
-          />
-          {saved && !locked ? (
-            <Button
-              label={confirmDelete ? "Tap again to delete" : "Delete attempt " + selected}
-              variant={confirmDelete ? "danger" : "tonal"}
-              disabled={busy}
-              onPress={remove}
-            />
-          ) : null}
-          {organizer && solveCount > 0 ? (
-            <View className="gap-2">
-              {confirmReset ? (
+          {entering ? (
+            <>
+              {completed ? (
                 <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
-                  {"All " +
-                    (solveCount === 1 ? "1 solve" : solveCount + " solves") +
-                    " in this round will be deleted. They stay in the round."}
+                  This round is completed. Results will recalculate.
                 </Text>
               ) : null}
               <Button
-                label={confirmReset ? "Tap again to reset" : "Reset this person\u2019s solves"}
-                variant={confirmReset ? "danger" : "tonal"}
+                label={!completed ? "Save" : confirmSave ? "Tap again to save" : "Save correction"}
+                loading={busy}
+                disabled={!canSave}
+                onPress={save}
+              />
+            </>
+          ) : (
+            <>
+              {asked ? (
+                <Button
+                  label={asked.confirm}
+                  variant="danger"
+                  large
+                  loading={busy}
+                  onPress={asked.run}
+                />
+              ) : null}
+              <Button
+                label={asked ? "Cancel" : "Back"}
+                variant="tonal"
+                large
                 disabled={busy}
-                onPress={reset}
+                onPress={handleClose}
               />
-            </View>
-          ) : null}
-          {organizer ? (
-            <View className="gap-2">
-              {confirmRemove ? (
-                <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
-                  {solveCount > 0
-                    ? "Their " +
-                      solveCount +
-                      (solveCount === 1 ? " solve" : " solves") +
-                      " in this round will be deleted."
-                    : "They will be removed from this round."}
-                </Text>
-              ) : null}
-              <Button
-                label={confirmRemove ? "Tap again to remove" : "Remove from round"}
-                variant={confirmRemove ? "danger" : "tonal"}
-                disabled={busy || solves === null}
-                onPress={removeFromRound}
-              />
-            </View>
-          ) : null}
+            </>
+          )}
         </View>
       }
     >
-      <View className="mb-4 flex-row gap-2">
-        {attempts.map((number) => {
-          const text = solveText(solves?.find((item) => item.attempt === number));
-          const on = number === selected;
-          return (
+      {asked ? (
+        <Text accessibilityRole="alert" className="py-2 font-body text-base leading-6 text-ink">
+          {asked.message}
+        </Text>
+      ) : null}
+      {panel === "more" ? (
+        <Card>
+          {actions.map((action, index) => (
             <Pressable
-              key={number}
+              key={action.key}
               accessibilityRole="button"
-              accessibilityLabel={"Attempt " + number + ", " + (text === "\u2013" ? "empty" : text)}
-              accessibilityState={{ selected: on }}
-              disabled={solves === null || busy}
-              onPress={() => solves !== null && pick(number, solves)}
-              style={CARD_SHADOW}
+              accessibilityLabel={action.label}
+              onPress={() => setPanel(action.key)}
               className={
-                "min-h-[52px] flex-1 items-center justify-center rounded-[10px] px-1 " +
-                (on ? "bg-primary" : "bg-card")
+                "min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:bg-ink/5" +
+                rowDivider(index === 0)
               }
             >
-              <Text className={"font-body text-sm " + (on ? "text-white" : "text-gray-600")}>
-                {number}
-              </Text>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                className={"font-body-medium text-sm " + (on ? "text-white" : "text-ink")}
-              >
-                {text}
-              </Text>
+              <Ionicons name={action.icon} size={22} color={colors.error} />
+              <Text className="flex-1 font-body-medium text-base text-error">{action.label}</Text>
             </Pressable>
-          );
-        })}
-      </View>
-      {scramble !== undefined ? (
-        <View style={CARD_SHADOW} className="mb-3 rounded-2xl bg-card px-4 py-3">
-          <Text className="font-body text-sm text-gray-600">{"Scramble " + selected}</Text>
-          <Text selectable className="font-heading-extrabold text-lg text-ink">
-            {scramble}
-          </Text>
-          <ScramblePreview event={eventCode} scramble={scramble} />
-        </View>
+          ))}
+        </Card>
       ) : null}
-      {organizer && scrambles?.hasSpare && solves !== null && !saved ? (
-        <View className="mb-3 gap-2">
-          {confirmRedo ? (
-            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-ink">
-              They get the next spare for this attempt. It can&apos;t be undone.
-            </Text>
-          ) : null}
-          <Button
-            label={confirmRedo ? "Tap again for a redo" : "Give redo scramble"}
-            variant={confirmRedo ? "danger" : "tonal"}
-            disabled={busy}
-            onPress={redo}
-          />
-        </View>
-      ) : null}
-      <View className="mb-3 flex-row gap-2">
-        {(organizer ? ["time", "dnf", "dns"] : ["time", "dnf"]).map((value) => (
-          <Choice
-            key={value}
-            label={value === "time" ? "Time" : value.toUpperCase()}
-            selected={kind === value}
-            disabled={locked || busy}
-            onPress={() => {
-              setKind(value as SolveKind);
-              setConfirmSave(false);
-            }}
-          />
-        ))}
-      </View>
-      {kind === "time" ? (
-        <View>
-          <View className="flex-row items-center gap-2">
-            <View className="min-h-[52px] flex-[2] flex-row items-center rounded-[10px] border border-gray-500 bg-card">
-              <View className="w-11" />
-              <Text
-                accessibilityLiveRegion="polite"
-                accessibilityLabel={"Time of attempt " + selected + ", " + (typed || "empty")}
-                className={
-                  "flex-1 text-center font-heading-extrabold text-2xl " +
-                  (typed === "" ? "text-gray-500" : "text-ink")
-                }
-              >
-                {typed || "0.00"}
+      {entering ? (
+        <>
+          <View className="mb-4 flex-row gap-2">
+            {attempts.map((number) => {
+              const text = solveText(solves?.find((item) => item.attempt === number));
+              const on = number === selected;
+              return (
+                <Pressable
+                  key={number}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    "Attempt " + number + ", " + (text === "\u2013" ? "empty" : text)
+                  }
+                  accessibilityState={{ selected: on }}
+                  disabled={solves === null || busy}
+                  onPress={() => solves !== null && pick(number, solves)}
+                  style={CARD_SHADOW}
+                  className={
+                    "min-h-[52px] flex-1 items-center justify-center rounded-[10px] px-1 " +
+                    (on ? "bg-primary" : "bg-card")
+                  }
+                >
+                  <Text className={"font-body text-sm " + (on ? "text-white" : "text-gray-600")}>
+                    {number}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    className={"font-body-medium text-sm " + (on ? "text-white" : "text-ink")}
+                  >
+                    {text}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {scramble !== undefined ? (
+            <View style={CARD_SHADOW} className="mb-3 rounded-2xl bg-card px-4 py-3">
+              <Text className="font-body text-sm text-gray-600">{"Scramble " + selected}</Text>
+              <Text selectable className="font-heading-extrabold text-lg text-ink">
+                {scramble}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Delete last character"
+              <ScramblePreview event={eventCode} scramble={scramble} />
+            </View>
+          ) : null}
+          <View className="mb-3 flex-row gap-2">
+            {(organizer ? ["time", "dnf", "dns"] : ["time", "dnf"]).map((value) => (
+              <Choice
+                key={value}
+                label={value === "time" ? "Time" : value.toUpperCase()}
+                selected={kind === value}
                 disabled={locked || busy}
-                onPress={() => press("delete")}
-                onLongPress={() => {
-                  setTyped("");
+                onPress={() => {
+                  setKind(value as SolveKind);
                   setConfirmSave(false);
                 }}
-                className="h-11 w-11 items-center justify-center"
-              >
-                <Ionicons name="backspace" size={22} color="#1B3FB8" />
-              </Pressable>
-            </View>
-            <Choice
-              label="+2"
-              selected={plus2}
-              disabled={locked || busy}
-              onPress={() => {
-                setPlus2((value) => !value);
-                setConfirmSave(false);
-              }}
-            />
-          </View>
-          <Keypad disabled={locked || busy} onKey={press} />
-          {/* The timer fills an empty attempt; it never replaces or corrects a saved one. */}
-          {!completed && !saved && !locked ? (
-            <View className="mt-3">
-              <Button
-                label="Use timer"
-                variant="tonal"
-                disabled={busy}
-                onPress={() => setTiming(true)}
               />
+            ))}
+          </View>
+          {kind === "time" ? (
+            <View>
+              <View className="flex-row items-center gap-2">
+                <View className="min-h-[52px] flex-[2] flex-row items-center rounded-[10px] border border-gray-500 bg-card">
+                  <View className="w-11" />
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    accessibilityLabel={"Time of attempt " + selected + ", " + (typed || "empty")}
+                    className={
+                      "flex-1 text-center font-heading-extrabold text-2xl " +
+                      (typed === "" ? "text-gray-500" : "text-ink")
+                    }
+                  >
+                    {typed || "0.00"}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete last character"
+                    disabled={locked || busy}
+                    onPress={() => press("delete")}
+                    onLongPress={() => {
+                      setTyped("");
+                      setConfirmSave(false);
+                    }}
+                    className="h-11 w-11 items-center justify-center"
+                  >
+                    <Ionicons name="backspace" size={22} color={colors.navy} />
+                  </Pressable>
+                </View>
+                <Choice
+                  label="+2"
+                  selected={plus2}
+                  disabled={locked || busy}
+                  onPress={() => {
+                    setPlus2((value) => !value);
+                    setConfirmSave(false);
+                  }}
+                />
+              </View>
+              <Keypad disabled={locked || busy} onKey={press} />
+              {/* The timer fills an empty attempt; it never replaces or corrects a saved one. */}
+              {!completed && !saved && !locked ? (
+                <View className="mt-3">
+                  <Button
+                    label="Use timer"
+                    icon="stopwatch"
+                    variant="tonal"
+                    large
+                    disabled={busy}
+                    onPress={() => setTiming(true)}
+                  />
+                </View>
+              ) : null}
             </View>
           ) : null}
-        </View>
-      ) : null}
-      {message !== "" || badTime || (solves !== null && locked) ? (
-        <Text accessibilityLiveRegion="polite" className="mt-2 font-body text-sm text-error">
-          {message !== ""
-            ? message
-            : badTime
-              ? "That isn\u2019t a valid time."
-              : "Only organizers can change a DNS."}
-        </Text>
+        </>
       ) : null}
       {timing ? (
         <SolveTimer
@@ -496,6 +567,6 @@ export function EntrySheet({
           onClose={() => setTiming(false)}
         />
       ) : null}
-    </BottomSheet>
+    </Sheet>
   );
 }

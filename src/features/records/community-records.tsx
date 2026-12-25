@@ -4,9 +4,9 @@ import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { EventIcon } from "@/features/cubemeets/event-icon";
 
-import { SectionHeading } from "./profile-records";
 import { fetchCommunityRecords, formatRecordTime, type CommunityHolder } from "./records-api";
 
 const DIVIDER = "rgba(21,26,36,0.08)";

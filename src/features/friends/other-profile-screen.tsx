@@ -243,7 +243,9 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
             ))}
           </View>
         )}
-        <ProfileRecords key={userId} userId={userId} />
+        <View className="mt-8">
+          <ProfileRecords key={userId} userId={userId} />
+        </View>
       </View>
     );
   }
@@ -316,7 +318,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         className="grow rounded-t-[28px] bg-surface px-5 pb-8 pt-5"
         style={{ marginTop: -HEADER_OVERLAP }}
       >
-        <View className="w-full max-w-[420px] self-center">{body}</View>
+        <View className="w-full max-w-[560px] self-center">{body}</View>
       </View>
 
       <ConfirmDialog
@@ -326,7 +328,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         confirmLabel="Unfriend"
         onCancel={() => setConfirmingUnfriend(false)}
         onConfirm={() => runAction("unfriend")}
-        loading={busy === "unfriend"}
+        phase={busy === "unfriend" ? "working" : "ready"}
       />
     </ScrollView>
   );

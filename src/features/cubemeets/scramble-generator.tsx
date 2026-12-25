@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
 
+import { PAGE_ADDRESS, scramblePage } from "./cubing/cubing-pages";
+
 type Props = {
   eventCode: string;
   count: number;
@@ -9,7 +11,10 @@ type Props = {
   onError: (reason: string) => void;
 };
 
-// Runs cubing.js (random-state scrambles) in a hidden web view, then reports back once.
+const TIME_LIMIT_MS = 60000;
+
+// Makes random-state scrambles with the app's own copy of cubing.js, in a hidden web view, and
+// reports back once. It works without a connection; saving the scrambles does not.
 export function ScrambleGenerator({ eventCode, count, onDone, onError }: Props) {
   const finished = useRef(false);
   const fail = useRef(onError);
@@ -18,40 +23,32 @@ export function ScrambleGenerator({ eventCode, count, onDone, onError }: Props) 
   });
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (!finished.current) fail.current("it took too long. Check your connection.");
-    }, 60000);
+      if (finished.current) return;
+      finished.current = true;
+      fail.current("it took too long. Try again.");
+    }, TIME_LIMIT_MS);
     return () => clearTimeout(timer);
   }, []);
 
-  const event = eventCode === "333mbf" ? "333bf" : eventCode;
-  const html = `<script type="module">
-    const send = (data) => window.ReactNativeWebView.postMessage(JSON.stringify(data));
-    try {
-      const { randomScrambleForEvent } = await import("https://cdn.cubing.net/v0/js/cubing/scramble");
-      const list = [];
-      for (let i = 0; i < ${count}; i++) {
-        const alg = await randomScrambleForEvent(${JSON.stringify(event)});
-        list.push(alg.toString().replace(/\\s+/g, " ").trim());
-      }
-      send({ list });
-    } catch (error) {
-      send({ error: String(error).slice(0, 200) });
-    }
-  </script>`;
+  const finish = (list: string[] | undefined) => {
+    if (finished.current) return;
+    finished.current = true;
+    if (list) onDone(list);
+    else onError("something went wrong. Try again.");
+  };
 
   return (
     <View style={{ width: 1, height: 1, opacity: 0 }} pointerEvents="none">
       <WebView
         originWhitelist={["*"]}
-        source={{ html, baseUrl: "https://cdn.cubing.net" }}
-        onError={() => onError("the generator didn\u2019t load.")}
-        onMessage={(message) => {
-          if (finished.current) return;
-          finished.current = true;
-          const data = JSON.parse(message.nativeEvent.data) as { list?: string[]; error?: string };
-          if (data.list) onDone(data.list);
-          else onError(data.error ?? "unknown error");
+        source={{
+          html: scramblePage(eventCode === "333mbf" ? "333bf" : eventCode, count),
+          baseUrl: PAGE_ADDRESS,
         }}
+        onError={() => finish(undefined)}
+        onMessage={(message) =>
+          finish((JSON.parse(message.nativeEvent.data) as { list?: string[] }).list)
+        }
       />
     </View>
   );

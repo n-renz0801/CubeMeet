@@ -163,37 +163,6 @@ export function formatClock(ms: number, zone?: string): string {
   }).format(ms);
 }
 
-function dayKey(ms: number, zone?: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: zone,
-  }).format(ms);
-}
-
-// A date as shown in a field, with the year: "Sat, 14 Mar 2026". A wall date has no zone, so it is
-// formatted as UTC to stay the same on every phone.
-export function formatFieldDate(y: number, m: number, d: number): string {
-  return new Intl.DateTimeFormat(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(Date.UTC(y, m - 1, d));
-}
-
 export function formatFieldTime(h: number, min: number): string {
   return formatClock(Date.UTC(1970, 0, 1, h, min), "UTC");
-}
-
-// "Sat, 14 Mar, 9:00 AM to 11:00 AM", or with both days when the end is on another day.
-export function formatRange(startMs: number, endMs: number | null, zone?: string): string {
-  const start = formatDay(startMs, zone) + ", " + formatClock(startMs, zone);
-  if (endMs === null) return start;
-  if (dayKey(startMs, zone) === dayKey(endMs, zone)) {
-    return start + " to " + formatClock(endMs, zone);
-  }
-  return start + " to " + formatDay(endMs, zone) + ", " + formatClock(endMs, zone);
 }

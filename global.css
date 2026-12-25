@@ -1,3 +1,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The fields draw their own blue focus border, so the browser's outline inside it is not needed. */
+input:focus,
+textarea:focus {
+  outline: none;
+}

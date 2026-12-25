@@ -6,29 +6,29 @@ import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
-import { SheetHeading } from "@/components/ui/gradient-screen";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
+import { accountSwitchingAvailable } from "@/features/auth/account-store";
 import { logOutAndSwitch } from "@/features/auth/account-switch";
+import { AccountsSheet } from "@/features/auth/accounts-sheet";
 import {
   LOG_OUT_FAILED_MESSAGE,
   SIGN_OUT_OTHERS_DONE_MESSAGE,
   SIGN_OUT_OTHERS_FAILED_MESSAGE,
   signOutOtherDevices,
 } from "@/features/auth/profile-api";
+import { colors } from "@/theme/colors";
 
-// Same value as the `success` token in tailwind.config.js (Ionicons needs a plain color string).
-const SUCCESS = "#17803D";
-
-export function Settings() {
+export function Settings({ userId }: { userId: string }) {
   return (
     <View>
-      <SheetHeading icon="lock-closed" title="Security" />
+      <SectionHeading icon="lock-closed" title="Security" />
       <Card>
         <SignOutOtherDevices />
       </Card>
 
       <View className="mt-8">
-        <SheetHeading icon="help-buoy" title="Support" />
+        <SectionHeading icon="help-buoy" title="Support" />
         <Card>
           <SettingsRow
             icon="chatbubble-ellipses"
@@ -39,7 +39,7 @@ export function Settings() {
       </View>
 
       <View className="mt-8">
-        <SheetHeading icon="document-text" title="Legal" />
+        <SectionHeading icon="document-text" title="Legal" />
         <Card>
           <SettingsRow
             icon="document-text"
@@ -55,8 +55,8 @@ export function Settings() {
       </View>
 
       <View className="mt-8">
-        <SheetHeading icon="person" title="Account" />
-        <Account />
+        <SectionHeading icon="person" title="Account" />
+        <Account userId={userId} />
       </View>
     </View>
   );
@@ -120,7 +120,7 @@ function SignOutOtherDevices() {
         <View className="px-4 pb-3">
           {status === "done" ? (
             <View accessibilityLiveRegion="polite" className="min-h-[44px] flex-row items-center">
-              <Ionicons name="checkmark-circle" size={20} color={SUCCESS} />
+              <Ionicons name="checkmark-circle" size={20} color={colors.success} />
               <Text className="ml-2 flex-1 font-body-medium text-base text-success">
                 {SIGN_OUT_OTHERS_DONE_MESSAGE}
               </Text>
@@ -160,7 +160,8 @@ function SignOutOtherDevices() {
 
 // Log out signs out this device only. On success the session becomes null and the Settings route
 // takes the person back to the tabs, so only a failure needs to update anything here.
-function Account() {
+function Account({ userId }: { userId: string }) {
+  const [accountsOpen, setAccountsOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -178,6 +179,13 @@ function Account() {
   return (
     <View>
       <Card>
+        {accountSwitchingAvailable ? (
+          <SettingsRow
+            icon="swap-horizontal"
+            label="Switch account"
+            onPress={() => setAccountsOpen(true)}
+          />
+        ) : null}
         <SettingsRow
           icon="log-out"
           label="Log out"
@@ -197,6 +205,14 @@ function Account() {
           <FormError message={error} />
         </View>
       ) : null}
+      <AccountsSheet
+        visible={accountsOpen}
+        currentUserId={userId}
+        onClose={() => setAccountsOpen(false)}
+        onSwitched={() => {
+          if (router.canDismiss()) router.dismissAll();
+        }}
+      />
     </View>
   );
 }

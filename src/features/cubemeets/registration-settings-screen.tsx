@@ -1,18 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useState, type ComponentProps } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useState, type ComponentProps } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { Card } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form-error";
+import { goBackOr, Screen } from "@/components/ui/screen";
+import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
 import { TextField } from "@/components/ui/text-field";
-import { StateBlock } from "@/features/friends/friends-screen";
+import { colors } from "@/theme/colors";
 
-import { CREATE_PAGE_BG } from "./create-header-backdrop";
-import { PillButton } from "./cubemeet-parts";
 import { formatDateShort, fromLocalDate } from "./dates-model";
 import { PickerPanel } from "./picker-panel";
 import type { Registration } from "./registration-api";
@@ -20,15 +17,7 @@ import { updateRegistrationSettings } from "./registration-settings-api";
 import { formatFieldTime } from "./time-zones";
 import { useRegistration } from "./use-registration";
 
-// Plain color strings (icons and styles need them): the `primary`, `ink` and `error` tokens, the
-// header navy and the field look of the Dates sheet.
-const PRIMARY = "#2457F5";
-const NAVY = "#1B3FB8";
-const INK = "#151A24";
-const GRAY = "#5B6478";
-const ERROR = "#C62828";
-const ERROR_FILL = "#FDECEC";
-const BONE = "#DDE5F7";
+// The look of the fields of the Dates sheet.
 const FIELD_FILL = "#EEF2FF";
 const FIELD_BORDER = "#C3CDEE";
 // The time field only needs room for "5:00 PM"; the rest goes to the date.
@@ -39,8 +28,7 @@ type Choice = "open" | "closed";
 type PanelKey = "date" | "time";
 
 function goBack(cubemeetId: string) {
-  if (router.canGoBack()) router.back();
-  else router.replace({ pathname: "/cubemeet", params: { id: cubemeetId } });
+  goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } });
 }
 
 // Tomorrow at 5:00 PM in the phone's time zone: where the pickers start when there is no deadline.
@@ -86,16 +74,16 @@ function PickerField({
         borderRadius: 10,
         borderCurve: "continuous",
         borderWidth: active ? 2 : 1,
-        borderColor: active ? PRIMARY : FIELD_BORDER,
+        borderColor: active ? colors.primary : FIELD_BORDER,
       }}
     >
-      <Ionicons name={icon} size={20} color={NAVY} />
+      <Ionicons name={icon} size={20} color={colors.navy} />
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.9}
         className="flex-1 font-body-medium text-base"
-        style={{ color: text !== null ? INK : GRAY }}
+        style={{ color: text !== null ? colors.ink : colors.muted }}
       >
         {text ?? placeholder}
       </Text>
@@ -162,26 +150,13 @@ function ChoiceSwitch({ value, onChange }: { value: Choice; onChange: (choice: C
               className={
                 selected ? "font-body-medium text-base" : "font-body-medium text-base text-gray-600"
               }
-              style={selected ? { color: NAVY } : undefined}
+              style={selected ? { color: colors.navy } : undefined}
             >
               {option.label}
             </Text>
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-function ErrorBox({ message }: { message: string }) {
-  return (
-    <View
-      accessibilityRole="alert"
-      style={{ backgroundColor: ERROR_FILL, borderRadius: 10, borderCurve: "continuous" }}
-      className="flex-row items-center gap-3 px-3 py-3"
-    >
-      <Ionicons name="alert-circle" size={22} color={ERROR} />
-      <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">{message}</Text>
     </View>
   );
 }
@@ -310,7 +285,7 @@ function SettingsForm({
 
   return (
     <View>
-      <View style={CARD_SHADOW} className="rounded-2xl bg-card p-4">
+      <Card padded>
         <GroupHeading title="Registration" />
         <ChoiceSwitch value={shown} onChange={chooseSwitch} />
         <Text accessibilityLiveRegion="polite" className="mt-2 font-body text-sm text-gray-600">
@@ -327,7 +302,7 @@ function SettingsForm({
           keyboardType="number-pad"
           maxLength={6}
           placeholder="No limit"
-          placeholderTextColor={GRAY}
+          placeholderTextColor={colors.muted}
           error={capacityInvalid ? "Enter a number of 1 or more." : null}
           hint="Leave empty for no limit. Lowering it never removes anyone who registered."
           counter={registration.participantCount + " registered"}
@@ -376,18 +351,18 @@ function SettingsForm({
             ? "This time has already passed. Everyone registered is told when the deadline changes."
             : "Shown in your time zone. Everyone registered is told when the deadline changes."}
         </Text>
-      </View>
+      </Card>
 
       {error ? (
         <View className="mt-4">
-          <ErrorBox message={error} />
+          <FormError message={error} />
         </View>
       ) : null}
 
       <View className="mt-4">
-        <PillButton
+        <Button
           label="Save"
-          variant="primary"
+          large
           loading={saving}
           disabled={!canSave && !saving}
           onPress={() => void save()}
@@ -397,93 +372,27 @@ function SettingsForm({
   );
 }
 
-function FormSkeleton() {
-  return (
-    <View
-      accessible
-      accessibilityLabel="Loading the registration settings"
-      accessibilityState={{ busy: true }}
-      style={CARD_SHADOW}
-      className="gap-4 rounded-2xl bg-card p-4"
-    >
-      {[0, 1, 2].map((row) => (
-        <View key={row} className="gap-2">
-          <View style={{ width: "35%", height: 14, borderRadius: 8, backgroundColor: BONE }} />
-          <View style={{ width: "100%", height: 48, borderRadius: 10, backgroundColor: BONE }} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-// The Registration settings screen (Phase 6 slice 6c, route `/cubemeet-registration-settings?id=`):
-// gradient header like the Organizers screen, then one card with the Open and Closed switch, the
-// participant limit and the deadline, and a Save button. The creator and the organizers of an
-// Upcoming or Ongoing Cubemeet can open it (the database says so with `canManage`); anyone else
-// sees a short message. Going back to the Cubemeet page reads the Registration card again.
+// Registration settings: Open or Closed, the participant limit and the deadline. The creator and
+// the organizers of an Upcoming or Ongoing Cubemeet can open it (the database says so with
+// `canManage`); anyone else sees a short message.
 export function RegistrationSettingsScreen({ cubemeetId }: { cubemeetId: string }) {
-  const insets = useSafeAreaInsets();
   const { load, retry } = useRegistration(cubemeetId, 0);
 
-  // The header is blue behind the status bar, so its icons are white while this screen is shown.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle("dark");
-    }, []),
-  );
-
-  let body;
-  if (load.kind === "loading") {
-    body = <FormSkeleton />;
-  } else if (load.kind === "error") {
-    body = (
-      <StateBlock
-        icon="cloud-offline-outline"
-        title="Couldn't load the settings"
-        line="Check your connection and try again."
-      >
-        <View className="mt-4 w-40">
-          <Button label="Try again" variant="tonal" onPress={retry} />
-        </View>
-      </StateBlock>
-    );
-  } else if (!load.registration.canManage) {
-    body = (
-      <StateBlock
-        icon="lock-closed-outline"
-        title="You can't change these settings"
-        line="Only the creator and the organizers can, and not after the Cubemeet is concluded."
-      />
-    );
-  } else {
-    body = <SettingsForm cubemeetId={cubemeetId} registration={load.registration} />;
-  }
-
   return (
-    <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
-      <GradientHeader
-        title="Registration settings"
-        onBack={() => goBack(cubemeetId)}
-        solidBack
-        showBell={false}
-      />
-
-      <ScrollView
-        className="flex-1"
-        style={{
-          marginTop: -HEADER_OVERLAP,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          overflow: "hidden",
-          backgroundColor: CREATE_PAGE_BG,
-        }}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-      >
-        <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
-      </ScrollView>
-    </View>
+    <Screen title="Registration settings" onBack={() => goBack(cubemeetId)}>
+      {load.kind === "loading" ? (
+        <LoadingBlock label="Loading the registration settings" />
+      ) : load.kind === "error" ? (
+        <ErrorBlock title={"Couldn\u2019t load the settings"} onRetry={retry} />
+      ) : load.registration.canManage ? (
+        <SettingsForm cubemeetId={cubemeetId} registration={load.registration} />
+      ) : (
+        <StateBlock
+          icon="lock-closed"
+          title={"You can\u2019t change these settings"}
+          line="Only the creator and the organizers can, and not after the Cubemeet is concluded."
+        />
+      )}
+    </Screen>
   );
 }

@@ -1,10 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form-error";
+import { Sheet } from "@/components/ui/sheet";
 
-import { PillButton } from "./cubemeet-parts";
+import { OptionGroup } from "./option-group";
 import { QualificationPicker } from "./qualification-picker";
 import { fetchRoundResults } from "./round-results-api";
 import {
@@ -21,11 +23,6 @@ import {
   type RoundFormat,
   type RoundStatus,
 } from "./rounds-api";
-import { BottomSheet, OptionGroup } from "./rounds-parts";
-
-// Plain color strings (icons and styles need them).
-const ERROR = "#C62828";
-const ERROR_BOX = "#FDECEC";
 
 function sameRule(a: QualifyRule, b: QualifyRule) {
   return a.method === b.method && a.value === b.value;
@@ -160,25 +157,23 @@ export function EditRoundSheet({
   }
 
   return (
-    <BottomSheet
+    <Sheet
       visible
       title={"Edit round " + round.number}
-      closeLabel="Close edit round"
       onClose={handleClose}
       footer={
         <View className="gap-2">
-          <PillButton
+          <Button
             label={confirming === null ? "Save changes" : "Confirm changes"}
-            variant="primary"
-            icon="checkmark"
             loading={busy}
             disabled={!changed}
             onPress={() => void save()}
           />
           {confirming !== null ? (
-            <PillButton
+            <Button
               label="Back"
               variant="tonal"
+              large
               disabled={busy}
               onPress={() => {
                 setConfirming(null);
@@ -189,51 +184,42 @@ export function EditRoundSheet({
         </View>
       }
     >
-      {errorText ? (
-        <View
-          accessibilityRole="alert"
-          style={{ backgroundColor: ERROR_BOX, borderRadius: 10, borderCurve: "continuous" }}
-          className="mb-3 flex-row items-center gap-3 px-3 py-3"
-        >
-          <Ionicons name="alert-circle" size={22} color={ERROR} />
-          <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">
-            {errorText}
-          </Text>
-        </View>
-      ) : null}
-      {confirming !== null ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={CARD_SHADOW}
-          className="gap-2 rounded-2xl bg-card p-4"
-        >
-          {confirming.map((line) => (
-            <Text key={line} className="font-body text-base text-ink">
-              {line}
-            </Text>
-          ))}
-        </View>
-      ) : (
-        <>
-          <OptionGroup
-            icon="flag"
-            title="Status"
-            options={ROUND_STATUSES}
-            value={status}
-            disabled={busy}
-            onChange={setStatus}
-          />
-          <OptionGroup
-            icon="stopwatch"
-            title="Solve format"
-            options={ROUND_FORMATS}
-            value={format}
-            disabled={busy}
-            onChange={setFormat}
-          />
-          <QualificationPicker value={rule} disabled={busy} onChange={setRule} />
-        </>
-      )}
-    </BottomSheet>
+      <View className="gap-5">
+        {errorText ? <FormError message={errorText} /> : null}
+        {confirming !== null ? (
+          <View accessibilityLiveRegion="polite">
+            <Card padded>
+              <View className="gap-2">
+                {confirming.map((line) => (
+                  <Text key={line} className="font-body text-base text-ink">
+                    {line}
+                  </Text>
+                ))}
+              </View>
+            </Card>
+          </View>
+        ) : (
+          <>
+            <OptionGroup
+              icon="flag"
+              title="Status"
+              options={ROUND_STATUSES}
+              value={status}
+              disabled={busy}
+              onChange={setStatus}
+            />
+            <OptionGroup
+              icon="stopwatch"
+              title="Solve format"
+              options={ROUND_FORMATS}
+              value={format}
+              disabled={busy}
+              onChange={setFormat}
+            />
+            <QualificationPicker value={rule} disabled={busy} onChange={setRule} />
+          </>
+        )}
+      </View>
+    </Sheet>
   );
 }

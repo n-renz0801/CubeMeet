@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
-import { SheetHeading } from "@/components/ui/gradient-screen";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { TextField } from "@/components/ui/text-field";
 import { logOutAndSwitch } from "@/features/auth/account-switch";
 import { supabase } from "@/lib/supabase";
@@ -64,16 +64,16 @@ export function DeleteAccount() {
 
   return (
     <View>
-      <SheetHeading icon="trash" title="What gets removed" />
+      <SectionHeading icon="trash" title="What gets removed" />
       <List lines={REMOVED} />
 
       <View className="mt-8">
-        <SheetHeading icon="archive" title="What stays" />
+        <SectionHeading icon="archive" title="What stays" />
         <List lines={KEPT} />
       </View>
 
       <View className="mt-8">
-        <SheetHeading icon="key" title={"Confirm it\u2019s you"} />
+        <SectionHeading icon="key" title={"Confirm it\u2019s you"} />
         <View style={CARD_SHADOW} className="rounded-2xl bg-card p-4">
           <Text className="mb-4 font-body text-base text-gray-600">
             Deleting your account can&apos;t be undone. Hand over or delete the communities you own
@@ -115,7 +115,7 @@ export function DeleteAccount() {
         title="Delete your account?"
         message={"This can\u2019t be undone."}
         confirmLabel="Delete"
-        loading={busy}
+        phase={busy ? "working" : "ready"}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => void confirm()}
       />

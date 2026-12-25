@@ -10,9 +10,6 @@ export type OrganizerPerson = {
   avatarPath: string | null;
 };
 
-// Same limit as the database (creator included).
-export const MAX_ORGANIZERS = 50;
-
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
 const LIMIT_MESSAGE = "This Cubemeet already has 50 organizers.";
 const USER_GONE_MESSAGE = "This person can no longer be added.";

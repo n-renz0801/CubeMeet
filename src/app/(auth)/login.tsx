@@ -120,15 +120,26 @@ export default function LoginScreen() {
               />
             </View>
 
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => router.push("/help")}
-              className="min-h-[44px] items-start justify-center self-start"
-            >
-              <Text className="font-body text-sm text-primary underline">
-                Need help logging in?
-              </Text>
-            </Pressable>
+            <View className="flex-row flex-wrap justify-between gap-x-6">
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push("/forgot-password")}
+                className="min-h-[44px] justify-center"
+              >
+                <Text className="font-body-medium text-sm text-primary underline">
+                  Forgot password?
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push("/forgot-username")}
+                className="min-h-[44px] justify-center"
+              >
+                <Text className="font-body-medium text-sm text-primary underline">
+                  Forgot username?
+                </Text>
+              </Pressable>
+            </View>
 
             <View className="mt-2">
               <Button label="Log in" onPress={submit} loading={loading} />

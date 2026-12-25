@@ -1,27 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { AccessibilityInfo, Pressable, Text, View, type DimensionValue } from "react-native";
+import { useState } from "react";
+import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { ActionMenu, type MenuItem } from "@/components/ui/action-menu";
+import { Card, rowDivider } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { ErrorBlock } from "@/components/ui/state-block";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { colors } from "@/theme/colors";
 
-import { PillButton } from "./cubemeet-parts";
-import type { ManagePhase } from "./manage-cubemeet-dialog";
-import { registerForCubemeet, withdrawFromCubemeet, type Registration } from "./registration-api";
-import { useRegistration } from "./use-registration";
 import { EventPickerSheet } from "./event-picker-sheet";
-import { fetchEvents, type CubemeetEvent } from "./events-api";
-import { MyEvents } from "./my-events";
-import { WithdrawRegistrationDialog } from "./withdraw-registration-dialog";
-
-// Plain color strings (icons and styles need them): the `error` token, the error box, the green
-// of the notification chips and the skeleton color of the Cubemeet page.
-const ERROR = "#C62828";
-const ERROR_FILL = "#FDECEC";
-const OK_TEXT = "#17623A";
-const BONE = "#DDE5F7";
-// The chevron at the end of the count line (the quiet text color of the Cubemeet page).
-const CHEVRON = "#475066";
+import type { CubemeetEvent } from "./events-api";
+import { saveMyEvents } from "./my-events-api";
+import { RegisterAction } from "./register-action";
+import { withdrawFromCubemeet, type Registration } from "./registration-api";
 
 // A time in the phone's own time zone, for example "24 Dec 2026, 5:00 PM".
 function whenText(iso: string): string {
@@ -34,318 +28,182 @@ function whenText(iso: string): string {
   }).format(new Date(iso));
 }
 
-// The quiet one-pixel line between the parts of the card.
-function Divider() {
-  return <View className="h-px bg-ink/10" />;
+function countText({ participantCount, capacity }: Registration): string {
+  return capacity === null
+    ? participantCount + " registered"
+    : participantCount + " of " + capacity + " registered";
 }
 
-function countText(registration: Registration): string {
-  const count = registration.participantCount;
-  return registration.capacity !== null
-    ? count + " of " + registration.capacity + " registered"
-    : count + " registered";
-}
-
-// The second line under the count: when registration closes (or closed), or that the organizers
-// closed it by hand.
-function detailText(registration: Registration): string | null {
-  const { state, deadline } = registration;
+// How registration stands, in one line. Null when there is nothing to add to the count.
+function stateText(registration: Registration): string | null {
+  const { state, deadline, deadlineInPast } = registration;
+  const closes = deadline !== null && !deadlineInPast ? "Closes " + whenText(deadline) : null;
   if (state === "closed") return "Closed by the organizers";
-  if (deadline === null) return null;
-  if (state === "deadline_passed") return "Closed " + whenText(deadline);
-  if ((state === "open" || state === "full") && !registration.deadlineInPast) {
-    return "Closes " + whenText(deadline);
+  if (state === "deadline_passed") {
+    return deadline === null ? "Registration closed" : "Closed " + whenText(deadline);
   }
+  if (state === "full") return "Registration is full";
+  if (state === "open") return closes ?? "Registration is open";
   return null;
 }
 
-function Bone({
-  width,
-  height,
-  radius = 8,
-}: {
-  width: DimensionValue;
-  height: number;
-  radius?: number;
-}) {
-  return <View style={{ width, height, borderRadius: radius, backgroundColor: BONE }} />;
-}
-
-function Card({ children }: { children: ReactNode }) {
+// A registered person can't change events while registration is closed. A full Cubemeet is not
+// closed, unless its deadline passed too (and nobody reopened it by hand).
+function eventsLocked(registration: Registration): boolean {
+  const { state, deadlineInPast, manualOverride } = registration;
   return (
-    <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4">
-      {children}
-    </View>
+    state === "closed" ||
+    state === "deadline_passed" ||
+    (state === "full" && deadlineInPast && manualOverride !== "open")
   );
 }
 
-function ErrorBox({ message }: { message: string }) {
-  return (
-    <View
-      accessibilityRole="alert"
-      style={{ backgroundColor: ERROR_FILL, borderRadius: 10, borderCurve: "continuous" }}
-      className="flex-row items-center gap-3 px-3 py-3"
-    >
-      <Ionicons name="alert-circle" size={22} color={ERROR} />
-      <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">{message}</Text>
-    </View>
-  );
-}
-
-// Registration for the whole Cubemeet (Phase 6 slice 6a): the count, when it closes, and one
-// action that depends on the state: Register, or "You're registered" with Withdraw, or a disabled
-// reason when it is full or closed. A Concluded Cubemeet shows only the count. The page puts the
-// heading above this card and never shows it for a draft. Events are picked in a sheet.
+// Registration on the Cubemeet page: how many are in (opens the participants), how it stands, and
+// my own registration with Change (events, withdraw). The Register button is here only when the
+// page's main action is something else (`offerRegister`).
 export function RegistrationCard({
   cubemeetId,
-  refreshKey,
+  registration,
+  events,
+  myEventCodes,
+  offerRegister,
+  onChanged,
 }: {
   cubemeetId: string;
-  // Changes when the page reloads (for example after Edit); reads the state again.
-  refreshKey: number;
+  // Null when it could not be read.
+  registration: Registration | null;
+  events: CubemeetEvent[] | null;
+  myEventCodes: string[];
+  offerRegister: boolean;
+  onChanged: () => Promise<void>;
 }) {
-  const { load, refresh, retry } = useRegistration(cubemeetId, refreshKey);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [phase, setPhase] = useState<ManagePhase>("ready");
-  // The events offered while registering; null while the sheet has not been opened.
-  const [pickable, setPickable] = useState<CubemeetEvent[] | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerCount, setPickerCount] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const withdraw = useConfirmAction<string>(
+    async () => {
+      const result = await withdrawFromCubemeet(cubemeetId);
+      if (!result.ok && result.stale) await onChanged();
+      return result;
+    },
+    () => {
+      AccessibilityInfo.announceForAccessibility("You withdrew from this Cubemeet");
+      void onChanged();
+    },
+  );
 
-  // Returns the message of a failed registration, or null.
-  async function register(codes: string[]): Promise<string | null> {
-    const result = await registerForCubemeet(cubemeetId, codes);
-    if (result.ok) {
-      await refresh();
-      AccessibilityInfo.announceForAccessibility("You\u2019re registered");
-      return null;
-    }
-    if (result.stale) await refresh();
-    return result.message;
-  }
-
-  // A Cubemeet with events opens the picker; without events it registers straight away.
-  async function onRegister() {
-    setBusy(true);
-    setNote(null);
-    const events = await fetchEvents(cubemeetId);
-    if (!events.ok) {
-      setNote("Couldn\u2019t load the events. Check your connection and try again.");
-    } else if (events.items.length === 0) {
-      setNote(await register([]));
-    } else {
-      setPickable(events.items);
-      setPickerCount((count) => count + 1);
-      setPickerOpen(true);
-    }
-    setBusy(false);
-  }
-
-  function openWithdraw() {
-    setNote(null);
-    setPhase("ready");
-    setDialogOpen(true);
-  }
-
-  function closeWithdraw() {
-    setDialogOpen(false);
-    setPhase("ready");
-  }
-
-  async function onWithdraw() {
-    setPhase("working");
-    const result = await withdrawFromCubemeet(cubemeetId);
-    if (!result.ok && !result.stale) {
-      setPhase("error");
-      return;
-    }
-    if (!result.ok) setNote(result.message);
-    await refresh();
-    setDialogOpen(false);
-    setPhase("ready");
-    if (result.ok) AccessibilityInfo.announceForAccessibility("You withdrew from this Cubemeet");
-  }
-
-  if (load.kind === "loading") {
+  if (registration === null) {
     return (
-      <View style={CARD_SHADOW} className="rounded-2xl bg-card p-4">
-        <View
-          accessible
-          accessibilityLabel="Loading registration"
-          accessibilityState={{ busy: true }}
-          className="flex-row items-center gap-3"
-        >
-          <Bone width={48} height={48} radius={11} />
-          <View className="flex-1 gap-2">
-            <Bone width="55%" height={14} />
-            <Bone width="40%" height={12} />
-          </View>
-        </View>
+      <View>
+        <SectionHeading icon="people" title="Registration" />
+        <Card>
+          <ErrorBlock title={"Couldn\u2019t load registration"} onRetry={() => void onChanged()} />
+        </Card>
       </View>
     );
   }
 
-  if (load.kind === "error") {
-    return (
-      <View style={CARD_SHADOW} className="gap-3 rounded-2xl bg-card p-4">
-        <ErrorBox message={"Couldn\u2019t load registration."} />
-        <PillButton label="Try again" icon="refresh" variant="tonal" onPress={retry} />
-      </View>
-    );
+  const concluded = registration.state === "concluded";
+  const detail = stateText(registration);
+  const mine = (events ?? []).filter((event) => myEventCodes.includes(event.code));
+  const locked = eventsLocked(registration);
+  const items: MenuItem[] = [];
+  if ((events ?? []).length > 0) {
+    items.push({
+      label: "Change events",
+      icon: "grid",
+      detail: locked ? "Not while registration is closed." : undefined,
+      disabled: locked,
+      onPress: () => setPicking(true),
+    });
   }
+  items.push({
+    label: "Withdraw",
+    icon: "exit",
+    danger: true,
+    onPress: () => withdraw.ask(cubemeetId),
+  });
 
-  const registration = load.registration;
-  const { state } = registration;
-  let action: ReactNode = null;
-  if (state === "concluded") {
-    action = null;
-  } else if (registration.isRegistered) {
-    action = (
-      <>
-        <View accessible className="flex-row items-center gap-3">
-          <Ionicons name="checkmark-circle" size={24} color={OK_TEXT} />
-          <View className="flex-1">
-            <Text className="font-body-medium text-base" style={{ color: OK_TEXT }}>
-              You&apos;re registered
-            </Text>
-            {registration.registeredAt ? (
-              <Text className="font-body text-sm text-gray-600">
-                {"Since " + whenText(registration.registeredAt)}
-              </Text>
-            ) : null}
+  return (
+    <View>
+      <SectionHeading icon="people" title={concluded ? "Participants" : "Registration"} />
+      <Card>
+        {registration.isRegistered && !concluded ? (
+          <View className="min-h-[68px] flex-row items-center gap-3 px-4 py-3">
+            <Ionicons name="checkmark-circle" size={24} color={colors.success} />
+            <View className="flex-1">
+              <Text className="font-body-medium text-base text-ink">You&apos;re registered</Text>
+              {(events ?? []).length > 0 ? (
+                <Text className="font-body text-sm text-gray-600">
+                  {mine.length === 0 ? "No events yet" : mine.map((event) => event.name).join(", ")}
+                </Text>
+              ) : null}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change your registration"
+              onPress={() => setMenuOpen(true)}
+              className="min-h-[44px] justify-center pl-2 active:opacity-70"
+            >
+              <Text className="font-body-medium text-base text-primary">Change</Text>
+            </Pressable>
           </View>
-        </View>
-        <MyEvents
-          cubemeetId={cubemeetId}
-          refreshKey={refreshKey}
-          locked={
-            state === "closed" ||
-            state === "deadline_passed" ||
-            (state === "full" &&
-              registration.deadlineInPast &&
-              registration.manualOverride !== "open")
-          }
-        />
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Withdraw from this Cubemeet"
-          onPress={openWithdraw}
-          className="min-h-11 items-center justify-center rounded-full active:bg-error/10"
+          accessibilityLabel={
+            countText(registration) + (detail ? ". " + detail : "") + ". Opens the participants."
+          }
+          onPress={() =>
+            router.push({ pathname: "/cubemeet-participants", params: { id: cubemeetId } })
+          }
+          className={
+            "min-h-[60px] flex-row items-center gap-3 px-4 py-3 active:bg-ink/5" +
+            rowDivider(!registration.isRegistered || concluded)
+          }
         >
-          <Text className="font-body-medium text-base text-error">Withdraw</Text>
+          <View className="flex-1">
+            <Text className="font-body-medium text-base text-ink">{countText(registration)}</Text>
+            {detail ? <Text className="font-body text-sm text-gray-600">{detail}</Text> : null}
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
         </Pressable>
-      </>
-    );
-  } else if (state === "open") {
-    action = (
-      <PillButton
-        label="Register"
-        icon="person-add"
-        variant="primary"
-        loading={busy}
-        onPress={() => void onRegister()}
-      />
-    );
-  } else {
-    action = (
-      <PillButton
-        label={state === "full" ? "Registration is full" : "Registration closed"}
-        icon="lock-closed"
-        variant="tonal"
-        disabled
-        onPress={() => undefined}
-      />
-    );
-  }
-
-  const detail = detailText(registration);
-  const { capacity, participantCount } = registration;
-  return (
-    <Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          countText(registration) + (detail ? ", " + detail : "") + ". Opens the participants."
-        }
-        onPress={() =>
-          router.push({ pathname: "/cubemeet-participants", params: { id: cubemeetId } })
-        }
-        className="gap-3 py-4 active:opacity-80"
-      >
-        <View className="flex-row items-center gap-2">
-          <Text className="font-heading-extrabold text-[32px] leading-9 text-ink">
-            {participantCount}
-          </Text>
-          <Text className="flex-1 font-body text-base text-gray-600">
-            {capacity !== null ? "of " + capacity + " registered" : "registered"}
-          </Text>
-          <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
-        </View>
-        {capacity !== null && capacity > 0 ? (
-          <View className="h-1.5 overflow-hidden rounded-full bg-primary/10">
-            <View
-              className="h-1.5 rounded-full bg-primary"
-              style={{ width: `${Math.min(100, (participantCount / capacity) * 100)}%` }}
+        {offerRegister && registration.state === "open" && !registration.isRegistered ? (
+          <View className="px-4 pb-4 pt-1">
+            <RegisterAction
+              cubemeetId={cubemeetId}
+              events={events}
+              variant="tonal"
+              onChanged={onChanged}
             />
           </View>
         ) : null}
-        {detail ? (
-          <View className="flex-row items-center gap-2">
-            <Ionicons name="time" size={16} color={CHEVRON} />
-            <Text className="flex-1 font-body text-sm text-gray-600">{detail}</Text>
-          </View>
-        ) : null}
-      </Pressable>
-      {action || note ? (
-        <>
-          <Divider />
-          <View className="gap-3 py-4">
-            {action}
-            {note ? <ErrorBox message={note} /> : null}
-          </View>
-        </>
-      ) : null}
-      {registration.canManage ? (
-        <>
-          <Divider />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Registration settings"
-            onPress={() =>
-              router.push({
-                pathname: "/cubemeet-registration-settings",
-                params: { id: cubemeetId },
-              })
-            }
-            className="min-h-[52px] flex-row items-center gap-3 active:opacity-80"
-          >
-            <Ionicons name="settings" size={20} color={CHEVRON} />
-            <Text className="flex-1 font-body-medium text-base text-ink">
-              Registration settings
-            </Text>
-            <Ionicons name="chevron-forward" size={20} color={CHEVRON} />
-          </Pressable>
-        </>
-      ) : null}
-      {pickable ? (
+      </Card>
+
+      <ActionMenu
+        visible={menuOpen}
+        title="Your registration"
+        items={items}
+        onClose={() => setMenuOpen(false)}
+      />
+      {picking && events ? (
         <EventPickerSheet
-          key={pickerCount}
-          visible={pickerOpen}
-          mode="register"
-          events={pickable}
-          initialCodes={[]}
-          onClose={() => setPickerOpen(false)}
-          onSubmit={register}
+          mode="change"
+          events={events}
+          initialCodes={myEventCodes}
+          onClose={() => setPicking(false)}
+          onSubmit={async (codes) => {
+            const message = await saveMyEvents(cubemeetId, codes);
+            await onChanged();
+            return message;
+          }}
         />
       ) : null}
-      <WithdrawRegistrationDialog
-        visible={dialogOpen}
-        phase={phase}
-        onCancel={closeWithdraw}
-        onConfirm={() => void onWithdraw()}
+      <ConfirmDialog
+        {...withdraw.dialog}
+        title="Withdraw from this Cubemeet?"
+        message="Your registrations, round assignments and solves will be permanently deleted. You can register again while registration is open."
+        confirmLabel="Withdraw"
       />
-    </Card>
+    </View>
   );
 }

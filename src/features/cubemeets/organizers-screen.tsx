@@ -1,35 +1,23 @@
-import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View, type DimensionValue } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { Text } from "react-native";
 
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { MenuButton, ActionMenu } from "@/components/ui/action-menu";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PersonRow, PersonTag } from "@/components/ui/person-row";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
+import { Screen, goBackOr } from "@/components/ui/screen";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 
 import { AddOrganizerSheet } from "./add-organizer-sheet";
-import { CREATE_PAGE_BG } from "./create-header-backdrop";
-import { PillButton } from "./cubemeet-parts";
 import { currentUserId, fetchCubemeet, type CubemeetStatus } from "./cubemeets-api";
-import type { ManagePhase } from "./manage-cubemeet-dialog";
-import { CreatorTag, PersonRow } from "./organizer-parts";
 import { fetchOrganizers, removeOrganizer, type OrganizerPerson } from "./organizers-api";
 import { OwnershipSection } from "./ownership-section";
-import { RemoveOrganizerDialog } from "./remove-organizer-dialog";
 
-// Plain color strings (icons and styles need them).
-const INK = "#151A24";
-const ERROR = "#C62828";
-const ERROR_FILL = "#FDECEC";
-const QUIET_FILL = "#E9EEFB";
-const QUIET_TEXT = "#475066";
-const BONE = "#DDE5F7";
-
-const LOAD_FAILED_TEXT = "Couldn\u2019t load the organizers. Try again.";
-const NOT_AVAILABLE_TEXT = "This Cubemeet isn\u2019t available.";
-
-type View_ =
+type ViewState =
   | { kind: "loading" }
   | { kind: "error" }
   | { kind: "notfound" }
@@ -45,7 +33,7 @@ type View_ =
 
 // Loads the Cubemeet, its organizers and the signed-in person together. A draft reads as not
 // available here: drafts have no organizers screen.
-async function loadView(cubemeetId: string): Promise<View_> {
+async function loadView(cubemeetId: string): Promise<ViewState> {
   const [cubemeet, organizers, userId] = await Promise.all([
     fetchCubemeet(cubemeetId),
     fetchOrganizers(cubemeetId),
@@ -75,56 +63,36 @@ async function loadView(cubemeetId: string): Promise<View_> {
   };
 }
 
-function Bone({
-  width,
-  height,
-  radius = 8,
-}: {
-  width: DimensionValue;
-  height: number;
-  radius?: number;
-}) {
-  return <View style={{ width, height, borderRadius: radius, backgroundColor: BONE }} />;
+function openProfile(person: OrganizerPerson) {
+  router.push({ pathname: "/users/[id]", params: { id: person.id } });
 }
 
-function ErrorBody({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return (
-    <View
-      accessibilityRole="alert"
-      className="items-center px-4 py-6"
-      style={{ backgroundColor: ERROR_FILL, borderRadius: 16, borderCurve: "continuous" }}
-    >
-      <Ionicons name="alert-circle-outline" size={36} color={ERROR} />
-      <Text className="mt-2 text-center font-body-medium text-base" style={{ color: ERROR }}>
-        {message}
-      </Text>
-      {onRetry ? (
-        <View className="mt-4 self-stretch">
-          <PillButton label="Try again" onPress={onRetry} variant="primary" icon="refresh" />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-// Screen 15 of Phase 5: Organizers (route `/cubemeet-organizers?id=`), connected to the database.
-// Gradient header like the Friends screen, a quiet intro line, one card with the creator first
-// (Creator tag, never removable) and then the organizers. The creator of an Upcoming or Ongoing
-// Cubemeet also sees a remove button on each organizer row and an "Add an organizer" pill; nobody
-// can change organizers after conclusion (PRD 5.3), so the creator of a Concluded Cubemeet sees a
-// quiet note instead. Organizers and visitors only read the list.
+// Everyone who runs a Cubemeet, the creator first. Only the creator of an Upcoming or Ongoing one
+// adds and removes organizers or offers ownership (PRD 5.3, 5.4); everyone else reads the list.
 export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
-  const insets = useSafeAreaInsets();
-  const [view, setView] = useState<View_>({ kind: "loading" });
+  const [view, setView] = useState<ViewState>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [removeTarget, setRemoveTarget] = useState<OrganizerPerson | null>(null);
-  const [removePhase, setRemovePhase] = useState<ManagePhase>("ready");
+  const [adding, setAdding] = useState(false);
+  const [menuFor, setMenuFor] = useState<OrganizerPerson | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const remove = useConfirmAction<OrganizerPerson>(
+    (person) =>
+      removeOrganizer(cubemeetId, person.id).then((result) => ({
+        ok: result.ok,
+        message: "Couldn\u2019t remove this organizer. Try again.",
+      })),
+    (person) =>
+      setView((previous) =>
+        previous.kind === "ready"
+          ? { ...previous, others: previous.others.filter((item) => item.id !== person.id) }
+          : previous,
+      ),
+  );
 
   useEffect(() => {
     let cancelled = false;
     loadView(cubemeetId)
-      .catch((): View_ => ({ kind: "error" }))
+      .catch((): ViewState => ({ kind: "error" }))
       .then((next) => {
         if (!cancelled) setView(next);
       });
@@ -133,61 +101,14 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
     };
   }, [cubemeetId, reloadKey]);
 
-  // The header is blue behind the status bar, so its icons are white while this screen is shown.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle("dark");
-    }, []),
-  );
-
   const ready = view.kind === "ready" ? view : null;
   const isCreator = ready !== null && ready.userId !== null && ready.userId === ready.creatorId;
   const live = ready !== null && (ready.status === "upcoming" || ready.status === "ongoing");
   const canEdit = isCreator && live;
-  const concluded = isCreator && ready !== null && ready.status === "concluded";
-
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
-  }
-
-  function onOpenProfile(person: OrganizerPerson) {
-    router.push({ pathname: "/users/[id]", params: { id: person.id } });
-  }
 
   function onRetry() {
     setView({ kind: "loading" });
     setReloadKey((key) => key + 1);
-  }
-
-  function openRemove(person: OrganizerPerson) {
-    setRemovePhase("ready");
-    setRemoveTarget(person);
-  }
-
-  function closeRemove() {
-    setRemoveTarget(null);
-    setRemovePhase("ready");
-  }
-
-  function confirmRemove() {
-    const target = removeTarget;
-    if (!target || removePhase === "working") return;
-    setRemovePhase("working");
-    removeOrganizer(cubemeetId, target.id).then((result) => {
-      if (!result.ok) {
-        setRemovePhase("error");
-        return;
-      }
-      setView((previous) =>
-        previous.kind === "ready"
-          ? { ...previous, others: previous.others.filter((person) => person.id !== target.id) }
-          : previous,
-      );
-      setRemoveTarget(null);
-      setRemovePhase("ready");
-    });
   }
 
   function onAdded(person: OrganizerPerson) {
@@ -200,141 +121,93 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
 
   let body;
   if (view.kind === "loading") {
-    body = (
-      <View
-        accessible
-        accessibilityLabel="Loading the organizers"
-        accessibilityState={{ busy: true }}
-        style={CARD_SHADOW}
-        className="overflow-hidden rounded-2xl bg-card"
-      >
-        {[0, 1, 2].map((row) => (
-          <View
-            key={row}
-            className={
-              "min-h-[68px] flex-row items-center gap-3 px-4 py-3" +
-              (row === 0 ? "" : " border-t border-ink/[0.08]")
-            }
-          >
-            <Bone width={44} height={44} radius={13} />
-            <View className="flex-1 gap-2">
-              <Bone width="55%" height={14} />
-              <Bone width="35%" height={12} />
-            </View>
-          </View>
-        ))}
-      </View>
-    );
+    body = <RowSkeleton label="Loading the organizers" />;
   } else if (view.kind === "error") {
-    body = <ErrorBody message={LOAD_FAILED_TEXT} onRetry={onRetry} />;
+    body = <ErrorBlock title={"Couldn\u2019t load the organizers"} onRetry={onRetry} />;
   } else if (view.kind === "notfound") {
-    body = <ErrorBody message={NOT_AVAILABLE_TEXT} />;
+    body = <StateBlock icon="alert-circle" title={"This Cubemeet isn\u2019t available"} />;
   } else {
     body = (
       <>
-        <Text className="px-1 font-body text-base leading-6 text-gray-600">
-          Organizers help manage this Cubemeet. Only the creator can add or remove them.
-        </Text>
-
-        <View style={CARD_SHADOW} className="mt-4 overflow-hidden rounded-2xl bg-card">
+        <Card>
           <PersonRow
             person={view.creator}
             isFirst
-            creator
-            right={<CreatorTag />}
-            onPress={view.creator.username ? () => onOpenProfile(view.creator) : undefined}
+            spokenExtra=", creator"
+            right={<PersonTag label="Creator" />}
+            onPress={view.creator.username ? () => openProfile(view.creator) : undefined}
           />
           {view.others.map((person) => (
             <PersonRow
               key={person.id}
               person={person}
               isFirst={false}
-              onPress={person.username ? () => onOpenProfile(person) : undefined}
+              onPress={person.username ? () => openProfile(person) : undefined}
               right={
                 canEdit ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={"Remove " + person.name + " as an organizer"}
-                    onPress={() => openRemove(person)}
-                    className="h-11 w-11 items-center justify-center rounded-full bg-ink/[0.06] active:bg-ink/[0.12]"
-                  >
-                    <Ionicons name="remove" size={22} color={INK} />
-                  </Pressable>
+                  <MenuButton
+                    label={"More for " + person.name}
+                    onPress={() => {
+                      setMenuFor(person);
+                      setMenuOpen(true);
+                    }}
+                  />
                 ) : null
               }
             />
           ))}
-        </View>
-
-        {canEdit && view.others.length === 0 ? (
-          <Text className="mt-3 px-1 font-body text-sm text-gray-600">
-            No organizers yet. Add the first one below.
-          </Text>
-        ) : null}
-
-        {canEdit ? (
-          <View className="mt-4">
-            <PillButton
-              label="Add an organizer"
-              icon="add"
-              variant="primary"
-              onPress={() => setSheetOpen(true)}
-            />
-          </View>
-        ) : null}
-
+        </Card>
+        <Text className="mt-3 px-1 font-body text-sm leading-5 text-gray-600">
+          {isCreator && !live
+            ? "Organizers can\u2019t be changed after this Cubemeet is concluded."
+            : "Organizers help manage this Cubemeet. Only the creator can add or remove them."}
+        </Text>
         {canEdit ? <OwnershipSection cubemeetId={cubemeetId} /> : null}
-
-        {concluded ? (
-          <View
-            accessible
-            className="mt-4 flex-row items-center gap-3 px-4 py-3"
-            style={{ backgroundColor: QUIET_FILL, borderRadius: 16, borderCurve: "continuous" }}
-          >
-            <Ionicons name="information-circle-outline" size={22} color={QUIET_TEXT} />
-            <Text className="flex-1 font-body text-sm leading-5" style={{ color: QUIET_TEXT }}>
-              {"Organizers can\u2019t be changed after this Cubemeet is concluded."}
-            </Text>
-          </View>
-        ) : null}
       </>
     );
   }
 
   return (
-    <View className="flex-1" style={{ backgroundColor: CREATE_PAGE_BG }}>
-      <GradientHeader title="Organizers" onBack={goBack} solidBack showBell={false} />
+    <Screen
+      title="Organizers"
+      onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
+      footer={
+        canEdit ? (
+          <Button label="Add an organizer" icon="add" onPress={() => setAdding(true)} />
+        ) : null
+      }
+    >
+      {body}
 
-      <ScrollView
-        className="flex-1"
-        style={{
-          marginTop: -HEADER_OVERLAP,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          overflow: "hidden",
-          backgroundColor: CREATE_PAGE_BG,
-        }}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
-      </ScrollView>
-
-      <AddOrganizerSheet
-        visible={sheetOpen && canEdit}
-        cubemeetId={cubemeetId}
-        creatorId={ready ? ready.creatorId : ""}
-        organizerIds={ready ? ready.others.map((person) => person.id) : []}
-        onClose={() => setSheetOpen(false)}
-        onAdd={onAdded}
+      {adding && canEdit && ready?.userId ? (
+        <AddOrganizerSheet
+          cubemeetId={cubemeetId}
+          myId={ready.userId}
+          creatorId={ready.creatorId}
+          organizerIds={ready.others.map((person) => person.id)}
+          onClose={() => setAdding(false)}
+          onAdd={onAdded}
+        />
+      ) : null}
+      <ActionMenu
+        visible={menuOpen}
+        title={menuFor?.name ?? ""}
+        onClose={() => setMenuOpen(false)}
+        items={[
+          {
+            label: "Remove as organizer",
+            icon: "person-remove",
+            danger: true,
+            onPress: () => menuFor && remove.ask(menuFor),
+          },
+        ]}
       />
-      <RemoveOrganizerDialog
-        visible={removeTarget !== null}
-        name={removeTarget?.name ?? ""}
-        phase={removePhase}
-        onCancel={closeRemove}
-        onConfirm={confirmRemove}
+      <ConfirmDialog
+        {...remove.dialog}
+        title={"Remove " + (remove.target?.name ?? "") + " as an organizer?"}
+        message="They will no longer be an organizer for this Cubemeet."
+        confirmLabel="Remove"
       />
-    </View>
+    </Screen>
   );
 }

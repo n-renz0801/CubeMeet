@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState, type ComponentProps } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { EventIcon } from "@/features/cubemeets/event-icon";
 
 import {
@@ -18,8 +19,6 @@ import {
   type RecordDetail,
 } from "./records-api";
 
-// Plain color strings (Ionicons needs one). `primary` token and gray-600.
-const PRIMARY = "#2457F5";
 const MUTED = "#4B5563";
 const DIVIDER = "rgba(21,26,36,0.08)";
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
@@ -67,14 +66,14 @@ export function ProfileRecords({ userId }: { userId: string }) {
         accessibilityLabel="Loading statistics and records"
         accessibilityLiveRegion="polite"
         style={CARD_SHADOW}
-        className="mt-8 h-[88px] rounded-2xl bg-card"
+        className="h-[88px] rounded-2xl bg-card"
       />
     );
   }
 
   if (state.kind === "error") {
     return (
-      <View className="mt-8">
+      <View>
         <FormError message={RECORDS_FAILED_MESSAGE} />
         <Pressable
           accessibilityRole="link"
@@ -96,49 +95,53 @@ export function ProfileRecords({ userId }: { userId: string }) {
   ];
 
   return (
-    <View>
-      <SectionHeading icon="stats-chart" title="Statistics" />
-      <View style={CARD_SHADOW} className="flex-row rounded-2xl bg-card px-2 py-4">
-        {figures.map((figure) => (
-          <View
-            key={figure.label}
-            accessible
-            accessibilityLabel={`${figure.label}: ${figure.value}`}
-            className="flex-1 items-center"
-          >
-            <Text style={TABULAR} className="font-heading-extrabold text-2xl text-ink">
-              {figure.value}
-            </Text>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              className="font-body text-sm text-gray-600"
+    <View className="gap-6">
+      <View>
+        <SectionHeading icon="stats-chart" title="Statistics" />
+        <View style={CARD_SHADOW} className="flex-row rounded-2xl bg-card px-2 py-4">
+          {figures.map((figure) => (
+            <View
+              key={figure.label}
+              accessible
+              accessibilityLabel={`${figure.label}: ${figure.value}`}
+              className="flex-1 items-center"
             >
-              {figure.label}
-            </Text>
-          </View>
-        ))}
+              <Text style={TABULAR} className="font-heading-extrabold text-2xl text-ink">
+                {figure.value}
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                className="font-body text-sm text-gray-600"
+              >
+                {figure.label}
+              </Text>
+            </View>
+          ))}
+        </View>
       </View>
 
-      <SectionHeading icon="trophy" title="Personal records" />
-      <View style={CARD_SHADOW} className="rounded-2xl bg-card">
-        {personal.length === 0 ? (
-          <Text className="px-4 py-5 text-center font-body text-base text-gray-600">
-            No records yet. They count after a Cubemeet is concluded.
-          </Text>
-        ) : (
-          <View>
-            <View className="flex-row items-center gap-3 px-4 pt-3">
-              <Text className="flex-1 font-body text-sm text-gray-600">Event</Text>
-              <Text className="w-[72px] text-right font-body text-sm text-gray-600">Single</Text>
-              <Text className="w-[72px] text-right font-body text-sm text-gray-600">Average</Text>
-              <View className="w-4" />
+      <View>
+        <SectionHeading icon="trophy" title="Personal records" />
+        <View style={CARD_SHADOW} className="rounded-2xl bg-card">
+          {personal.length === 0 ? (
+            <Text className="px-4 py-5 text-center font-body text-base text-gray-600">
+              No records yet. They count after a Cubemeet is concluded.
+            </Text>
+          ) : (
+            <View>
+              <View className="flex-row items-center gap-3 px-4 pt-3">
+                <Text className="flex-1 font-body text-sm text-gray-600">Event</Text>
+                <Text className="w-[72px] text-right font-body text-sm text-gray-600">Single</Text>
+                <Text className="w-[72px] text-right font-body text-sm text-gray-600">Average</Text>
+                <View className="w-4" />
+              </View>
+              {personal.map((record, index) => (
+                <PersonalRow key={record.code} record={record} isFirst={index === 0} />
+              ))}
             </View>
-            {personal.map((record, index) => (
-              <PersonalRow key={record.code} record={record} isFirst={index === 0} />
-            ))}
-          </View>
-        )}
+          )}
+        </View>
       </View>
 
       {community.length > 0 ? (
@@ -154,33 +157,6 @@ export function ProfileRecords({ userId }: { userId: string }) {
             ))}
           </View>
         </View>
-      ) : null}
-    </View>
-  );
-}
-
-export function SectionHeading({
-  icon,
-  title,
-  count,
-}: {
-  icon: ComponentProps<typeof Ionicons>["name"];
-  title: string;
-  count?: number;
-}) {
-  return (
-    <View className="mb-3 mt-8 flex-row items-center gap-2 px-1">
-      <Ionicons name={icon} size={20} color={PRIMARY} />
-      <Text accessibilityRole="header" className="flex-1 font-heading-extrabold text-lg text-ink">
-        {title}
-      </Text>
-      {count !== undefined ? (
-        <Text
-          accessibilityLabel={count + " in total"}
-          className="font-body-semibold text-base text-gray-600"
-        >
-          {count}
-        </Text>
       ) : null}
     </View>
   );

@@ -1,4 +1,4 @@
-# Implementation status (ACTIVE, condensed 23 Dec 2026, session 86)
+# Implementation status (ACTIVE, condensed 25 Dec 2026, session 87)
 
 Full history is in `docs/archive/` (do not upload or read it unless needed). Keep THIS file under about 6 KB: fold finished work into "Done" in one line, replace (never append) "Current state", and keep ONE consolidated "Not verified" list.
 
@@ -10,7 +10,7 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phases 6 and 7: registration, events, rounds, event registration, End Event and reopen.
 - Phase 8: solves, results in SQL, live Round screen, entry sheet, corrections, solve timer, podium.
 - Phase 9: qualification and advancement; good on Android (owner).
-- Phase 11: scrambles (generate, paste, 2D pictures, redo; cubing.js in a WebView); good on Android (owner).
+- Phase 11: scrambles (generate, paste, 2D pictures, redo); good on Android (owner). cubing.js is inside the app since 26 Dec 2026: every event and picture checked on the emulator with the network off.
 - Phase 12: records and statistics on profiles and community pages; checks passed (owner).
 - Account deletion (database, `delete-account` Edge Function, screen); good on Android (owner).
 - Phase 13: feedback database and screen; good on Android (owner).
@@ -18,23 +18,23 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - The creator can delete a concluded Cubemeet by typing its name (`20261223160000`); good in the emulator (owner).
 - Create Cubemeet events and rounds step, with advancement, spares and scramble generation at creation (`20261223170000`, `20261223180000`), and the Cubemeet page redesign.
 - Tidied events and rounds and review steps; owner approved on the emulator.
-- Tests: 1438 pgTAP tests passing; typecheck and lint clean (23 Dec 2026).
+- UX simplification (owner approved the plan 25 Dec 2026): one main action per screen, Manage and More menus, rounds inside Events and rounds, round actions on the Round screen, shorter creation, shared UI parts; `/cubemeet-rounds`, `/cubemeet-created` and `/help` removed; "Mine" filter and a Cubemeets list on community pages (`20261225100000`).
+- Tests: 1452 pgTAP tests passing (local); typecheck, lint and expo-doctor clean (25 Dec 2026).
 
-## Current state (session 86, 23 Dec 2026)
-- Git: last feature commit `f43526d` "Tidy events and rounds and review steps", pushed, then handoff 83 (confirm with `git log`). Nothing uncommitted; `a.out` stays untracked.
-- Hosted: up to date through `20261223180000` (dry run checked).
-- NEXT: owner's choice. Unfinished features are in PRD section 21 (Future updates).
+## Current state (session 87, 25 Dec 2026)
+- Git: the simplification is UNCOMMITTED on top of `ca93caf` (confirm with `git status`); `a.out` stays untracked.
+- Hosted: up to date through `20261225100000` (pushed 25 Dec).
+- NEXT: owner tries the app and commits. Then PRD section 21 (Future updates).
 
 ## Not verified (one list; do not repeat per session)
-- Create Cubemeet: scramble generation at creation (including skip and failure), custom advancement and spares after creation, and resuming a draft with a plan were not reported.
-- Cubemeet page redesign: which statuses and roles were seen was not reported.
-- Profile and community records: which states were seen (real times, long names, empty, tie, failed load) was not reported.
+- Walked through on the web and in the Android emulator against the local database (25 Dec): creator, organizer, participant and signed out, from draft to deletion. Not tried there: Skip or failure while generating scrambles, custom advancement, tied results, failed loads of single cards.
+- Leaving a form with unsaved changes: iOS swipe back (built, untested); the browser's own Back button skips the warning. It uses `usePreventRemove` from `expo-router/react-navigation`, not documented for SDK 57: recheck when upgrading Expo.
 - Account deletion in the app: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages.
 - Feedback screen: failed send, upload retry and the daily limit.
-- Scrambles: not every event tried; web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
-- Never seen on screen: registration settings (6c), remove a participant (6d), Cubemeet page Add round, Edit round save and remove round, the final N1 card redesign (pills, icons, skeleton).
-- Android emulator only for almost everything: iOS and web (`boxShadow`, `borderCurve`, `Modal`, SVG cube, dialogs, timer vibration), a second device for live updates, a participant who is not an organizer, screen readers.
-- Edge cases: very long names, large font scale, small screens, keyboard open, 100+ friends, more than 20 Cubemeets (Load more), a full registration, a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
+- Scrambles: iOS (the bundled cubing.js there); web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
+- Never seen on screen: remove a participant (6d), a registration deadline, Edit round save, Switch account from Settings, a transfer accepted by the other person.
+- iOS (everything), a real phone, timer vibration, a second device for live updates, screen readers.
+- Edge cases: very long names, large font scale, small screens, keyboard open, 100+ friends, more than 20 Cubemeets (Load more), a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
 
 ## Known issues
 - Emulator-only: "Bluetooth keeps stopping", flickering wallpaper. `supabase_vector` restarts on Windows and `supabase gen types` prints an oxfmt hint (both harmless).

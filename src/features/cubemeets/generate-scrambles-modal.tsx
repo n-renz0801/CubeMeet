@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Text, View } from "react-native";
 
+import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { colors } from "@/theme/colors";
 
-import { PillButton } from "./cubemeet-parts";
 import type { EventPlan } from "./events-rounds-step";
 import { FORMAT_ATTEMPTS, fetchRounds } from "./rounds-api";
 import { ScrambleGenerator } from "./scramble-generator";
 import { addScrambles } from "./scrambles-api";
 import { DEFAULT_SPARES } from "./spares-api";
-
-const PRIMARY = "#2457F5";
 
 type Job = { roundId: string; eventCode: string; count: number };
 
@@ -82,7 +81,7 @@ export function GenerateScramblesModal({
     >
       <View
         className="flex-1 items-center justify-center px-6"
-        style={{ backgroundColor: "rgba(11, 31, 102, 0.5)" }}
+        style={{ backgroundColor: colors.scrim }}
       >
         <View style={CARD_SHADOW} className="w-full max-w-[360px] gap-3 rounded-2xl bg-card p-4">
           <Text
@@ -91,7 +90,7 @@ export function GenerateScramblesModal({
           >
             {stopped ? "Some scrambles are missing" : "Generating scrambles"}
           </Text>
-          {stopped ? null : <ActivityIndicator size="large" color={PRIMARY} />}
+          {stopped ? null : <ActivityIndicator size="large" color={colors.primary} />}
           <Text
             accessibilityLiveRegion="polite"
             className="text-center font-body text-base text-gray-600"
@@ -102,9 +101,10 @@ export function GenerateScramblesModal({
                 ? "Round " + (index + 1) + " of " + jobs.length
                 : "Getting ready"}
           </Text>
-          <PillButton
+          <Button
             label={stopped ? "Continue" : "Skip for now"}
             variant={stopped ? "primary" : "tonal"}
+            large
             onPress={onFinished}
           />
           {job ? (

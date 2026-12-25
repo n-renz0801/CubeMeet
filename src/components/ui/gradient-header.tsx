@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BellButton } from "./bell-button";
@@ -21,14 +21,9 @@ type GradientHeaderProps = {
   large?: boolean;
   // Draws a 44 px back circle at the left of the title row.
   onBack?: () => void;
-  solidBack?: boolean;
-  unreadCount?: number;
   showSettings?: boolean;
   // Set to false on screens that draw no bell (another person's profile).
   showBell?: boolean;
-  // A pale circle with a navy bell and a red badge (the Cubemeets tab, owner request 9 Dec 2026).
-  // Off by default: the other headers keep the white badge.
-  paleBell?: boolean;
   // Extra content at the right end of the title row, left of the gear and the bell (the count
   // pill of the Friends screen).
   right?: ReactNode;
@@ -39,17 +34,17 @@ type GradientHeaderProps = {
   children?: ReactNode;
 };
 
+// On web the tab bar floats over the top of the tab screens (the ones without Back).
+const TAB_BAR_ROOM = Platform.OS === "web" ? 64 : 0;
+
 // The gradient header of Profile, Friends and another person's profile (approved 9 Dec 2026).
 // It draws behind the status bar. The title row has the gear (optional) and the bell. The bell's
 // unread badge is white with blue text, because a blue badge would vanish on the blue header.
 export function GradientHeader({
   title,
   large = false,
-  unreadCount: unreadCountProp,
   showSettings = false,
   showBell = true,
-  solidBack = false,
-  paleBell = false,
   onBack,
   right,
   decoration,
@@ -63,13 +58,13 @@ export function GradientHeader({
       start={{ x: 0, y: 0 }}
       end={{ x: 0, y: 1 }}
       style={{
-        paddingTop: insets.top + 8,
+        paddingTop: insets.top + (onBack ? 0 : TAB_BAR_ROOM) + 8,
         paddingBottom: HEADER_OVERLAP + 16,
         overflow: "hidden",
       }}
     >
       {decoration}
-      <View className="w-full max-w-[420px] self-center px-5">
+      <View className="w-full max-w-[560px] self-center px-5">
         <View className="flex-row items-center justify-between">
           {onBack ? (
             <Pressable
@@ -77,13 +72,9 @@ export function GradientHeader({
               accessibilityLabel="Back"
               onPress={onBack}
               hitSlop={2}
-              className={
-                solidBack
-                  ? "h-11 w-11 items-center justify-center rounded-full bg-white active:bg-white/90"
-                  : "h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
-              }
+              className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
             >
-              <Ionicons name="arrow-back" size={24} color={solidBack ? HEADER_START : "#FFFFFF"} />
+              <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
             </Pressable>
           ) : null}
           {title ? (
@@ -114,9 +105,7 @@ export function GradientHeader({
               </Pressable>
             ) : null}
             {right}
-            {showBell ? (
-              <BellButton onGradient pale={paleBell} unreadCount={unreadCountProp} />
-            ) : null}
+            {showBell ? <BellButton /> : null}
           </View>
         </View>
         {children}

@@ -4,15 +4,13 @@ import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { Card, rowDivider } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form-error";
+import { Sheet } from "@/components/ui/sheet";
+import { colors } from "@/theme/colors";
 
 import { confirmAdvancement, type AdvancementRow } from "./advancement-api";
 import type { ResultRow } from "./round-results-api";
-import { BottomSheet } from "./rounds-parts";
-
-// Same values as the `primary` and `gray-600` tokens (icons need plain color strings).
-const PRIMARY = "#2457F5";
-const GRAY = "#4B5563";
 
 // Organizers review who advances from a Completed round (Phase 9 slice 9c). The suggestions come
 // preselected. Only the organizer's own taps are kept here, so a live update still applies.
@@ -64,10 +62,9 @@ export function AdvancementSheet({
   }
 
   return (
-    <BottomSheet
+    <Sheet
       visible
       title="Review advancement"
-      closeLabel="Close review advancement"
       onClose={onClose}
       footer={
         <View className="gap-2">
@@ -82,11 +79,7 @@ export function AdvancementSheet({
                 " for good."}
             </Text>
           ) : null}
-          {message !== "" ? (
-            <Text accessibilityLiveRegion="polite" className="font-body text-sm text-error">
-              {message}
-            </Text>
-          ) : null}
+          {message !== "" ? <FormError message={message} /> : null}
           <Button
             label={"Confirm " + picked.length + " for round " + nextNumber}
             loading={working}
@@ -96,7 +89,7 @@ export function AdvancementSheet({
         </View>
       }
     >
-      <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
+      <Card>
         {people.map((person, index) => {
           const checked = isPicked(person.profileId);
           const manual = checked !== (byId.get(person.profileId)?.qualifies ?? false);
@@ -111,14 +104,13 @@ export function AdvancementSheet({
               disabled={working}
               onPress={() => toggle(person.profileId)}
               className={
-                "min-h-[68px] flex-row items-center gap-3 px-4 py-3" +
-                (index === 0 ? "" : " border-t border-ink/[0.08]")
+                "min-h-[68px] flex-row items-center gap-3 px-4 py-3" + rowDivider(index === 0)
               }
             >
               <Ionicons
                 name={checked ? "checkbox" : "square-outline"}
                 size={24}
-                color={checked ? PRIMARY : GRAY}
+                color={checked ? colors.primary : colors.muted}
               />
               <Avatar name={person.name} path={person.avatarPath} size={40} />
               <View className="flex-1">
@@ -132,7 +124,7 @@ export function AdvancementSheet({
             </Pressable>
           );
         })}
-      </View>
-    </BottomSheet>
+      </Card>
+    </Sheet>
   );
 }

@@ -1,19 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
+import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { FormError } from "@/components/ui/form-error";
+import { Sheet } from "@/components/ui/sheet";
+import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { colors } from "@/theme/colors";
 
-import { PillButton } from "./cubemeet-parts";
 import { EventIcon } from "./event-icon";
 import { addEvents, fetchCatalog, type CatalogEvent } from "./events-api";
-import { BottomSheet } from "./rounds-parts";
-
-// Plain color strings (icons and styles need them).
-const PRIMARY = "#2457F5";
-const ERROR = "#C62828";
-const ERROR_BOX = "#FDECEC";
-const INK = "#151A24";
 
 type CatalogState =
   { kind: "loading" } | { kind: "error" } | { kind: "ready"; items: CatalogEvent[] };
@@ -101,20 +98,17 @@ export function AddEventsSheet({
   }
 
   return (
-    <BottomSheet
+    <Sheet
       visible={visible}
       title="Add events"
-      closeLabel="Close add events"
       onClose={handleClose}
       footer={
-        <PillButton
+        <Button
           label={
             chosen.length === 0
               ? "Add events"
               : "Add " + chosen.length + (chosen.length === 1 ? " event" : " events")
           }
-          variant="primary"
-          icon="checkmark"
           loading={busy}
           disabled={chosen.length === 0}
           onPress={confirm}
@@ -122,43 +116,22 @@ export function AddEventsSheet({
       }
     >
       {errorText ? (
-        <View
-          accessibilityRole="alert"
-          style={{ backgroundColor: ERROR_BOX, borderRadius: 10, borderCurve: "continuous" }}
-          className="mb-3 flex-row items-center gap-3 px-3 py-3"
-        >
-          <Ionicons name="alert-circle" size={22} color={ERROR} />
-          <Text className="flex-1 font-body-medium text-[15px] leading-5 text-error">
-            {errorText}
-          </Text>
+        <View className="mb-3">
+          <FormError message={errorText} />
         </View>
       ) : null}
-
-      {catalog.kind === "loading" ? (
-        <View accessible accessibilityLabel="Loading events" className="my-6 items-center">
-          <ActivityIndicator color={PRIMARY} />
-        </View>
-      ) : null}
+      {catalog.kind === "loading" ? <LoadingBlock label="Loading events" /> : null}
       {catalog.kind === "error" ? (
-        <View className="my-4 gap-3">
-          <Text className="text-center font-body text-base text-gray-600">
-            {"Couldn\u2019t load the events. Check your connection and try again."}
-          </Text>
-          <PillButton
-            label="Try again"
-            variant="tonal"
-            icon="refresh"
-            onPress={() => {
-              setCatalog({ kind: "loading" });
-              setAttempt((value) => value + 1);
-            }}
-          />
-        </View>
+        <ErrorBlock
+          title={"Couldn\u2019t load the events"}
+          onRetry={() => {
+            setCatalog({ kind: "loading" });
+            setAttempt((value) => value + 1);
+          }}
+        />
       ) : null}
       {catalog.kind === "ready" && available.length === 0 ? (
-        <Text className="my-6 text-center font-body text-base text-gray-600">
-          Every event is already added.
-        </Text>
+        <StateBlock line="Every event is already added." />
       ) : null}
 
       <View className="-mx-1 flex-row flex-wrap">
@@ -171,17 +144,22 @@ export function AddEventsSheet({
                 accessibilityLabel={item.name}
                 accessibilityState={{ checked, disabled: busy }}
                 onPress={() => toggle(item.code)}
-                style={[CARD_SHADOW, { borderColor: checked ? PRIMARY : "transparent" }]}
+                style={[CARD_SHADOW, { borderColor: checked ? colors.primary : "transparent" }]}
                 className={
                   "min-h-[104px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-1 py-3 active:opacity-80 " +
                   (checked ? "bg-[#E8EDFC]" : "bg-card")
                 }
               >
-                <EventIcon code={item.code} size={36} color={checked ? PRIMARY : INK} hidden />
+                <EventIcon
+                  code={item.code}
+                  size={36}
+                  color={checked ? colors.primary : colors.ink}
+                  hidden
+                />
                 <Text className="text-center font-body-medium text-sm text-ink">{item.name}</Text>
                 {checked ? (
                   <View className="absolute right-1.5 top-1.5">
-                    <Ionicons name="checkmark-circle" size={20} color={PRIMARY} />
+                    <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
                   </View>
                 ) : null}
               </Pressable>
@@ -189,6 +167,6 @@ export function AddEventsSheet({
           );
         })}
       </View>
-    </BottomSheet>
+    </Sheet>
   );
 }

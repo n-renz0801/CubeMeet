@@ -1,51 +1,49 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFocusEffect } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
 
+import { ActionMenu, MenuButton, type MenuItem } from "@/components/ui/action-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
-import { StateBlock } from "@/features/friends/friends-screen";
+import { Card, rowDivider } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FormError } from "@/components/ui/form-error";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
+import { Screen, goBackOr } from "@/components/ui/screen";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { StatusChip } from "@/components/ui/status-chip";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { colors } from "@/theme/colors";
 
 import { AddPeopleSheet } from "./add-people-sheet";
-import { fetchAdvancement, fetchStanding, type AdvancementRow } from "./advancement-api";
+import type { AdvancementRow } from "./advancement-api";
 import { AdvancementSheet } from "./advancement-sheet";
+import { EditRoundSheet } from "./edit-round-sheet";
 import { EntrySheet } from "./entry-sheet";
-import { fetchEvents } from "./events-api";
-import type { ManagePhase } from "./manage-cubemeet-dialog";
 import { resetRoundSolves } from "./round-entries-api";
-import { fetchRegistration } from "./registration-api";
-import { ResetRoundDialog } from "./reset-round-dialog";
 import { useRoundLive } from "./round-live";
-import { attemptText, fetchRoundResults, formatTime, type ResultRow } from "./round-results-api";
-import { FORMAT_ATTEMPTS, fetchRounds, formatName, ruleText, type Round } from "./rounds-api";
-import { StatusChip } from "./rounds-parts";
-import { fetchScrambles, type ScrambleData } from "./scrambles-api";
+import { attemptText, formatTime, type ResultRow } from "./round-results-api";
+import {
+  FORMAT_ATTEMPTS,
+  formatName,
+  removeRound,
+  ruleText,
+  setRoundStatus,
+  type Round,
+  type RoundStatus,
+} from "./rounds-api";
+import type { ScrambleData } from "./scrambles-api";
 import { ScramblesSheet } from "./scrambles-sheet";
+import { useRound } from "./use-round";
 
 // Qualifying rows: a filled green rank box (white number, a shape as well as a color) on a pale
 // green row. The rule line above the card carries the same box as its key.
 const QUALIFY = "#166534";
 const QUALIFY_ROW = "#ECFDF3";
 
-type Loaded = {
-  round: Round | null;
-  eventName: string;
-  rows: ResultRow[];
-  // Round 1 always shows who advances; a later round once it has a next round or its own rule.
-  showRule: boolean;
-  qualifying: Set<string>;
-  // Set only for organizers on a Completed round that has a next round.
-  review: AdvancementRow[] | null;
-  organizer: boolean;
-  // Organizers only.
-  scrambles: ScrambleData | null;
-  canEnter: boolean;
-};
+type OpenSheet = "people" | "edit" | "review" | "scrambles";
+type Question = "complete" | "reset" | "remove";
 
 // `onPress` is set only for people who may enter times.
 function Row({
@@ -86,10 +84,7 @@ function Row({
       onPress={onPress}
       disabled={!onPress}
       style={qualifying ? { backgroundColor: QUALIFY_ROW } : undefined}
-      className={
-        "min-h-[68px] flex-row items-center gap-3 px-4 py-3" +
-        (isFirst ? "" : " border-t border-ink/[0.08]")
-      }
+      className={"min-h-[68px] flex-row items-center gap-3 px-4 py-3" + rowDivider(isFirst)}
     >
       <View
         className="h-8 w-8 items-center justify-center rounded-[10px]"
@@ -122,329 +117,315 @@ function Row({
   );
 }
 
-// The Round screen (route `/cubemeet-round?id=&round=`): everyone sees the ranked results. It reads
-// again each time the screen comes into view and when the database reports a change.
-export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; roundId: string }) {
-  const insets = useSafeAreaInsets();
-  const [data, setData] = useState<Loaded | null>(null);
-  const [failed, setFailed] = useState(false);
-  // Only the newest read may change the screen.
-  const latest = useRef(0);
-  const [entry, setEntry] = useState<ResultRow | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
-  const [scrambling, setScrambling] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetPhase, setResetPhase] = useState<ManagePhase>("ready");
-  const [resetError, setResetError] = useState<string | undefined>(undefined);
+// "3 of 5, 2 spares": how many attempts of the round have their scramble.
+function scramblesText(data: ScrambleData, attempts: number): string {
+  const ready = data.items.filter(
+    (item) => item.profileId === null && item.attempt !== null && item.attempt <= attempts,
+  ).length;
+  const spares = data.items.filter((item) => item.attempt === null).length;
+  return ready + " of " + attempts + ", " + spares + (spares === 1 ? " spare" : " spares");
+}
 
-  // Called directly after every change (the React Compiler is on, so a counter in an effect's
-  // dependencies is not a reliable trigger). State is set inside the promise callback.
-  const load = useCallback(() => {
-    const call = ++latest.current;
-    void Promise.all([
-      fetchRounds(cubemeetId),
-      fetchEvents(cubemeetId),
-      fetchRoundResults(roundId),
-      fetchRegistration(cubemeetId),
-      fetchAdvancement(roundId),
-      fetchStanding(roundId),
-      fetchScrambles(roundId),
-    ]).then(([rounds, events, results, registration, advancement, standing, scrambles]) => {
-      if (call !== latest.current) return;
-      if (!rounds.ok || !events.ok) {
-        setFailed(true);
-        return;
-      }
-      const round = rounds.items.find((item) => item.id === roundId) ?? null;
-      // A removed round is "gone", not a failed load.
-      if (round !== null && (!results.ok || !advancement.ok || !standing.ok)) {
-        setFailed(true);
-        return;
-      }
-      const event = events.items.find((item) => item.code === round?.eventCode);
-      // The database decides again on every write.
-      const mine = registration.ok ? registration.registration : null;
-      const open = event !== undefined && !event.isEnded && mine?.state !== "concluded";
-      const organizer = open && mine?.canManage === true;
-      const showRule =
-        round !== null &&
-        (round.number === 1 ||
-          round.rule.method !== "all" ||
-          rounds.items.some(
-            (item) => item.eventCode === round.eventCode && item.number === round.number + 1,
-          ));
-      let rows = results.ok ? results.rows : [];
-      let qualifying = new Set<string>();
-      if (round !== null && round.status !== "completed" && standing.ok) {
-        // Until the round is Completed, unfinished results are numbered and marked too.
-        const place = standing.byProfile;
-        rows = rows
-          .map((row) => ({ ...row, rank: place.get(row.profileId)?.rank ?? null }))
-          .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
-        if (showRule) {
-          qualifying = new Set(
-            rows.filter((row) => place.get(row.profileId)?.qualifies).map((row) => row.profileId),
-          );
-        }
-      } else if (showRule && round?.status === "completed" && advancement.ok) {
-        qualifying = new Set(
-          advancement.rows
-            .filter((row) => (round.advancementConfirmed ? row.suggested : row.qualifies))
-            .map((row) => row.profileId),
-        );
-      }
-      // A Completed round with a next round is numbered like the live standing, so missing solves
-      // don't remove anyone from the order.
-      if (
-        round?.status === "completed" &&
-        standing.ok &&
-        rounds.items.some(
-          (item) => item.eventCode === round.eventCode && item.number === round.number + 1,
-        )
-      ) {
-        rows = rows
-          .map((row) => ({ ...row, rank: standing.byProfile.get(row.profileId)?.rank ?? null }))
-          .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
-      }
-      setData({
-        round,
-        eventName: event?.name ?? "",
-        rows,
-        showRule,
-        qualifying,
-        review:
-          organizer &&
-          round?.status === "completed" &&
-          advancement.ok &&
-          rounds.items.some(
-            (item) => item.eventCode === round.eventCode && item.number === round.number + 1,
-          )
-            ? advancement.rows
-            : null,
-        organizer,
-        scrambles: organizer && scrambles.ok ? scrambles.data : null,
-        canEnter: organizer || (open && mine?.isRegistered === true && round?.status === "ongoing"),
-      });
-      setFailed(false);
-    });
-  }, [cubemeetId, roundId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      load();
-      return () => setStatusBarStyle("dark");
-    }, [load]),
+// Where the advancement of a Completed round stands, above its Review button.
+function AdvancementNote({ round, review }: { round: Round; review: AdvancementRow[] }) {
+  if (!round.advancementConfirmed) return null;
+  const changed = review.some((row) => row.suggested !== row.inNext);
+  return (
+    <View className="flex-row items-center justify-center gap-2">
+      <Ionicons
+        name={changed ? "alert-circle" : "checkmark-circle"}
+        size={20}
+        color={changed ? colors.error : colors.success}
+      />
+      <Text className="font-body-medium text-base text-ink">
+        {changed ? "Results changed" : "Advancement confirmed"}
+      </Text>
+    </View>
   );
+}
 
-  // Reads again when the database reports a change to this round.
+// One round and its live results (route `/cubemeet-round?id=&round=`). Organizers get one main
+// action that follows the round (Start, Complete, Review advancement), the scrambles, and a More
+// menu for the rest. It reads again when it comes into view and when the database reports a change.
+export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; roundId: string }) {
+  const { data, failed, load, retry } = useRound(cubemeetId, roundId);
+  const [entry, setEntry] = useState<ResultRow | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  useFocusEffect(load);
   useRoundLive(roundId, load);
 
   function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace({ pathname: "/cubemeet-events", params: { id: cubemeetId } });
+    goBackOr({ pathname: "/cubemeet-events", params: { id: cubemeetId } });
   }
 
-  function confirmReset() {
-    setResetPhase("working");
-    void resetRoundSolves(roundId).then((result) => {
-      if (result.ok) {
-        setResetOpen(false);
-      } else {
-        setResetPhase("error");
-        setResetError(result.message);
-      }
-      if (result.ok || result.stale) load();
-    });
+  async function changeStatus(status: RoundStatus) {
+    const result = await setRoundStatus(roundId, status);
+    if (result.ok || result.stale) load();
+    return result;
   }
+
+  async function start() {
+    setStarting(true);
+    setStartError(null);
+    const result = await changeStatus("ongoing");
+    setStarting(false);
+    if (!result.ok) setStartError(result.message);
+  }
+
+  const confirm = useConfirmAction<Question>(
+    async (question) => {
+      if (question === "complete") return changeStatus("completed");
+      const result =
+        question === "reset" ? await resetRoundSolves(roundId) : await removeRound(roundId);
+      if (!result.ok && result.stale) load();
+      return result;
+    },
+    (question) => {
+      if (question === "remove") goBack();
+      else load();
+    },
+  );
 
   const round = data?.round ?? null;
-  const solveCount = data?.rows.reduce((sum, row) => sum + row.attempts.length, 0) ?? 0;
+  const solves = data?.rows.reduce((sum, row) => sum + row.attempts.length, 0) ?? 0;
   const solvers = data?.rows.filter((row) => row.attempts.length > 0).length ?? 0;
-  const title = round === null ? "Round" : data?.eventName + " round " + round.number;
 
   let body: ReactNode;
-  if (failed) {
-    body = (
-      <StateBlock
-        icon="cloud-offline-outline"
-        title="Couldn't load results"
-        line="Check your connection and try again."
-      >
-        <View className="mt-4 w-40">
-          <Button
-            label="Try again"
-            variant="tonal"
-            onPress={() => {
-              setFailed(false);
-              setData(null);
-              load();
-            }}
-          />
-        </View>
-      </StateBlock>
-    );
+  let footer: ReactNode = null;
+  const items: MenuItem[] = [];
+  if (failed && data === null) {
+    body = <ErrorBlock title={"Couldn\u2019t load results"} onRetry={retry} />;
   } else if (data === null) {
-    body = (
-      <Text accessibilityLiveRegion="polite" className="text-center font-body text-gray-600">
-        {"Loading results\u2026"}
-      </Text>
-    );
+    body = <RowSkeleton label="Loading results" rows={4} />;
   } else if (round === null) {
     body = (
       <StateBlock
-        icon="layers-outline"
+        icon="layers"
         title="This round was removed"
-        line="It isn't on this Cubemeet any more."
+        line={"It isn\u2019t on this Cubemeet any more."}
       />
     );
   } else {
+    if (data.organizer) {
+      items.push(
+        { label: "Add people", icon: "person-add", onPress: () => setSheet("people") },
+        {
+          label: "Edit round",
+          icon: "pencil",
+          detail: "Status, solve format and who advances.",
+          onPress: () => setSheet("edit"),
+        },
+      );
+      if (solves > 0) {
+        items.push({
+          label: "Reset round",
+          icon: "refresh",
+          danger: true,
+          onPress: () => confirm.ask("reset"),
+        });
+      }
+      if (data.isLast) {
+        items.push({
+          label: "Remove round",
+          icon: "trash",
+          danger: true,
+          onPress: () => confirm.ask("remove"),
+        });
+      }
+      if (round.status === "upcoming") {
+        footer = (
+          <View className="gap-2">
+            {startError ? <FormError message={startError} /> : null}
+            <Button
+              label="Start round"
+              icon="play"
+              loading={starting}
+              onPress={() => void start()}
+            />
+          </View>
+        );
+      } else if (round.status === "ongoing") {
+        footer = <Button label="Complete round" onPress={() => confirm.ask("complete")} />;
+      } else if (data.review !== null) {
+        footer = (
+          <View className="gap-2">
+            <AdvancementNote round={round} review={data.review} />
+            <Button
+              label="Review advancement"
+              variant={round.advancementConfirmed ? "tonal" : "primary"}
+              large
+              onPress={() => setSheet("review")}
+            />
+          </View>
+        );
+      }
+    }
+
     body = (
-      <View>
-        <View className="mb-3 flex-row items-center justify-between px-1">
-          <Text className="font-body-medium text-base text-ink">{formatName(round.format)}</Text>
-          <StatusChip status={round.status} />
-        </View>
-        {data.showRule ? (
-          <View className="mb-3 flex-row items-center gap-2 px-1">
-            <View className="h-3.5 w-3.5 rounded-[4px]" style={{ backgroundColor: QUALIFY }} />
-            <Text className="font-body text-sm text-gray-600">
-              {ruleText(round.rule) + (round.status === "ongoing" ? " \u00b7 live" : "")}
+      <View className="gap-4">
+        {data.scrambles !== null ? (
+          <Card>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                "Scrambles, " + scramblesText(data.scrambles, FORMAT_ATTEMPTS[round.format])
+              }
+              onPress={() => setSheet("scrambles")}
+              className="min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:bg-ink/5"
+            >
+              <Ionicons name="shuffle" size={22} color={colors.primary} />
+              <Text className="flex-1 font-body-medium text-base text-ink">Scrambles</Text>
+              <Text className="font-body text-sm text-gray-600">
+                {scramblesText(data.scrambles, FORMAT_ATTEMPTS[round.format])}
+              </Text>
+              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+            </Pressable>
+          </Card>
+        ) : null}
+        <View className="gap-2">
+          {data.canEnter && data.rows.length > 0 ? (
+            <Text className="px-1 font-body text-sm text-gray-600">
+              Tap a person to enter their times.
             </Text>
-          </View>
-        ) : null}
-        {data.rows.length === 0 ? (
-          <StateBlock
-            icon="people-outline"
-            title="No one in this round yet"
-            line="People appear here once they are in the round."
-          />
-        ) : (
-          <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
-            {data.rows.map((row, index) => (
-              <Row
-                key={row.profileId}
-                row={row}
-                isFirst={index === 0}
-                qualifying={data.qualifying.has(row.profileId)}
-                onPress={data.canEnter ? () => setEntry(row) : undefined}
-              />
-            ))}
-          </View>
-        )}
-        {data.organizer ? (
-          <View className="mt-4 gap-2">
-            {data.review !== null ? (
-              <View className="gap-2">
-                {round.advancementConfirmed ? (
-                  <View className="flex-row items-center justify-center gap-2">
-                    {data.review.some((row) => row.suggested !== row.inNext) ? (
-                      <>
-                        <Ionicons name="alert-circle" size={20} color="#C62828" />
-                        <Text className="font-body-medium text-base text-ink">Results changed</Text>
-                      </>
-                    ) : (
-                      <>
-                        <Ionicons name="checkmark-circle" size={20} color={QUALIFY} />
-                        <Text className="font-body-medium text-base text-ink">
-                          Advancement confirmed
-                        </Text>
-                      </>
-                    )}
-                  </View>
-                ) : null}
-                <Button label="Review advancement" onPress={() => setReviewing(true)} />
-              </View>
-            ) : null}
-            {data.scrambles !== null ? (
-              <Button
-                label={
-                  "Scrambles (" +
-                  data.scrambles.items.filter(
-                    (item) =>
-                      item.profileId === null &&
-                      item.attempt !== null &&
-                      item.attempt <= FORMAT_ATTEMPTS[round.format],
-                  ).length +
-                  " of " +
-                  FORMAT_ATTEMPTS[round.format] +
-                  ")"
-                }
-                variant="tonal"
-                onPress={() => setScrambling(true)}
-              />
-            ) : null}
-            <Button label="Add people" variant="tonal" onPress={() => setAdding(true)} />
-            {solveCount > 0 ? (
-              <Button
-                label="Reset round"
-                variant="tonal"
-                onPress={() => {
-                  setResetPhase("ready");
-                  setResetOpen(true);
-                }}
-              />
-            ) : null}
-          </View>
-        ) : null}
+          ) : null}
+          {data.showRule ? (
+            <View className="flex-row items-center gap-2 px-1">
+              <View className="h-3.5 w-3.5 rounded-[4px]" style={{ backgroundColor: QUALIFY }} />
+              <Text className="font-body text-sm text-gray-600">
+                {ruleText(round.rule) + (round.status === "ongoing" ? " \u00b7 live" : "")}
+              </Text>
+            </View>
+          ) : null}
+          {data.rows.length === 0 ? (
+            <StateBlock
+              icon="people"
+              title="No one in this round yet"
+              line="People appear here once they are in the round."
+            />
+          ) : (
+            <Card>
+              {data.rows.map((row, index) => (
+                <Row
+                  key={row.profileId}
+                  row={row}
+                  isFirst={index === 0}
+                  qualifying={data.qualifying.has(row.profileId)}
+                  onPress={data.canEnter ? () => setEntry(row) : undefined}
+                />
+              ))}
+            </Card>
+          )}
+        </View>
       </View>
     );
   }
 
+  const question = confirm.target ?? "complete";
+  const questions = {
+    complete: {
+      title: "Complete this round?",
+      message:
+        "Participants can no longer enter times. You can still correct results or change the status in Edit round.",
+      label: "Complete round",
+    },
+    reset: {
+      title: "Reset all solves in this round?",
+      message:
+        "This permanently deletes " +
+        (solves === 1 ? "1 solve" : solves + " solves") +
+        " from " +
+        (solvers === 1 ? "1 person. That person stays" : solvers + " people. They stay") +
+        " in the round. This can\u2019t be undone.",
+      label: "Reset",
+    },
+    remove: {
+      title: "Remove round " + (round?.number ?? "") + "?",
+      message:
+        "The solves of this round will be permanently deleted. You can add a round again later, but nothing is restored.",
+      label: "Remove",
+    },
+  }[question];
+
   return (
-    <View className="flex-1 bg-surface">
-      <GradientHeader title={title} onBack={goBack} showBell={false} />
-      <ScrollView
-        className="flex-1 bg-surface"
-        style={{
-          marginTop: -HEADER_OVERLAP,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          overflow: "hidden",
-        }}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      >
-        <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
-      </ScrollView>
-      {adding && round !== null ? (
+    <Screen
+      title={round === null ? "Round" : data?.eventName + " round " + round.number}
+      onBack={goBack}
+      headerRight={
+        items.length > 0 ? (
+          <MenuButton label="More" onHeader onPress={() => setMenuOpen(true)} />
+        ) : null
+      }
+      headerContent={
+        round ? (
+          <View className="mt-3 flex-row items-center gap-3">
+            <StatusChip status={round.status} />
+            <Text className="font-body-medium text-base text-on-primary">
+              {formatName(round.format)}
+            </Text>
+          </View>
+        ) : null
+      }
+      footer={footer}
+    >
+      {body}
+
+      <ActionMenu
+        visible={menuOpen}
+        title="More"
+        items={items}
+        onClose={() => setMenuOpen(false)}
+      />
+      {sheet === "people" && round !== null ? (
         <AddPeopleSheet
           cubemeetId={cubemeetId}
           roundId={roundId}
           eventCode={round.eventCode}
-          onClose={() => setAdding(false)}
+          onClose={() => setSheet(null)}
           onChanged={load}
         />
       ) : null}
-      {reviewing && round !== null && data?.review ? (
+      {sheet === "edit" && round !== null ? (
+        <EditRoundSheet
+          round={round}
+          onClose={() => setSheet(null)}
+          onSaved={() => {
+            setSheet(null);
+            load();
+          }}
+          onReload={load}
+        />
+      ) : null}
+      {sheet === "review" && round !== null && data?.review ? (
         <AdvancementSheet
           roundId={roundId}
           nextNumber={round.number + 1}
           people={data.rows}
           rows={data.review}
-          onClose={() => setReviewing(false)}
+          onClose={() => setSheet(null)}
           onChanged={load}
         />
       ) : null}
-      {scrambling && round !== null && data?.scrambles ? (
+      {sheet === "scrambles" && round !== null && data?.scrambles ? (
         <ScramblesSheet
           roundId={roundId}
           eventCode={round.eventCode}
           attempts={FORMAT_ATTEMPTS[round.format]}
           data={data.scrambles}
           people={data.rows}
-          onClose={() => setScrambling(false)}
+          onClose={() => setSheet(null)}
           onChanged={load}
         />
       ) : null}
-      <ResetRoundDialog
-        visible={resetOpen}
-        solves={solveCount}
-        people={solvers}
-        phase={resetPhase}
-        failedText={resetError}
-        onCancel={() => setResetOpen(false)}
-        onConfirm={confirmReset}
+      <ConfirmDialog
+        {...confirm.dialog}
+        tone={question === "complete" ? "primary" : "danger"}
+        title={questions.title}
+        message={questions.message}
+        confirmLabel={questions.label}
       />
       {entry !== null ? (
         <EntrySheet
@@ -460,6 +441,6 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
           onChanged={load}
         />
       ) : null}
-    </View>
+    </Screen>
   );
 }

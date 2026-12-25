@@ -1,24 +1,14 @@
-import { router } from "expo-router";
-import { useEffect } from "react";
-
-import { GradientScreen } from "@/components/ui/gradient-screen";
-import { useSession } from "@/features/auth/auth-provider";
+import { goBackOr, Screen } from "@/components/ui/screen";
 import { DeleteAccount } from "@/features/auth/delete-account";
+import { useRequireSession } from "@/features/auth/use-require-session";
 
-export default function DeleteAccountScreen() {
-  const { session, isLoading } = useSession();
-  const signedOut = !isLoading && !session;
-
-  // Opened on its own without a session. When Settings is underneath, it closes the screens.
-  useEffect(() => {
-    if (signedOut && !router.canDismiss()) router.replace("/profile");
-  }, [signedOut]);
-
-  if (isLoading || !session) return null;
+export default function DeleteAccountRoute() {
+  const userId = useRequireSession();
+  if (!userId) return null;
 
   return (
-    <GradientScreen title="Delete account">
+    <Screen title="Delete account" onBack={() => goBackOr("/profile")}>
       <DeleteAccount />
-    </GradientScreen>
+    </Screen>
   );
 }

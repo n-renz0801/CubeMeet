@@ -1,14 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { router, useFocusEffect } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { View } from "react-native";
 
-import { Button } from "@/components/ui/button";
+import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { HEADER_END, HEADER_OVERLAP, HEADER_START } from "@/components/ui/gradient-header";
+import { FormError } from "@/components/ui/form-error";
+import { goBackOr, Screen } from "@/components/ui/screen";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { useSession } from "@/features/auth/auth-provider";
 import { respondToCommunityInvitation } from "@/features/communities/community-invitations-api";
 import { respondToOwnershipTransfer } from "@/features/communities/community-transfers-api";
@@ -31,23 +33,11 @@ import {
 } from "./notifications-api";
 import { useUnreadNotifications } from "./notifications-provider";
 
-// Same values as the `primary` and `error` tokens (icons and the spinner need plain strings).
-const PRIMARY = "#2457F5";
-const ERROR = "#C62828";
-// Header button fills. Clear all is navy at 30 percent with white text (about 6:1 on the
-// gradient) because white at 20 percent measured below 4.5:1; see the decisions file.
-const CLEAR_FILL = "rgba(11,31,102,0.30)";
-const DIMMED_FILL = "rgba(255,255,255,0.20)";
-const DIMMED_TEXT = "rgba(255,255,255,0.65)";
 const GENERIC_FAILED = "Couldn\u2019t update. Try again.";
 
 // The list is stored with the user it belongs to, so after a sign-out and a sign-in as someone
 // else the old list is never shown.
 type Loaded = { userId: string; items: NotificationItem[] };
-
-function StateCard({ children }: { children: ReactNode }) {
-  return <View className="items-center rounded-[20px] bg-card px-6 py-8">{children}</View>;
-}
 
 type GroupProps = {
   title: string;
@@ -75,19 +65,9 @@ function NotificationGroup({
 }: GroupProps) {
   if (items.length === 0) return null;
   return (
-    <View className="mb-5">
-      <View className="mb-2 flex-row items-center gap-2 px-1">
-        <Ionicons name={icon} size={20} color={PRIMARY} />
-        <Text accessibilityRole="header" className="font-heading text-lg text-ink">
-          {title}
-        </Text>
-        <View className="rounded-full bg-ink/10 px-2.5 py-0.5">
-          <Text className="font-body-medium text-xs text-gray-600">
-            {items.length > 99 ? "99+" : items.length}
-          </Text>
-        </View>
-      </View>
-      <View className="overflow-hidden rounded-[20px] bg-card">
+    <View>
+      <SectionHeading icon={icon} title={title} count={items.length} />
+      <Card>
         {items.map((item, index) => (
           <NotificationRow
             key={item.id}
@@ -101,7 +81,7 @@ function NotificationGroup({
             onAnswer={(accept) => onAnswer(item, accept)}
           />
         ))}
-      </View>
+      </Card>
     </View>
   );
 }
@@ -112,7 +92,6 @@ function NotificationGroup({
 // row; after the answer a status chip replaces them. A tap on a row marks it read and opens the
 // sender's profile (slice 4c), or the community page for an invitation or an ownership offer.
 export function NotificationsScreen() {
-  const insets = useSafeAreaInsets();
   const { session } = useSession();
   const userId = session?.user.id ?? null;
   const { changeTick, refresh } = useUnreadNotifications();
@@ -122,20 +101,11 @@ export function NotificationsScreen() {
   const [reloadTick, setReloadTick] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [confirmingClear, setConfirmingClear] = useState(false);
-  const [clearing, setClearing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   // What the person answered on this screen, by notification id. It wins over the loaded state,
   // because a declined friend request is deleted by the database and a reload could not say
   // "Declined" any more.
   const [answered, setAnswered] = useState<Record<string, ActionStatus>>({});
-
-  // The header is blue behind the status bar, so its icons turn white while this screen is shown.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle("dark");
-    }, []),
-  );
 
   // Loads the list when the screen opens, when the database reports a change (changeTick) and
   // after a failed action or a tap on Try again (reloadTick). A reload that fails keeps the list
@@ -159,7 +129,6 @@ export function NotificationsScreen() {
 
   const items = userId && loaded && loaded.userId === userId ? loaded.items : null;
   const unreadCount = items ? items.filter((item) => item.readAt === null).length : 0;
-  const showButtons = items !== null && items.length > 0;
   const shown = items
     ? items.map((item) => {
         const status = answered[item.id];
@@ -175,11 +144,6 @@ export function NotificationsScreen() {
   function showUpdateFailed(message: string = GENERIC_FAILED) {
     setActionError(message);
     setReloadTick((tick) => tick + 1);
-  }
-
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
   }
 
   async function handleOpen(item: NotificationItem) {
@@ -270,68 +234,34 @@ export function NotificationsScreen() {
     else showUpdateFailed();
   }
 
-  async function handleClearAll() {
-    setClearing(true);
-    setActionError(null);
-    const ok = await clearAllNotifications();
-    setClearing(false);
-    setConfirmingClear(false);
-    if (ok) {
+  const clear = useConfirmAction<true>(
+    async () => ({ ok: await clearAllNotifications(), message: GENERIC_FAILED }),
+    () => {
       setExpandedId(null);
       updateItems(() => []);
       refresh();
-    } else {
-      showUpdateFailed();
-    }
-  }
+    },
+  );
 
   function handleTryAgain() {
     setLoadFailed(false);
     setReloadTick((tick) => tick + 1);
   }
 
-  const markAllDisabled = unreadCount === 0;
-
   let body: ReactNode;
   if (!userId) {
-    body = (
-      <StateCard>
-        <Text className="text-center font-body text-base text-gray-600">
-          Log in to see your notifications.
-        </Text>
-      </StateCard>
-    );
+    body = <StateBlock icon="notifications" line="Log in to see your notifications." />;
   } else if (shown === null && loadFailed) {
-    body = (
-      <StateCard>
-        <View className="flex-row items-center gap-2">
-          <Ionicons name="alert-circle-outline" size={20} color={ERROR} />
-          <Text accessibilityRole="alert" className="font-body text-base text-error">
-            {"Couldn't load. Try again."}
-          </Text>
-        </View>
-        <View className="mt-4 w-40">
-          <Button label="Try again" variant="tonal" onPress={handleTryAgain} />
-        </View>
-      </StateCard>
-    );
+    body = <ErrorBlock onRetry={handleTryAgain} />;
   } else if (shown === null) {
-    body = (
-      <StateCard>
-        <ActivityIndicator accessibilityLabel="Loading notifications" color={PRIMARY} />
-      </StateCard>
-    );
+    body = <LoadingBlock label="Loading notifications" />;
   } else if (shown.length === 0) {
     body = (
-      <StateCard>
-        <Ionicons name="notifications-outline" size={28} color={PRIMARY} />
-        <Text className="mt-2 text-center font-body-semibold text-xl text-ink">
-          No notifications
-        </Text>
-        <Text className="mt-1 text-center font-body text-base text-gray-600">
-          Friend requests and replies show up here.
-        </Text>
-      </StateCard>
+      <StateBlock
+        icon="notifications"
+        title="No notifications"
+        line="Friend requests and replies show up here."
+      />
     );
   } else {
     const groupProps = {
@@ -343,133 +273,64 @@ export function NotificationsScreen() {
       onAnswer: handleAnswer,
     };
     body = (
-      <>
-        {actionError ? (
-          <Text accessibilityRole="alert" className="mb-3 px-1 font-body text-sm text-error">
-            {actionError}
-          </Text>
-        ) : null}
+      <View className="gap-6">
+        {actionError ? <FormError message={actionError} /> : null}
         <NotificationGroup
           title="Communities"
-          icon="people-outline"
+          icon="people"
           items={shown.filter((item) => isCommunityNotification(item.type))}
           {...groupProps}
         />
         <NotificationGroup
           title="Cubemeets"
-          icon="cube-outline"
+          icon="cube"
           items={shown.filter((item) => isCubemeetNotification(item.type))}
           {...groupProps}
         />
         <NotificationGroup
           title="Friends"
-          icon="person-add-outline"
+          icon="person-add"
           items={shown.filter(
             (item) => !isCommunityNotification(item.type) && !isCubemeetNotification(item.type),
           )}
           {...groupProps}
         />
-      </>
+      </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-surface">
-      <LinearGradient
-        colors={[HEADER_START, HEADER_END]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={{ paddingTop: insets.top + 8, paddingBottom: HEADER_OVERLAP + 16 }}
-      >
-        <View className="w-full max-w-[420px] self-center px-5">
-          <View className="flex-row items-center gap-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              onPress={goBack}
-              hitSlop={2}
-              className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:bg-white/30"
-            >
-              <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-            </Pressable>
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              className="flex-1 font-heading text-2xl text-on-primary"
-            >
-              Notifications
-            </Text>
-            {unreadCount > 0 ? (
-              <View
-                accessible
-                accessibilityLabel={(unreadCount > 99 ? "99+" : unreadCount) + " unread"}
-                className="rounded-full bg-white/20 px-3 py-1"
-              >
-                <Text className="font-body-medium text-sm text-on-primary">
-                  {(unreadCount > 99 ? "99+" : unreadCount) + " new"}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          {showButtons ? (
-            <View className="mt-4 flex-row gap-2">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Mark all read"
-                accessibilityState={{ disabled: markAllDisabled }}
-                onPress={markAllDisabled ? undefined : handleMarkAllRead}
-                className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl active:opacity-90"
-                style={{ backgroundColor: markAllDisabled ? DIMMED_FILL : "#FFFFFF" }}
-              >
-                <Ionicons
-                  name="checkmark-done-outline"
-                  size={20}
-                  color={markAllDisabled ? DIMMED_TEXT : HEADER_START}
-                />
-                <Text
-                  className="font-body-semibold text-base"
-                  style={{ color: markAllDisabled ? DIMMED_TEXT : HEADER_START }}
-                >
-                  Mark all read
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear all"
-                onPress={() => setConfirmingClear(true)}
-                className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl active:opacity-90"
-                style={{ backgroundColor: CLEAR_FILL }}
-              >
-                <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
-                <Text className="font-body-semibold text-base text-on-primary">Clear all</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-      </LinearGradient>
-
-      <ScrollView
-        className="flex-1 bg-surface"
-        style={{
-          marginTop: -HEADER_OVERLAP,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          overflow: "hidden",
-        }}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      >
-        <View className="w-full max-w-[420px] self-center px-4 pt-4">{body}</View>
-      </ScrollView>
-
+    <Screen
+      title="Notifications"
+      onBack={() => goBackOr("/")}
+      headerRight={
+        shown !== null && shown.length > 0 ? (
+          <MenuButton label="More" onHeader onPress={() => setMenuOpen(true)} />
+        ) : null
+      }
+    >
+      {body}
+      <ActionMenu
+        visible={menuOpen}
+        title="Notifications"
+        onClose={() => setMenuOpen(false)}
+        items={[
+          {
+            label: "Mark all read",
+            icon: "checkmark-done",
+            detail: unreadCount === 0 ? "Everything is read" : unreadCount + " unread",
+            disabled: unreadCount === 0,
+            onPress: () => void handleMarkAllRead(),
+          },
+          { label: "Clear all", icon: "trash", danger: true, onPress: () => clear.ask(true) },
+        ]}
+      />
       <ConfirmDialog
-        visible={confirmingClear}
+        {...clear.dialog}
         title="Clear all notifications?"
         message="This removes every notification, read or not. Friend requests are not affected."
         confirmLabel="Clear all"
-        onCancel={() => setConfirmingClear(false)}
-        onConfirm={handleClearAll}
-        loading={clearing}
       />
-    </View>
+    </Screen>
   );
 }

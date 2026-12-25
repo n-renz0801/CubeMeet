@@ -6,28 +6,6 @@ import { Text } from "react-native";
 // from the package's own CUBING_ICONS_CODEPOINTS (version 3.1.0).
 export const EVENT_ICON_FONT = "CubingIcons";
 
-// The official WCA events in the official order (the order the card shows them in).
-export const WCA_EVENT_ORDER = [
-  "333",
-  "222",
-  "444",
-  "555",
-  "666",
-  "777",
-  "333bf",
-  "333fm",
-  "333oh",
-  "clock",
-  "minx",
-  "pyram",
-  "skewb",
-  "sq1",
-  "fto",
-  "444bf",
-  "555bf",
-  "333mbf",
-] as const;
-
 const GLYPHS: Record<string, string> = {
   "333": "\uf112",
   "222": "\uf111",

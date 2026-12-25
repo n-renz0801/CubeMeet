@@ -1,11 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
-// Same value as the `ink` token in tailwind.config.js and Tailwind gray-600
-// (Ionicons and the placeholder need plain color strings).
-const INK = "#151A24";
-const GRAY_600 = "#4B5563";
+import { colors } from "@/theme/colors";
+
+import { CARD_SHADOW } from "./card-shadow";
 
 type SearchFieldProps = {
   value: string;
@@ -13,44 +12,58 @@ type SearchFieldProps = {
   // Also the accessible name of the field, so it must say what is searched ("Search communities").
   placeholder: string;
   maxLength?: number;
+  // The keyboard's search key.
+  onSubmit?: () => void;
 };
 
-// A single-line search box: white with the visible gray border of the other text fields, a
-// search icon on the left and a clear button on the right while there is text.
-export function SearchField({ value, onChangeText, placeholder, maxLength }: SearchFieldProps) {
+// The one search box of the app: a white field with the card shadow, a blue ring while it has
+// focus, and a clear button while there is text.
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+  maxLength = 60,
+  onSubmit,
+}: SearchFieldProps) {
+  const inputRef = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
 
   return (
     <View
-      className={`h-12 flex-row items-center rounded-lg bg-card ${
-        focused ? "border-2 border-primary px-[11px]" : "border border-gray-500 px-3"
-      }`}
+      style={[
+        CARD_SHADOW,
+        { borderWidth: 2, borderColor: focused ? colors.primary : "transparent" },
+      ]}
+      className="h-[50px] flex-row items-center rounded-[10px] bg-card pl-3"
     >
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Ionicons name="search-outline" size={22} color={GRAY_600} />
-      </View>
+      <Ionicons name="search" size={20} color={colors.muted} />
       <TextInput
+        ref={inputRef}
         accessibilityLabel={placeholder}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
         value={value}
         onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={GRAY_600}
-        maxLength={maxLength}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onSubmitEditing={onSubmit}
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        className="ml-2 h-full flex-1 py-0 font-body text-base text-ink"
+        maxLength={maxLength}
+        className="ml-2 h-12 flex-1 p-0 font-body text-base text-ink"
       />
       {value !== "" ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
-          onPress={() => onChangeText("")}
-          className="-mr-2 h-11 w-11 items-center justify-center"
+          onPress={() => {
+            onChangeText("");
+            inputRef.current?.focus();
+          }}
+          className="h-11 w-11 items-center justify-center"
         >
-          <Ionicons name="close" size={22} color={INK} />
+          <Ionicons name="close-circle" size={20} color={colors.muted} />
         </Pressable>
       ) : null}
     </View>

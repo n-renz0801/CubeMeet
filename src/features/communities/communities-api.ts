@@ -14,9 +14,6 @@ export function membershipTypeOf(item: Pick<CommunityListItem, "membership_type"
   return item.membership_type === "approval" ? "approval" : "open";
 }
 
-export const LIST_FAILED_MESSAGE =
-  "Couldn\u2019t load communities. Check your connection and try again.";
-
 export type ListCommunitiesResult = { ok: true; items: CommunityListItem[] } | { ok: false };
 
 // Loads every community, most members first. A blank search returns all of them; otherwise the

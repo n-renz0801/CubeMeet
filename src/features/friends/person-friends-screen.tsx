@@ -5,10 +5,11 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useSession } from "@/features/auth/auth-provider";
 
 import { fetchFriendsOf, type PersonFriendsResult } from "./friends-list-api";
-import { ErrorBlock, StateBlock, groupByLetter } from "./friends-screen";
+import { groupByLetter } from "./group-by-letter";
 import { FriendRow } from "./people-rows";
 
 // Same value as the `primary` token (the spinner needs a plain color string).
@@ -114,7 +115,7 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
   } else if (state.people.length === 0) {
     body = (
       <StateBlock
-        icon="people-outline"
+        icon="people"
         title="No friends yet"
         line={firstName(state.displayName) + " hasn\u2019t added anyone."}
       />
@@ -164,7 +165,7 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
         }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <View className="w-full max-w-[420px] self-center px-4 pt-5">{body}</View>
+        <View className="w-full max-w-[560px] self-center px-4 pt-5">{body}</View>
       </ScrollView>
     </View>
   );

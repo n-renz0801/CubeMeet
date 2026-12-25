@@ -45,9 +45,6 @@ export type CommunityDetail = {
 export type LoadCommunityDetailResult =
   { status: "ok"; detail: CommunityDetail } | { status: "not_found" } | { status: "error" };
 
-export const DETAIL_FAILED_MESSAGE =
-  "Couldn\u2019t load this community. Check your connection and try again.";
-
 // A malformed id would make the database refuse the query, so it is treated as not found.
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

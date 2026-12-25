@@ -1,39 +1,19 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, Text, View } from "react-native";
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { Sheet } from "@/components/ui/sheet";
+import { ErrorBlock, LoadingBlock } from "@/components/ui/state-block";
 import { CommunityEmblem } from "@/features/communities/community-emblem";
+import { colors } from "@/theme/colors";
 
-import { CREATE_PAGE_BG } from "./create-header-backdrop";
 import type { OwnedCommunity } from "./cubemeets-api";
 
-// Plain color strings (icons and styles need them). Same family as the other Create sheets.
-const PRIMARY = "#2457F5";
-const NAVY = "#1B3FB8";
-const INK_BLUE = "#0B1F66";
-const TRACK_FILL = "#E3EAFB";
-const TAG_FILL = "#F5F7FF";
-const TAG_BORDER = "#C3CDEE";
-// The unselected radio ring: about 3.4 to 1 on white, so the mark is visible without color alone
-// (the selected one also carries a check).
+// The unselected radio ring: about 3.4 to 1 on white. The selected one also carries a check.
 const RING = "#7C8DB5";
-const CARD_SHADOW = {
-  boxShadow: "0px 6px 16px rgba(11, 31, 102, 0.08)",
-  borderCurve: "continuous",
-} as const;
-// Corner scale, owner rule 9 Dec 2026: sheet 28, cards 16, nested shapes 10, tiles 12.
-const SHEET_RADIUS = 28;
 
 // The choice: null means Independent (the default), otherwise a community the person owns. Only
 // the owner of a community may attach a Cubemeet to it (decisions section 9).
@@ -61,16 +41,16 @@ function RadioMark({ selected }: { selected: boolean }) {
       className="h-6 w-6 items-center justify-center rounded-full"
       style={{
         borderWidth: 2,
-        borderColor: selected ? PRIMARY : RING,
-        backgroundColor: selected ? PRIMARY : "transparent",
+        borderColor: selected ? colors.primary : RING,
+        backgroundColor: selected ? colors.primary : "transparent",
       }}
     >
-      {selected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+      {selected ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
     </View>
   );
 }
 
-// One single-choice row: the mark, optional leading emblem, the text, optional role tag. The
+// One single-choice row: the mark, optional leading emblem, the text and a line under it. The
 // selected row is tinted and its mark is filled with a check (not color alone).
 function ChoiceRow({
   selected,
@@ -79,7 +59,6 @@ function ChoiceRow({
   onPress,
   leading,
   children,
-  tag,
 }: {
   selected: boolean;
   label: string;
@@ -87,7 +66,6 @@ function ChoiceRow({
   onPress: () => void;
   leading?: ReactNode;
   children: ReactNode;
-  tag?: string;
 }) {
   return (
     <Pressable
@@ -96,7 +74,7 @@ function ChoiceRow({
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       className="min-h-[64px] flex-row items-center gap-3 px-4 py-2.5 active:opacity-80"
-      style={{ backgroundColor: selected ? TRACK_FILL : undefined }}
+      style={{ backgroundColor: selected ? colors.surface : undefined }}
     >
       <RadioMark selected={selected} />
       {leading}
@@ -106,26 +84,12 @@ function ChoiceRow({
         </Text>
         {children}
       </View>
-      {tag ? (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          className="rounded-full px-2.5 py-1"
-          style={{ backgroundColor: TAG_FILL, borderWidth: 1, borderColor: TAG_BORDER }}
-        >
-          <Text className="font-body-medium text-xs" style={{ color: NAVY }}>
-            {tag}
-          </Text>
-        </View>
-      ) : null}
     </Pressable>
   );
 }
 
-// Screen 04b of Phase 5: Community, as a modal bottom sheet over Create Cubemeet (owner picture
-// p5-04b, 9 Dec 2026, session 47). Single choice: "Independent" first and the default, then the
-// person's communities. The sheet keeps the choice when closed; only "Confirm community" hands it
-// to the Community row. No search (working choice, not confirmed). Shell: local state only.
+// Where the Cubemeet belongs: Independent (the default) or a community the person owns. Only
+// "Confirm community" hands the choice back.
 export function CommunitySheet({
   visible,
   initial,
@@ -144,205 +108,63 @@ export function CommunitySheet({
   onClose: () => void;
   onConfirm: (choice: CommunityChoice) => void;
 }) {
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const [choice, setChoice] = useState<CommunityChoice>(initial);
 
   return (
-    <Modal
+    <Sheet
       visible={visible}
-      transparent
-      animationType="slide"
-      statusBarTranslucent
-      onRequestClose={onClose}
+      title="Community"
+      onClose={onClose}
+      footer={<Button label="Confirm community" large onPress={() => onConfirm(choice)} />}
     >
-      <View style={{ flex: 1, backgroundColor: "rgba(11, 31, 102, 0.5)" }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close community"
-          style={StyleSheet.absoluteFill}
-          onPress={onClose}
-        />
-        <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "flex-end" }}>
-          <View
-            style={{
-              backgroundColor: CREATE_PAGE_BG,
-              borderTopLeftRadius: SHEET_RADIUS,
-              borderTopRightRadius: SHEET_RADIUS,
-              paddingBottom: Math.max(insets.bottom, 12) + 8,
-              width: "100%",
-              maxWidth: 460,
-              alignSelf: "center",
-            }}
+      <View accessibilityRole="radiogroup" className="gap-5">
+        <Card>
+          <ChoiceRow
+            selected={choice === null}
+            label="Independent"
+            accessibilityLabel="Independent, not part of any community"
+            onPress={() => setChoice(null)}
           >
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              className="mb-3 mt-2 h-1.5 w-10 self-center rounded-full bg-ink/20"
-            />
-            <View className="flex-row items-center justify-between px-4 pb-1">
-              <Text
-                accessibilityRole="header"
-                className="font-heading-extrabold text-[22px] text-ink"
-              >
-                Community
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                onPress={onClose}
-                className="h-11 w-11 items-center justify-center rounded-full bg-primary/10 active:bg-primary/20"
-              >
-                <Ionicons name="close" size={22} color={NAVY} />
-              </Pressable>
-            </View>
-            <Text className="px-4 pb-3 font-body text-sm text-gray-600">
-              Choose where this Cubemeet belongs. You can change it later.
-            </Text>
+            <Text className="font-body text-sm text-gray-600">Not part of any community.</Text>
+          </ChoiceRow>
+        </Card>
 
-            <ScrollView
-              style={{ maxHeight: height * 0.6 }}
-              contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4 }}
-            >
-              <View accessibilityRole="radiogroup">
-                <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
+        {state === "loading" ? (
+          <LoadingBlock label="Loading your communities" />
+        ) : state === "error" ? (
+          <ErrorBlock
+            title={"Couldn\u2019t load your communities"}
+            line="Check your connection. You can still choose Independent."
+            onRetry={onRetry}
+          />
+        ) : communities.length > 0 ? (
+          <View>
+            <SectionHeading title="Your communities" count={communities.length} />
+            <Card>
+              {communities.map((community, index) => (
+                <View key={community.id}>
+                  {index > 0 ? <View className="ml-[52px] h-px bg-ink/10" /> : null}
                   <ChoiceRow
-                    selected={choice === null}
-                    label="Independent"
-                    accessibilityLabel="Independent, not part of any community"
-                    onPress={() => setChoice(null)}
+                    selected={choice?.id === community.id}
+                    label={community.name}
+                    accessibilityLabel={community.name + ", " + memberText(community.memberCount)}
+                    onPress={() => setChoice({ id: community.id, name: community.name })}
+                    leading={<CommunityEmblem name={community.name} size={44} />}
                   >
-                    <Text numberOfLines={1} className="font-body text-sm text-gray-600">
-                      Not part of any community.
+                    <Text className="font-body text-sm text-gray-600">
+                      {memberText(community.memberCount)}
                     </Text>
                   </ChoiceRow>
                 </View>
-
-                {state === "loading" ? (
-                  <View
-                    style={CARD_SHADOW}
-                    className="mt-5 items-center rounded-2xl bg-card px-4 py-6"
-                  >
-                    <ActivityIndicator color={PRIMARY} />
-                    <Text className="mt-3 font-body text-sm text-gray-600">
-                      Loading your communities
-                    </Text>
-                  </View>
-                ) : state === "error" ? (
-                  <View
-                    style={CARD_SHADOW}
-                    className="mt-5 items-center rounded-2xl bg-card px-4 py-6"
-                  >
-                    <Text
-                      accessibilityRole="header"
-                      className="font-heading-extrabold text-lg"
-                      style={{ color: INK_BLUE }}
-                    >
-                      {"Couldn\u2019t load your communities"}
-                    </Text>
-                    <Text className="mt-1 text-center font-body text-sm text-gray-600">
-                      Check your connection. You can still choose Independent.
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Try again"
-                      onPress={onRetry}
-                      className="mt-3 min-h-11 items-center justify-center rounded-full bg-primary/10 px-5 active:bg-primary/20"
-                    >
-                      <Text className="font-body-medium text-sm text-primary">Try again</Text>
-                    </Pressable>
-                  </View>
-                ) : communities.length > 0 ? (
-                  <>
-                    <View className="mb-2 mt-5 flex-row items-center gap-2 px-1">
-                      <Text
-                        accessibilityRole="header"
-                        className="font-heading-extrabold text-lg text-ink"
-                      >
-                        Your communities
-                      </Text>
-                      <View className="rounded-full bg-primary/10 px-2 py-0.5">
-                        <Text className="font-body-medium text-sm" style={{ color: NAVY }}>
-                          {communities.length}
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
-                      {communities.map((community, index) => (
-                        <View key={community.id}>
-                          {index > 0 ? <View className="ml-[52px] h-px bg-ink/10" /> : null}
-                          <ChoiceRow
-                            selected={choice?.id === community.id}
-                            label={community.name}
-                            accessibilityLabel={
-                              community.name +
-                              ", " +
-                              "Owner" +
-                              ", " +
-                              memberText(community.memberCount)
-                            }
-                            onPress={() => setChoice({ id: community.id, name: community.name })}
-                            leading={<CommunityEmblem name={community.name} size={44} />}
-                            tag="Owner"
-                          >
-                            <Text numberOfLines={1} className="font-body text-sm text-gray-600">
-                              {memberText(community.memberCount)}
-                            </Text>
-                          </ChoiceRow>
-                        </View>
-                      ))}
-                    </View>
-                  </>
-                ) : (
-                  <View
-                    style={CARD_SHADOW}
-                    className="mt-5 items-center rounded-2xl bg-card px-4 py-6"
-                  >
-                    <View
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      className="h-14 w-14 items-center justify-center rounded-xl bg-primary/10"
-                    >
-                      <MaterialCommunityIcons name="account-group-outline" size={30} color={NAVY} />
-                    </View>
-                    <Text
-                      accessibilityRole="header"
-                      className="mt-3 font-heading-extrabold text-lg"
-                      style={{ color: INK_BLUE }}
-                    >
-                      No communities yet
-                    </Text>
-                    <Text className="mt-1 text-center font-body text-sm text-gray-600">
-                      Communities you own show up here. This Cubemeet will be independent.
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </ScrollView>
-
-            <View className="px-4 pt-4">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Confirm community"
-                onPress={() => onConfirm(choice)}
-                style={{ borderRadius: 999, overflow: "hidden" }}
-                className="active:opacity-90"
-              >
-                <LinearGradient
-                  colors={[NAVY, "#2F5FE0"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={{ minHeight: 52, alignItems: "center", justifyContent: "center" }}
-                >
-                  <Text className="font-body-medium text-base" style={{ color: "#FFFFFF" }}>
-                    Confirm community
-                  </Text>
-                </LinearGradient>
-              </Pressable>
-            </View>
+              ))}
+            </Card>
           </View>
-        </View>
+        ) : (
+          <Text className="px-1 font-body text-base text-gray-600">
+            Communities you own show up here.
+          </Text>
+        )}
       </View>
-    </Modal>
+    </Sheet>
   );
 }

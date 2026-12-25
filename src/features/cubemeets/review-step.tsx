@@ -1,448 +1,213 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useState, type ComponentProps } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { CommunityEmblem } from "@/features/communities/community-emblem";
+import { Card, rowDivider } from "@/components/ui/card";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { colors } from "@/theme/colors";
 
-import { formatCommunity, type CommunityChoice } from "./community-sheet";
+import { formatCommunity } from "./community-sheet";
+import { Hairline, InfoRow, dateTileOf } from "./cubemeet-parts";
+import { buildPreview, formatDatesRow } from "./dates-model";
 import { EventIcon } from "./event-icon";
 import { advanceText, type EventPlan } from "./events-rounds-step";
-import { formatName } from "./rounds-api";
-import { Hairline, InfoRow, PillButton, dateTileOf } from "./cubemeet-parts";
-import { buildPreview, formatDatesRow, type DatesValue } from "./dates-model";
 import { locationDetail } from "./location-detail";
-import { formatLocation, type LocationValue } from "./location-sheet";
+import { formatLocation } from "./location-sheet";
+import { formatName } from "./rounds-api";
 import { DEFAULT_SPARES } from "./spares-api";
+import type { CubemeetValues } from "./use-cubemeet-form";
 
-// Plain color strings (icons and styles need them). Same family as the other Create screens.
-const PRIMARY = "#2457F5";
-const NAVY = "#1B3FB8";
-const INK_BLUE = "#0B1F66";
-const ERROR = "#C62828";
-// Pale red behind the error line: the error color on it is about 4.9 to 1.
-const ERROR_FILL = "#FDECEC";
-const NOTE_FILL = "#F5F7FF";
-const NOTICE_FILL = "#E3EAFB";
-const TAG_BORDER = "#C3CDEE";
-// The Upcoming chip: dark purple on pale purple (about 8 to 1), and it carries the word.
-const UPCOMING_FILL = "#EDE9FE";
-const UPCOMING_TEXT = "#4C2FA8";
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
-
-// "creating" is the loading frame (buttons disabled, summary dimmed), "error" the failed frame.
-export type CreatePhase = "ready" | "creating" | "error";
-
-const ERROR_TEXT = "Could not create the Cubemeet. Try again.";
-
-// A group heading: a small primary icon, the heading and an "Edit" action (44 px touch area,
-// spoken as "Edit <heading>"). The style of the headings on the first step.
-function GroupHead({
-  icon,
+// One part of the summary. A tap anywhere on it goes back to the step it comes from.
+function Section({
   title,
-  onEdit,
+  icon,
+  spoken,
   disabled,
+  onEdit,
+  children,
 }: {
-  icon: IconName;
   title: string;
-  onEdit: () => void;
+  icon: "document-text" | "grid";
+  spoken: string;
   disabled: boolean;
+  onEdit: () => void;
+  children: ReactNode;
 }) {
   return (
-    <View className="mb-2 mt-6 flex-row items-center gap-2">
-      <Ionicons name={icon} size={20} color={PRIMARY} />
-      <Text accessibilityRole="header" className="flex-1 font-heading-extrabold text-lg text-ink">
-        {title}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={"Edit " + title}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onEdit}
-        className="min-h-[44px] min-w-[44px] items-end justify-center active:opacity-70"
-      >
-        <Text className="font-body-medium text-sm text-primary">Edit</Text>
-      </Pressable>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title + ". " + spoken}
+      accessibilityHint="Opens this step so you can change it"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onEdit}
+      className={disabled ? "opacity-60" : "active:opacity-80"}
+    >
+      <SectionHeading
+        icon={icon}
+        title={title}
+        right={<Text className="font-body-medium text-base text-primary">Edit</Text>}
+      />
+      <Card>{children}</Card>
+    </Pressable>
   );
 }
 
-// Screen 05 of Phase 5: Review (picture p5-05 and the owner-approved chat mockup, session 48,
-// shell with local state and NO database). The step is the content of the Create screen's scroll
-// area; the header and the step indicator belong to the screen. A hero card leads (cover, the
-// Upcoming chip, the name), then Where and when, Community, a quiet Events and rounds row, the
-// notice and the buttons. Create and Save draft only show a message for now.
+// What an event looks like in one line, and a line for each round that is not the usual one.
+function describeEvent(event: EventPlan): { line: string; notes: string[] } {
+  const count = event.rounds.length;
+  const formats = new Set(event.rounds.map((round) => formatName(round.format)));
+  const mixed = formats.size > 1;
+  const notes = event.rounds.flatMap((round, index) => {
+    const advance = advanceText(event.rounds, index, "All advance");
+    const parts = [
+      mixed ? formatName(round.format) : null,
+      advance.custom ? advance.text : null,
+      round.spares !== DEFAULT_SPARES
+        ? round.spares + (round.spares === 1 ? " spare" : " spares")
+        : null,
+    ].filter((part) => part !== null);
+    return parts.length > 0 ? ["Round " + (index + 1) + ": " + parts.join(", ")] : [];
+  });
+  return {
+    line:
+      count +
+      (count === 1 ? " round, " : " rounds, ") +
+      (mixed ? "mixed formats" : [...formats][0]),
+    notes,
+  };
+}
+
+// The last step before a Cubemeet goes live: everything that was filled in, in two parts.
 export function ReviewStep({
-  name,
-  description,
-  location,
-  dates,
-  community,
-  events,
+  values,
+  disabled,
+  onEditDetails,
   onEditEvents,
-  onEdit,
-  onBack,
-  onSaveDraft,
-  draftPhase,
-  onCreateCubemeet,
-  createPhase,
-  errorMessage,
 }: {
-  name: string;
-  description: string;
-  location: LocationValue;
-  dates: DatesValue;
-  community: CommunityChoice;
-  events: EventPlan[];
+  values: CubemeetValues;
+  // While it is being saved.
+  disabled: boolean;
+  onEditDetails: () => void;
   onEditEvents: () => void;
-  // "Edit" returns to Basic Details; "Back" goes to the step before Review.
-  onEdit: () => void;
-  onBack: () => void;
-  // Save draft: the screen saves (shell: a fake save) and leaves; `draftPhase` is its state.
-  onSaveDraft: () => void;
-  draftPhase: "ready" | "saving" | "error";
-  // Create Cubemeet: the screen saves and publishes; `createPhase` is its state and
-  // `errorMessage` the text of the last failed save (draft or create).
-  onCreateCubemeet: () => void;
-  createPhase: CreatePhase;
-  errorMessage: string | null;
 }) {
-  const insets = useSafeAreaInsets();
-  const creating = createPhase === "creating";
-  const saving = draftPhase === "saving";
-  const [hint, setHint] = useState<string | null>(null);
-  const message = hint ?? errorMessage ?? (createPhase === "error" ? ERROR_TEXT : null);
+  const name = values.name.trim();
+  const description = values.description.trim();
+  const place = formatLocation(values.location);
+  const dates = formatDatesRow(values.dates);
+  const community = formatCommunity(values.community);
+  const events = values.events.map((event) => ({ event, ...describeEvent(event) }));
 
-  const trimmedName = name.trim();
-  const trimmedDescription = description.trim();
-  const locationText = formatLocation(location);
-  const hasLocation = locationText !== "Not specified";
-  const datesRow = formatDatesRow(dates);
-  const hasDates = datesRow.detail !== null;
-  const communityRow = formatCommunity(community);
-  // Scrambles follow the solve format, so only the spares need saying.
-  const usualSpares = events.every((event) =>
-    event.rounds.every((round) => round.spares === DEFAULT_SPARES),
-  );
-  const scrambleNote =
-    "One scramble per solve, plus " +
-    DEFAULT_SPARES +
-    " spares in each round" +
-    (usualSpares ? "." : " unless noted.");
-
-  // How other people see the time: the phone's zone stands in for the viewer, as on the Dates
-  // sheet. A different offset gives the phone's reading; an equal one gives the general note.
-  const preview = buildPreview(dates);
-  let zoneNote: string | null = null;
-  if (preview.kind === "ready") {
-    zoneNote =
-      preview.original !== null
+  // How other people see the time: the phone's zone stands in for the viewer.
+  const preview = buildPreview(values.dates);
+  const zoneNote =
+    preview.kind !== "ready"
+      ? null
+      : preview.original !== null
         ? "On this phone: " + preview.dateLine + ", " + preview.timeLine
         : "People in other time zones see this in their own local time.";
-  }
 
-  function onCreate() {
-    if (trimmedName === "") {
-      setHint("Enter a name to continue.");
-      return;
-    }
-    setHint(null);
-    onCreateCubemeet();
-  }
-
-  function onSaveDraftPress() {
-    setHint(null);
-    onSaveDraft();
-  }
+  const usualSpares = values.events.every((event) =>
+    event.rounds.every((round) => round.spares === DEFAULT_SPARES),
+  );
 
   return (
-    <View className="w-full max-w-[420px] self-center px-4 pb-2">
-      <Text className="mb-3 mt-5 font-body text-sm text-gray-600">
-        Check the details. You can still change them later.
-      </Text>
-
-      <View className={creating ? "opacity-60" : undefined}>
-        {/* The hero card: cover, status chip, name, description and the Edit action. */}
-        <View style={CARD_SHADOW} className="rounded-2xl bg-card">
-          <View style={{ borderRadius: 16, overflow: "hidden" }}>
-            <LinearGradient
-              colors={["#DCE8FF", "#9CC0FF"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{ height: 104, alignItems: "center", justifyContent: "center" }}
-            >
-              <View
-                accessible
-                accessibilityLabel="Cover image, default image"
-                className="items-center justify-center"
-              >
-                <Ionicons name="cube-outline" size={44} color={NAVY} />
-              </View>
-              <View
-                accessible
-                accessibilityLabel="Status: Upcoming"
-                className="absolute left-3 top-3 flex-row items-center gap-1 rounded-full px-2.5 py-1"
-                style={{ backgroundColor: UPCOMING_FILL }}
-              >
-                <Ionicons name="time-outline" size={14} color={UPCOMING_TEXT} />
-                <Text className="font-body-medium text-sm" style={{ color: UPCOMING_TEXT }}>
-                  Upcoming
-                </Text>
-              </View>
-            </LinearGradient>
-            <View className="flex-row items-start gap-3 px-4 pb-4 pt-3.5">
-              <View className="flex-1">
-                {trimmedName !== "" ? (
-                  <Text
-                    numberOfLines={3}
-                    className="font-heading-extrabold text-[22px] leading-7 text-ink"
-                  >
-                    {trimmedName}
-                  </Text>
-                ) : (
-                  <Text className="font-heading-extrabold text-[22px] leading-7 text-gray-600">
-                    Untitled Cubemeet
-                  </Text>
-                )}
-                {trimmedDescription !== "" ? (
-                  <Text numberOfLines={3} className="mt-1 font-body text-sm text-gray-600">
-                    {trimmedDescription}
-                  </Text>
-                ) : null}
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Edit details"
-                accessibilityState={{ disabled: creating }}
-                disabled={creating}
-                onPress={onEdit}
-                className="min-h-[44px] flex-row items-center gap-1.5 bg-primary/10 px-4 active:bg-primary/20"
-                style={{ borderRadius: 10, borderCurve: "continuous" }}
-              >
-                <Ionicons name="pencil-outline" size={16} color={PRIMARY} />
-                <Text className="font-body-medium text-sm text-primary">Edit</Text>
-              </Pressable>
-            </View>
+    <View className="gap-6">
+      <Section
+        title="Details"
+        icon="document-text"
+        spoken={[name, description, dates.title, dates.detail, place, community.value]
+          .filter(Boolean)
+          .join(", ")}
+        disabled={disabled}
+        onEdit={onEditDetails}
+      >
+        <View className="px-4 pb-1 pt-4">
+          <Text className="font-heading-extrabold text-[22px] leading-7 text-ink">
+            {name === "" ? "Untitled Cubemeet" : name}
+          </Text>
+          {description !== "" ? (
+            <Text numberOfLines={3} className="mt-1 font-body text-base text-gray-600">
+              {description}
+            </Text>
+          ) : null}
+          <View className="mt-1">
+            <InfoRow
+              icon="calendar"
+              tile={dateTileOf(values.dates)}
+              main={dates.detail === null ? "No dates yet" : dates.title}
+              detail={dates.detail}
+              muted={dates.detail === null}
+            />
+            {zoneNote ? (
+              <Text className="mb-3 font-body text-sm text-gray-600">{zoneNote}</Text>
+            ) : null}
+            <Hairline />
+            <InfoRow
+              icon={values.location.type === "online" ? "link" : "location"}
+              main={values.location.type === "none" ? "No location yet" : place}
+              detail={locationDetail(values.location)}
+              muted={values.location.type === "none"}
+            />
+            <Hairline />
+            <InfoRow icon="people" main={community.value} detail={community.detail} />
           </View>
         </View>
+      </Section>
 
-        <GroupHead icon="location" title="Where and when" onEdit={onEdit} disabled={creating} />
-        <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-1">
-          {!hasLocation && !hasDates ? (
-            <InfoRow icon="calendar-outline" main="Not set" muted />
-          ) : null}
-          {hasDates ? (
-            <InfoRow
-              icon="calendar-outline"
-              tile={dateTileOf(dates)}
-              main={datesRow.title}
-              detail={datesRow.detail}
-            />
-          ) : null}
-          {hasDates && hasLocation ? <Hairline /> : null}
-          {hasLocation ? (
-            <InfoRow
-              icon={location.type === "online" ? "link-outline" : "location-outline"}
-              main={locationText}
-              detail={locationDetail(location)}
-            />
-          ) : null}
-          {hasDates && zoneNote ? (
-            <View
-              className="mb-3 flex-row items-start gap-2 px-3 py-2.5"
-              style={{ backgroundColor: NOTE_FILL, borderRadius: 10, borderCurve: "continuous" }}
-            >
-              <Ionicons name="earth-outline" size={18} color={NAVY} style={{ marginTop: 1 }} />
-              <Text className="flex-1 font-body text-sm text-gray-600">{zoneNote}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        <GroupHead icon="people" title="Community" onEdit={onEdit} disabled={creating} />
-        <View
-          style={CARD_SHADOW}
-          className="min-h-[68px] flex-row items-center gap-3 rounded-2xl bg-card px-4 py-3"
-        >
-          {community === null ? (
-            <>
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                className="h-11 w-11 items-center justify-center rounded-[10px] bg-primary/10"
-              >
-                <Ionicons name="people-outline" size={22} color={PRIMARY} />
-              </View>
-              <View className="flex-1">
-                <Text className="font-body-medium text-base text-ink">Independent</Text>
-                <Text className="font-body text-sm text-gray-600">Not part of any community</Text>
-              </View>
-            </>
-          ) : (
-            <>
-              <CommunityEmblem name={communityRow.value} size={44} />
-              <Text numberOfLines={2} className="flex-1 font-body-medium text-base text-ink">
-                {communityRow.value}
-              </Text>
-              <View
-                accessible
-                accessibilityLabel={"Your role: " + communityRow.detail}
-                className="rounded-full px-2.5 py-1"
-                style={{ backgroundColor: NOTE_FILL, borderWidth: 1, borderColor: TAG_BORDER }}
-              >
-                <Text className="font-body-medium text-xs" style={{ color: NAVY }}>
-                  {communityRow.detail}
-                </Text>
-              </View>
-            </>
-          )}
-        </View>
-
-        <GroupHead
-          icon="grid"
+      <View className="gap-2">
+        <Section
           title="Events and rounds"
+          icon="grid"
+          spoken={
+            events.length === 0
+              ? "None yet. You can add them later."
+              : events
+                  .map(({ event, line, notes }) => [event.name, line, ...notes].join(", "))
+                  .join(". ")
+          }
+          disabled={disabled}
           onEdit={onEditEvents}
-          disabled={creating}
-        />
-        {events.length > 0 ? (
-          <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4">
-            {events.map((event, position) => {
-              const count = event.rounds.length;
-              const formats = new Set(event.rounds.map((round) => formatName(round.format)));
-              const mixed = formats.size > 1;
-              const format = mixed ? "Mixed formats" : [...formats][0];
-              // Extra lines only for what differs from the usual round.
-              const notes = event.rounds.flatMap((round, index) => {
-                const advance = advanceText(event.rounds, index, "All advance");
-                const parts = [
-                  mixed ? formatName(round.format) : null,
-                  advance.custom ? advance.text : null,
-                  round.spares !== DEFAULT_SPARES
-                    ? round.spares + (round.spares === 1 ? " spare" : " spares")
-                    : null,
-                ].filter((part) => part !== null);
-                return parts.length > 0
-                  ? [{ round: "Round " + (index + 1), text: parts.join(", ") }]
-                  : [];
-              });
-              const rounds = count + (count === 1 ? " round" : " rounds");
-
-              return (
-                <View
-                  key={event.code}
-                  accessible
-                  accessibilityLabel={[
-                    event.name,
-                    rounds,
-                    format,
-                    ...notes.map((note) => note.round + ": " + note.text),
-                  ].join(", ")}
-                  className="flex-row items-start gap-3"
-                >
-                  <View
-                    className="mt-3 h-[40px] w-[40px] items-center justify-center bg-primary/10"
-                    style={{ borderRadius: 10, borderCurve: "continuous" }}
-                  >
-                    <EventIcon code={event.code} size={22} color={PRIMARY} hidden />
-                  </View>
-                  <View
-                    className={
-                      position === 0 ? "flex-1 py-3" : "flex-1 border-t border-ink/[0.08] py-3"
-                    }
-                  >
-                    <View className="flex-row items-center gap-3">
-                      <View className="flex-1">
-                        <Text className="font-body-semibold text-base text-ink">{event.name}</Text>
-                        <Text className="font-body text-sm text-gray-600">{format}</Text>
-                      </View>
-                      <Text className="font-body-medium text-sm text-ink">{rounds}</Text>
-                    </View>
-                    {notes.length > 0 ? (
-                      <View className="mt-2 gap-1">
-                        {notes.map((note) => (
-                          <View key={note.round} className="flex-row gap-2">
-                            <Text className="min-w-[60px] font-body text-sm text-gray-600">
-                              {note.round}
-                            </Text>
-                            <Text className="flex-1 font-body-medium text-sm text-primary">
-                              {note.text}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        ) : (
-          <View style={CARD_SHADOW} className="rounded-2xl bg-card px-4 py-4">
-            <Text className="font-body text-base text-gray-600">
+        >
+          {events.length === 0 ? (
+            <Text className="p-4 font-body text-base text-gray-600">
               None yet. You can add them later.
             </Text>
-          </View>
-        )}
+          ) : (
+            events.map(({ event, line, notes }, index) => (
+              <View
+                key={event.code}
+                className={"flex-row items-start gap-3 px-4 py-3" + rowDivider(index === 0)}
+              >
+                <View className="pt-1">
+                  <EventIcon code={event.code} size={24} color={colors.primary} hidden />
+                </View>
+                <View className="flex-1">
+                  <Text className="font-body-medium text-base text-ink">{event.name}</Text>
+                  <Text className="font-body text-sm text-gray-600">{line}</Text>
+                  {notes.map((note) => (
+                    <Text key={note} className="font-body text-sm text-gray-600">
+                      {note}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            ))
+          )}
+        </Section>
         {events.length > 0 ? (
-          <Text className="mt-2 px-1 font-body text-sm text-gray-600">{scrambleNote}</Text>
+          <Text className="px-1 font-body text-sm text-gray-600">
+            {"One scramble per solve, plus " +
+              DEFAULT_SPARES +
+              " spares in each round" +
+              (usualSpares ? "." : " unless noted.")}
+          </Text>
         ) : null}
       </View>
 
-      <View
-        className="mt-5 flex-row items-start gap-2.5 px-3 py-3"
-        style={{ backgroundColor: NOTICE_FILL, borderRadius: 10, borderCurve: "continuous" }}
-      >
-        <Ionicons name="rocket-outline" size={20} color={NAVY} style={{ marginTop: 1 }} />
-        <Text className="flex-1 font-body text-sm" style={{ color: INK_BLUE }}>
-          Your Cubemeet goes live right away as Upcoming. Everyone signed in can find it.
-        </Text>
-      </View>
-
-      {message ? (
-        <View
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          className="mt-3 flex-row items-center gap-2 px-3 py-2.5"
-          style={{ backgroundColor: ERROR_FILL, borderRadius: 10, borderCurve: "continuous" }}
-        >
-          <Ionicons name="alert-circle" size={20} color={ERROR} />
-          <Text className="flex-1 font-body text-sm" style={{ color: ERROR }}>
-            {message}
-          </Text>
-        </View>
-      ) : null}
-
-      <View className="mt-4 gap-2" style={{ marginBottom: Math.max(insets.bottom, 12) }}>
-        <PillButton
-          label={creating ? "Creating\u2026" : "Create Cubemeet"}
-          onPress={onCreate}
-          variant="primary"
-          icon="checkmark-circle-outline"
-          loading={creating}
-          disabled={saving}
-        />
-        <View className="flex-row gap-2">
-          <PillButton
-            label="Back"
-            onPress={onBack}
-            variant="tonal"
-            icon="arrow-back"
-            disabled={creating || saving}
-            grow
-          />
-          <PillButton
-            label={saving ? "Saving\u2026" : "Save draft"}
-            onPress={onSaveDraftPress}
-            variant="tonal"
-            loading={saving}
-            disabled={creating}
-            grow
-          />
-        </View>
-      </View>
+      <Text className="px-1 font-body text-base leading-6 text-ink">
+        Your Cubemeet goes live right away as Upcoming. Everyone signed in can find it. You can
+        still change it later.
+      </Text>
     </View>
   );
 }

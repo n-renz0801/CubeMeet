@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Children, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Children, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { avatarInitial } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { avatarUrl } from "@/features/auth/avatar-api";
 
 import { loadPendingInvitations, withdrawCommunityInvitation } from "./community-invitations-api";
@@ -27,8 +29,6 @@ import {
 const INK = "#151A24";
 const PRIMARY = "#2457F5";
 const GRAY_200 = "#E5E7EB";
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
 
 type CommunityPeopleProps = {
   communityId: string;
@@ -122,7 +122,7 @@ export function CommunityPeople({
 
   if (state.status === "error") {
     return (
-      <View className="mt-8">
+      <View>
         <FormError message={PEOPLE_FAILED_MESSAGE} />
         <View className="mt-4">
           <Button label="Try again" variant="tonal" onPress={retry} />
@@ -141,16 +141,12 @@ export function CommunityPeople({
   const anyBusy = busy !== null;
 
   return (
-    <View>
-      {actionError ? (
-        <View className="mt-4">
-          <FormError message={actionError} />
-        </View>
-      ) : null}
+    <View className="gap-6">
+      {actionError ? <FormError message={actionError} /> : null}
 
       {requests.length > 0 ? (
-        <>
-          <SectionTitle title="Join requests" count={requests.length} icon="person-add-outline" />
+        <View>
+          <SectionHeading title="Join requests" count={requests.length} icon="person-add" />
           <PeopleGroup>
             {requests.map((person) => {
               const rowKind = busy?.userId === person.userId ? busy.kind : null;
@@ -193,12 +189,12 @@ export function CommunityPeople({
               );
             })}
           </PeopleGroup>
-        </>
+        </View>
       ) : null}
 
       {invited.length > 0 ? (
-        <>
-          <SectionTitle title="Invited" count={invited.length} icon="send-outline" />
+        <View>
+          <SectionHeading title="Invited" count={invited.length} icon="send" />
           <PeopleGroup>
             {invited.map((person) => {
               const withdrawing = busy?.userId === person.userId && busy.kind === "withdraw";
@@ -233,111 +229,83 @@ export function CommunityPeople({
               );
             })}
           </PeopleGroup>
-        </>
+        </View>
       ) : null}
 
-      <SectionTitle title="Members" count={memberCount} icon="people-outline" />
-      <PeopleGroup>
-        {ordered.map((person) => {
-          const isOwnerRow = person.userId === ownerId;
-          const expanded = expandedId === person.userId;
-          const controls = isOwner && !isOwnerRow;
-          const removing = busy?.userId === person.userId && busy.kind === "remove";
+      <View>
+        <SectionHeading title="Members" count={memberCount} icon="people" />
+        <PeopleGroup>
+          {ordered.map((person) => {
+            const isOwnerRow = person.userId === ownerId;
+            const expanded = expandedId === person.userId;
+            const controls = isOwner && !isOwnerRow;
+            const removing = busy?.userId === person.userId && busy.kind === "remove";
 
-          let trailing: ReactNode = null;
-          if (isOwnerRow) {
-            trailing = <OwnerTag />;
-          } else if (controls && expanded) {
-            trailing = (
-              <View className="flex-row items-center gap-1">
+            let trailing: ReactNode = null;
+            if (isOwnerRow) {
+              trailing = <OwnerTag />;
+            } else if (controls && expanded) {
+              trailing = (
+                <View className="flex-row items-center gap-1">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${person.displayName} from community`}
+                    accessibilityState={{ disabled: anyBusy, busy: removing }}
+                    disabled={anyBusy}
+                    onPress={() =>
+                      void perform({ userId: person.userId, kind: "remove" }, () =>
+                        removeCommunityMember(communityId, person.userId),
+                      )
+                    }
+                    className="h-11 justify-center rounded-lg bg-error/10 px-4 active:bg-error/20"
+                  >
+                    <Text className="font-body-medium text-base text-error">
+                      {removing ? "Removing\u2026" : "Remove"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel"
+                    accessibilityState={{ disabled: anyBusy }}
+                    disabled={anyBusy}
+                    onPress={() => setExpandedId(null)}
+                    className="h-11 justify-center rounded-lg px-3 active:bg-ink/10"
+                  >
+                    <Text className="font-body-medium text-base text-primary">Cancel</Text>
+                  </Pressable>
+                </View>
+              );
+            } else if (controls) {
+              trailing = (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${person.displayName} from community`}
-                  accessibilityState={{ disabled: anyBusy, busy: removing }}
+                  accessibilityLabel={`More options for ${person.displayName}`}
+                  accessibilityState={{ expanded: false, disabled: anyBusy }}
                   disabled={anyBusy}
-                  onPress={() =>
-                    void perform({ userId: person.userId, kind: "remove" }, () =>
-                      removeCommunityMember(communityId, person.userId),
-                    )
-                  }
-                  className="h-11 justify-center rounded-lg bg-error/10 px-4 active:bg-error/20"
+                  onPress={() => {
+                    setActionError(null);
+                    setExpandedId(person.userId);
+                  }}
+                  className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
                 >
-                  <Text className="font-body-medium text-base text-error">
-                    {removing ? "Removing\u2026" : "Remove"}
-                  </Text>
+                  <Ionicons name="ellipsis-horizontal" size={22} color={INK} />
                 </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                  accessibilityState={{ disabled: anyBusy }}
-                  disabled={anyBusy}
-                  onPress={() => setExpandedId(null)}
-                  className="h-11 justify-center rounded-lg px-3 active:bg-ink/10"
-                >
-                  <Text className="font-body-medium text-base text-primary">Cancel</Text>
-                </Pressable>
-              </View>
-            );
-          } else if (controls) {
-            trailing = (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`More options for ${person.displayName}`}
-                accessibilityState={{ expanded: false, disabled: anyBusy }}
-                disabled={anyBusy}
-                onPress={() => {
-                  setActionError(null);
-                  setExpandedId(person.userId);
-                }}
-                className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
-              >
-                <Ionicons name="ellipsis-horizontal" size={22} color={INK} />
-              </Pressable>
-            );
-          }
+              );
+            }
 
-          return (
-            <PersonItem
-              key={person.userId}
-              person={person}
-              isOwnerRow={isOwnerRow}
-              interactive={controls}
-              expanded={expanded}
-              trailing={trailing}
-              onOpen={() => openProfile(person.userId)}
-            />
-          );
-        })}
-      </PeopleGroup>
-    </View>
-  );
-}
-
-// A section title (approved design p3e-01): ONE small blue icon, the title in 18 px extrabold and
-// a gray count pill, 32 px above it. The icon and the pill are decoration; the title is the header.
-function SectionTitle({ title, count, icon }: { title: string; count: number; icon: IconName }) {
-  return (
-    <View className="mb-3 mt-8 flex-row items-center">
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Ionicons name={icon} size={22} color={PRIMARY} />
-      </View>
-      <Text
-        accessibilityRole="header"
-        className="ml-2 font-heading-extrabold text-[18px] leading-6 text-ink"
-      >
-        {title}
-      </Text>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="ml-2 min-w-[28px] items-center rounded-full bg-gray-200 px-2 py-0.5"
-      >
-        <Text
-          className="font-body-semibold text-sm text-ink"
-          style={{ fontVariant: ["tabular-nums"] }}
-        >
-          {count.toLocaleString("en-US")}
-        </Text>
+            return (
+              <PersonItem
+                key={person.userId}
+                person={person}
+                isOwnerRow={isOwnerRow}
+                interactive={controls}
+                expanded={expanded}
+                trailing={trailing}
+                onOpen={() => openProfile(person.userId)}
+              />
+            );
+          })}
+        </PeopleGroup>
       </View>
     </View>
   );
@@ -349,7 +317,7 @@ function PeopleGroup({ children }: { children: ReactNode }) {
   const items = Children.toArray(children);
 
   return (
-    <View className="overflow-hidden rounded-2xl bg-card">
+    <View className="overflow-hidden rounded-2xl bg-card" style={CARD_SHADOW}>
       {items.map((item, index) => (
         <View key={index}>
           {index > 0 ? <View className="ml-[72px] h-px bg-ink/[0.08]" /> : null}
@@ -490,7 +458,7 @@ function RoundButton({
 // A static gray group in the shape of the real one (no pulse, like the detail card skeleton).
 function PeopleSkeleton() {
   return (
-    <View accessible accessibilityLabel="Loading members" className="mt-8">
+    <View accessible accessibilityLabel="Loading members">
       <View className="h-6 w-32 rounded-lg" style={{ backgroundColor: GRAY_200 }} />
       <View className="mt-3 overflow-hidden rounded-2xl bg-card">
         {[0, 1, 2].map((index) => (

@@ -1,14 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -20,8 +13,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/components/ui/button";
 import { GradientHeader, HEADER_OVERLAP } from "@/components/ui/gradient-header";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useSession } from "@/features/auth/auth-provider";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
 
@@ -33,6 +26,7 @@ import {
   type Person,
   type SearchResult,
 } from "./friends-list-api";
+import { groupByLetter } from "./group-by-letter";
 import { runFriendAction, type FriendAction, type Relationship } from "./people-api";
 import { FriendRow, ReceivedRow, SearchRow, SentRow } from "./people-rows";
 
@@ -40,7 +34,6 @@ import { FriendRow, ReceivedRow, SearchRow, SentRow } from "./people-rows";
 // spinner and the placeholder need plain color strings).
 const PRIMARY = "#2457F5";
 const NAVY = "#1B3FB8";
-const ERROR = "#C62828";
 const INK = "#151A24";
 // Placeholder gray on the white field: about 4.8 to 1.
 const PLACEHOLDER = "#6B7280";
@@ -51,8 +44,6 @@ const PILL_FILL = "rgba(11,31,102,0.30)";
 const FOCUS_RING = "rgba(255,255,255,0.6)";
 const SEARCH_DELAY_MS = 300;
 const MIN_SEARCH_LENGTH = 2;
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
 
 // The lists are stored with the user they belong to, so after a sign-out and a sign-in as someone
 // else the old lists are never shown.
@@ -77,76 +68,6 @@ function withRelationship(
       ),
     },
   };
-}
-
-// "A", "B", ... by the first letter of the display name; names that start with a digit, a symbol
-// or an emoji go under "#", which comes last.
-function letterOf(name: string): string {
-  const first = Array.from(name.trim())[0] ?? "";
-  return /\p{L}/u.test(first) ? first.toLocaleUpperCase() : "#";
-}
-
-export function groupByLetter(people: Person[]): { letter: string; people: Person[] }[] {
-  const groups = new Map<string, Person[]>();
-  for (const person of people) {
-    const letter = letterOf(person.displayName);
-    const list = groups.get(letter);
-    if (list) list.push(person);
-    else groups.set(letter, [person]);
-  }
-  return Array.from(groups.entries())
-    .map(([letter, list]) => ({ letter, people: list }))
-    .sort((a, b) => {
-      if (a.letter === "#") return 1;
-      if (b.letter === "#") return -1;
-      return a.letter.localeCompare(b.letter);
-    });
-}
-
-// A short state on the sheet itself (empty, nothing found, hint, error): centered, no card.
-export function StateBlock({
-  icon,
-  title,
-  line,
-  children,
-}: {
-  icon?: IconName;
-  title?: string;
-  line?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <View className="items-center px-6 py-8">
-      {icon ? <Ionicons name={icon} size={28} color={PRIMARY} /> : null}
-      {title ? (
-        <Text className="mt-2 text-center font-heading text-xl text-ink">{title}</Text>
-      ) : null}
-      {line ? (
-        <Text
-          className={(title ? "mt-1" : "mt-2") + " text-center font-body text-base text-gray-600"}
-        >
-          {line}
-        </Text>
-      ) : null}
-      {children}
-    </View>
-  );
-}
-
-export function ErrorBlock({ onRetry }: { onRetry: () => void }) {
-  return (
-    <StateBlock>
-      <View className="flex-row items-center gap-2">
-        <Ionicons name="alert-circle-outline" size={20} color={ERROR} />
-        <Text accessibilityRole="alert" className="font-body text-base text-error">
-          {"Couldn't load. Try again."}
-        </Text>
-      </View>
-      <View className="mt-4 w-40">
-        <Button label="Try again" variant="tonal" onPress={onRetry} />
-      </View>
-    </StateBlock>
-  );
 }
 
 function SegmentButton({
@@ -385,7 +306,7 @@ export function FriendsScreen() {
     );
   } else if (searching) {
     if (trimmed.length < MIN_SEARCH_LENGTH) {
-      body = <StateBlock icon="text-outline" line="Type 2 or more letters." />;
+      body = <StateBlock icon="text" line="Type 2 or more letters." />;
     } else if (settled === null) {
       body = (
         <StateBlock>
@@ -396,7 +317,7 @@ export function FriendsScreen() {
     } else if (!settled.ok) {
       body = <ErrorBlock onRetry={handleSearchRetry} />;
     } else if (settled.people.length === 0) {
-      body = <StateBlock icon="search-outline" title="No one found" line="Try a shorter name." />;
+      body = <StateBlock icon="search" title="No one found" line="Try a shorter name." />;
     } else {
       body = (
         <View className="overflow-hidden rounded-[20px] bg-card">
@@ -515,11 +436,7 @@ export function FriendsScreen() {
           All friends
         </Text>
         {friends.length === 0 ? (
-          <StateBlock
-            icon="person-add-outline"
-            title="No friends yet"
-            line="Search to add your first."
-          />
+          <StateBlock icon="person-add" title="No friends yet" line="Search to add your first." />
         ) : (
           groupByLetter(friends).map((group) => (
             <View key={group.letter}>
@@ -597,7 +514,7 @@ export function FriendsScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View className="w-full max-w-[420px] self-center px-4 pt-5">
+        <View className="w-full max-w-[560px] self-center px-4 pt-5">
           {actionError ? (
             <Text accessibilityRole="alert" className="mb-3 px-1 font-body text-sm text-error">
               {actionError}

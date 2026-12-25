@@ -702,7 +702,7 @@ isOneToOne: false
             }[]
                            },
 "list_cubemeets":
-{ Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
+{ Args: { "p_community_id"?: string,"p_limit"?: number,"p_mine"?: boolean,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
               "community_id": string,"community_name": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_count": number,"event_names": (string)[],"going_count": number,"id": string,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string
             }[]
                            },

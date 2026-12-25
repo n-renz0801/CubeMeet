@@ -9,10 +9,10 @@ insert into public.profiles (id, username, display_name, terms_accepted_version)
 
 -- Permissions (as the test owner)
 select is(
-  has_function_privilege('anon', 'public.list_cubemeets(text,text,integer,integer)', 'execute'),
+  has_function_privilege('anon', 'public.list_cubemeets(text,text,integer,integer,boolean,uuid)', 'execute'),
   false, 'anon cannot execute list_cubemeets');
 select is(
-  has_function_privilege('authenticated', 'public.list_cubemeets(text,text,integer,integer)', 'execute'),
+  has_function_privilege('authenticated', 'public.list_cubemeets(text,text,integer,integer,boolean,uuid)', 'execute'),
   true, 'authenticated can execute list_cubemeets');
 
 -- Signed out (anon)

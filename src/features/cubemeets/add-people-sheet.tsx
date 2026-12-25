@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { Card } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form-error";
+import { PersonRow } from "@/components/ui/person-row";
+import { Sheet } from "@/components/ui/sheet";
+import { LoadingBlock, StateBlock } from "@/components/ui/state-block";
 
 import { addRoundEntry, fetchAddable, type Addable } from "./round-entries-api";
-import { BottomSheet } from "./rounds-parts";
 
 // Organizers add people who registered for the round's event (Phase 8 slice 8c). A person leaves
 // the list once added, and the Round screen reads again.
@@ -59,62 +61,35 @@ export function AddPeopleSheet({
   }
 
   return (
-    <BottomSheet
-      visible
-      title="Add people"
-      closeLabel="Close add people"
-      onClose={onClose}
-      footer={<Button label="Done" onPress={onClose} />}
-    >
-      {people === null && message === "" ? (
-        <Text accessibilityLiveRegion="polite" className="py-4 text-center font-body text-gray-600">
-          {"Loading people\u2026"}
-        </Text>
-      ) : null}
-      {people !== null && people.length === 0 ? (
-        <Text className="py-4 text-center font-body text-base text-gray-600">
-          Everyone registered for this event is already in the round.
-        </Text>
-      ) : null}
-      {people !== null && people.length > 0 ? (
-        <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
-          {people.map((person, index) => (
-            <View
-              key={person.id}
-              className={
-                "min-h-[68px] flex-row items-center gap-3 px-4 py-3" +
-                (index === 0 ? "" : " border-t border-ink/[0.08]")
-              }
-            >
-              <Avatar name={person.name} path={person.avatarPath} size={40} />
-              <View className="flex-1">
-                <Text numberOfLines={1} className="font-body-medium text-base text-ink">
-                  {person.name}
-                </Text>
-                {person.username === "" ? null : (
-                  <Text numberOfLines={1} className="font-body text-sm text-gray-600">
-                    {"@" + person.username}
-                  </Text>
-                )}
-              </View>
-              <View className="w-24">
-                <Button
-                  label="Add"
-                  variant="tonal"
-                  loading={busyId === person.id}
-                  disabled={busyId !== null}
-                  onPress={() => add(person)}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {message !== "" ? (
-        <Text accessibilityLiveRegion="polite" className="mt-2 font-body text-sm text-error">
-          {message}
-        </Text>
-      ) : null}
-    </BottomSheet>
+    <Sheet visible title="Add people" onClose={onClose}>
+      <View className="gap-3">
+        {message !== "" ? <FormError message={message} /> : null}
+        {people === null && message === "" ? <LoadingBlock label="Loading people" /> : null}
+        {people !== null && people.length === 0 ? (
+          <StateBlock line="Everyone registered for this event is already in the round." />
+        ) : null}
+        {people !== null && people.length > 0 ? (
+          <Card>
+            {people.map((person, index) => (
+              <PersonRow
+                key={person.id}
+                person={person}
+                isFirst={index === 0}
+                right={
+                  <Button
+                    label="Add"
+                    variant="tonal"
+                    accessibilityLabel={"Add " + person.name + " to this round"}
+                    loading={busyId === person.id}
+                    disabled={busyId !== null && busyId !== person.id}
+                    onPress={() => add(person)}
+                  />
+                }
+              />
+            ))}
+          </Card>
+        ) : null}
+      </View>
+    </Sheet>
   );
 }

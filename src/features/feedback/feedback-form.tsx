@@ -6,7 +6,7 @@ import { AccessibilityInfo, Image, Pressable, Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
-import { SheetHeading } from "@/components/ui/gradient-screen";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { TextField } from "@/components/ui/text-field";
 import {
   MAX_SCREENSHOTS,
@@ -92,7 +92,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
   return (
     <View className="gap-8">
       <View>
-        <SheetHeading icon="pricetag" title="Category" />
+        <SectionHeading icon="pricetag" title="Category" />
         <Card>
           <View accessibilityRole="radiogroup">
             {CATEGORIES.map((item, index) => {
@@ -130,7 +130,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
       </View>
 
       <View>
-        <SheetHeading icon="create" title="Details" />
+        <SectionHeading icon="create" title="Details" />
         <Card>
           <View className="gap-4 p-4">
             <TextField
@@ -166,7 +166,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
       </View>
 
       <View>
-        <SheetHeading icon="images" title="Screenshots" />
+        <SectionHeading icon="images" title="Screenshots" />
         <Card>
           <View className="p-4">
             <View className="flex-row flex-wrap gap-2">

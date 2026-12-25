@@ -100,7 +100,7 @@ Creators and organizers may participate without receiving ranking or results adv
 - Transfers do not expire. The original creator can withdraw a pending transfer.
 - Declines and withdrawals are recorded in Activity History. The creator can initiate another transfer later.
 ### 5.5 Creation workflow
-Steps: 1. Basic Details, 2. Events, 3. Rounds, 4. Review.
+Steps: 1. Details, 2. Events (with their rounds), 3. Review.
 - Only the Cubemeet name is required. Other details: description, location, start and end dates, cover image.
 - Drafts: saved only when the creator chooses Save draft (no autosave; leaving with unsaved values asks first); allow multiple drafts; the creator can resume drafts at the step they were on when saved; only the creator can access and delete their drafts.
 - Completing creation immediately activates the Cubemeet. No separate publishing step or unpublished status.

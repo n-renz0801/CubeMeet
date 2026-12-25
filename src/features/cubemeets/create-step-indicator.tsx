@@ -10,11 +10,10 @@ const DIM_BORDER = "#C3D2F5";
 
 const CIRCLE = 32;
 
-// The three creation steps. The indicator is not tappable: the flow moves with Next and Back only
-// (Claude's design choice, session 43, not yet confirmed by the owner).
+// The three creation steps. The indicator is not tappable: the flow moves with Next and Back only.
 export const CREATE_STEPS = [
-  { key: "details", label: "Basic details" },
-  { key: "events", label: "Events and rounds" },
+  { key: "details", label: "Details" },
+  { key: "events", label: "Events" },
   { key: "review", label: "Review" },
 ] as const;
 
