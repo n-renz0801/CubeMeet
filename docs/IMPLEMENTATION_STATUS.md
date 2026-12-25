@@ -22,10 +22,10 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Tests: 1485 pgTAP tests passing (local); typecheck and lint clean (26 Dec 2026).
 
 ## Current state (session 87, 25 Dec 2026)
-- Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: all 5 phases built, one commit each; the facts are in `docs/redesign-handoff.md`. Review score C+ to A (own rerun, not a second opinion). Not merged, not pushed.
+- Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: all 5 phases built, one commit each; the facts are in `docs/redesign-handoff.md`. Review score C+ to A (own rerun, not a second opinion). On GitHub as its own branch, not merged.
 - After phase 5 (owner, 26 Dec): times typed as 1234 = 12.34, Upcoming Cubemeets and rounds locked, page of an Ongoing Cubemeet built around its rounds, menus replaced by visible icons.
 - Git: the simplification is committed on `main` (`cc954fa`); `a.out` stays untracked.
-- Hosted: up to date through `20261225100000`. **`20261226120000_lock_upcoming_rounds` is NOT on hosted yet: push it before trying the app on a phone.**
+- Hosted: up to date through `20261226120000` (pushed 26 Dec).
 - NEXT: owner tries all 5 phases on his phone (restart Metro first: `npx expo start -c`), then fixes, then merge. After that: PRD section 21 (Future updates).
 
 ## Not verified (one list; do not repeat per session)

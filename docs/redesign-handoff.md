@@ -4,9 +4,9 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 
 ## Where things stand
 
-- Branch `redesign/scoreboard`, local only. Not pushed, not merged. `main` is untouched at `cc954fa`.
+- Branch `redesign/scoreboard`, pushed to GitHub on 26 Dec. Not merged. `main` is untouched at `cc954fa`.
 - `7f749b6` is phase 1, `956bac5` is phase 2, `e348d01` is phase 3, `37b59ae` is phase 4, and phase 5 is the commit after it. All five are built.
-- After phase 5, one more commit at his request: `1234` types 12.34, Upcoming Cubemeets and rounds are locked in the database (`20261226120000`, not on hosted yet), the page of an Ongoing Cubemeet is built around its rounds (`ongoing-cubemeet.tsx`, `use-round-panel.tsx`), and every "..." menu became visible icons (`action-bar.tsx`). `ActionMenu` is gone.
+- After phase 5, one more commit at his request: `1234` types 12.34, Upcoming Cubemeets and rounds are locked in the database (`20261226120000`, on hosted since 26 Dec), the page of an Ongoing Cubemeet is built around its rounds (`ongoing-cubemeet.tsx`, `use-round-panel.tsx`), and every "..." menu became visible icons (`action-bar.tsx`). `ActionMenu` is gone.
 - Nothing is uncommitted except the untracked `a.out` (leave that one alone).
 - Renz has given no verdict yet: he chose to finish every phase first and then try them all on his phone. **Start the next session by asking what he found.**
 
