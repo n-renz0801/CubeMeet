@@ -61,7 +61,7 @@ export function OwnershipSection({ cubemeetId }: { cubemeetId: string }) {
                 <Text numberOfLines={3} className="font-body-medium text-base text-ink">
                   {"Offer sent to " + offer.to.name}
                 </Text>
-                <Text className="font-body text-sm leading-5 text-muted">
+                <Text className="font-body text-sm text-muted">
                   {(now === 0 ? "" : "Sent " + savedText(offer.sentAt, now) + ". ") +
                     "Waiting for a reply. You are still the creator."}
                 </Text>

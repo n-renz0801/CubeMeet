@@ -1,20 +1,21 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Children, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { View } from "react-native";
 
-import { avatarInitial } from "@/components/ui/avatar";
 import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { AnswerButtons } from "@/components/ui/answer-buttons";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
+import { PersonRow as PersonLine, type RowPerson } from "@/components/ui/person-row";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
+import type { ScreenList } from "@/components/ui/screen";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
-import { avatarUrl } from "@/features/auth/avatar-api";
-import { colors } from "@/theme/colors";
 
+import type { CommunityDetail } from "./community-detail-api";
 import { loadPendingInvitations, withdrawCommunityInvitation } from "./community-invitations-api";
 import {
   removeCommunityMember,
@@ -27,44 +28,50 @@ import {
   type PersonRow,
 } from "./community-people-api";
 
-type CommunityPeopleProps = {
-  communityId: string;
-  ownerId: string;
-  // True when the signed-in person owns the community: they get the approve, decline and remove
-  // controls. Everyone else sees names only.
-  isOwner: boolean;
-  // The member count shown in the Members pill (the same number as the header chip).
-  memberCount: number;
-  // Changes when the screen reloads (for example after coming back from the edit form).
-  reloadKey: number;
-  // Called after an owner action worked: the screen reloads, so the header's member count and
-  // both groups show the new state.
-  onChanged: () => void;
-};
-
 type LoadState =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; people: CommunityPeopleData; invited: PersonRow[] };
 
 // The owner action that is running, and on whom. While one runs, every control is disabled.
-type BusyAction = { userId: string; kind: "approve" | "decline" | "withdraw" };
+type BusyAction = { userId: string; kind: "accept" | "decline" | "withdraw" };
 
 // A tap on a member opens that person's profile.
 function openProfile(userId: string) {
   router.push({ pathname: "/users/[id]", params: { id: userId } });
 }
 
-// The Join requests group (only while requests are pending) and the Members group, under the
-// first card of the community page.
-export function CommunityPeople({
+function toRowPerson(person: PersonRow): RowPerson {
+  return {
+    id: person.userId,
+    name: person.displayName,
+    username: person.username,
+    avatarPath: person.avatarPath,
+  };
+}
+
+// The people of a community: `above` holds the join requests and the invitations (owner only) and
+// the heading of the members, `list` the members as the long list of the `Screen`, `dialogs` the
+// menu and the question before a removal.
+export function useCommunityPeople({
   communityId,
-  ownerId,
-  isOwner,
-  memberCount,
+  detail,
   reloadKey,
   onChanged,
-}: CommunityPeopleProps) {
+}: {
+  communityId: string;
+  // Null until the community is loaded.
+  detail: CommunityDetail | null;
+  // Changes when the screen reloads (for example after coming back from the edit form).
+  reloadKey: number;
+  // Called after an owner action worked: the screen reloads, so the header's member count and the
+  // groups show the new state.
+  onChanged: () => void;
+}): { above: ReactNode; list?: ScreenList<PersonRow>; dialogs: ReactNode } {
+  const ready = detail !== null;
+  const ownerId = detail?.ownerId ?? null;
+  const isOwner = detail?.relation === "owner";
+  const memberCount = detail?.memberCount ?? 0;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   // The member whose "..." was tapped. They stay set while the menu slides away.
@@ -74,6 +81,7 @@ export function CommunityPeople({
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
     // Only the owner can read the invitations, so everyone else skips that query.
     const noInvitations = Promise.resolve({ ok: true as const, invited: [] as PersonRow[] });
@@ -95,7 +103,7 @@ export function CommunityPeople({
     return () => {
       cancelled = true;
     };
-  }, [communityId, isOwner, reloadKey, attempt]);
+  }, [communityId, ready, isOwner, reloadKey, attempt]);
 
   function retry() {
     setState({ status: "loading" });
@@ -120,155 +128,139 @@ export function CommunityPeople({
     onChanged,
   );
 
-  if (state.status === "loading") return <PeopleSkeleton />;
-
+  const heading = <SectionHeading title="Members" count={memberCount} icon="people" />;
+  if (state.status === "loading") {
+    return {
+      above: (
+        <View>
+          {heading}
+          <RowSkeleton label="Loading members" />
+        </View>
+      ),
+      dialogs: null,
+    };
+  }
   if (state.status === "error") {
-    return (
-      <View>
-        <SectionHeading title="Members" count={memberCount} icon="people" />
-        <ErrorBlock title={"Couldn\u2019t load members"} onRetry={retry} />
-      </View>
-    );
+    return {
+      above: (
+        <View>
+          {heading}
+          <ErrorBlock title={"Couldn\u2019t load members"} onRetry={retry} />
+        </View>
+      ),
+      dialogs: null,
+    };
   }
 
   const { requests, members } = state.people;
   const invited = state.invited;
-  // The owner first, then everyone else in the order they joined.
-  const ordered = [
-    ...members.filter((person) => person.userId === ownerId),
-    ...members.filter((person) => person.userId !== ownerId),
-  ];
   const anyBusy = busy !== null;
 
-  return (
+  const above = (
     <View className="gap-6">
       {actionError ? <FormError message={actionError} /> : null}
 
       {requests.length > 0 ? (
         <View>
           <SectionHeading title="Join requests" count={requests.length} icon="person-add" />
-          <PeopleGroup>
-            {requests.map((person) => {
-              const rowKind = busy?.userId === person.userId ? busy.kind : null;
+          <Card>
+            {requests.map((person, index) => {
+              const kind = busy?.userId === person.userId ? busy.kind : null;
+              const answer = (accept: boolean) =>
+                void perform({ userId: person.userId, kind: accept ? "accept" : "decline" }, () =>
+                  respondToJoinRequest(communityId, person.userId, accept),
+                );
               return (
-                <PersonItem
+                <PersonLine
                   key={person.userId}
-                  person={person}
-                  interactive={isOwner}
-                  trailing={
+                  person={toRowPerson(person)}
+                  isFirst={index === 0}
+                  right={
                     isOwner ? (
-                      <View className="flex-row gap-2">
-                        <RoundButton
-                          label={`Approve request from ${person.displayName}`}
-                          icon="checkmark"
-                          tone="blue"
-                          disabled={anyBusy}
-                          loading={rowKind === "approve"}
-                          onPress={() =>
-                            void perform({ userId: person.userId, kind: "approve" }, () =>
-                              respondToJoinRequest(communityId, person.userId, true),
-                            )
-                          }
-                        />
-                        <RoundButton
-                          label={`Decline request from ${person.displayName}`}
-                          icon="close"
-                          tone="gray"
-                          disabled={anyBusy}
-                          loading={rowKind === "decline"}
-                          onPress={() =>
-                            void perform({ userId: person.userId, kind: "decline" }, () =>
-                              respondToJoinRequest(communityId, person.userId, false),
-                            )
-                          }
-                        />
-                      </View>
+                      <AnswerButtons
+                        acceptLabel={"Approve request from " + person.displayName}
+                        declineLabel={"Decline request from " + person.displayName}
+                        busy={kind === "withdraw" ? null : kind}
+                        locked={anyBusy}
+                        onAccept={() => answer(true)}
+                        onDecline={() => answer(false)}
+                      />
                     ) : null
                   }
                 />
               );
             })}
-          </PeopleGroup>
+          </Card>
         </View>
       ) : null}
 
       {invited.length > 0 ? (
         <View>
           <SectionHeading title="Invited" count={invited.length} icon="send" />
-          <PeopleGroup>
-            {invited.map((person) => {
+          <Card>
+            {invited.map((person, index) => {
               const withdrawing = busy?.userId === person.userId && busy.kind === "withdraw";
               return (
-                <PersonItem
+                <PersonLine
                   key={person.userId}
-                  person={person}
-                  interactive
-                  trailing={
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Withdraw the invitation to ${person.displayName}`}
-                      accessibilityState={{ disabled: anyBusy, busy: withdrawing }}
-                      disabled={anyBusy}
+                  person={toRowPerson(person)}
+                  isFirst={index === 0}
+                  right={
+                    <Button
+                      label="Withdraw"
+                      variant="tonal"
+                      accessibilityLabel={"Withdraw the invitation to " + person.displayName}
+                      loading={withdrawing}
+                      disabled={anyBusy && !withdrawing}
                       onPress={() =>
                         void perform({ userId: person.userId, kind: "withdraw" }, () =>
                           withdrawCommunityInvitation(communityId, person.userId),
                         )
                       }
-                      className={`min-h-[44px] min-w-[88px] items-center justify-center rounded-lg bg-primary/10 px-4 active:bg-primary/20 ${
-                        anyBusy && !withdrawing ? "opacity-60" : ""
-                      }`}
-                    >
-                      {withdrawing ? (
-                        <ActivityIndicator size="small" color={colors.primary} />
-                      ) : (
-                        <Text className="font-body-medium text-base text-primary">Withdraw</Text>
-                      )}
-                    </Pressable>
+                    />
                   }
                 />
               );
             })}
-          </PeopleGroup>
+          </Card>
         </View>
       ) : null}
 
-      <View>
-        <SectionHeading title="Members" count={memberCount} icon="people" />
-        <PeopleGroup>
-          {ordered.map((person) => {
-            const isOwnerRow = person.userId === ownerId;
-            const controls = isOwner && !isOwnerRow;
+      {heading}
+    </View>
+  );
 
-            let trailing: ReactNode = null;
-            if (isOwnerRow) {
-              trailing = <OwnerTag />;
-            } else if (controls) {
-              trailing = (
-                <MenuButton
-                  label={`More options for ${person.displayName}`}
-                  onPress={() => {
-                    setActionError(null);
-                    setMenuFor(person);
-                    setMenuOpen(true);
-                  }}
-                />
-              );
-            }
+  const list: ScreenList<PersonRow> = {
+    // The owner first, then everyone else in the order they joined.
+    items: [
+      ...members.filter((person) => person.userId === ownerId),
+      ...members.filter((person) => person.userId !== ownerId),
+    ],
+    keyOf: (person) => person.userId,
+    row: (person) => (
+      <PersonLine
+        person={toRowPerson(person)}
+        isFirst={false}
+        tag={person.userId === ownerId ? "Owner" : undefined}
+        right={
+          isOwner && person.userId !== ownerId ? (
+            <MenuButton
+              label={"More options for " + person.displayName}
+              onPress={() => {
+                setActionError(null);
+                setMenuFor(person);
+                setMenuOpen(true);
+              }}
+            />
+          ) : null
+        }
+        onPress={() => openProfile(person.userId)}
+      />
+    ),
+  };
 
-            return (
-              <PersonItem
-                key={person.userId}
-                person={person}
-                isOwnerRow={isOwnerRow}
-                interactive={controls}
-                trailing={trailing}
-                onOpen={() => openProfile(person.userId)}
-              />
-            );
-          })}
-        </PeopleGroup>
-      </View>
-
+  const dialogs = (
+    <>
       <ActionMenu
         visible={menuOpen}
         title={menuFor?.displayName ?? ""}
@@ -288,161 +280,8 @@ export function CommunityPeople({
         message="They will no longer be a member."
         confirmLabel="Remove"
       />
-    </View>
-  );
-}
-
-// A white group with 16 px corners. The faint dividers start at the name (16 px padding, 44 px
-// tile and 12 px gap give 72 px).
-function PeopleGroup({ children }: { children: ReactNode }) {
-  const items = Children.toArray(children);
-
-  return (
-    <View className="overflow-hidden rounded-2xl bg-card" style={CARD_SHADOW}>
-      {items.map((item, index) => (
-        <View key={index}>
-          {index > 0 ? <View className="ml-[72px] h-px bg-line" /> : null}
-          {item}
-        </View>
-      ))}
-    </View>
-  );
-}
-
-type PersonItemProps = {
-  person: PersonRow;
-  isOwnerRow?: boolean;
-  // True when the row holds buttons: then the parts are read separately. A names-only row is
-  // read as one sentence.
-  interactive: boolean;
-  trailing?: ReactNode;
-  // When set, the picture and the names are one button that opens the person's profile. The
-  // trailing controls stay separate buttons.
-  onOpen?: () => void;
-};
-
-function PersonItem({
-  person,
-  isOwnerRow = false,
-  interactive,
-  trailing,
-  onOpen,
-}: PersonItemProps) {
-  const sentence = `${person.displayName}, @${person.username}${isOwnerRow ? ", owner" : ""}`;
-
-  const identity = (
-    <>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="h-11 w-11 items-center justify-center overflow-hidden rounded-lg bg-primary"
-      >
-        {/* Fixed size on purpose: the initial must stay inside the tile at any font scale. */}
-        <Text allowFontScaling={false} className="font-heading text-lg text-on-primary">
-          {avatarInitial(person.displayName)}
-        </Text>
-        {person.avatarPath ? (
-          <Image
-            source={avatarUrl(person.avatarPath)}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-          />
-        ) : null}
-      </View>
-      <View className="ml-3 flex-1 pr-2">
-        <Text className="font-body-medium text-base text-ink">{person.displayName}</Text>
-        <Text numberOfLines={1} className="font-body text-sm text-muted">
-          {"@" + person.username}
-        </Text>
-      </View>
     </>
   );
 
-  return (
-    <View
-      accessible={!interactive && !onOpen}
-      accessibilityLabel={interactive || onOpen ? undefined : sentence}
-      className="min-h-[68px] flex-row items-center px-4 py-3"
-    >
-      {onOpen ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={sentence}
-          accessibilityHint="Opens profile"
-          onPress={onOpen}
-          className="min-h-[44px] flex-1 flex-row items-center active:opacity-70"
-        >
-          {identity}
-        </Pressable>
-      ) : (
-        <View className="flex-1 flex-row items-center">{identity}</View>
-      )}
-      {trailing}
-    </View>
-  );
-}
-
-function OwnerTag() {
-  return (
-    <View className="rounded-full bg-primary/10 px-3 py-1">
-      <Text className="font-body-medium text-sm text-primary">Owner</Text>
-    </View>
-  );
-}
-
-// A round 44 px tonal button with one icon. While its action runs it shows a spinner; while any
-// other owner action runs it is dimmed and does nothing.
-function RoundButton({
-  label,
-  icon,
-  tone,
-  disabled,
-  loading,
-  onPress,
-}: {
-  label: string;
-  icon: "checkmark" | "close";
-  tone: "blue" | "gray";
-  disabled: boolean;
-  loading: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled, busy: loading }}
-      disabled={disabled}
-      onPress={onPress}
-      className={`h-11 w-11 items-center justify-center rounded-full ${
-        tone === "blue" ? "bg-primary/10 active:bg-primary/20" : "bg-ink/[0.08] active:bg-ink/15"
-      } ${disabled && !loading ? "opacity-50" : ""}`}
-    >
-      {loading ? (
-        <ActivityIndicator size="small" color={tone === "blue" ? colors.primary : colors.ink} />
-      ) : (
-        <Ionicons name={icon} size={22} color={tone === "blue" ? colors.primary : colors.ink} />
-      )}
-    </Pressable>
-  );
-}
-
-// A static gray group in the shape of the real one (no pulse, like the detail card skeleton).
-function PeopleSkeleton() {
-  return (
-    <View accessible accessibilityLabel="Loading members">
-      <View className="h-6 w-32 rounded-lg" style={{ backgroundColor: colors.bone }} />
-      <View className="mt-3 overflow-hidden rounded-2xl bg-card">
-        {[0, 1, 2].map((index) => (
-          <View key={index} className="min-h-[68px] flex-row items-center px-4 py-3">
-            <View className="h-11 w-11 rounded-lg" style={{ backgroundColor: colors.bone }} />
-            <View className="ml-3 flex-1">
-              <View className="h-4 w-36 rounded-md" style={{ backgroundColor: colors.bone }} />
-              <View className="mt-2 h-3 w-24 rounded-md" style={{ backgroundColor: colors.bone }} />
-            </View>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
+  return { above, list, dialogs };
 }

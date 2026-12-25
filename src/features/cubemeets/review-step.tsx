@@ -204,7 +204,7 @@ export function ReviewStep({
         ) : null}
       </View>
 
-      <Text className="px-1 font-body text-base leading-6 text-ink">
+      <Text className="px-1 font-body text-base text-ink">
         Your Cubemeet goes live right away as Upcoming. Everyone signed in can find it. You can
         still change it later.
       </Text>

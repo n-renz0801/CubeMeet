@@ -1,20 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Children, type ComponentProps, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+
 import { colors } from "@/theme/colors";
+
+import { CARD_SHADOW } from "./card-shadow";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-// A group with rounded corners. Faint dividers sit between the
-// rows, starting at the label so they line up with the text.
+// A group with rounded corners. The lines between the rows start at the label.
 export function SettingsGroup({ children }: { children: ReactNode }) {
   const items = Children.toArray(children);
 
   return (
-    <View className="overflow-hidden rounded-2xl bg-card">
+    <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
       {items.map((item, index) => (
         <View key={index}>
-          {index > 0 ? <View className="ml-[64px] h-px bg-line" /> : null}
+          {index > 0 ? <View className="ml-[52px] h-px bg-line" /> : null}
           {item}
         </View>
       ))}
@@ -26,7 +28,7 @@ type SettingsRowProps = {
   icon: IconName;
   label: string;
   onPress: () => void;
-  // The icon on the right. A chevron by default, null for none (for example Log out).
+  // The icon on the right. By default the arrow of a row that opens a screen; null for none.
   trailing?: IconName | null;
   // danger: red label, for the one destructive row.
   tone?: "default" | "danger";
@@ -59,9 +61,9 @@ export function SettingsRow({
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="h-9 w-9 items-center justify-center rounded-lg bg-ink/[0.06]"
+        className="w-6 items-center"
       >
-        <Ionicons name={icon} size={20} color={danger ? colors.error : colors.ink} />
+        <Ionicons name={icon} size={22} color={danger ? colors.error : colors.ink} />
       </View>
       <Text
         className={

@@ -37,6 +37,11 @@ export const FORMAT_ATTEMPTS: Record<RoundFormat, number> = {
   bo1: 1,
 };
 
+// Whether an average or mean decides the rank. In the other formats the best single does.
+export function hasAverage(code: RoundFormat): boolean {
+  return code === "ao5" || code === "mo3";
+}
+
 export function formatName(code: RoundFormat): string {
   return ROUND_FORMATS.find((item) => item.code === code)?.name ?? code;
 }

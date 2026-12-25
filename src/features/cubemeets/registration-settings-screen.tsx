@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form-error";
 import { goBackOr, Screen } from "@/components/ui/screen";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
 import { TextField } from "@/components/ui/text-field";
 import { useDiscardGuard } from "@/components/ui/use-discard-guard";
@@ -17,6 +18,8 @@ import type { Registration } from "./registration-api";
 import { updateRegistrationSettings } from "./registration-settings-api";
 import { formatFieldTime } from "./time-zones";
 import { useRegistration } from "./use-registration";
+
+const TITLE = "Registration settings";
 
 // The time field only needs room for "5:00 PM"; the rest goes to the date.
 const TIME_FIELD_WIDTH = 116;
@@ -123,44 +126,12 @@ function GroupDivider() {
   return <View className="my-4 h-px bg-line" />;
 }
 
-// The Open and Closed switch (same look as the Received and Sent switch of the Friends screen).
-function ChoiceSwitch({ value, onChange }: { value: Choice; onChange: (choice: Choice) => void }) {
-  const options: { key: Choice; label: string }[] = [
-    { key: "open", label: "Open" },
-    { key: "closed", label: "Closed" },
-  ];
-  return (
-    <View accessibilityRole="tablist" className="flex-row rounded-2xl bg-primary/10 p-1">
-      {options.map((option) => {
-        const selected = option.key === value;
-        return (
-          <Pressable
-            key={option.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            accessibilityLabel={option.label}
-            onPress={() => onChange(option.key)}
-            className={
-              "min-h-[44px] flex-1 items-center justify-center rounded-lg" +
-              (selected ? " bg-card" : " active:bg-primary/10")
-            }
-          >
-            <Text
-              className={
-                selected ? "font-body-medium text-base" : "font-body-medium text-base text-muted"
-              }
-              style={selected ? { color: colors.navy } : undefined}
-            >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
+const CHOICES = [
+  { key: "open", label: "Open" },
+  { key: "closed", label: "Closed" },
+] as const;
 
-// The form, shown once the current settings are loaded. It starts from those settings and the Save
+// The whole screen once the current settings are loaded. It starts from those settings and the Save
 // button stays off until something changes.
 //
 // The Open and Closed switch is the one place that says whether people can register; the deadline
@@ -284,17 +255,31 @@ function SettingsForm({
   const activePanel = panel;
 
   return (
-    <View>
+    <Screen
+      title={TITLE}
+      onBack={() => goBack(cubemeetId)}
+      footer={
+        <View className="gap-2">
+          {error ? <FormError message={error} /> : null}
+          <Button
+            label="Save"
+            large
+            loading={saving}
+            disabled={!canSave && !saving}
+            onPress={() => void save()}
+          />
+        </View>
+      }
+    >
       <Card padded>
-        <GroupHeading title="Registration" />
-        <ChoiceSwitch value={shown} onChange={chooseSwitch} />
+        <GroupHeading title="Status" />
+        <SegmentedControl options={CHOICES} value={shown} onChange={chooseSwitch} />
         <Text accessibilityLiveRegion="polite" className="mt-2 font-body text-sm text-muted">
           {caption}
         </Text>
 
         <GroupDivider />
 
-        <GroupHeading title="Limit" />
         <TextField
           label="Participant limit"
           value={capacityText}
@@ -353,23 +338,8 @@ function SettingsForm({
         </Text>
       </Card>
 
-      {error ? (
-        <View className="mt-4">
-          <FormError message={error} />
-        </View>
-      ) : null}
-
-      <View className="mt-4">
-        <Button
-          label="Save"
-          large
-          loading={saving}
-          disabled={!canSave && !saving}
-          onPress={() => void save()}
-        />
-      </View>
       {dialog}
-    </View>
+    </Screen>
   );
 }
 
@@ -379,14 +349,15 @@ function SettingsForm({
 export function RegistrationSettingsScreen({ cubemeetId }: { cubemeetId: string }) {
   const { load, retry } = useRegistration(cubemeetId, 0);
 
+  if (load.kind === "ready" && load.registration.canManage) {
+    return <SettingsForm cubemeetId={cubemeetId} registration={load.registration} />;
+  }
   return (
-    <Screen title="Registration settings" onBack={() => goBack(cubemeetId)}>
+    <Screen title={TITLE} onBack={() => goBack(cubemeetId)}>
       {load.kind === "loading" ? (
         <LoadingBlock label="Loading the registration settings" />
       ) : load.kind === "error" ? (
         <ErrorBlock title={"Couldn\u2019t load the settings"} onRetry={retry} />
-      ) : load.registration.canManage ? (
-        <SettingsForm cubemeetId={cubemeetId} registration={load.registration} />
       ) : (
         <StateBlock
           icon="lock-closed"

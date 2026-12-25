@@ -171,9 +171,7 @@ function FriendsCard({
       style={CARD_SHADOW}
       className="min-h-[72px] flex-row items-center gap-3 rounded-2xl bg-card px-4 py-3 active:opacity-80"
     >
-      <View className="h-[44px] w-[44px] items-center justify-center rounded-lg bg-primary/10">
-        <Ionicons name="people" size={22} color={colors.primary} />
-      </View>
+      <Ionicons name="people" size={22} color={colors.ink} />
       <View className="flex-1">
         <Text className="font-body-semibold text-base text-ink">Friends</Text>
         <Text className="font-body text-sm text-muted">{count}</Text>

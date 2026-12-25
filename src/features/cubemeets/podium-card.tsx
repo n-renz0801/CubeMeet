@@ -2,19 +2,11 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
+import { TABULAR } from "@/theme/tabular";
 
-import { fetchRoundResults, formatTime, type ResultRow } from "./round-results-api";
+import { fetchRoundResults, resultText, type ResultRow } from "./round-results-api";
 
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; rows: ResultRow[] };
-
-// The result that decided the rank: the average or mean when the format has one, else the best
-// single.
-function resultText(row: ResultRow): string {
-  if (row.averageKind === "dnf") return "DNF";
-  if (row.averageKind === "time" && row.averageCs !== null) return formatTime(row.averageCs);
-  if (row.singleCs !== null) return formatTime(row.singleCs);
-  return "DNF";
-}
 
 // The podium of an ended event (Phase 8 slice 8c, PRD 7.4), inside that event's card: the people
 // ranked 1 to 3 in its LAST round. Ties share a rank (1, 2, 2, 4), so a tie can show more than
@@ -72,7 +64,10 @@ export function Podium({ roundId }: { roundId: string }) {
             }
             className="min-h-[52px] flex-row items-center gap-3 px-4 py-1.5"
           >
-            <Text className="w-6 text-center font-heading-extrabold text-base text-primary">
+            <Text
+              style={TABULAR}
+              className="w-6 text-center font-heading-extrabold text-base text-ink"
+            >
               {row.rank}
             </Text>
             <Avatar name={row.name} path={row.avatarPath} size={36} />
@@ -80,7 +75,9 @@ export function Podium({ roundId }: { roundId: string }) {
               {row.name}
             </Text>
             <View className="items-end">
-              <Text className="font-heading-extrabold text-base text-ink">{result}</Text>
+              <Text style={TABULAR} className="font-heading-extrabold text-lg text-ink">
+                {result}
+              </Text>
               <Text className="font-body text-sm text-muted">{kind}</Text>
             </View>
           </View>

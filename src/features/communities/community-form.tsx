@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { useRef, useState } from "react";
+import { TextInput, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,6 +31,7 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
   const [nameError, setNameError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const descriptionRef = useRef<TextInput>(null);
 
   function goBack() {
     goBackOr(
@@ -118,9 +119,11 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
               autoCapitalize="words"
               autoCorrect={false}
               returnKeyType="next"
+              onSubmitEditing={() => descriptionRef.current?.focus()}
             />
             <TextField
               label="Description (optional)"
+              inputRef={descriptionRef}
               value={description}
               onChangeText={setDescription}
               maxLength={DESCRIPTION_MAX}

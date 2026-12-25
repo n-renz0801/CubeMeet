@@ -24,7 +24,7 @@ function GoingCount({ count }: { count: number }) {
   );
 }
 
-// One detail of the card (date or place): an outline icon and one line of text.
+// One detail of the card (date or place): an outline icon and the text.
 function DetailItem({
   icon,
   text,
@@ -33,9 +33,9 @@ function DetailItem({
   text: string;
 }) {
   return (
-    <View className="flex-1 flex-row items-center gap-[8px]">
+    <View className="flex-row items-center gap-[8px]">
       <Ionicons name={icon} size={16} color={colors.muted} />
-      <Text numberOfLines={1} className="shrink font-body text-sm text-muted">
+      <Text numberOfLines={2} className="shrink font-body text-sm text-ink">
         {text}
       </Text>
     </View>
@@ -47,7 +47,7 @@ function Hairline() {
 }
 
 // A Cubemeet of the list (layout N1, owner decision 21 Dec 2026): the cover and a text group on
-// top, then the date and place, then the event icons. The whole card is one button. The cover
+// top, then the date and the place on their own lines, then the event icons. The whole card is one button. The cover
 // has one size on every card, so the titles line up down the list.
 export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () => void }) {
   const community = item.communityName ?? "Independent";
@@ -85,7 +85,7 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
       <View className="flex-row items-start gap-[12px]">
         <CubemeetCover name={item.name} />
         <View className="flex-1">
-          <View className="flex-row items-center justify-between gap-[8px]">
+          <View className="flex-row flex-wrap items-center justify-between gap-x-[8px] gap-y-[4px]">
             <StatusChip status={item.status} />
             <GoingCount count={item.goingCount} />
           </View>
@@ -100,7 +100,7 @@ export function MeetCard({ item, onOpen }: { item: ListedCubemeet; onOpen: () =>
       {showDetails ? (
         <View>
           <Hairline />
-          <View className="flex-row gap-[16px]">
+          <View className="gap-[8px]">
             {item.dateLabel ? <DetailItem icon="calendar-outline" text={item.dateLabel} /> : null}
             {item.placeLabel ? (
               <DetailItem

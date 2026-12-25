@@ -55,6 +55,7 @@ export function Sheet({
   footer,
   onDismiss,
   titleRight,
+  tall = false,
 }: {
   visible: boolean;
   title: string;
@@ -67,6 +68,8 @@ export function Sheet({
   onDismiss?: () => void;
   // Left of the close circle (a "..." button).
   titleRight?: ReactNode;
+  // The content may use the whole height of the screen (the keypad of the time entry).
+  tall?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -125,7 +128,7 @@ export function Sheet({
             </View>
             {header ? <View className="px-4 pb-3">{header}</View> : null}
             <ScrollView
-              style={{ maxHeight: height * 0.6, flexShrink: 1 }}
+              style={{ maxHeight: tall ? undefined : height * 0.6, flexShrink: 1 }}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 6, paddingTop: 2 }}
             >

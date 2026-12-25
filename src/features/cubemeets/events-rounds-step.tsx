@@ -116,7 +116,7 @@ export function EventsRoundsStep({
 
   return (
     <View className="gap-4">
-      <Text className="px-1 font-body text-base leading-6 text-muted">
+      <Text className="px-1 font-body text-base text-muted">
         Optional. Scrambles are generated when you create the Cubemeet.
       </Text>
 
@@ -163,7 +163,7 @@ export function EventsRoundsStep({
                     {advance + ", " + plannedText(round)}
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+                <Ionicons name="pencil" size={20} color={colors.primary} />
               </Pressable>
             );
           })}

@@ -88,6 +88,8 @@ export function DeleteAccount() {
               failure === "wrong_password" ? DELETE_ACCOUNT_FAILURE_MESSAGES.wrong_password : null
             }
             autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
             autoCorrect={false}
             maxLength={72}
             editable={!busy}

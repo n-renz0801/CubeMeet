@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
-import { PersonTag, type RowPerson } from "@/components/ui/person-row";
+import type { RowPerson } from "@/components/ui/person-row";
 import { SearchField } from "@/components/ui/search-field";
 import { Sheet } from "@/components/ui/sheet";
 import { fetchFriendsOverview, type Person } from "@/features/friends/friends-list-api";
@@ -56,9 +56,9 @@ export function AddOrganizerSheet({
     });
   }
 
-  function stateOf(person: RowPerson): string | null {
+  function tagOf(person: RowPerson): string | undefined {
     if (person.id === creatorId) return "Creator";
-    return organizerIds.includes(person.id) ? "Organizer" : null;
+    return organizerIds.includes(person.id) ? "Organizer" : undefined;
   }
 
   return (
@@ -75,13 +75,9 @@ export function AddOrganizerSheet({
           friends={friends}
           excludeId={myId}
           emptyLine="Search by name to add anyone."
-          spokenExtra={(person) => {
-            const state = stateOf(person);
-            return state ? ", " + state.toLowerCase() : "";
-          }}
+          tagOf={tagOf}
           renderRight={(person) => {
-            const state = stateOf(person);
-            if (state) return <PersonTag label={state} />;
+            if (tagOf(person)) return null;
             return (
               <Button
                 label="Add"

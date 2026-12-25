@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { colors } from "@/theme/colors";
@@ -54,45 +55,11 @@ function isValidLink(link: string): boolean {
   return /^https:\/\/[^\s/]+\.[^\s/]+\S*$/i.test(trimmed);
 }
 
-// One segment of the type switch, text only. The selected segment is a coloured blue thumb with
-// white text; the others are plain navy text on the pale track (owner choice, 9 Dec 2026). No
-// shadow: the Android box shadow drew a square halo around the rounded thumb.
-function TypeSegment({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const content = (
-    <View className="min-h-[44px] items-center justify-center px-2">
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.85}
-        className="font-body-medium text-sm"
-        style={{ color: selected ? colors.onPrimary : colors.navy }}
-      >
-        {label}
-      </Text>
-    </View>
-  );
-
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      className="active:opacity-70"
-      style={{ flex: 1, borderRadius: 9, overflow: "hidden" }}
-    >
-      {selected ? <View className="bg-primary">{content}</View> : content}
-    </Pressable>
-  );
-}
+const TYPES = [
+  { key: "physical", label: "In person" },
+  { key: "online", label: "Online" },
+  { key: "none", label: "Not specified" },
+] as const;
 
 // Where a Cubemeet happens: a place, online, or not specified. Every field is optional. The sheet
 // keeps what was typed when it is closed; only "Confirm location" hands the value back.
@@ -133,32 +100,7 @@ export function LocationSheet({
       title="Location"
       onClose={onClose}
       header={
-        <View
-          accessibilityRole="tablist"
-          style={{
-            backgroundColor: colors.tint,
-            borderRadius: 12,
-            padding: 3,
-            flexDirection: "row",
-            gap: 2,
-          }}
-        >
-          <TypeSegment
-            label="In person"
-            selected={value.type === "physical"}
-            onPress={() => set({ type: "physical" })}
-          />
-          <TypeSegment
-            label="Online"
-            selected={value.type === "online"}
-            onPress={() => set({ type: "online" })}
-          />
-          <TypeSegment
-            label="Not specified"
-            selected={value.type === "none"}
-            onPress={() => set({ type: "none" })}
-          />
-        </View>
+        <SegmentedControl options={TYPES} value={value.type} onChange={(type) => set({ type })} />
       }
       footer={<Button label="Confirm location" large onPress={confirm} />}
     >
@@ -222,7 +164,7 @@ export function LocationSheet({
         </Card>
       ) : null}
       {value.type === "none" ? (
-        <Text className="px-1 py-2 font-body text-base leading-6 text-muted">
+        <Text className="px-1 py-2 font-body text-base text-muted">
           {"You can add it later. People will see that it isn\u2019t set."}
         </Text>
       ) : null}

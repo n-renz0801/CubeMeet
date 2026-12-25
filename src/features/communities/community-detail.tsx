@@ -27,7 +27,7 @@ import {
   leaveCommunity,
   type MembershipResult,
 } from "./community-membership-api";
-import { CommunityPeople } from "./community-people";
+import { useCommunityPeople } from "./community-people";
 import { TransferCard } from "./community-transfer-card";
 
 const EMBLEM_SIZE = 64;
@@ -99,6 +99,13 @@ export function CommunityDetailView({
     () => void reload(),
   );
 
+  const people = useCommunityPeople({
+    communityId,
+    detail: state.status === "ready" ? state.detail : null,
+    reloadKey,
+    onChanged: reload,
+  });
+
   const back = () => goBackOr("/communities");
 
   if (state.status !== "ready") {
@@ -162,6 +169,11 @@ export function CommunityDetailView({
         ]
       : [];
   const menuTitle = isOwner ? "Manage" : "More";
+  // Owners and members have nothing to do here. Accept and Decline of an invitation take the place
+  // of the button.
+  const canJoin =
+    (detail.relation === "none" || detail.relation === "pending") &&
+    (detail.invitation === null || detail.transfer !== null);
 
   return (
     <Screen
@@ -174,6 +186,10 @@ export function CommunityDetailView({
       headerContent={<Identity detail={detail} />}
       outOfDate={failed || cubemeets.outOfDate}
       {...pull}
+      list={people.list}
+      footer={
+        canJoin ? <JoinArea key={"join" + version} detail={detail} onChanged={reload} /> : null
+      }
     >
       <View className="gap-6">
         {detail.transfer ? (
@@ -192,23 +208,13 @@ export function CommunityDetailView({
           />
         ) : null}
         {detail.description ? (
-          <Text className="px-1 font-body text-base leading-6 text-ink">{detail.description}</Text>
+          <Text className="px-1 font-body text-base text-ink">{detail.description}</Text>
         ) : null}
-        {/* Accept and Decline take the place of the join button. */}
-        {detail.invitation && !detail.transfer ? null : (
-          <JoinArea key={"join" + version} detail={detail} onChanged={reload} />
-        )}
         <CommunityCubemeets list={cubemeets} />
         <CommunityRecords communityId={detail.id} reloadKey={reloadKey} />
-        <CommunityPeople
-          communityId={detail.id}
-          ownerId={detail.ownerId}
-          isOwner={isOwner}
-          memberCount={detail.memberCount}
-          reloadKey={reloadKey}
-          onChanged={reload}
-        />
+        {people.above}
       </View>
+      {people.dialogs}
 
       <ActionMenu
         visible={menuOpen}
@@ -274,7 +280,7 @@ function Chip({ label }: { label: string }) {
   );
 }
 
-// Join, ask to join, or take the request back. Owners and members have nothing to do here.
+// The footer: join, ask to join, or take the request back.
 function JoinArea({ detail, onChanged }: { detail: CommunityDetail; onChanged: () => void }) {
   // `busy` stays on after a success until the reload replaces this part.
   const [busy, setBusy] = useState(false);
@@ -293,13 +299,12 @@ function JoinArea({ detail, onChanged }: { detail: CommunityDetail; onChanged: (
     setError(result.message);
   }
 
-  if (detail.relation !== "none" && detail.relation !== "pending") return null;
   const pending = detail.relation === "pending";
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       {error ? <FormError message={error} /> : null}
       {pending ? (
-        <Text className="px-1 font-body text-base text-muted">
+        <Text className="text-center font-body text-base text-muted">
           Your request is waiting for the owner.
         </Text>
       ) : null}

@@ -91,7 +91,7 @@ export default function VerifyEmailScreen() {
     <AuthScreen title="Check your email">
       {email ? (
         <>
-          <Text className="mb-6 font-body text-base leading-6 text-ink">
+          <Text className="mb-6 font-body text-base text-ink">
             {fromLogin
               ? `Your email isn't confirmed yet. We sent a ${OTP_LENGTH}-digit code to `
               : "If "}
@@ -177,7 +177,7 @@ export default function VerifyEmailScreen() {
         </>
       ) : (
         <>
-          <Text className="mb-6 font-body text-base leading-6 text-ink">
+          <Text className="mb-6 font-body text-base text-ink">
             We couldn&rsquo;t tell which email to check. Go back and create your account again.
           </Text>
           <Button label="Create account" onPress={() => router.replace("/sign-up")} />

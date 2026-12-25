@@ -5,23 +5,15 @@ import { Card } from "@/components/ui/card";
 import { PersonRow, type RowPerson } from "@/components/ui/person-row";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 
 import { searchPeople, type Person } from "./friends-list-api";
+import { toRowPerson } from "./people-rows";
 
 const MIN_SEARCH_LENGTH = 2;
 const SEARCH_PAUSE_MS = 350;
 
 type SearchState = { term: string; people: Person[] | null };
-
-function toRow(person: Person): RowPerson {
-  return {
-    id: person.id,
-    name: person.displayName,
-    username: person.username ?? "",
-    avatarPath: person.avatarPath,
-  };
-}
 
 // Choosing a person, the same everywhere (add an organizer, transfer a Cubemeet or a community,
 // invite to a community). The caller draws the search field, because it sits in a sheet or on a
@@ -34,7 +26,7 @@ export function PeoplePicker({
   emptyLine,
   renderRight,
   onChoose,
-  spokenExtra,
+  tagOf,
 }: {
   query: string;
   // Null while they load, "error" when they could not (everyone can still be searched).
@@ -43,11 +35,12 @@ export function PeoplePicker({
   excludeId?: string;
   // What to do when there are no friends yet, for example "Search by name to invite anyone."
   emptyLine: string;
-  // The action or the state at the right of a person.
+  // The action at the right of a person.
   renderRight?: (person: RowPerson) => ReactNode;
   // Makes the whole row the choice.
   onChoose?: (person: RowPerson) => void;
-  spokenExtra?: (person: RowPerson) => string;
+  // How this person already stands, for example "Organizer".
+  tagOf?: (person: RowPerson) => string | undefined;
 }) {
   const [found, setFound] = useState<SearchState | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -93,14 +86,14 @@ export function PeoplePicker({
     return (
       <Card>
         {people.map((person, index) => {
-          const row = toRow(person);
+          const row = toRowPerson(person);
           return (
             <PersonRow
               key={row.id}
               person={row}
               isFirst={index === 0}
-              spokenExtra={spokenExtra?.(row)}
-              hint="Chooses this person."
+              opens="choice"
+              tag={tagOf?.(row)}
               right={renderRight?.(row)}
               onPress={onChoose ? () => onChoose(row) : undefined}
             />
@@ -146,7 +139,7 @@ export function PeoplePicker({
       settled.people !== null &&
       shownFriends.length === 0 &&
       everyone.length === 0 ? (
-        <StateBlock icon="search" title="No one found" line="Try a shorter name." />
+        <NoMatches />
       ) : null}
     </View>
   );

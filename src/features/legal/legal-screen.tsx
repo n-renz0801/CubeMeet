@@ -22,7 +22,7 @@ export function LegalScreen({ content }: { content: LegalContent }) {
           color={colors.ink}
           style={{ marginTop: 1 }}
         />
-        <Text className="flex-1 font-body text-sm leading-5 text-ink">{LEGAL_DRAFT_NOTICE}</Text>
+        <Text className="flex-1 font-body text-sm text-ink">{LEGAL_DRAFT_NOTICE}</Text>
       </View>
 
       {content.sections.map((section) => (
@@ -34,14 +34,14 @@ export function LegalScreen({ content }: { content: LegalContent }) {
             {section.heading}
           </Text>
           {section.paragraphs?.map((paragraph) => (
-            <Text key={paragraph} className="mb-3 font-body text-base leading-6 text-ink">
+            <Text key={paragraph} className="mb-3 font-body text-base text-ink">
               {paragraph}
             </Text>
           ))}
           {section.bullets?.map((bullet) => (
             <View key={bullet} className="mb-2 flex-row gap-2">
-              <Text className="font-body text-base leading-6 text-ink">{"\u2022"}</Text>
-              <Text className="flex-1 font-body text-base leading-6 text-ink">{bullet}</Text>
+              <Text className="font-body text-base text-ink">{"\u2022"}</Text>
+              <Text className="flex-1 font-body text-base text-ink">{bullet}</Text>
             </View>
           ))}
         </View>

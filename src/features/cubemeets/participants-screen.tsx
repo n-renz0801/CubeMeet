@@ -1,16 +1,15 @@
 import { router } from "expo-router";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 
 import { MenuButton } from "@/components/ui/action-menu";
-import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadMore } from "@/components/ui/load-more";
-import { PersonRow, PersonTag } from "@/components/ui/person-row";
+import { PersonRow } from "@/components/ui/person-row";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { Screen, goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 
@@ -37,12 +36,9 @@ function EventIcons({ person }: { person: Participant }) {
 }
 
 function spokenExtraOf(person: Participant): string {
-  const role = person.role === "participant" ? "" : ", " + person.role;
-  const events =
-    person.events.length > 0
-      ? ", events: " + person.events.map((event) => event.name).join(", ")
-      : "";
-  return role + events;
+  return person.events.length > 0
+    ? ", events: " + person.events.map((event) => event.name).join(", ")
+    : "";
 }
 
 // Everyone registered, alphabetical, 20 at a time. A row opens the profile; the people who may
@@ -121,16 +117,32 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
     });
   }
 
-  function rowRight(person: Participant): ReactNode {
-    const tag =
-      person.role === "participant" ? null : (
-        <PersonTag label={person.role === "creator" ? "Creator" : "Organizer"} />
-      );
-    if (!canRemove(person)) return tag;
+  function row(person: Participant): ReactElement {
     return (
-      <View className="flex-row items-center gap-1">
-        {tag}
-        <MenuButton label={"More for " + person.name} onPress={() => openSheet(person)} />
+      <View style={{ opacity: stale ? 0.5 : 1 }}>
+        <PersonRow
+          person={person}
+          isFirst={false}
+          tag={
+            person.role === "participant"
+              ? undefined
+              : person.role === "creator"
+                ? "Creator"
+                : "Organizer"
+          }
+          spokenExtra={spokenExtraOf(person)}
+          right={
+            canRemove(person) ? (
+              <MenuButton label={"More for " + person.name} onPress={() => openSheet(person)} />
+            ) : null
+          }
+          below={<EventIcons person={person} />}
+          onPress={
+            person.username
+              ? () => router.push({ pathname: "/users/[id]", params: { id: person.id } })
+              : undefined
+          }
+        />
       </View>
     );
   }
@@ -143,11 +155,7 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   } else if (items.length === 0) {
     body =
       search !== "" ? (
-        <StateBlock
-          icon="search"
-          title="No matches"
-          line="Check the spelling or try part of the name."
-        />
+        <NoMatches />
       ) : (
         <StateBlock
           icon="people"
@@ -155,31 +163,6 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
           line="People who register show up here."
         />
       );
-  } else {
-    body = (
-      <View>
-        <View accessibilityLiveRegion="polite" style={{ opacity: stale ? 0.5 : 1 }}>
-          <Card>
-            {items.map((person, index) => (
-              <PersonRow
-                key={person.id}
-                person={person}
-                isFirst={index === 0}
-                spokenExtra={spokenExtraOf(person)}
-                right={rowRight(person)}
-                below={<EventIcons person={person} />}
-                onPress={
-                  person.username
-                    ? () => router.push({ pathname: "/users/[id]", params: { id: person.id } })
-                    : undefined
-                }
-              />
-            ))}
-          </Card>
-        </View>
-        {hasMore ? <LoadMore state={moreState} onPress={loadMore} /> : null}
-      </View>
-    );
   }
 
   return (
@@ -188,8 +171,18 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
       onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
       outOfDate={list.outOfDate}
       {...pull}
+      list={
+        view === "ready" && items.length > 0
+          ? {
+              items,
+              keyOf: (person) => person.id,
+              row,
+              end: hasMore ? <LoadMore state={moreState} onPress={loadMore} /> : null,
+            }
+          : undefined
+      }
     >
-      <View className="mb-4">
+      <View className={items.length > 0 ? "" : "mb-4"}>
         <SearchField value={query} onChangeText={setQuery} placeholder="Search participants" />
       </View>
       {body}

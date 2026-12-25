@@ -20,7 +20,7 @@ export function StateBlock({
 }) {
   return (
     <View className="items-center px-6 py-8">
-      {icon ? <Ionicons name={icon} size={28} color={colors.primary} /> : null}
+      {icon ? <Ionicons name={icon} size={28} color={colors.muted} /> : null}
       {title ? (
         <Text className="mt-2 text-center font-heading text-lg text-ink">{title}</Text>
       ) : null}
@@ -31,6 +31,15 @@ export function StateBlock({
       ) : null}
       {children}
     </View>
+  );
+}
+
+// A search that found nothing, worded the same everywhere.
+export function NoMatches({ children }: { children?: ReactNode }) {
+  return (
+    <StateBlock icon="search" title="No matches" line="Check the spelling or try a shorter name.">
+      {children}
+    </StateBlock>
   );
 }
 

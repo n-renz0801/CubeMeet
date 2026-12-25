@@ -1,18 +1,20 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Keyboard, Pressable, Text, View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { Card } from "@/components/ui/card";
 import { CountPill } from "@/components/ui/count-pill";
+import { FormError } from "@/components/ui/form-error";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { goBackOr, Screen } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
 import { LogInPrompt } from "@/features/auth/log-in-prompt";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
-import { colors } from "@/theme/colors";
 
 import {
   applyFriendAction,
@@ -22,9 +24,8 @@ import {
   type Person,
   type SearchResult,
 } from "./friends-list-api";
-import { groupByLetter } from "./group-by-letter";
 import { runFriendAction, type FriendAction, type Relationship } from "./people-api";
-import { FriendRow, ReceivedRow, SearchRow, SentRow } from "./people-rows";
+import { peopleByLetter, ReceivedRow, SearchRow, SentRow } from "./people-rows";
 
 const SEARCH_DELAY_MS = 300;
 const MIN_SEARCH_LENGTH = 2;
@@ -52,53 +53,6 @@ function withRelationship(
       ),
     },
   };
-}
-
-function SegmentButton({
-  label,
-  count,
-  selected,
-  onPress,
-}: {
-  label: string;
-  count: number;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected }}
-      accessibilityLabel={label + ", " + count}
-      onPress={onPress}
-      className={
-        "min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-lg" +
-        (selected ? " bg-card" : " active:bg-primary/10")
-      }
-    >
-      <Text
-        className={
-          selected ? "font-body-medium text-base" : "font-body-medium text-base text-muted"
-        }
-        style={selected ? { color: colors.navy } : undefined}
-      >
-        {label}
-      </Text>
-      <View
-        className={
-          "min-w-[24px] items-center rounded-full px-2 py-0.5 " +
-          (selected ? "bg-primary/10" : "bg-bone")
-        }
-      >
-        <Text
-          className="font-body-medium text-sm"
-          style={{ color: selected ? colors.navy : colors.neutral, fontVariant: ["tabular-nums"] }}
-        >
-          {count}
-        </Text>
-      </View>
-    </Pressable>
-  );
 }
 
 function openProfile(personId: string) {
@@ -277,7 +231,7 @@ export function FriendsScreen() {
     } else if (!settled.ok) {
       body = <ErrorBlock onRetry={handleSearchRetry} />;
     } else if (settled.people.length === 0) {
-      body = <StateBlock icon="search" title="No one found" line="Try a shorter name." />;
+      body = <NoMatches />;
     } else {
       body = (
         <Card>
@@ -306,55 +260,27 @@ export function FriendsScreen() {
       <View>
         {requestCount > 0 ? (
           <View>
-            <View className="mb-3 flex-row items-center gap-3">
-              <Text
-                accessibilityRole="header"
-                accessibilityLabel={"Requests, " + requestCount}
-                className="font-heading text-lg text-ink"
-              >
-                Requests
-              </Text>
-              <View className="min-w-[28px] items-center rounded-full bg-primary/10 px-2 py-0.5">
-                <Text
-                  className="font-body-medium text-sm"
-                  style={{ color: colors.navy, fontVariant: ["tabular-nums"] }}
-                >
-                  {requestCount}
-                </Text>
-              </View>
-            </View>
-            <View accessibilityRole="tablist" className="flex-row rounded-2xl bg-primary/10 p-1">
-              <SegmentButton
-                label="Received"
-                count={received.length}
-                selected={activeTab === "received"}
-                onPress={() => setTab("received")}
-              />
-              <SegmentButton
-                label="Sent"
-                count={sent.length}
-                selected={activeTab === "sent"}
-                onPress={() => setTab("sent")}
-              />
-            </View>
+            <SectionHeading icon="mail" title="Requests" count={requestCount} />
+            <SegmentedControl
+              options={[
+                { key: "received", label: "Received", count: received.length },
+                { key: "sent", label: "Sent", count: sent.length },
+              ]}
+              value={activeTab}
+              onChange={setTab}
+            />
             <View className="mt-3">
               {requestList.length === 0 ? (
                 activeTab === "received" ? (
                   <StateBlock
                     title="No requests received"
-                    line="Friends who ask to connect show up here."
+                    line="People who want to be your friend show up here."
                   />
                 ) : (
                   <StateBlock title="No requests sent" line="Find people to add as friends." />
                 )
               ) : (
-                <View
-                  className={
-                    activeTab === "received"
-                      ? "overflow-hidden rounded-2xl bg-primary/10"
-                      : "overflow-hidden rounded-2xl border border-line bg-card"
-                  }
-                >
+                <Card>
                   {requestList.map((person, index) =>
                     activeTab === "received" ? (
                       <ReceivedRow
@@ -379,42 +305,18 @@ export function FriendsScreen() {
                       />
                     ),
                   )}
-                </View>
+                </Card>
               )}
             </View>
           </View>
         ) : null}
 
-        <Text
-          accessibilityRole="header"
-          className={(requestCount > 0 ? "mt-8" : "mt-1") + " mb-1 font-heading text-lg text-ink"}
-        >
-          All friends
-        </Text>
-        {friends.length === 0 ? (
-          <StateBlock icon="person-add" title="No friends yet" line="Search to add your first." />
-        ) : (
-          groupByLetter(friends).map((group) => (
-            <View key={group.letter}>
-              <Text
-                accessibilityRole="header"
-                className="mb-1 mt-3 px-2 font-body-medium text-sm text-muted"
-              >
-                {group.letter}
-              </Text>
-              <Card>
-                {group.people.map((person, index) => (
-                  <FriendRow
-                    key={person.id}
-                    person={person}
-                    isFirst={index === 0}
-                    onOpen={() => openProfile(person.id)}
-                  />
-                ))}
-              </Card>
-            </View>
-          ))
-        )}
+        <View className={requestCount > 0 ? "mt-8" : ""}>
+          <SectionHeading icon="people" title="All friends" />
+          {friends.length === 0 ? (
+            <StateBlock icon="person-add" title="No friends yet" line="Search to add your first." />
+          ) : null}
+        </View>
       </View>
     );
   }
@@ -426,6 +328,11 @@ export function FriendsScreen() {
       headerRight={pill}
       outOfDate={loadFailed && data !== null}
       {...pull}
+      list={
+        data !== null && !searching && friends.length > 0
+          ? peopleByLetter(friends, userId, openProfile)
+          : undefined
+      }
       headerContent={
         userId ? (
           <View className="mt-2">
@@ -440,9 +347,9 @@ export function FriendsScreen() {
       }
     >
       {actionError ? (
-        <Text accessibilityRole="alert" className="mb-3 px-1 font-body text-sm text-error">
-          {actionError}
-        </Text>
+        <View className="mb-3">
+          <FormError message={actionError} />
+        </View>
       ) : null}
       {body}
     </Screen>

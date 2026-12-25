@@ -17,7 +17,7 @@ export function FormError({ message }: { message: string }) {
         color={colors.error}
         style={{ marginTop: 1 }}
       />
-      <Text className="flex-1 font-body text-sm leading-5 text-error">{message}</Text>
+      <Text className="flex-1 font-body text-sm text-error">{message}</Text>
     </View>
   );
 }

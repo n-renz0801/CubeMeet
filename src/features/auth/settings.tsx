@@ -1,10 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
@@ -22,25 +21,25 @@ import { colors } from "@/theme/colors";
 export function Settings({ userId }: { userId: string }) {
   return (
     <View>
-      <SectionHeading icon="lock-closed" title="Security" />
-      <Card>
+      <SectionHeading title="Security" />
+      <SettingsGroup>
         <SignOutOtherDevices />
-      </Card>
+      </SettingsGroup>
 
       <View className="mt-8">
-        <SectionHeading icon="help-buoy" title="Support" />
-        <Card>
+        <SectionHeading title="Support" />
+        <SettingsGroup>
           <SettingsRow
             icon="chatbubble-ellipses"
             label="Feedback"
             onPress={() => router.push("/feedback")}
           />
-        </Card>
+        </SettingsGroup>
       </View>
 
       <View className="mt-8">
-        <SectionHeading icon="document-text" title="Legal" />
-        <Card>
+        <SectionHeading title="Legal" />
+        <SettingsGroup>
           <SettingsRow
             icon="document-text"
             label="Terms of Service"
@@ -51,22 +50,13 @@ export function Settings({ userId }: { userId: string }) {
             label="Privacy Policy"
             onPress={() => router.push("/legal/privacy")}
           />
-        </Card>
+        </SettingsGroup>
       </View>
 
       <View className="mt-8">
-        <SectionHeading icon="person" title="Account" />
+        <SectionHeading title="Account" />
         <Account userId={userId} />
       </View>
-    </View>
-  );
-}
-
-// The shadow sits on a wrapper so the group's own clipping does not cut it off.
-function Card({ children }: { children: ReactNode }) {
-  return (
-    <View style={CARD_SHADOW} className="rounded-2xl">
-      <SettingsGroup>{children}</SettingsGroup>
     </View>
   );
 }
@@ -127,7 +117,7 @@ function SignOutOtherDevices() {
             </View>
           ) : (
             <View>
-              <Text className="font-body text-sm leading-5 text-muted">
+              <Text className="font-body text-sm text-muted">
                 You will stay signed in here. Every other device will need to log in again.
               </Text>
               {error ? (
@@ -178,11 +168,12 @@ function Account({ userId }: { userId: string }) {
 
   return (
     <View>
-      <Card>
+      <SettingsGroup>
         {accountSwitchingAvailable ? (
           <SettingsRow
             icon="swap-horizontal"
             label="Switch account"
+            trailing={null}
             onPress={() => setAccountsOpen(true)}
           />
         ) : null}
@@ -199,7 +190,7 @@ function Account({ userId }: { userId: string }) {
           tone="danger"
           onPress={() => router.push("/delete-account")}
         />
-      </Card>
+      </SettingsGroup>
       {error ? (
         <View className="mt-3">
           <FormError message={error} />

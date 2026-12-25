@@ -18,7 +18,7 @@ type AvatarProps = {
   size?: number;
 };
 
-// A blue rounded square with the person's initial. When there is a picture it covers the initial,
+// A gray rounded square with the person's initial. When there is a picture it covers the initial,
 // so the initial still shows while the picture loads or if it cannot load. It is decorative,
 // because the name is always shown as text next to it.
 export function Avatar({ name, path, size = 96 }: AvatarProps) {
@@ -30,7 +30,7 @@ export function Avatar({ name, path, size = 96 }: AvatarProps) {
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className="items-center justify-center overflow-hidden bg-primary"
+      className="items-center justify-center overflow-hidden bg-bone"
       style={{
         width: size,
         height: size,
@@ -40,7 +40,7 @@ export function Avatar({ name, path, size = 96 }: AvatarProps) {
       {/* Fixed size on purpose: the initial must stay inside the tile at any font scale. */}
       <Text
         allowFontScaling={false}
-        className="font-heading text-on-primary"
+        className="font-heading text-ink"
         style={{ fontSize, lineHeight }}
       >
         {avatarInitial(name)}

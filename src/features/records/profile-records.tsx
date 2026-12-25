@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { EventIcon } from "@/features/cubemeets/event-icon";
 import { colors } from "@/theme/colors";
+import { TABULAR } from "@/theme/tabular";
 
 import {
   fetchProfileRecords,
@@ -18,8 +20,6 @@ import {
   type ProfileRecordsData,
   type RecordDetail,
 } from "./records-api";
-
-const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
 type LoadState =
   { kind: "loading" } | { kind: "ready"; data: ProfileRecordsData } | { kind: "error" };
@@ -69,15 +69,7 @@ export function ProfileRecords({ userId, reloadKey }: { userId: string; reloadKe
   }
 
   if (state.kind === "loading") {
-    return (
-      <View
-        accessible
-        accessibilityLabel="Loading statistics and records"
-        accessibilityLiveRegion="polite"
-        style={CARD_SHADOW}
-        className="h-[88px] rounded-2xl bg-card"
-      />
-    );
+    return <RowSkeleton label="Loading statistics and records" rows={2} />;
   }
 
   if (state.kind === "error") {
@@ -129,14 +121,14 @@ export function ProfileRecords({ userId, reloadKey }: { userId: string; reloadKe
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.3}
-                  className="w-[76px] text-right font-body text-sm text-muted"
+                  className="w-[80px] text-right font-body text-sm text-muted"
                 >
                   Single
                 </Text>
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.3}
-                  className="w-[76px] text-right font-body text-sm text-muted"
+                  className="w-[80px] text-right font-body text-sm text-muted"
                 >
                   Average
                 </Text>
@@ -189,10 +181,22 @@ function PersonalRow({ record, isFirst }: { record: PersonalRecord; isFirst: boo
             {record.name}
           </Text>
         </View>
-        <Text style={TABULAR} className="w-[76px] text-right font-body-semibold text-base text-ink">
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.2}
+          style={TABULAR}
+          className="w-[80px] text-right font-heading-extrabold text-lg text-ink"
+        >
           {single ?? "\u2013"}
         </Text>
-        <Text style={TABULAR} className="w-[76px] text-right font-body-semibold text-base text-ink">
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.2}
+          style={TABULAR}
+          className="w-[80px] text-right font-heading-extrabold text-lg text-ink"
+        >
           {average ?? "\u2013"}
         </Text>
         <View className="w-4 items-center">
@@ -254,9 +258,10 @@ function CommunityRow({ record, isFirst }: { record: CommunityRecord; isFirst: b
           {record.eventName} {type}
         </Text>
       </View>
-      <Text style={TABULAR} className="font-body-semibold text-base text-ink">
+      <Text style={TABULAR} className="font-heading-extrabold text-lg text-ink">
         {time}
       </Text>
+      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
   );
 }

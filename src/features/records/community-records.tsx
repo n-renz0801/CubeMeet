@@ -1,16 +1,17 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { EventIcon } from "@/features/cubemeets/event-icon";
 import { colors } from "@/theme/colors";
+import { TABULAR } from "@/theme/tabular";
 
 import { fetchCommunityRecords, formatRecordTime, type CommunityHolder } from "./records-api";
-
-const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
 type LoadState =
   { kind: "loading" } | { kind: "ready"; records: CommunityHolder[] } | { kind: "error" };
@@ -47,15 +48,7 @@ export function CommunityRecords({ communityId, reloadKey }: CommunityRecordsPro
 
   let body;
   if (state.kind === "loading") {
-    body = (
-      <View
-        accessible
-        accessibilityLabel="Loading community records"
-        accessibilityLiveRegion="polite"
-        style={CARD_SHADOW}
-        className="h-[88px] rounded-2xl bg-card"
-      />
-    );
+    body = <RowSkeleton label="Loading community records" rows={2} />;
   } else if (state.kind === "error") {
     body = <ErrorBlock title={"Couldn\u2019t load the records"} onRetry={retry} />;
   } else {
@@ -108,9 +101,10 @@ function HolderRow({ record, isFirst }: { record: CommunityHolder; isFirst: bool
           {record.holderName}
         </Text>
       </View>
-      <Text style={TABULAR} className="font-body-semibold text-base text-ink">
+      <Text style={TABULAR} className="font-heading-extrabold text-lg text-ink">
         {time}
       </Text>
+      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
     </Pressable>
   );
 }

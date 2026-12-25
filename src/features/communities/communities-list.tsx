@@ -9,7 +9,7 @@ import { OutOfDateNote } from "@/components/ui/out-of-date-note";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { colors } from "@/theme/colors";
@@ -107,15 +107,11 @@ export function CommunitiesList({ userId }: { userId: string }) {
     empty = <ErrorBlock title={"Couldn\u2019t load communities"} onRetry={retry} />;
   } else if (state.search !== "") {
     empty = (
-      <StateBlock
-        icon="search"
-        title={"No match for \u201C" + state.search + "\u201D"}
-        line="Check the spelling or try part of the name."
-      >
+      <NoMatches>
         <View className="mt-4 min-w-[160px]">
           <Button label="Clear search" variant="tonal" onPress={() => setQuery("")} />
         </View>
-      </StateBlock>
+      </NoMatches>
     );
   } else if (state.items.length === 0) {
     empty = (

@@ -65,6 +65,20 @@ export function formatTime(cs: number): string {
   return seconds + hundredths;
 }
 
+// The result that decides the rank, as it is shown big: the average or mean when the format has
+// one, else the best single. A dash while the average is not complete, empty before the first
+// attempt.
+export function resultText(row: ResultRow, averaged = row.averageKind !== null): string {
+  const counted = row.attempts.filter((item) => item.counted);
+  if (counted.length === 0) return "";
+  if (averaged) {
+    if (row.averageKind === "dnf") return "DNF";
+    return row.averageCs === null ? "\u2013" : formatTime(row.averageCs);
+  }
+  if (row.singleCs !== null) return formatTime(row.singleCs);
+  return counted.some((item) => item.kind === "dnf") ? "DNF" : "DNS";
+}
+
 export function attemptText(item: Attempt): string {
   if (item.kind === "dnf") return "DNF";
   if (item.kind === "dns") return "DNS";

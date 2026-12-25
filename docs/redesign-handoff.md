@@ -5,9 +5,9 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 ## Where things stand
 
 - Branch `redesign/scoreboard`, local only. Not pushed, not merged. `main` is untouched at `cc954fa`.
-- `7f749b6` is phase 1, `956bac5` is phase 2, `e348d01` is phase 3, and phase 4 is the commit after it. One phase remains.
+- `7f749b6` is phase 1, `956bac5` is phase 2, `e348d01` is phase 3, `37b59ae` is phase 4, and phase 5 is the commit after it. All five are built.
 - Nothing is uncommitted except the untracked `a.out` (leave that one alone).
-- Renz has given no verdict on phases 1 to 4 yet (he asked for phases 3 and 4 before trying them). **Ask what he found before starting phase 5.**
+- Renz has given no verdict yet: he chose to finish every phase first and then try them all on his phone. **Start the next session by asking what he found.**
 
 ## What Renz asked for and approved
 
@@ -47,15 +47,19 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 - No question on purpose: invitations, friend requests and the community ownership request (can be sent again), one notification (already two taps), an unsent screenshot, a saved account that needs a new log-in, and events or rounds in an unsaved draft. "Tap again to save" on a correction and the review step of Edit round stay: they remove nothing.
 - `expo-haptics` (heavy impact) when the timer turns green. The 8 and 12 second warnings still use `Vibration`.
 
-## Next
+**Phase 5, screens** (006, 007, 013, 014, 024, 025, 027, 028, 030, 031)
+- Round: the result that decides the rank is the big number in every format; attempts sit in equal columns; tabular numerals everywhere (`TABULAR` in `src/theme/tabular.ts`).
+- `Screen` takes `list` (a `FlatList`): Round, Participants, Friends, a person's friends, Notifications and community members. Those rows run from edge to edge.
+- `PersonRow` draws every person, `SegmentedControl` every two or three way switch, `AnswerButtons` every accept and decline.
+- The main action is in the footer on Registration settings, Feedback, Edit profile and Join community.
+- Chevron only on a row that opens a screen. Rows that open a sheet to change something (Create Cubemeet) show a pencil.
+- Decoration is gray or ink now (initials, section icons, tiles): blue is left for what can be tapped, plus unread notifications and the Upcoming chip.
+- `Sheet` takes `tall`, used by time entry only: the whole keypad shows next to a scramble picture (before, only 1, 2 and 3 did).
+- Next key works on Edit profile, Community, Create Cubemeet and Feedback. Delete account's password offers autofill.
 
-**Phase 5, screens** (Round first, then Cubemeet, lists, profile, settings, forms)
-- 007: in best-of rounds the big result slot is blank. Reuse `resultText` from `podium-card.tsx`. Add tabular numerals to times. Attempts wrap onto extra lines, more so since text grew.
-- 031: the card date still cuts off ("Jan 9, 2027, 9:00 ..."). The round title now wraps to two lines instead of cutting.
-- 006: move the main action to the footer on Registration settings, Feedback, Edit profile and Join community.
-- 013: plain icons in Settings. 014: one segmented switch, and `PersonRow` everywhere. 024: a chevron only where a tap opens a screen. 025: a `FlatList` version of `Screen` for long lists.
-- 027: the Next key does nothing on three forms; Delete account password has no autofill hint. 028: copy fixes. 030: covers are fixed and Friends now goes back to Profile, so it is likely closed.
-- Close-out: rerun the review rubric and compare with the scores above.
+## Review score after phase 5
+
+Same rubric and math as the first review, scored by the session that built it: Design Score **A** (mean 3.9, was C+ 2.65), AI Slop Score **A-** (was B). Below 4.0: Navigation 3.5 (023, Scrambles as its own screen, still open) and States 3.5 (the out-of-date note misses a failed part of a page). iOS, a real phone and screen readers are not part of it.
 
 ## Loose ends
 
@@ -63,7 +67,9 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 - The hairline on unselected tiles in Add events passed the code checks but was not seen on screen.
 - `expo-linear-gradient` is unused now and still installed. `CARD_SHADOW` is a hairline that kept its old name.
 - Phase 3 not seen on screen: the Podium after a pull (it is not re-read), the Add people sheet placeholder, and leaving a form while a save is running.
-- Not checked at all: iOS, a real phone, web after log-in, Android's three-button bar since the redesign, and the participant's view.
+- Phase 5 was seen on Android (normal size, and 360 px with 1.3x text) and partly on the web after log-in (Cubemeets, Round, community, time entry). Not seen: password autofill, the transfer and invite screens, more than 50 people in a list.
+- On an emulator that ran for hours, Android itself kept crashing and lost taps. Restart the emulator before blaming the app.
+- Not checked at all: iOS, a real phone, Android's three-button bar since the redesign, and the participant's view.
 
 ## Testing without touching real data
 

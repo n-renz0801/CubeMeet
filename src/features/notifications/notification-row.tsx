@@ -248,7 +248,7 @@ export function NotificationRow({
             <TypeBadge type={item.type} />
           </View>
           <View className="flex-1">
-            <Text className="font-body text-base leading-6 text-ink">
+            <Text className="font-body text-base text-ink">
               {noActor ? null : (
                 <>
                   <Text className="font-body-semibold">{name}</Text>{" "}

@@ -6,7 +6,7 @@ import { MenuButton, ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { PersonRow, PersonTag } from "@/components/ui/person-row";
+import { PersonRow } from "@/components/ui/person-row";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { Screen, goBackOr } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
@@ -133,8 +133,7 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
           <PersonRow
             person={view.creator}
             isFirst
-            spokenExtra=", creator"
-            right={<PersonTag label="Creator" />}
+            tag="Creator"
             onPress={view.creator.username ? () => openProfile(view.creator) : undefined}
           />
           {view.others.map((person) => (
@@ -157,7 +156,7 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
             />
           ))}
         </Card>
-        <Text className="mt-3 px-1 font-body text-sm leading-5 text-muted">
+        <Text className="mt-3 px-1 font-body text-sm text-muted">
           {isCreator && !live
             ? "Organizers can\u2019t be changed after this Cubemeet is concluded."
             : "Organizers help manage this Cubemeet. Only the creator can add or remove them."}

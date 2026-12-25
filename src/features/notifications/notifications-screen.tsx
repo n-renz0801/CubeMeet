@@ -6,12 +6,12 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { View } from "react-native";
 
 import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
-import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
@@ -49,51 +49,25 @@ const GENERIC_FAILED = "Couldn\u2019t update. Try again.";
 // else the old list is never shown.
 type Loaded = { userId: string; items: NotificationItem[] };
 
-type GroupProps = {
-  title: string;
-  icon: ComponentProps<typeof Ionicons>["name"];
-  items: NotificationItem[];
-  expandedId: string | null;
-  onOpen: (item: NotificationItem) => void;
-  onOpenMenu: (id: string) => void;
-  onCloseMenu: () => void;
-  onDelete: (item: NotificationItem) => void;
-  onAnswer: (item: NotificationItem, accept: boolean) => void;
-};
+type GroupInfo = { title: string; icon: ComponentProps<typeof Ionicons>["name"] };
+type ListItem = { group: GroupInfo; count: number } | { item: NotificationItem };
 
-// One section of the list: a heading with one icon and a count, then a white group of rows.
-function NotificationGroup({
-  title,
-  icon,
-  items,
-  expandedId,
-  onOpen,
-  onOpenMenu,
-  onCloseMenu,
-  onDelete,
-  onAnswer,
-}: GroupProps) {
-  if (items.length === 0) return null;
-  return (
-    <View>
-      <SectionHeading icon={icon} title={title} count={items.length} />
-      <Card>
-        {items.map((item, index) => (
-          <NotificationRow
-            key={item.id}
-            item={item}
-            isFirst={index === 0}
-            expanded={expandedId === item.id}
-            onOpen={() => onOpen(item)}
-            onOpenMenu={() => onOpenMenu(item.id)}
-            onCloseMenu={onCloseMenu}
-            onDelete={() => onDelete(item)}
-            onAnswer={(accept) => onAnswer(item, accept)}
-          />
-        ))}
-      </Card>
-    </View>
-  );
+const GROUPS: (GroupInfo & { holds: (item: NotificationItem) => boolean })[] = [
+  { title: "Communities", icon: "people", holds: (item) => isCommunityNotification(item.type) },
+  { title: "Cubemeets", icon: "cube", holds: (item) => isCubemeetNotification(item.type) },
+  {
+    title: "Friends",
+    icon: "person-add",
+    holds: (item) => !isCommunityNotification(item.type) && !isCubemeetNotification(item.type),
+  },
+];
+
+// One list: the heading of each group that has something in it, then its notifications.
+function toListItems(items: NotificationItem[]): ListItem[] {
+  return GROUPS.flatMap((group): ListItem[] => {
+    const own = items.filter(group.holds);
+    return own.length === 0 ? [] : [{ group, count: own.length }, ...own.map((item) => ({ item }))];
+  });
 }
 
 // The Notifications screen (approved pictures p4-02 and p4-03, slice 4b-3, and the inline-action
@@ -279,42 +253,33 @@ export function NotificationsScreen() {
       <StateBlock
         icon="notifications"
         title="No notifications"
-        line="Friend requests and replies show up here."
+        line="Requests, invitations and news about your Cubemeets show up here."
       />
     );
   } else {
-    const groupProps = {
-      expandedId,
-      onOpen: handleOpen,
-      onOpenMenu: setExpandedId,
-      onCloseMenu: () => setExpandedId(null),
-      onDelete: handleDelete,
-      onAnswer: handleAnswer,
-    };
-    body = (
-      <View className="gap-6">
-        {actionError ? <FormError message={actionError} /> : null}
-        <NotificationGroup
-          title="Communities"
-          icon="people"
-          items={shown.filter((item) => isCommunityNotification(item.type))}
-          {...groupProps}
-        />
-        <NotificationGroup
-          title="Cubemeets"
-          icon="cube"
-          items={shown.filter((item) => isCubemeetNotification(item.type))}
-          {...groupProps}
-        />
-        <NotificationGroup
-          title="Friends"
-          icon="person-add"
-          items={shown.filter(
-            (item) => !isCommunityNotification(item.type) && !isCubemeetNotification(item.type),
-          )}
-          {...groupProps}
-        />
-      </View>
+    body = actionError ? <FormError message={actionError} /> : null;
+  }
+
+  function row(entry: ListItem, index: number): ReactElement {
+    if ("group" in entry) {
+      return (
+        <View className={"px-4" + (index === 0 ? "" : " border-t border-line pt-6")}>
+          <SectionHeading icon={entry.group.icon} title={entry.group.title} count={entry.count} />
+        </View>
+      );
+    }
+    const { item } = entry;
+    return (
+      <NotificationRow
+        item={item}
+        isFirst={false}
+        expanded={expandedId === item.id}
+        onOpen={() => void handleOpen(item)}
+        onOpenMenu={() => setExpandedId(item.id)}
+        onCloseMenu={() => setExpandedId(null)}
+        onDelete={() => void handleDelete(item)}
+        onAnswer={(accept) => void handleAnswer(item, accept)}
+      />
     );
   }
 
@@ -329,6 +294,15 @@ export function NotificationsScreen() {
       }
       outOfDate={loadFailed && shown !== null}
       {...pull}
+      list={
+        shown !== null && shown.length > 0
+          ? {
+              items: toListItems(shown),
+              keyOf: (entry) => ("group" in entry ? entry.group.title : entry.item.id),
+              row,
+            }
+          : undefined
+      }
     >
       {body}
       <ActionMenu

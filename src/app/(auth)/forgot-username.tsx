@@ -49,15 +49,12 @@ export default function ForgotUsernameScreen() {
     <AuthScreen title="Find your username">
       {sentTo ? (
         <View>
-          <Text
-            accessibilityLiveRegion="polite"
-            className="mb-3 font-body text-base leading-6 text-ink"
-          >
+          <Text accessibilityLiveRegion="polite" className="mb-3 font-body text-base text-ink">
             {"If an account uses "}
             <Text className="font-body-semibold">{sentTo}</Text>
             {", we've sent its username to that address."}
           </Text>
-          <Text className="mb-6 font-body text-base leading-6 text-muted">
+          <Text className="mb-6 font-body text-base text-muted">
             It can take a few minutes, so check your spam folder too. We send at most one email an
             hour.
           </Text>
@@ -72,7 +69,7 @@ export default function ForgotUsernameScreen() {
         </View>
       ) : (
         <View>
-          <Text className="mb-6 font-body text-base leading-6 text-ink">
+          <Text className="mb-6 font-body text-base text-ink">
             Enter the email you signed up with. If an account uses it, we&apos;ll email its username
             to you.
           </Text>

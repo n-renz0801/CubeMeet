@@ -9,7 +9,7 @@ import { HeaderButton } from "@/components/ui/header-button";
 import { LoadMore } from "@/components/ui/load-more";
 import { Screen } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
 import { LogInPrompt } from "@/features/auth/log-in-prompt";
@@ -165,11 +165,7 @@ function SignedInList() {
   } else if (list.items.length === 0) {
     body =
       search !== "" ? (
-        <StateBlock
-          icon="search"
-          title="No match"
-          line="Check the spelling or try part of the name."
-        />
+        <NoMatches />
       ) : (
         <StateBlock icon="calendar" title={chosen.emptyTitle} line={chosen.emptyLine} />
       );

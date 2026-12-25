@@ -47,7 +47,7 @@ export function CheckboxField({
         </Pressable>
         <Text
           onPress={disabled ? undefined : onToggle}
-          className="flex-1 pt-3 font-body text-sm leading-5 text-ink"
+          className="flex-1 pt-3 font-body text-sm text-ink"
         >
           {children}
         </Text>

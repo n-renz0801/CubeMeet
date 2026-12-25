@@ -52,13 +52,13 @@ export function MemberCircles({ names, avatarPaths, total }: MemberCirclesProps)
             style={{
               width: CIRCLE,
               height: CIRCLE,
-              backgroundColor: colors.tintLight,
+              backgroundColor: colors.bone,
               marginLeft: index === 0 ? 0 : -OVERLAP,
               zIndex: 3 - index,
             }}
           >
             {/* Fixed size on purpose: the letters must stay inside the circle at any font scale. */}
-            <Text allowFontScaling={false} className="font-body-semibold text-sm text-primary">
+            <Text allowFontScaling={false} className="font-body-semibold text-sm text-ink">
               {memberInitials(name)}
             </Text>
             {avatarPath ? (

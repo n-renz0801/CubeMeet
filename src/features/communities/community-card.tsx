@@ -56,11 +56,11 @@ export function CommunityCard({ community, joined = false, onPress }: CommunityC
           avatarPaths={community.first_member_avatars}
           total={community.member_count}
         />
-        <View className="flex-row items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5">
+        <View className="flex-row items-center gap-1.5 rounded-full bg-ink/[0.06] px-3 py-1.5">
           <Ionicons
             name={joined ? "checkmark-circle" : open ? "lock-open" : "lock-closed"}
             size={14}
-            color={colors.navy}
+            color={colors.ink}
           />
           <Text className="font-body-semibold text-sm text-ink">{status}</Text>
         </View>

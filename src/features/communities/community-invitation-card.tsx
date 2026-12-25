@@ -49,10 +49,8 @@ export function InvitationCard({ communityId, invitation, onChanged }: Invitatio
       >
         <Avatar name={invitation.inviterName} path={invitation.inviterAvatarPath} size={44} />
         <View className="ml-3 flex-1">
-          <Text className="font-body-medium text-base leading-6 text-ink">{headline}</Text>
-          {time ? (
-            <Text className="mt-0.5 font-body text-sm leading-5 text-muted">{time}</Text>
-          ) : null}
+          <Text className="font-body-medium text-base text-ink">{headline}</Text>
+          {time ? <Text className="mt-0.5 font-body text-sm text-muted">{time}</Text> : null}
         </View>
       </View>
       {error ? (

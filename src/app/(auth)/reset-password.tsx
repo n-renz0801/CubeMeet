@@ -147,7 +147,7 @@ export default function ResetPasswordScreen() {
     <AuthScreen title="Enter your code">
       {email ? (
         <>
-          <Text className="mb-6 font-body text-base leading-6 text-ink">
+          <Text className="mb-6 font-body text-base text-ink">
             {`If an account uses `}
             <Text className="font-body-semibold">{email}</Text>
             {`, we sent a ${OTP_LENGTH}-digit code to it. Enter it and choose a new password.`}
@@ -244,7 +244,7 @@ export default function ResetPasswordScreen() {
         </>
       ) : (
         <>
-          <Text className="mb-6 font-body text-base leading-6 text-ink">
+          <Text className="mb-6 font-body text-base text-ink">
             We couldn&rsquo;t tell which email to check. Go back and start again.
           </Text>
           <Button label="Start again" onPress={() => router.replace("/forgot-password")} />

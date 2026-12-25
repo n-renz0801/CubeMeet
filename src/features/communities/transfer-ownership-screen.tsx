@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
@@ -13,7 +12,6 @@ import { SearchField } from "@/components/ui/search-field";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { PeoplePicker } from "@/features/friends/people-picker";
-import { colors } from "@/theme/colors";
 
 import {
   loadPendingTransfer,
@@ -108,7 +106,7 @@ export function TransferOwnershipScreen({
     body = (
       <View className="gap-5">
         <View className="gap-3">
-          <Text className="px-1 font-body text-base leading-6 text-muted">
+          <Text className="px-1 font-body text-base text-muted">
             Choose the new owner. They must accept first.
           </Text>
           <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
@@ -122,7 +120,6 @@ export function TransferOwnershipScreen({
             setLeave(false);
             transfer.ask(person);
           }}
-          renderRight={() => <Ionicons name="chevron-forward" size={20} color={colors.muted} />}
         />
       </View>
     );
@@ -201,7 +198,7 @@ function WaitingRequest({
 
   return (
     <View className="gap-3">
-      <Text className="px-1 font-body text-base leading-6 text-muted">
+      <Text className="px-1 font-body text-base text-muted">
         You stay the owner until they accept.
       </Text>
       <Card>

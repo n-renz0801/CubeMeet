@@ -39,7 +39,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthScreen title="Reset your password">
-      <Text className="mb-6 font-body text-base leading-6 text-ink">
+      <Text className="mb-6 font-body text-base text-ink">
         {`Enter the email you signed up with. If an account uses it, we'll send a ${OTP_LENGTH}-digit code.`}
       </Text>
 

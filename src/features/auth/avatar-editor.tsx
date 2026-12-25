@@ -118,14 +118,9 @@ export function AvatarEditor({
       {menuOpen ? (
         <View className="mt-1 w-[260px]">
           <SettingsGroup>
+            <SettingsRow icon="image" label="Choose new photo" trailing={null} onPress={choose} />
             <SettingsRow
-              icon="image-outline"
-              label="Choose new photo"
-              trailing={null}
-              onPress={choose}
-            />
-            <SettingsRow
-              icon="trash-outline"
+              icon="trash"
               label="Remove photo"
               trailing={null}
               tone="danger"

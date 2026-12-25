@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState, type ComponentProps } from "react";
-import { Pressable, View } from "react-native";
+import { useRef, useState, type ComponentProps } from "react";
+import { Pressable, TextInput, View } from "react-native";
 
 import { Card } from "@/components/ui/card";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -27,7 +27,7 @@ function PickRow({
 }: ComponentProps<typeof InfoRow> & {
   label: string;
   onPress: () => void;
-  // The person may see the value but not change it (a lock instead of the chevron).
+  // The person may see the value but not change it (a lock instead of the pencil).
   disabled?: boolean;
 }) {
   return (
@@ -43,9 +43,9 @@ function PickRow({
         <InfoRow {...row} />
       </View>
       <Ionicons
-        name={disabled ? "lock-closed" : "chevron-forward"}
+        name={disabled ? "lock-closed" : "pencil"}
         size={20}
-        color={colors.muted}
+        color={disabled ? colors.muted : colors.primary}
       />
     </Pressable>
   );
@@ -63,6 +63,7 @@ export function DetailsStep({
 }) {
   const { values, set } = form;
   const [open, setOpen] = useState<"location" | "dates" | "community" | null>(null);
+  const descriptionRef = useRef<TextInput>(null);
   const owned = useOwnedCommunities();
   const place = formatLocation(values.location);
   const dates = formatDatesRow(values.dates);
@@ -80,11 +81,13 @@ export function DetailsStep({
             maxLength={NAME_MAX}
             autoCapitalize="words"
             returnKeyType="next"
+            onSubmitEditing={() => descriptionRef.current?.focus()}
             error={form.nameError}
             counter={values.name.length + "/" + NAME_MAX}
           />
           <TextField
             label="Description (optional)"
+            inputRef={descriptionRef}
             value={values.description}
             onChangeText={(description) => set({ description })}
             maxLength={TEXT_MAX}

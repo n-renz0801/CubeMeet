@@ -6,7 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { ActionMenu, MenuButton, type MenuItem } from "@/components/ui/action-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, rowDivider } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
@@ -16,6 +16,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { colors } from "@/theme/colors";
+import { TABULAR } from "@/theme/tabular";
 
 import { AddPeopleSheet } from "./add-people-sheet";
 import type { AdvancementRow } from "./advancement-api";
@@ -24,10 +25,11 @@ import { EditRoundSheet } from "./edit-round-sheet";
 import { EntrySheet } from "./entry-sheet";
 import { resetRoundSolves } from "./round-entries-api";
 import { useRoundLive } from "./round-live";
-import { attemptText, formatTime, type ResultRow } from "./round-results-api";
+import { attemptText, formatTime, resultText, type ResultRow } from "./round-results-api";
 import {
   FORMAT_ATTEMPTS,
   formatName,
+  hasAverage,
   removeRound,
   ruleText,
   setRoundStatus,
@@ -41,33 +43,32 @@ import { useRound } from "./use-round";
 type OpenSheet = "people" | "edit" | "review" | "scrambles";
 type Question = "complete" | "reset" | "remove";
 
-// `onPress` is set only for people who may enter times.
+// One person: rank, name and the result that decides the rank, big. Under them the attempts in equal
+// columns, so they line up down the list and never wrap. `onPress` is set only for people who may
+// enter times.
 function Row({
   row,
-  isFirst,
+  averaged,
   qualifying,
   onPress,
 }: {
   row: ResultRow;
-  isFirst: boolean;
+  // The format has an average; else the best single is the result.
+  averaged: boolean;
   qualifying: boolean;
   onPress?: () => void;
 }) {
-  const single =
-    row.singleCs !== null
-      ? formatTime(row.singleCs)
-      : row.attempts.some((item) => item.kind === "dnf")
-        ? "DNF"
-        : "";
-  const average =
-    row.averageKind === "dnf" ? "DNF" : row.averageCs !== null ? formatTime(row.averageCs) : "";
+  const result = resultText(row, averaged);
+  const single = row.singleCs === null ? "" : formatTime(row.singleCs);
   const times = row.attempts.filter((item) => item.counted).map(attemptText);
+  // With one attempt the big result already is that attempt.
+  const columns = row.required > 1 && times.length > 0 ? Math.max(row.required, times.length) : 0;
   const spoken = [
     row.rank === null ? "Not ranked" : "Rank " + row.rank,
     row.name,
     times.length === 0 ? "no attempts yet" : "attempts " + times.join(", "),
     single === "" ? "" : "single " + single,
-    average === "" ? "" : "average " + average,
+    averaged && row.averageKind !== null ? "average " + result : "",
     qualifying ? "qualifying" : "",
   ]
     .filter(Boolean)
@@ -79,38 +80,63 @@ function Row({
       accessibilityLabel={onPress ? spoken + ". Opens entry." : spoken}
       onPress={onPress}
       disabled={!onPress}
-      style={qualifying ? { backgroundColor: colors.goRow } : undefined}
-      className={
-        "min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:opacity-70" + rowDivider(isFirst)
-      }
+      className="min-h-[68px] justify-center gap-1 border-t border-line px-4 py-3 active:bg-ink/5"
     >
-      <View
-        className="h-8 w-8 items-center justify-center rounded-lg"
-        style={qualifying ? { backgroundColor: colors.go } : undefined}
-      >
-        <Text
+      <View className="flex-row items-center gap-3">
+        <View
           className={
-            "font-heading-extrabold text-base " + (qualifying ? "text-on-primary" : "text-primary")
+            "h-8 w-8 items-center justify-center rounded-md" + (qualifying ? " bg-go" : "")
           }
         >
-          {row.rank ?? "\u2013"}
+          <Text
+            maxFontSizeMultiplier={1.3}
+            style={TABULAR}
+            className={
+              "font-heading-extrabold text-base " + (qualifying ? "text-on-primary" : "text-ink")
+            }
+          >
+            {row.rank ?? "\u2013"}
+          </Text>
+        </View>
+        <Avatar name={row.name} path={row.avatarPath} size={40} />
+        <View className="flex-1">
+          <Text numberOfLines={2} className="font-body-medium text-base text-ink">
+            {row.name}
+          </Text>
+          {times.length === 0 ? (
+            <Text className="font-body text-sm text-muted">No attempts yet</Text>
+          ) : averaged && single !== "" ? (
+            <Text style={TABULAR} className="font-body text-sm text-muted">
+              {"Best " + single}
+            </Text>
+          ) : null}
+        </View>
+        <Text
+          maxFontSizeMultiplier={1.2}
+          style={TABULAR}
+          className={
+            "font-heading-extrabold text-xl " + (result === "\u2013" ? "text-faint" : "text-ink")
+          }
+        >
+          {result}
         </Text>
       </View>
-      <Avatar name={row.name} path={row.avatarPath} size={40} />
-      <View className="flex-1">
-        <Text numberOfLines={1} className="font-body-medium text-base text-ink">
-          {row.name}
-        </Text>
-        <Text className="font-body text-sm text-muted">
-          {times.length === 0 ? "No attempts yet" : times.join("  ")}
-        </Text>
-      </View>
-      <View className="items-end">
-        <Text className="font-heading-extrabold text-base text-ink">{average}</Text>
-        {single === "" ? null : (
-          <Text className="font-body text-sm text-muted">{"Best " + single}</Text>
-        )}
-      </View>
+      {columns > 0 ? (
+        <View className="flex-row gap-2 pl-11">
+          {Array.from({ length: columns }, (_, index) => (
+            <Text
+              key={index}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1.2}
+              style={TABULAR}
+              className="flex-1 font-body text-sm text-muted"
+            >
+              {times[index] ?? "\u2013"}
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -282,12 +308,11 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
             >
               <Ionicons name="shuffle" size={22} color={colors.primary} />
               <View className="flex-1">
-                <Text className="font-body-medium text-base text-ink">Scrambles</Text>
+                <Text className="font-body-medium text-base text-primary">Scrambles</Text>
                 <Text className="font-body text-sm text-muted">
                   {scramblesText(data.scrambles, FORMAT_ATTEMPTS[round.format])}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Pressable>
           </Card>
         ) : null}
@@ -311,19 +336,7 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
               title="No one in this round yet"
               line="People appear here once they are in the round."
             />
-          ) : (
-            <Card>
-              {data.rows.map((row, index) => (
-                <Row
-                  key={row.profileId}
-                  row={row}
-                  isFirst={index === 0}
-                  qualifying={data.qualifying.has(row.profileId)}
-                  onPress={data.canEnter ? () => setEntry(row) : undefined}
-                />
-              ))}
-            </Card>
-          )}
+          ) : null}
         </View>
       </View>
     );
@@ -376,6 +389,22 @@ export function RoundScreen({ cubemeetId, roundId }: { cubemeetId: string; round
       }
       footer={footer}
       outOfDate={failed && data !== null}
+      list={
+        data !== null && round !== null && data.rows.length > 0
+          ? {
+              items: data.rows,
+              keyOf: (row) => row.profileId,
+              row: (row) => (
+                <Row
+                  row={row}
+                  averaged={hasAverage(round.format)}
+                  qualifying={data.qualifying.has(row.profileId)}
+                  onPress={data.canEnter ? () => setEntry(row) : undefined}
+                />
+              ),
+            }
+          : undefined
+      }
       {...pull}
     >
       {body}

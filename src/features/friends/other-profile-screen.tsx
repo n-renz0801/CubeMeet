@@ -1,13 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
+import { PersonRow } from "@/components/ui/person-row";
 import { goBackOr, Screen } from "@/components/ui/screen";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
@@ -18,13 +20,8 @@ import { ProfileRecords } from "@/features/records/profile-records";
 import { colors } from "@/theme/colors";
 
 import { FriendButtonArea } from "./friend-button-area";
-import {
-  fetchPerson,
-  runFriendAction,
-  type FriendAction,
-  type FriendPreview,
-  type PersonData,
-} from "./people-api";
+import { toRowPerson } from "./people-rows";
+import { fetchPerson, runFriendAction, type FriendAction, type PersonData } from "./people-api";
 
 type LoadState =
   | { kind: "loading" }
@@ -32,49 +29,8 @@ type LoadState =
   | { kind: "not_found" }
   | { kind: "error" };
 
-function StateCard({ children }: { children: ReactNode }) {
-  return (
-    <Card>
-      <View className="items-center px-6 py-8">{children}</View>
-    </Card>
-  );
-}
-
 function firstName(displayName: string): string {
   return displayName.trim().split(/\s+/)[0] || displayName;
-}
-
-type FriendRowProps = {
-  person: FriendPreview;
-  isFirst: boolean;
-  onOpen: () => void;
-};
-
-function FriendRow({ person, isFirst, onOpen }: FriendRowProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        person.username ? person.displayName + ", @" + person.username : person.displayName
-      }
-      onPress={onOpen}
-      className="min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:bg-ink/5"
-      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: colors.line }}
-    >
-      <Avatar name={person.displayName} path={person.avatarPath} size={44} />
-      <View className="flex-1">
-        <Text numberOfLines={1} className="font-body-medium text-base text-ink">
-          {person.displayName}
-        </Text>
-        {person.username ? (
-          <Text numberOfLines={1} className="font-body text-sm text-muted">
-            @{person.username}
-          </Text>
-        ) : null}
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-    </Pressable>
-  );
 }
 
 // Another person's profile (approved picture p4-04, slice 4c). The signed-in person sees their
@@ -187,44 +143,38 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
         <FriendButtonArea relationship={data.relationship} busy={busy} onAction={handleAction} />
         {actionError ? <FormError message={actionError} /> : null}
 
-        <View className="mb-1 mt-5 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-3">
-            <Text accessibilityRole="header" className="font-heading text-lg text-ink">
-              Friends
-            </Text>
-            <View className="rounded-full bg-bone px-2.5 py-0.5">
-              <Text className="font-body-medium text-sm text-ink">{data.friendCount}</Text>
-            </View>
-          </View>
-          {data.friendCount > 0 ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={
-                "See all of " + firstName(data.profile.displayName) + "\u2019s friends"
-              }
-              onPress={() => router.push({ pathname: "/their-friends", params: { id: userId } })}
-              className="min-h-[44px] justify-center px-1 active:opacity-70"
-            >
-              <Text className="font-body-semibold text-base text-primary">See all</Text>
-            </Pressable>
-          ) : null}
+        <View className="mt-6">
+          <SectionHeading
+            icon="people"
+            title="Friends"
+            count={data.friendCount}
+            action={
+              data.friendCount > 0
+                ? {
+                    label: "See all",
+                    accessibilityLabel:
+                      "See all of " + firstName(data.profile.displayName) + "\u2019s friends",
+                    onPress: () =>
+                      router.push({ pathname: "/their-friends", params: { id: userId } }),
+                  }
+                : undefined
+            }
+          />
+          {data.friends.length === 0 ? (
+            <StateBlock line="No friends yet." />
+          ) : (
+            <Card>
+              {data.friends.map((person, index) => (
+                <PersonRow
+                  key={person.id}
+                  person={toRowPerson(person)}
+                  isFirst={index === 0}
+                  onPress={() => openPerson(person.id)}
+                />
+              ))}
+            </Card>
+          )}
         </View>
-        {data.friends.length === 0 ? (
-          <StateCard>
-            <Text className="text-center font-body text-base text-muted">No friends yet.</Text>
-          </StateCard>
-        ) : (
-          <Card>
-            {data.friends.map((person, index) => (
-              <FriendRow
-                key={person.id}
-                person={person}
-                isFirst={index === 0}
-                onOpen={() => openPerson(person.id)}
-              />
-            ))}
-          </Card>
-        )}
         <View className="mt-8">
           <ProfileRecords key={userId} userId={userId} reloadKey={recordsKey} />
         </View>

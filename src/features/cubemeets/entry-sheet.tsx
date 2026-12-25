@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card, rowDivider } from "@/components/ui/card";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { colors } from "@/theme/colors";
+import { TABULAR } from "@/theme/tabular";
 
 import { removeRoundEntry, resetPersonSolves } from "./round-entries-api";
 import { formatTime } from "./round-results-api";
@@ -34,14 +36,14 @@ function solveText(solve: Solve | undefined): string {
   return formatTime(solve.cs) + (solve.plus2 ? " +2" : "");
 }
 
-// A pill that is on or off. The chosen one is filled and announced as selected.
-function Choice({
-  label,
+const KINDS: SolveKind[] = ["time", "dnf", "dns"];
+
+// The +2 pill: filled and announced as selected while it is on.
+function PenaltyPill({
   selected,
   disabled,
   onPress,
 }: {
-  label: string;
   selected: boolean;
   disabled: boolean;
   onPress: () => void;
@@ -49,6 +51,7 @@ function Choice({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel="Plus 2 seconds"
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -57,8 +60,10 @@ function Choice({
         (selected ? "bg-primary active:opacity-90" : "bg-primary/10 active:bg-primary/20")
       }
     >
-      <Text className={"font-body-medium text-base " + (selected ? "text-on-primary" : "text-ink")}>
-        {label}
+      <Text
+        className={"font-body-medium text-base " + (selected ? "text-on-primary" : "text-primary")}
+      >
+        +2
       </Text>
     </Pressable>
   );
@@ -338,6 +343,7 @@ export function EntrySheet({
   return (
     <Sheet
       visible
+      tall
       title={name}
       onClose={handleClose}
       titleRight={
@@ -425,6 +431,7 @@ export function EntrySheet({
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
+                    style={TABULAR}
                     className={"font-body-medium text-sm " + (on ? "text-on-primary" : "text-ink")}
                   >
                     {text}
@@ -442,19 +449,19 @@ export function EntrySheet({
               <ScramblePreview event={eventCode} scramble={scramble} />
             </View>
           ) : null}
-          <View className="mb-3 flex-row gap-2">
-            {(organizer ? ["time", "dnf", "dns"] : ["time", "dnf"]).map((value) => (
-              <Choice
-                key={value}
-                label={value === "time" ? "Time" : value.toUpperCase()}
-                selected={kind === value}
-                disabled={locked || busy}
-                onPress={() => {
-                  setKind(value as SolveKind);
-                  setConfirmSave(false);
-                }}
-              />
-            ))}
+          <View className="mb-3">
+            <SegmentedControl
+              options={(organizer ? KINDS : KINDS.slice(0, 2)).map((key) => ({
+                key,
+                label: key === "time" ? "Time" : key.toUpperCase(),
+              }))}
+              value={kind}
+              disabled={locked || busy}
+              onChange={(next) => {
+                setKind(next);
+                setConfirmSave(false);
+              }}
+            />
           </View>
           {kind === "time" ? (
             <View>
@@ -462,6 +469,7 @@ export function EntrySheet({
                 <View className="min-h-[52px] flex-[2] flex-row items-center rounded-lg border border-faint bg-card">
                   <View className="w-11" />
                   <Text
+                    style={TABULAR}
                     accessibilityLiveRegion="polite"
                     accessibilityLabel={"Time of attempt " + selected + ", " + (typed || "empty")}
                     className={
@@ -485,8 +493,7 @@ export function EntrySheet({
                     <Ionicons name="backspace" size={22} color={colors.navy} />
                   </Pressable>
                 </View>
-                <Choice
-                  label="+2"
+                <PenaltyPill
                   selected={plus2}
                   disabled={locked || busy}
                   onPress={() => {

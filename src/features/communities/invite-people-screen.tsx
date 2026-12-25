@@ -94,14 +94,15 @@ export function InvitePeopleScreen({
     });
   }
 
+  function tagOf(person: RowPerson, data: InviteData): string | undefined {
+    if (data.memberIds.includes(person.id)) return "Member";
+    if (data.requestIds.includes(person.id)) return undefined;
+    return data.invitedIds.includes(person.id) ? "Invited" : undefined;
+  }
+
   function rightOf(person: RowPerson, data: InviteData): ReactNode {
-    if (data.memberIds.includes(person.id)) {
-      return <Text className="font-body text-base text-muted">Member</Text>;
-    }
+    if (tagOf(person, data)) return null;
     const requested = data.requestIds.includes(person.id);
-    if (!requested && data.invitedIds.includes(person.id)) {
-      return <Text className="font-body text-base text-muted">Invited</Text>;
-    }
     const mine = busy !== null && busy.id === person.id;
     return (
       <Button
@@ -158,6 +159,7 @@ export function InvitePeopleScreen({
           friends={data.friends}
           excludeId={userId}
           emptyLine="Search by name to invite anyone."
+          tagOf={(person) => tagOf(person, data)}
           renderRight={(person) => rightOf(person, data)}
         />
       </View>

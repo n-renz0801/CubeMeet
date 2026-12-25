@@ -19,7 +19,7 @@ type SectionHeadingProps = {
 export function SectionHeading({ icon, title, count, action, right }: SectionHeadingProps) {
   return (
     <View className="mb-2 min-h-[32px] flex-row items-center gap-2 px-1">
-      {icon ? <Ionicons name={icon} size={20} color={colors.primary} /> : null}
+      {icon ? <Ionicons name={icon} size={20} color={colors.ink} /> : null}
       <Text
         accessibilityRole="header"
         accessibilityLabel={count === undefined ? title : title + ", " + count}

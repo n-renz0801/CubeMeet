@@ -1,6 +1,13 @@
 import { router, type Href } from "expo-router";
-import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from "react-native";
+import type { ReactElement, ReactNode } from "react";
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/theme/colors";
@@ -14,7 +21,17 @@ export function goBackOr(fallback: Href) {
   else router.replace(fallback);
 }
 
-type ScreenProps = {
+// A long list under the content: only the rows near the screen are drawn. Rows run from edge to edge
+// and bring their own padding and top line.
+export type ScreenList<T> = {
+  items: readonly T[];
+  keyOf: (item: T) => string;
+  row: (item: T, index: number) => ReactElement;
+  // Under the last row (Load more).
+  end?: ReactNode;
+};
+
+type ScreenProps<T> = {
   title?: string;
   // The big title of the three tabs.
   large?: boolean;
@@ -36,12 +53,13 @@ type ScreenProps = {
   outOfDate?: boolean;
   // The content starts at the top again when this changes (the step of a form).
   scrollKey?: string;
-  children: ReactNode;
+  list?: ScreenList<T>;
+  children?: ReactNode;
 };
 
 // The frame of every screen: the header, one centered column that scrolls, and an optional footer
 // with the main action. The content and the footer move up when the keyboard opens.
-export function Screen({
+export function Screen<T>({
   title,
   large = false,
   onBack,
@@ -54,11 +72,26 @@ export function Screen({
   onRefresh,
   outOfDate = false,
   scrollKey,
+  list,
   children,
-}: ScreenProps) {
+}: ScreenProps<T>) {
   const insets = useSafeAreaInsets();
   // iOS can scroll to the focused field by itself, but only without a footer to lift.
   const scrollsToField = Platform.OS === "ios" && !footer;
+  const scrolling = {
+    keyboardShouldPersistTaps: "handled" as const,
+    keyboardDismissMode: "on-drag" as const,
+    automaticallyAdjustKeyboardInsets: scrollsToField,
+    refreshControl: onRefresh ? (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        tintColor={colors.primary}
+        colors={[colors.primary]}
+      />
+    ) : undefined,
+  };
+  const bottomRoom = (footer || large ? 0 : insets.bottom) + 32;
 
   return (
     <View className="flex-1 bg-card">
@@ -74,26 +107,37 @@ export function Screen({
       </AppHeader>
       {outOfDate ? <OutOfDateNote /> : null}
       <KeyboardAvoidingView behavior="padding" enabled={!scrollsToField} style={{ flex: 1 }}>
-        <ScrollView
-          key={scrollKey}
-          className="flex-1"
-          contentContainerStyle={{ paddingBottom: (footer || large ? 0 : insets.bottom) + 32 }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={scrollsToField}
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={colors.primary}
-                colors={[colors.primary]}
-              />
-            ) : undefined
-          }
-        >
-          <View className="w-full max-w-[560px] self-center px-4 pt-6">{children}</View>
-        </ScrollView>
+        {list ? (
+          <FlatList
+            {...scrolling}
+            className="flex-1"
+            data={list.items}
+            keyExtractor={list.keyOf}
+            renderItem={({ item, index }) => list.row(item, index)}
+            initialNumToRender={12}
+            ListHeaderComponent={<View className="px-4 pb-2 pt-6">{children}</View>}
+            ListFooterComponent={
+              <View className={`px-4 ${list.items.length > 0 ? "border-t border-line" : ""}`}>
+                {list.end ?? null}
+              </View>
+            }
+            contentContainerStyle={{
+              width: "100%",
+              maxWidth: 560,
+              alignSelf: "center",
+              paddingBottom: bottomRoom,
+            }}
+          />
+        ) : (
+          <ScrollView
+            {...scrolling}
+            key={scrollKey}
+            className="flex-1"
+            contentContainerStyle={{ paddingBottom: bottomRoom }}
+          >
+            <View className="w-full max-w-[560px] self-center px-4 pt-6">{children}</View>
+          </ScrollView>
+        )}
         {footer ? (
           <View
             className="border-t border-line bg-card"

@@ -99,8 +99,8 @@ export function HostsCard({
           <HostRow
             isFirst={false}
             leading={
-              <View className="h-11 w-11 items-center justify-center rounded-lg bg-primary/10">
-                <Ionicons name="people" size={22} color={colors.primary} />
+              <View className="h-11 w-11 items-center justify-center rounded-lg bg-ink/[0.06]">
+                <Ionicons name="people" size={22} color={colors.ink} />
               </View>
             }
             title={others.length + (others.length === 1 ? " organizer" : " organizers")}

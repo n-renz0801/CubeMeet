@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
@@ -223,34 +224,17 @@ export function ScramblesSheet({
           <View className="gap-3">
             <SectionHeading title="Add by hand" />
             {keys !== null ? (
-              <View accessibilityRole="tablist" className="flex-row gap-1.5">
-                {(["tap", "paste"] as const).map((item) => (
-                  <Pressable
-                    key={item}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: mode === item }}
-                    onPress={() => {
-                      setMode(item);
-                      setMessage("");
-                    }}
-                    className={
-                      "min-h-[44px] flex-1 items-center justify-center rounded-full " +
-                      (mode === item
-                        ? "bg-primary active:opacity-90"
-                        : "bg-primary/10 active:bg-primary/20")
-                    }
-                  >
-                    <Text
-                      className={
-                        "font-body-semibold text-base " +
-                        (mode === item ? "text-on-primary" : "text-ink")
-                      }
-                    >
-                      {item === "tap" ? "Tap" : "Paste"}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
+              <SegmentedControl
+                options={[
+                  { key: "tap", label: "Tap" },
+                  { key: "paste", label: "Paste" },
+                ]}
+                value={mode}
+                onChange={(next) => {
+                  setMode(next);
+                  setMessage("");
+                }}
+              />
             ) : null}
             {tapping ? (
               <ScramblePad keys={keys} moves={moves} disabled={working} onChange={setMoves} />

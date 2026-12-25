@@ -1,8 +1,6 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
 
-import { Card } from "@/components/ui/card";
 import { CountPill } from "@/components/ui/count-pill";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { goBackOr, Screen } from "@/components/ui/screen";
@@ -12,8 +10,7 @@ import { useSession } from "@/features/auth/auth-provider";
 import { LogInPrompt } from "@/features/auth/log-in-prompt";
 
 import { fetchFriendsOf, type PersonFriendsResult } from "./friends-list-api";
-import { groupByLetter } from "./group-by-letter";
-import { FriendRow } from "./people-rows";
+import { peopleByLetter } from "./people-rows";
 
 type LoadState = { kind: "loading" } | PersonFriendsResult;
 
@@ -80,7 +77,7 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
     />
   ) : null;
 
-  let body: ReactNode;
+  let body: ReactNode = null;
   if (!myId && !isLoading) {
     body = (
       <LogInPrompt
@@ -103,35 +100,6 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
         line={firstName(state.displayName) + " hasn\u2019t added anyone."}
       />
     );
-  } else {
-    body = (
-      <View>
-        {groupByLetter(state.people).map((group, groupIndex) => (
-          <View key={group.letter}>
-            <Text
-              accessibilityRole="header"
-              className={
-                (groupIndex === 0 ? "mt-0" : "mt-3") +
-                " mb-1 px-2 font-body-medium text-sm text-muted"
-              }
-            >
-              {group.letter}
-            </Text>
-            <Card>
-              {group.people.map((person, index) => (
-                <FriendRow
-                  key={person.id}
-                  person={person}
-                  isFirst={index === 0}
-                  isYou={person.id === myId}
-                  onOpen={() => openProfile(person.id)}
-                />
-              ))}
-            </Card>
-          </View>
-        ))}
-      </View>
-    );
   }
 
   return (
@@ -141,6 +109,11 @@ export function PersonFriendsScreen({ userId }: { userId: string }) {
       headerRight={pill}
       outOfDate={failed && ok !== null}
       {...pull}
+      list={
+        ok !== null && ok.people.length > 0
+          ? peopleByLetter(ok.people, myId, openProfile)
+          : undefined
+      }
     >
       {body}
     </Screen>

@@ -1,9 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { PersonTag, type RowPerson } from "@/components/ui/person-row";
+import type { RowPerson } from "@/components/ui/person-row";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { Screen, goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
@@ -11,7 +10,6 @@ import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { fetchFriendsOverview, type Person } from "@/features/friends/friends-list-api";
 import { PeoplePicker } from "@/features/friends/people-picker";
-import { colors } from "@/theme/colors";
 
 import { currentUserId, fetchCubemeet } from "./cubemeets-api";
 import { fetchOrganizers } from "./organizers-api";
@@ -95,7 +93,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
       {load.kind === "ready" ? (
         <View className="gap-5">
           <View className="gap-3">
-            <Text className="px-1 font-body text-base leading-6 text-muted">
+            <Text className="px-1 font-body text-base text-muted">
               Choose the new creator. They must accept first.
             </Text>
             <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
@@ -106,13 +104,7 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
             excludeId={load.me}
             emptyLine="Search by name to choose anyone."
             onChoose={offer.ask}
-            spokenExtra={(person) => (load.organizerIds.includes(person.id) ? ", organizer" : "")}
-            renderRight={(person) => (
-              <View className="flex-row items-center gap-2">
-                {load.organizerIds.includes(person.id) ? <PersonTag label="Organizer" /> : null}
-                <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-              </View>
-            )}
+            tagOf={(person) => (load.organizerIds.includes(person.id) ? "Organizer" : undefined)}
           />
         </View>
       ) : null}
