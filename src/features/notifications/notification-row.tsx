@@ -216,7 +216,7 @@ export function NotificationRow({
           }
           accessibilityHint={unread ? "Marks it as read" : undefined}
           onPress={onOpen}
-          className="min-h-[44px] flex-1 flex-row items-center gap-3"
+          className="min-h-[44px] flex-1 flex-row items-center gap-3 active:opacity-70"
         >
           <View>
             {noActor ? (

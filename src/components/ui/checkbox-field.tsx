@@ -39,7 +39,7 @@ export function CheckboxField({
           accessibilityLabel={accessibilityLabel}
           onPress={disabled ? undefined : onToggle}
           hitSlop={8}
-          className="h-11 w-6 items-start justify-center"
+          className="h-11 w-6 items-start justify-center active:opacity-70"
         >
           <View className={`h-6 w-6 items-center justify-center rounded-md border ${boxClass}`}>
             {checked ? <Ionicons name="checkmark" size={18} color={colors.onPrimary} /> : null}

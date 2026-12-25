@@ -67,14 +67,14 @@ export function SignedOutProfile() {
           <Pressable
             accessibilityRole="link"
             onPress={() => router.push("/legal/terms")}
-            className="min-h-[44px] justify-center"
+            className="min-h-[44px] justify-center active:opacity-70"
           >
             <Text className="font-body-semibold text-sm text-primary underline">Terms</Text>
           </Pressable>
           <Pressable
             accessibilityRole="link"
             onPress={() => router.push("/legal/privacy")}
-            className="min-h-[44px] justify-center"
+            className="min-h-[44px] justify-center active:opacity-70"
           >
             <Text className="font-body-semibold text-sm text-primary underline">
               Privacy Policy

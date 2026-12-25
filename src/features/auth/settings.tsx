@@ -146,7 +146,7 @@ function SignOutOtherDevices() {
               <Pressable
                 accessibilityRole="button"
                 onPress={cancel}
-                className="mt-1 min-h-[44px] items-center justify-center"
+                className="mt-1 min-h-[44px] items-center justify-center active:opacity-70"
               >
                 <Text className="font-body-semibold text-sm text-primary underline">Cancel</Text>
               </Pressable>

@@ -4,8 +4,10 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import {
   AVATAR_PICK_FAILED_MESSAGE,
   AVATAR_REMOVE_FAILED_MESSAGE,
@@ -62,17 +64,19 @@ export function AvatarEditor({
     onBusyChange(false);
   }
 
-  async function remove() {
+  const remove = useConfirmAction<string>(
+    async (current) => ({
+      ok: await removeAvatar(userId, current),
+      message: AVATAR_REMOVE_FAILED_MESSAGE,
+    }),
+    () => onPathChange(null),
+  );
+
+  function askRemove() {
     if (!path) return;
     setMenuOpen(false);
     setError(null);
-    onBusyChange(true);
-    if (await removeAvatar(userId, path)) {
-      onPathChange(null);
-    } else {
-      setError(AVATAR_REMOVE_FAILED_MESSAGE);
-    }
-    onBusyChange(false);
+    remove.ask(path);
   }
 
   function pressBadge() {
@@ -125,7 +129,7 @@ export function AvatarEditor({
               label="Remove photo"
               trailing={null}
               tone="danger"
-              onPress={remove}
+              onPress={askRemove}
             />
           </SettingsGroup>
         </View>
@@ -136,6 +140,12 @@ export function AvatarEditor({
           <FormError message={error} />
         </View>
       ) : null}
+      <ConfirmDialog
+        {...remove.dialog}
+        title="Remove your profile photo?"
+        message="Your initial shows instead."
+        confirmLabel="Remove"
+      />
     </View>
   );
 }

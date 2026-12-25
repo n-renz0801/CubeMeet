@@ -5,9 +5,9 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 ## Where things stand
 
 - Branch `redesign/scoreboard`, local only. Not pushed, not merged. `main` is untouched at `cc954fa`.
-- `7f749b6` is phase 1, `956bac5` is phase 2, and phase 3 is the commit after it. Two phases remain.
+- `7f749b6` is phase 1, `956bac5` is phase 2, `e348d01` is phase 3, and phase 4 is the commit after it. One phase remains.
 - Nothing is uncommitted except the untracked `a.out` (leave that one alone).
-- Renz has given no verdict on phases 1 to 3 yet (he asked for phase 3 before trying the first two). **Ask what he found before starting phase 4.**
+- Renz has given no verdict on phases 1 to 4 yet (he asked for phases 3 and 4 before trying them). **Ask what he found before starting phase 5.**
 
 ## What Renz asked for and approved
 
@@ -41,12 +41,13 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 - `useDiscardGuard` (built on `useLeaveGuard`, now in `components/ui`) asks before edits are lost.
 - Known limit: when only the records or people part of a page fails to refresh, the note does not show.
 
-## Next
+**Phase 4, touch** (019, 021, 026)
+- Every touch target answers a press: `active:bg-*` on rows and tiles, `active:opacity-70` on links and on anything with a fixed background.
+- Removals ask with `ConfirmDialog` and `useConfirmAction`: community member, participant's event, attempt, all solves, person in a round, redo and replaced scramble, dropping your events, profile photo, and an advancement that deletes solves. The dialog sits INSIDE the `Sheet` it belongs to, so it opens over it.
+- No question on purpose: invitations, friend requests and the community ownership request (can be sent again), one notification (already two taps), an unsent screenshot, a saved account that needs a new log-in, and events or rounds in an unsaved draft. "Tap again to save" on a correction and the review step of Edit round stay: they remove nothing.
+- `expo-haptics` (heavy impact) when the timer turns green. The 8 and 12 second warnings still use `Vibration`.
 
-**Phase 4, touch**
-- 019: no press feedback on result rows, attempt tiles, notification rows, person rows with buttons, switches and log-in links.
-- 021: use `ConfirmDialog` for removals. Removing a community member (`community-people.tsx`) runs at once with no question.
-- 026: haptics when the timer turns green. `expo-haptics` is not installed; use `npx expo install`.
+## Next
 
 **Phase 5, screens** (Round first, then Cubemeet, lists, profile, settings, forms)
 - 007: in best-of rounds the big result slot is blank. Reuse `resultText` from `podium-card.tsx`. Add tabular numerals to times. Attempts wrap onto extra lines, more so since text grew.
@@ -61,7 +62,6 @@ Written at Renz's request outside the normal handoff protocol. It covers the "Sc
 - Seen in Renz's own terminal while he was testing: "Can't perform a React state update on a component that hasn't mounted yet", pointing at `useLinking.native.js` inside expo-router. **Not investigated.** Unknown whether it is older than the redesign; compare with `main` before blaming either.
 - The hairline on unselected tiles in Add events passed the code checks but was not seen on screen.
 - `expo-linear-gradient` is unused now and still installed. `CARD_SHADOW` is a hairline that kept its old name.
-- `docs/IMPLEMENTATION_STATUS.md` has a stale "NEXT" line (it says he still has to commit).
 - Phase 3 not seen on screen: the Podium after a pull (it is not re-read), the Add people sheet placeholder, and leaving a form while a save is running.
 - Not checked at all: iOS, a real phone, web after log-in, Android's three-button bar since the redesign, and the participant's view.
 

@@ -52,7 +52,7 @@ function OpenArea({
       accessibilityLabel={label}
       accessibilityHint="Opens their profile"
       onPress={onOpen}
-      className="min-h-[44px] flex-1 flex-row items-center gap-3"
+      className="min-h-[44px] flex-1 flex-row items-center gap-3 active:opacity-70"
     >
       <Avatar name={person.displayName} path={person.avatarPath} size={44} />
       <Names person={person} />

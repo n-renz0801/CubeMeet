@@ -86,6 +86,7 @@ function TypeSegment({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
+      className="active:opacity-70"
       style={{ flex: 1, borderRadius: 9, overflow: "hidden" }}
     >
       {selected ? <View className="bg-primary">{content}</View> : content}

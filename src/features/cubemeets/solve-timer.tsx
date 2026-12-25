@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, Text, Vibration, View } from "react-native";
@@ -138,6 +139,8 @@ export function SolveTimer({
       holder.current = setTimeout(() => {
         armed.current = true;
         setHold("armed");
+        // The hand covers the screen, so the green is felt too. A phone that can't do it stays quiet.
+        void impactAsync(ImpactFeedbackStyle.Heavy).catch(() => {});
       }, HOLD_MS);
     } else if (phaseNow.current === "done") {
       canLeave.current = true;

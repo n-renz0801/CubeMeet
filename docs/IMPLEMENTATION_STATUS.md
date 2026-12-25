@@ -22,10 +22,10 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Tests: 1452 pgTAP tests passing (local); typecheck, lint and expo-doctor clean (25 Dec 2026).
 
 ## Current state (session 87, 25 Dec 2026)
-- Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: phases 1 to 3 of 5 built (tokens, header, keyboard, sheet, icon; one palette, covers; pull to refresh, loading placeholders, out-of-date note, log-in prompts, unsaved-changes warning). Next: 4 touch, 5 screens. Not merged, not pushed.
+- Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: phases 1 to 4 of 5 built (tokens, header, keyboard, sheet, icon; one palette, covers; pull to refresh, loading placeholders, out-of-date note, log-in prompts, unsaved-changes warning; press feedback, a question before every removal, vibration when the timer turns green). Next: 5 screens. Not merged, not pushed.
 - Git: the simplification is committed on `main` (`cc954fa`); `a.out` stays untracked.
 - Hosted: up to date through `20261225100000` (pushed 25 Dec).
-- NEXT: owner tries phases 1 to 3, then "start phase 4". After the redesign: PRD section 21 (Future updates).
+- NEXT: owner tries phases 1 to 4 (restart Metro first: `npx expo start -c`), then "start phase 5". After the redesign: PRD section 21 (Future updates).
 
 ## Not verified (one list; do not repeat per session)
 - Walked through on the web and in the Android emulator against the local database (25 Dec): creator, organizer, participant and signed out, from draft to deletion. Not tried there: Skip or failure while generating scrambles, custom advancement, tied results, failed loads of single cards.
@@ -33,8 +33,8 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Account deletion in the app: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages.
 - Feedback screen: failed send, upload retry and the daily limit.
 - Scrambles: iOS (the bundled cubing.js there); web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
-- Never seen on screen: remove a participant (6d), a registration deadline, Edit round save, Switch account from Settings, a transfer accepted by the other person.
-- iOS (everything), a real phone, timer vibration, a second device for live updates, screen readers.
+- Never seen on screen: remove a participant from the whole Cubemeet (6d), a registration deadline, Edit round save, Switch account from Settings, a transfer accepted by the other person.
+- iOS (everything), a real phone, how the timer vibrations feel (Android receives them), a second device for live updates, screen readers.
 - Edge cases: very long names, large font scale, small screens, keyboard open, 100+ friends, more than 20 Cubemeets (Load more), a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
 
 ## Known issues

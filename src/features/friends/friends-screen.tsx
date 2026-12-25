@@ -73,7 +73,7 @@ function SegmentButton({
       onPress={onPress}
       className={
         "min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-lg" +
-        (selected ? " bg-card" : "")
+        (selected ? " bg-card" : " active:bg-primary/10")
       }
     >
       <Text

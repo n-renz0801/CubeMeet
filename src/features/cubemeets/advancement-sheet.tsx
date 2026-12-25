@@ -5,8 +5,10 @@ import { Pressable, Text, View } from "react-native";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, rowDivider } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { Sheet } from "@/components/ui/sheet";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { colors } from "@/theme/colors";
 
 import { confirmAdvancement, type AdvancementRow } from "./advancement-api";
@@ -39,25 +41,42 @@ export function AdvancementSheet({
   const losing = rows.filter((row) => row.inNext && row.nextSolves > 0 && !isPicked(row.profileId));
   const lostSolves = losing.reduce((sum, row) => sum + row.nextSolves, 0);
 
+  const lossText =
+    (losing.length === 1 ? "1 person" : losing.length + " people") +
+    " from round " +
+    nextNumber +
+    " and deletes " +
+    (lostSolves === 1 ? "1 solve" : lostSolves + " solves") +
+    " for good.";
+
   function toggle(id: string) {
     setPicks(new Map(picks).set(id, !isPicked(id)));
   }
 
-  function confirm() {
-    setWorking(true);
-    setMessage("");
-    void confirmAdvancement(
+  function send() {
+    return confirmAdvancement(
       roundId,
       picked.map((person) => person.profileId),
     ).then((result) => {
+      if (result.ok || result.stale) onChanged();
+      return result;
+    });
+  }
+
+  // Deleting solves asks first; everything else is confirmed by the one button.
+  const lose = useConfirmAction<true>(send, onClose);
+
+  function confirm() {
+    setMessage("");
+    if (losing.length > 0) {
+      lose.ask(true);
+      return;
+    }
+    setWorking(true);
+    void send().then((result) => {
       setWorking(false);
-      if (result.ok) {
-        onChanged();
-        onClose();
-        return;
-      }
-      setMessage(result.message);
-      if (result.stale) onChanged();
+      if (result.ok) onClose();
+      else setMessage(result.message);
     });
   }
 
@@ -70,13 +89,7 @@ export function AdvancementSheet({
         <View className="gap-2">
           {losing.length > 0 ? (
             <Text accessibilityLiveRegion="polite" className="font-body text-sm text-error">
-              {"Confirming removes " +
-                (losing.length === 1 ? "1 person" : losing.length + " people") +
-                " from round " +
-                nextNumber +
-                " and deletes " +
-                (lostSolves === 1 ? "1 solve" : lostSolves + " solves") +
-                " for good."}
+              {"Confirming removes " + lossText}
             </Text>
           ) : null}
           {message !== "" ? <FormError message={message} /> : null}
@@ -104,7 +117,8 @@ export function AdvancementSheet({
               disabled={working}
               onPress={() => toggle(person.profileId)}
               className={
-                "min-h-[68px] flex-row items-center gap-3 px-4 py-3" + rowDivider(index === 0)
+                "min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:bg-ink/5" +
+                rowDivider(index === 0)
               }
             >
               <Ionicons
@@ -125,6 +139,12 @@ export function AdvancementSheet({
           );
         })}
       </Card>
+      <ConfirmDialog
+        {...lose.dialog}
+        title={"Confirm round " + nextNumber + "?"}
+        message={"This removes " + lossText}
+        confirmLabel="Remove and confirm"
+      />
     </Sheet>
   );
 }

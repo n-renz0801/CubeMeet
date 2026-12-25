@@ -80,7 +80,9 @@ function Row({
       onPress={onPress}
       disabled={!onPress}
       style={qualifying ? { backgroundColor: colors.goRow } : undefined}
-      className={"min-h-[68px] flex-row items-center gap-3 px-4 py-3" + rowDivider(isFirst)}
+      className={
+        "min-h-[68px] flex-row items-center gap-3 px-4 py-3 active:opacity-70" + rowDivider(isFirst)
+      }
     >
       <View
         className="h-8 w-8 items-center justify-center rounded-lg"

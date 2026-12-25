@@ -3,10 +3,12 @@ import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 
 import type { ResultRow } from "./round-results-api";
 import { ScrambleGenerator } from "./scramble-generator";
@@ -55,8 +57,6 @@ export function ScramblesSheet({
   const [byHand, setByHand] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
-  // The attempt waiting for a second tap, because a replaced scramble is gone for good.
-  const [confirming, setConfirming] = useState<number | null>(null);
 
   const spares = data.items.filter((item) => item.attempt === null);
   const redos = data.items.filter((item) => item.attempt !== null && item.profileId !== null);
@@ -111,16 +111,12 @@ export function ScramblesSheet({
     });
   }
 
-  function replace(attempt: number) {
-    setWorking(true);
-    setMessage("");
-    void replaceScramble(roundId, attempt).then((result) => {
-      setWorking(false);
-      setConfirming(null);
-      if (!result.ok) setMessage(result.message);
+  const replace = useConfirmAction<number>((attempt) =>
+    replaceScramble(roundId, attempt).then((result) => {
       if (result.ok || result.stale) onChanged();
-    });
-  }
+      return result;
+    }),
+  );
 
   return (
     <Sheet
@@ -177,36 +173,16 @@ export function ScramblesSheet({
                   {item?.body ?? "Not added"}
                 </Text>
                 <ScramblePreview event={eventCode} scramble={item?.body} />
-                {canReplace && confirming !== attempt ? (
+                {canReplace ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={"Replace the scramble of attempt " + attempt}
                     disabled={working}
-                    onPress={() => setConfirming(attempt)}
-                    className="min-h-[44px] justify-center self-start"
+                    onPress={() => replace.ask(attempt)}
+                    className="min-h-[44px] justify-center self-start active:opacity-70"
                   >
                     <Text className="font-body-medium text-base text-primary">Replace</Text>
                   </Pressable>
-                ) : null}
-                {canReplace && confirming === attempt ? (
-                  <View className="mt-2 gap-2">
-                    <Text className="font-body text-sm text-muted">
-                      Use the next spare? This scramble can&apos;t be used again.
-                    </Text>
-                    <Button
-                      label="Replace scramble"
-                      variant="danger"
-                      loading={working}
-                      disabled={working}
-                      onPress={() => replace(attempt)}
-                    />
-                    <Button
-                      label="Cancel"
-                      variant="tonal"
-                      disabled={working}
-                      onPress={() => setConfirming(null)}
-                    />
-                  </View>
                 ) : null}
               </View>
             );
@@ -259,7 +235,9 @@ export function ScramblesSheet({
                     }}
                     className={
                       "min-h-[44px] flex-1 items-center justify-center rounded-full " +
-                      (mode === item ? "bg-primary" : "bg-primary/10")
+                      (mode === item
+                        ? "bg-primary active:opacity-90"
+                        : "bg-primary/10 active:bg-primary/20")
                     }
                   >
                     <Text
@@ -293,7 +271,7 @@ export function ScramblesSheet({
               label={tapping ? "Add scramble" : "Add scrambles"}
               variant="tonal"
               large
-              loading={working && confirming === null}
+              loading={working}
               disabled={working || (tapping ? moves.length === 0 : text.trim() === "")}
               onPress={add}
             />
@@ -310,6 +288,12 @@ export function ScramblesSheet({
           />
         )}
       </View>
+      <ConfirmDialog
+        {...replace.dialog}
+        title={"Replace the scramble of attempt " + (replace.target ?? "") + "?"}
+        message={"The next spare takes its place. This scramble can\u2019t be used again."}
+        confirmLabel="Replace"
+      />
     </Sheet>
   );
 }

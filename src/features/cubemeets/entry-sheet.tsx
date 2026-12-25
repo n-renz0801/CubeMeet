@@ -6,7 +6,9 @@ import { MenuButton } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { Card, rowDivider } from "@/components/ui/card";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Sheet } from "@/components/ui/sheet";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { colors } from "@/theme/colors";
 
 import { removeRoundEntry, resetPersonSolves } from "./round-entries-api";
@@ -52,7 +54,7 @@ function Choice({
       onPress={onPress}
       className={
         "min-h-11 flex-1 items-center justify-center rounded-full px-2 " +
-        (selected ? "bg-primary" : "bg-primary/10 active:bg-primary/20")
+        (selected ? "bg-primary active:opacity-90" : "bg-primary/10 active:bg-primary/20")
       }
     >
       <Text className={"font-body-medium text-base " + (selected ? "text-on-primary" : "text-ink")}>
@@ -88,16 +90,17 @@ function Keypad({ disabled, onKey }: { disabled: boolean; onKey: (key: string) =
 }
 
 // The rarer things to do with a person's attempts. They live behind the "..." of the sheet, and each
-// says what it does before it runs.
-type Extra = "redo" | "delete" | "reset" | "remove";
+// asks in a dialog before it runs.
 type ExtraAction = {
-  key: Extra;
   label: string;
   icon: "shuffle" | "trash" | "refresh" | "person-remove";
-  // What happens, shown before the confirm button.
+  // The dialog: the question, what happens, and the button.
+  title: string;
   message: string;
   confirm: string;
-  run: () => void;
+  run: () => Promise<SolveResult>;
+  // After it worked.
+  done: () => void;
 };
 
 // One person's attempts in a round (Phase 8 slice 8c). Saving moves to the next empty attempt and
@@ -132,8 +135,8 @@ export function EntrySheet({
   const [plus2, setPlus2] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
-  // What the sheet shows: the attempts, the "..." list, or the question of one of its actions.
-  const [panel, setPanel] = useState<"entry" | "more" | Extra>("entry");
+  // What the sheet shows: the attempts or the "..." list.
+  const [panel, setPanel] = useState<"entry" | "more">("entry");
   const [message, setMessage] = useState("");
   const [timing, setTiming] = useState(false);
   const [scrambles, setScrambles] = useState<EntryScrambles | null>(null);
@@ -230,96 +233,74 @@ export function EntrySheet({
     });
   }
 
-  function remove() {
-    if (busy || solves === null) return;
-    setBusy(true);
-    void deleteSolve(roundId, profileId, selected).then((result) =>
-      finish(result, () => {
-        const list = solves.filter((item) => item.attempt !== selected);
-        setSolves(list);
-        pick(selected, list);
-        loadScrambles();
+  // An out-of-date sheet also has the page behind it read again.
+  const extra = useConfirmAction<ExtraAction>(
+    (action) =>
+      action.run().then((result) => {
+        if (result.ok || result.stale) onChanged();
+        if (!result.ok && result.stale) loadScrambles();
+        return result;
       }),
-    );
-  }
-
-  // Takes the person out of the round and deletes their solves in it.
-  function removeFromRound() {
-    if (busy || solves === null) return;
-    setBusy(true);
-    void removeRoundEntry(roundId, profileId).then((result) => finish(result, onClose));
-  }
-
-  // Deletes all of this person's solves in the round. They stay in the round.
-  function reset() {
-    if (busy || solves === null) return;
-    setBusy(true);
-    void resetPersonSolves(roundId, profileId).then((result) =>
-      finish(result, () => {
-        setSolves([]);
-        pick(1, []);
-        loadScrambles();
-      }),
-    );
-  }
+    (action) => action.done(),
+  );
 
   const solveCount = solves?.length ?? 0;
   const scramble = scrambles?.byAttempt.get(selected);
 
-  function redo() {
-    if (busy) return;
-    setBusy(true);
-    setMessage("");
-    void giveRedo(roundId, profileId, selected).then((result) => {
-      setBusy(false);
-      if (result.ok) setPanel("entry");
-      else setMessage(result.message);
-      if (result.ok || result.stale) {
-        loadScrambles();
-        onChanged();
-      }
-    });
-  }
-
   const actions: ExtraAction[] = [];
   if (organizer && scrambles?.hasSpare && solves !== null && !saved) {
     actions.push({
-      key: "redo",
       label: "Give redo scramble",
       icon: "shuffle",
+      title: "Give " + name + " a redo scramble?",
       message: "They get the next spare for attempt " + selected + ". It can\u2019t be undone.",
       confirm: "Give redo scramble",
-      run: redo,
+      run: () => giveRedo(roundId, profileId, selected),
+      done: () => {
+        setPanel("entry");
+        loadScrambles();
+      },
     });
   }
   if (saved && !locked) {
     actions.push({
-      key: "delete",
       label: "Delete attempt " + selected,
       icon: "trash",
+      title: "Delete attempt " + selected + "?",
       message: "The " + solveText(saved) + " of attempt " + selected + " will be deleted.",
-      confirm: "Delete attempt " + selected,
-      run: remove,
+      confirm: "Delete",
+      run: () => deleteSolve(roundId, profileId, selected),
+      done: () => {
+        const list = solves.filter((item) => item.attempt !== selected);
+        setSolves(list);
+        pick(selected, list);
+        loadScrambles();
+      },
     });
   }
   if (organizer && solveCount > 0) {
     actions.push({
-      key: "reset",
       label: "Reset this person\u2019s solves",
       icon: "refresh",
+      title: "Reset " + name + "\u2019s solves?",
       message:
         "All " +
         (solveCount === 1 ? "1 solve" : solveCount + " solves") +
         " in this round will be deleted. They stay in the round.",
       confirm: "Reset solves",
-      run: reset,
+      run: () => resetPersonSolves(roundId, profileId),
+      done: () => {
+        setSolves([]);
+        pick(1, []);
+        loadScrambles();
+      },
     });
   }
   if (organizer && solves !== null) {
     actions.push({
-      key: "remove",
       label: "Remove from round",
       icon: "person-remove",
+      title: "Remove " + name + " from this round?",
       message:
         solveCount > 0
           ? "Their " +
@@ -327,12 +308,12 @@ export function EntrySheet({
             (solveCount === 1 ? " solve" : " solves") +
             " in this round will be deleted."
           : "They will be removed from this round.",
-      confirm: "Remove from round",
-      run: removeFromRound,
+      confirm: "Remove",
+      run: () => removeRoundEntry(roundId, profileId),
+      done: onClose,
     });
   }
-  const asked = actions.find((action) => action.key === panel);
-  const entering = panel === "entry" || (panel !== "more" && asked === undefined);
+  const entering = panel === "entry";
 
   // Close, the dimmed area and Android Back leave the "..." list first, then the sheet.
   function handleClose() {
@@ -392,41 +373,19 @@ export function EntrySheet({
               />
             </>
           ) : (
-            <>
-              {asked ? (
-                <Button
-                  label={asked.confirm}
-                  variant="danger"
-                  large
-                  loading={busy}
-                  onPress={asked.run}
-                />
-              ) : null}
-              <Button
-                label={asked ? "Cancel" : "Back"}
-                variant="tonal"
-                large
-                disabled={busy}
-                onPress={handleClose}
-              />
-            </>
+            <Button label="Back" variant="tonal" large onPress={handleClose} />
           )}
         </View>
       }
     >
-      {asked ? (
-        <Text accessibilityRole="alert" className="py-2 font-body text-base leading-6 text-ink">
-          {asked.message}
-        </Text>
-      ) : null}
       {panel === "more" ? (
         <Card>
           {actions.map((action, index) => (
             <Pressable
-              key={action.key}
+              key={action.label}
               accessibilityRole="button"
               accessibilityLabel={action.label}
-              onPress={() => setPanel(action.key)}
+              onPress={() => extra.ask(action)}
               className={
                 "min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:bg-ink/5" +
                 rowDivider(index === 0)
@@ -457,7 +416,7 @@ export function EntrySheet({
                   style={CARD_SHADOW}
                   className={
                     "min-h-[52px] flex-1 items-center justify-center rounded-lg px-1 " +
-                    (on ? "bg-primary" : "bg-card")
+                    (on ? "bg-primary active:opacity-90" : "bg-card active:bg-primary/10")
                   }
                 >
                   <Text className={"font-body text-sm " + (on ? "text-on-primary" : "text-muted")}>
@@ -521,7 +480,7 @@ export function EntrySheet({
                       setTyped("");
                       setConfirmSave(false);
                     }}
-                    className="h-11 w-11 items-center justify-center"
+                    className="h-11 w-11 items-center justify-center rounded-lg active:bg-primary/10"
                   >
                     <Ionicons name="backspace" size={22} color={colors.navy} />
                   </Pressable>
@@ -567,6 +526,12 @@ export function EntrySheet({
           onClose={() => setTiming(false)}
         />
       ) : null}
+      <ConfirmDialog
+        {...extra.dialog}
+        title={extra.target?.title ?? ""}
+        message={extra.target?.message}
+        confirmLabel={extra.target?.confirm ?? ""}
+      />
     </Sheet>
   );
 }

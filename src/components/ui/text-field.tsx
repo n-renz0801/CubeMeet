@@ -111,7 +111,7 @@ export function TextField({
             accessibilityRole="button"
             accessibilityLabel={revealed ? "Hide password" : "Show password"}
             onPress={() => setRevealed((value) => !value)}
-            className="-mr-2 h-11 w-11 items-center justify-center"
+            className="-mr-2 h-11 w-11 items-center justify-center active:opacity-70"
           >
             <Ionicons
               name={revealed ? "eye-off-outline" : "eye-outline"}

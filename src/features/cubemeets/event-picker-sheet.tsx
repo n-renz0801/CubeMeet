@@ -4,8 +4,10 @@ import { Pressable, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Card, rowDivider } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { Sheet } from "@/components/ui/sheet";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { colors } from "@/theme/colors";
 
 import { EventIcon } from "./event-icon";
@@ -13,7 +15,7 @@ import type { CubemeetEvent } from "./events-api";
 import type { SaveEventsError } from "./my-events-api";
 
 // Picking my events, when registering and when changing them later (Phase 7 slice 7c). Picking none
-// is allowed. Dropping an event asks for confirmation inside the sheet. The selection starts from
+// is allowed. Dropping an event asks in a dialog first. The selection starts from
 // `initialCodes` when the sheet is mounted, so mount it each time it opens. A failed save keeps the
 // selection and shows the reason.
 export function EventPickerSheet({
@@ -31,7 +33,6 @@ export function EventPickerSheet({
 }) {
   const [selected, setSelected] = useState<string[]>(initialCodes);
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
   const chosen = events.filter((event) => selected.includes(event.code)).map((event) => event.code);
@@ -42,7 +43,7 @@ export function EventPickerSheet({
   const unchanged = added.length === 0 && dropped.length === 0;
 
   function toggle(event: CubemeetEvent) {
-    if (busy || confirming || event.isEnded) return;
+    if (busy || event.isEnded) return;
     setErrorText(null);
     setSelected((previous) =>
       previous.includes(event.code)
@@ -61,10 +62,15 @@ export function EventPickerSheet({
         onClose();
         return;
       }
-      setConfirming(false);
       setErrorText(message);
     });
   }
+
+  const drop = useConfirmAction<true>(
+    () =>
+      onSubmit(chosen).then((message) => ({ ok: message === null, message: message ?? undefined })),
+    onClose,
+  );
 
   let confirmLabel = "Save events";
   if (mode === "register") {
@@ -84,39 +90,12 @@ export function EventPickerSheet({
       footer={
         <View className="gap-2">
           {errorText ? <FormError message={errorText} /> : null}
-          {confirming ? (
-            <>
-              <Text
-                accessibilityRole="alert"
-                className="pb-1 text-center font-body text-base text-muted"
-              >
-                {"You\u2019ll drop " +
-                  dropped.map((event) => event.name).join(", ") +
-                  ". Any round assignments and solves there will be permanently deleted."}
-              </Text>
-              <Button
-                label="Drop and save"
-                variant="danger"
-                large
-                loading={busy}
-                onPress={submit}
-              />
-              <Button
-                label="Keep editing"
-                variant="tonal"
-                large
-                disabled={busy}
-                onPress={() => setConfirming(false)}
-              />
-            </>
-          ) : (
-            <Button
-              label={confirmLabel}
-              loading={busy}
-              disabled={mode === "change" && unchanged}
-              onPress={() => (dropped.length > 0 ? setConfirming(true) : submit())}
-            />
-          )}
+          <Button
+            label={confirmLabel}
+            loading={busy}
+            disabled={mode === "change" && unchanged}
+            onPress={() => (dropped.length > 0 ? drop.ask(true) : submit())}
+          />
         </View>
       }
     >
@@ -128,7 +107,7 @@ export function EventPickerSheet({
               key={event.code}
               accessibilityRole="checkbox"
               accessibilityLabel={event.name + (event.isEnded ? ", ended" : "")}
-              accessibilityState={{ checked, disabled: busy || confirming || event.isEnded }}
+              accessibilityState={{ checked, disabled: busy || event.isEnded }}
               onPress={() => toggle(event)}
               className={
                 "min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:bg-ink/5" +
@@ -147,6 +126,18 @@ export function EventPickerSheet({
           );
         })}
       </Card>
+      <ConfirmDialog
+        {...drop.dialog}
+        title={dropped.length === 1 ? "Drop " + dropped[0].name + "?" : "Drop these events?"}
+        message={
+          (dropped.length === 1
+            ? ""
+            : "You\u2019ll drop " + dropped.map((event) => event.name).join(", ") + ". ") +
+          "Any round assignments and solves there will be permanently deleted."
+        }
+        confirmLabel="Drop and save"
+        cancelLabel="Keep editing"
+      />
     </Sheet>
   );
 }

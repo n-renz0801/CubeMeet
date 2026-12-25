@@ -61,6 +61,7 @@ function PickerField({
       accessibilityLabel={label + ", " + (text ?? "not set")}
       accessibilityState={{ expanded: active }}
       onPress={onPress}
+      className="active:opacity-70"
       style={{
         ...(wide ? { flex: 1 } : { width: TIME_FIELD_WIDTH }),
         minHeight: 52,
@@ -109,7 +110,7 @@ function GroupHeading({
           accessibilityLabel={"Clear " + title.toLowerCase()}
           onPress={onClear}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          className="min-h-[44px] justify-center px-1"
+          className="min-h-[44px] justify-center px-1 active:opacity-70"
         >
           <Text className="font-body-medium text-sm text-primary">Clear</Text>
         </Pressable>
@@ -141,7 +142,7 @@ function ChoiceSwitch({ value, onChange }: { value: Choice; onChange: (choice: C
             onPress={() => onChange(option.key)}
             className={
               "min-h-[44px] flex-1 items-center justify-center rounded-lg" +
-              (selected ? " bg-card" : "")
+              (selected ? " bg-card" : " active:bg-primary/10")
             }
           >
             <Text

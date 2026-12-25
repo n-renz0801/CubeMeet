@@ -234,7 +234,7 @@ export default function ResetPasswordScreen() {
             <Pressable
               accessibilityRole="link"
               onPress={changeEmail}
-              className="min-h-[44px] justify-center"
+              className="min-h-[44px] justify-center active:opacity-70"
             >
               <Text className="font-body-semibold text-sm text-primary underline">
                 Use a different email

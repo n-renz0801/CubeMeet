@@ -105,14 +105,14 @@ export default function LoginScreen() {
         <Pressable
           accessibilityRole="link"
           onPress={() => router.push("/forgot-password")}
-          className="min-h-[44px] justify-center"
+          className="min-h-[44px] justify-center active:opacity-70"
         >
           <Text className="font-body-medium text-sm text-primary underline">Forgot password?</Text>
         </Pressable>
         <Pressable
           accessibilityRole="link"
           onPress={() => router.push("/forgot-username")}
-          className="min-h-[44px] justify-center"
+          className="min-h-[44px] justify-center active:opacity-70"
         >
           <Text className="font-body-medium text-sm text-primary underline">Forgot username?</Text>
         </Pressable>

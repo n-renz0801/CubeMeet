@@ -5,10 +5,13 @@ import { Children, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { avatarInitial } from "@/components/ui/avatar";
+import { ActionMenu, MenuButton } from "@/components/ui/action-menu";
 import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock } from "@/components/ui/state-block";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { avatarUrl } from "@/features/auth/avatar-api";
 import { colors } from "@/theme/colors";
 
@@ -45,7 +48,7 @@ type LoadState =
   | { status: "ready"; people: CommunityPeopleData; invited: PersonRow[] };
 
 // The owner action that is running, and on whom. While one runs, every control is disabled.
-type BusyAction = { userId: string; kind: "approve" | "decline" | "remove" | "withdraw" };
+type BusyAction = { userId: string; kind: "approve" | "decline" | "withdraw" };
 
 // A tap on a member opens that person's profile.
 function openProfile(userId: string) {
@@ -64,8 +67,9 @@ export function CommunityPeople({
 }: CommunityPeopleProps) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  // The member whose "..." was tapped (one row at a time).
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  // The member whose "..." was tapped. They stay set while the menu slides away.
+  const [menuFor, setMenuFor] = useState<PersonRow | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState<BusyAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -87,7 +91,6 @@ export function CommunityPeople({
       });
       // A finished reload ends a running action: the row has moved or gone.
       setBusy(null);
-      setExpandedId(null);
     });
     return () => {
       cancelled = true;
@@ -111,6 +114,11 @@ export function CommunityPeople({
     setBusy(null);
     setActionError(result.message);
   }
+
+  const remove = useConfirmAction<PersonRow>(
+    (person) => removeCommunityMember(communityId, person.userId),
+    onChanged,
+  );
 
   if (state.status === "loading") return <PeopleSkeleton />;
 
@@ -229,59 +237,21 @@ export function CommunityPeople({
         <PeopleGroup>
           {ordered.map((person) => {
             const isOwnerRow = person.userId === ownerId;
-            const expanded = expandedId === person.userId;
             const controls = isOwner && !isOwnerRow;
-            const removing = busy?.userId === person.userId && busy.kind === "remove";
 
             let trailing: ReactNode = null;
             if (isOwnerRow) {
               trailing = <OwnerTag />;
-            } else if (controls && expanded) {
-              trailing = (
-                <View className="flex-row items-center gap-1">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${person.displayName} from community`}
-                    accessibilityState={{ disabled: anyBusy, busy: removing }}
-                    disabled={anyBusy}
-                    onPress={() =>
-                      void perform({ userId: person.userId, kind: "remove" }, () =>
-                        removeCommunityMember(communityId, person.userId),
-                      )
-                    }
-                    className="h-11 justify-center rounded-lg bg-error/10 px-4 active:bg-error/20"
-                  >
-                    <Text className="font-body-medium text-base text-error">
-                      {removing ? "Removing\u2026" : "Remove"}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Cancel"
-                    accessibilityState={{ disabled: anyBusy }}
-                    disabled={anyBusy}
-                    onPress={() => setExpandedId(null)}
-                    className="h-11 justify-center rounded-lg px-3 active:bg-ink/10"
-                  >
-                    <Text className="font-body-medium text-base text-primary">Cancel</Text>
-                  </Pressable>
-                </View>
-              );
             } else if (controls) {
               trailing = (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`More options for ${person.displayName}`}
-                  accessibilityState={{ expanded: false, disabled: anyBusy }}
-                  disabled={anyBusy}
+                <MenuButton
+                  label={`More options for ${person.displayName}`}
                   onPress={() => {
                     setActionError(null);
-                    setExpandedId(person.userId);
+                    setMenuFor(person);
+                    setMenuOpen(true);
                   }}
-                  className="h-11 w-11 items-center justify-center rounded-full active:bg-ink/10"
-                >
-                  <Ionicons name="ellipsis-horizontal" size={22} color={colors.ink} />
-                </Pressable>
+                />
               );
             }
 
@@ -291,7 +261,6 @@ export function CommunityPeople({
                 person={person}
                 isOwnerRow={isOwnerRow}
                 interactive={controls}
-                expanded={expanded}
                 trailing={trailing}
                 onOpen={() => openProfile(person.userId)}
               />
@@ -299,6 +268,26 @@ export function CommunityPeople({
           })}
         </PeopleGroup>
       </View>
+
+      <ActionMenu
+        visible={menuOpen}
+        title={menuFor?.displayName ?? ""}
+        onClose={() => setMenuOpen(false)}
+        items={[
+          {
+            label: "Remove from community",
+            icon: "person-remove",
+            danger: true,
+            onPress: () => menuFor && remove.ask(menuFor),
+          },
+        ]}
+      />
+      <ConfirmDialog
+        {...remove.dialog}
+        title={"Remove " + (remove.target?.displayName ?? "") + " from this community?"}
+        message="They will no longer be a member."
+        confirmLabel="Remove"
+      />
     </View>
   );
 }
@@ -326,8 +315,6 @@ type PersonItemProps = {
   // True when the row holds buttons: then the parts are read separately. A names-only row is
   // read as one sentence.
   interactive: boolean;
-  // While expanded, a long name is cut with an ellipsis to leave room for the buttons.
-  expanded?: boolean;
   trailing?: ReactNode;
   // When set, the picture and the names are one button that opens the person's profile. The
   // trailing controls stay separate buttons.
@@ -338,7 +325,6 @@ function PersonItem({
   person,
   isOwnerRow = false,
   interactive,
-  expanded = false,
   trailing,
   onOpen,
 }: PersonItemProps) {
@@ -364,13 +350,7 @@ function PersonItem({
         ) : null}
       </View>
       <View className="ml-3 flex-1 pr-2">
-        <Text
-          numberOfLines={expanded ? 1 : undefined}
-          ellipsizeMode="tail"
-          className="font-body-medium text-base text-ink"
-        >
-          {person.displayName}
-        </Text>
+        <Text className="font-body-medium text-base text-ink">{person.displayName}</Text>
         <Text numberOfLines={1} className="font-body text-sm text-muted">
           {"@" + person.username}
         </Text>

@@ -154,7 +154,7 @@ export default function VerifyEmailScreen() {
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => router.replace("/sign-up")}
-                  className="min-h-[44px] justify-center"
+                  className="min-h-[44px] justify-center active:opacity-70"
                 >
                   <Text className="font-body-semibold text-sm text-primary underline">
                     Use a different email
@@ -167,7 +167,7 @@ export default function VerifyEmailScreen() {
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => router.replace("/login")}
-                  className="min-h-[44px] justify-center"
+                  className="min-h-[44px] justify-center active:opacity-70"
                 >
                   <Text className="font-body-semibold text-sm text-primary underline">Log in</Text>
                 </Pressable>

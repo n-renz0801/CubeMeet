@@ -203,7 +203,7 @@ export function OtherProfileScreen({ userId }: { userId: string }) {
                 "See all of " + firstName(data.profile.displayName) + "\u2019s friends"
               }
               onPress={() => router.push({ pathname: "/their-friends", params: { id: userId } })}
-              className="min-h-[44px] justify-center px-1"
+              className="min-h-[44px] justify-center px-1 active:opacity-70"
             >
               <Text className="font-body-semibold text-base text-primary">See all</Text>
             </Pressable>

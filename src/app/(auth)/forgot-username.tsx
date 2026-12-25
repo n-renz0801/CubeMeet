@@ -65,7 +65,7 @@ export default function ForgotUsernameScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={useDifferentEmail}
-            className="mt-2 min-h-[44px] items-center justify-center"
+            className="mt-2 min-h-[44px] items-center justify-center active:opacity-70"
           >
             <Text className="font-body-semibold text-base text-primary">Use a different email</Text>
           </Pressable>

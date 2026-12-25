@@ -192,7 +192,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
                     accessibilityRole="button"
                     accessibilityLabel={`Remove screenshot ${index + 1}`}
                     onPress={() => removeScreenshot(index)}
-                    className="absolute right-0 top-0 h-[44px] w-[44px] items-end p-1"
+                    className="absolute right-0 top-0 h-[44px] w-[44px] items-end p-1 active:opacity-70"
                   >
                     <View className="rounded-full bg-card">
                       <Ionicons name="close-circle" size={24} color={colors.ink} />

@@ -56,7 +56,7 @@ export function SearchField({
             onChangeText("");
             inputRef.current?.focus();
           }}
-          className="h-11 w-11 items-center justify-center"
+          className="h-11 w-11 items-center justify-center active:opacity-70"
         >
           <Ionicons name="close-circle" size={20} color={colors.muted} />
         </Pressable>

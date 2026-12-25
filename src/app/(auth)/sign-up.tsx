@@ -297,7 +297,7 @@ export default function SignUpScreen() {
         <Pressable
           accessibilityRole="link"
           onPress={() => router.replace("/login")}
-          className="min-h-[44px] justify-center"
+          className="min-h-[44px] justify-center active:opacity-70"
         >
           <Text className="font-body-semibold text-sm text-primary underline">Log in</Text>
         </Pressable>
