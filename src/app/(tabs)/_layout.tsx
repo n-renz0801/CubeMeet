@@ -8,8 +8,8 @@ export default function TabsLayout() {
       iconColor={{ default: colors.ink, selected: colors.primary }}
       indicatorColor={colors.tint}
       labelStyle={{
-        default: { color: colors.ink, fontFamily: "InstrumentSans_600SemiBold" },
-        selected: { color: colors.primary, fontFamily: "InstrumentSans_600SemiBold" },
+        default: { color: colors.ink, fontFamily: "Figtree_600SemiBold" },
+        selected: { color: colors.primary, fontFamily: "Figtree_600SemiBold" },
       }}
     >
       <NativeTabs.Trigger name="index">

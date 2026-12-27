@@ -2,7 +2,7 @@
 
 The whole app was redesigned in Figma and finalized by the owner on 27 Dec 2026. This file is the bridge between those pictures and the code. The look is called "Arena".
 
-**Designed, not built.** The app still runs the older "Scoreboard" screens. Only the Arena colors are in the code (`src/theme/palette.json`). What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
+**Designed, not built.** The app still runs the older "Scoreboard" screens. The look is in the code (colors, fonts, text styles, corners, icons, logo); no screen is rebuilt yet. What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
 
 Figma: [CubeMeet redesign](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN), the pages whose name starts with "Final". Start at [Start here](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-16373). All older pages are history: never build from them and never change them.
 

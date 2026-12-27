@@ -86,7 +86,7 @@ export function ResultLine({
         </Text>
       </View>
       {columns > 0 ? (
-        <View className="flex-row gap-2 pl-11">
+        <View className="flex-row gap-1 pl-11">
           {Array.from({ length: columns }, (_, index) => (
             <Text
               key={index}

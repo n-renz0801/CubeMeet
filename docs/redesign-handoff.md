@@ -2,11 +2,10 @@
 
 How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules, `docs/SCREENS.md` the screens, `docs/ROADMAP.md` the order. The guide of the earlier "Scoreboard" redesign is in `docs/archive/redesign-handoff-scoreboard.md`.
 
-## Where things stand (27 Dec 2026)
+## Where things stand (28 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/scoreboard` (on GitHub, not merged; `main` is at `cc954fa`) with the Scoreboard look, plus the Arena colors in `src/theme/palette.json` and `colors.ts`.
-- Next: step R1 of the roadmap.
-- Recommended: build on a new branch from `redesign/scoreboard`, because its `Screen`, `Sheet`, dialogs, pull to refresh and round locks stay useful. Ask the owner.
+- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Step R1, the look, is done; screens keep the Scoreboard layout.
+- Next: step R2 of the roadmap.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -19,7 +18,15 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 Keep from the older code, whatever the look: every removal asks first and says what is lost, a form asks before edits are lost, a failed refresh keeps the old data on screen, every touch answers, the phone vibrates when the timer turns green, long lists are virtual, `accessibilityLabel` on every icon-only button.
 
-Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptics`. To add in R1: `@expo-google-fonts/red-hat-display` and `@expo-google-fonts/figtree` with `npx expo install`; then the two old font packages go.
+Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptics`, Red Hat Display and Figtree.
+
+## The look in code (R1)
+- **Text**: one class per Figma style, "Heading/Section" is `type-heading-section` (`src/theme/type.js`). It sets font, size, line height and spacing, so no `font-*`, `text-<size>`, `leading-*` or `tracking-*` next to it.
+- **Titles**: `<Title kind="stage">`, never a plain `Text` with `type-title-*`: Android cuts the bottom of "p" and "g", and padding does not help. Space under it comes from the container.
+- **Corners**: `rounded-mark`, `-solve`, `-chip`, `-tile`, `-card`, `-card-large`, and `rounded-full`.
+- **Icons**: `<Icon name="home" />`; all names are in `icon-drawings.ts`. The button around it carries the label.
+- **Logo**: `<LogoMark size={72} on="blue" />`. Up to 48 it uses the small drawing. The app icon and splash come from the same file through `python scripts/build-icons.py`.
+- The old sizes and corners in `tailwind.config.js` go when the last old screen is rebuilt.
 
 `Sheet` slides with a transform on purpose. A Reanimated layout animation (`SlideInDown`) made sheets stop about 50 px above the bottom.
 
@@ -27,7 +34,7 @@ Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptic
 `.env` points at the hosted database. For tests, override it for that one command:
 
 - Set `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and `EXPO_PUBLIC_SUPABASE_KEY` to the `PUBLISHABLE_KEY` from `npx supabase status -o env`, then `npx expo start --port 8081 --localhost`. Do not set `CI=1`: it stops Metro seeing edits.
-- Emulator: `emulator -avd Medium_Phone -read-only -no-snapshot-save`, then `adb reverse` for 8081 and 54321.
+- Emulator: `emulator -avd Medium_Phone -no-snapshot-save` (not `-read-only`: every run leaves hundreds of MB in `%TEMP%\AndroidEmulator`), then `adb reverse` for 8081 and 54321.
 - If the owner has Metro running on 8081, use another port and point `TEMP`/`TMP` at your own folder, so the two caches never mix.
 - To test offline, removing the `adb reverse` is not enough (open connections stay alive). Reverse 54321 to a small proxy that can drop or delay traffic.
 - Expo Go often hangs on its first launch. Force-stop it and open it again. The first clean bundle takes about 30 seconds; fetch it once with curl first.

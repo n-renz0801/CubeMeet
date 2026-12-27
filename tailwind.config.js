@@ -1,4 +1,7 @@
+const plugin = require("tailwindcss/plugin");
+
 const palette = require("./src/theme/palette.json");
+const typeStyles = require("./src/theme/type");
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -26,7 +29,8 @@ module.exports = {
       "go-fill": palette.goFill,
       "go-row": palette.goRow,
     },
-    // The whole type scale: six sizes, each with its line height. Nothing in between.
+    // The six sizes of the older look. Rebuilt screens use the `type-*` classes of src/theme/type.js;
+    // these go when the last old screen is rebuilt.
     fontSize: {
       xs: ["12px", { lineHeight: "16px" }],
       sm: ["14px", { lineHeight: "20px" }],
@@ -35,8 +39,8 @@ module.exports = {
       xl: ["28px", { lineHeight: "34px" }],
       "2xl": ["40px", { lineHeight: "46px" }],
     },
-    // Corners by role: sm and md for marks, lg for fields and small buttons, 2xl for cards, 3xl for
-    // sheets, full for pills and circles.
+    // Corners of the older look: sm and md for marks, lg for fields and small buttons, 2xl for cards,
+    // 3xl for sheets. They go when the last old screen is rebuilt; full stays.
     borderRadius: {
       none: "0px",
       sm: "4px",
@@ -45,20 +49,33 @@ module.exports = {
       "2xl": "16px",
       "3xl": "28px",
       full: "9999px",
+      // Corners of the final design, by role: record marks, solve times, chips, tiles (also fields and
+      // menus), cards, large cards (also sheets and dialogs).
+      mark: "8px",
+      solve: "11px",
+      chip: "16px",
+      tile: "18px",
+      card: "24px",
+      "card-large": "34px",
     },
     extend: {
       fontFamily: {
         // One entry per weight: React Native cannot pick a weight from one family.
         // Names must match the keys registered with useFonts in src/app/_layout.tsx.
-        heading: ["BricolageGrotesque_700Bold"],
-        "heading-semibold": ["BricolageGrotesque_600SemiBold"],
-        "heading-extrabold": ["BricolageGrotesque_800ExtraBold"],
-        body: ["InstrumentSans_400Regular"],
-        "body-medium": ["InstrumentSans_500Medium"],
-        "body-semibold": ["InstrumentSans_600SemiBold"],
-        "body-bold": ["InstrumentSans_700Bold"],
+        // Red Hat Display for titles, times and buttons; Figtree for everything else. The lightest
+        // weights drawn are 700 and 500, so heading-semibold and body-medium (names of the older look)
+        // take the nearest one that keeps them apart from the text around them.
+        heading: ["RedHatDisplay_700Bold"],
+        "heading-semibold": ["RedHatDisplay_700Bold"],
+        "heading-extrabold": ["RedHatDisplay_800ExtraBold"],
+        "heading-black": ["RedHatDisplay_900Black"],
+        body: ["Figtree_500Medium"],
+        "body-medium": ["Figtree_600SemiBold"],
+        "body-semibold": ["Figtree_600SemiBold"],
+        "body-bold": ["Figtree_700Bold"],
+        "body-extrabold": ["Figtree_800ExtraBold"],
       },
     },
   },
-  plugins: [],
+  plugins: [plugin(({ addComponents }) => addComponents(typeStyles))],
 };
