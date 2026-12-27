@@ -2,6 +2,8 @@
 
 All requirements below are approved unless listed in `DECISIONS_AND_OPEN_ITEMS.md` as open. Do not silently change them. Deferred features are listed in section 17 and must not be built initially.
 
+This text follows the final design (owner, 27 Dec 2026). What is already built is in `IMPLEMENTATION_STATUS.md`; the screens, by number, are in `SCREENS.md` and in Figma. People read "live" and "finished"; the statuses in this text and in the database keep their names (Ongoing, Completed, Concluded).
+
 ## 1. Project overview
 
 CubeMeet is a platform for organizing and managing cubing competitions and meetups, particularly speedcubing competitions.
@@ -24,7 +26,7 @@ Backend approach (same direct-Supabase approach as PisoPulse):
 - Edge Functions only when server-side execution, secrets or external integrations are necessary.
 - Do not introduce: a custom API server, a permanently running background worker, a separate Next.js app, a complicated monorepo, additional hosting providers. Only add a separate backend service when a specific requirement cannot be handled safely or reliably by Supabase.
 
-TNoodle exception: scramble generation may need a separate private service because of TNoodle's Java/JVM requirements. Investigate the simplest secure implementation. Never expose privileged credentials, generation secrets or unrestricted generation to clients. If a service is needed, keep it minimal and isolated.
+Scrambles are generated on the phone with cubing.js. TNoodle is not used and no separate service is needed (section 11).
 
 Security requirements:
 - Never expose Supabase service-role keys in the app.
@@ -54,7 +56,7 @@ Roles:
 - One owner at a time. Ownership belongs exclusively to the owner and can be transferred to another registered user; the recipient must accept.
 - Keep community roles simple. Community permissions are separate from Cubemeet permissions.
 
-Deletion: deleting a community also deletes its associated Cubemeets and community records, subject to the established data-deletion rules.
+Deletion: deleting a community deletes its community records and its Cubemeets that are not finished. Finished Cubemeets stay with their results and become independent.
 
 Invitations:
 - Owners can invite existing platform users via in-app notifications; recipients accept or decline.
@@ -100,8 +102,9 @@ Creators and organizers may participate without receiving ranking or results adv
 - Transfers do not expire. The original creator can withdraw a pending transfer.
 - Declines and withdrawals are recorded in Activity History. The creator can initiate another transfer later.
 ### 5.5 Creation workflow
-Steps: 1. Details, 2. Events (with their rounds), 3. Review.
-- Only the Cubemeet name is required. Other details: description, location, start and end dates, cover image.
+Steps: 1. Details, 2. Events (with their rounds), 3. Review, which shows what people will see (6.1 to 6.11).
+- Only the Cubemeet name is required. Other details: description, location, start and end dates, community.
+- Creating makes the scrambles of every round on the phone; this can be skipped and done later.
 - Drafts: saved only when the creator chooses Save draft (no autosave; leaving with unsaved values asks first); allow multiple drafts; the creator can resume drafts at the step they were on when saved; only the creator can access and delete their drafts.
 - Completing creation immediately activates the Cubemeet. No separate publishing step or unpublished status.
 - A Cubemeet can be created without events or rounds and begins with Upcoming status.
@@ -126,8 +129,8 @@ Three types:
 
 ### 5.9 Statuses
 Upcoming, Ongoing, Concluded.
-- Dates do not automatically change status. Organizers can manage the start. Only the creator can conclude.
-- Conclusion is permanent. Concluded Cubemeets are read-only under the normal management workflow. No reopening.
+- Dates never change a status. The creator or an organizer starts the Cubemeet; this starts no round. Only the creator can finish it ("Finish Cubemeet").
+- Finishing is permanent: results become final, records count, and nothing can be changed. No reopening.
 - Cancellation is treated as deletion. No separate Cancelled status.
 ### 5.10 Editing details
 Creators and organizers can edit before conclusion: name, description, cover image, location and online details, dates and times.
@@ -140,12 +143,14 @@ Creators and organizers can add, edit and remove events and rounds before conclu
 - Event format changes after solves exist require confirmation, recalculation, Activity History and notifications.
 
 ### 5.12 Deletion
-Only the creator can permanently delete a Cubemeet, with confirmation.
+Only the creator can permanently delete a Cubemeet, before it starts, while it is live or after it is finished. The creator always types its name to confirm.
 - Permanently deletes associated events, rounds, registrations, solves and records.
 - The shareable URL and QR code become invalid; the Cubemeet is removed from discovery; participants are notified.
 
 ### 5.13 Discovery and sharing
-- All Cubemeets are discoverable to logged-in users. No public/private toggle. Community membership is not required for discovery.
+- All published Cubemeets are discoverable. No public/private toggle. Community membership is not required for discovery.
+- Without an account people can look at Cubemeets: name, date and time, place, description, events, whether it is live and whether joining is open. They never see who goes, how many, the organizers, times or the meeting link. Joining asks them to log in or sign up and then returns to the same Cubemeet.
+- The list has three parts: Coming up (live ones first, then by month), Mine, Finished. Search covers name and place.
 - Users can preview Cubemeets before joining.
 
 ### 5.14 Cover images
@@ -155,7 +160,7 @@ Moved to section 21 (Future updates).
 
 ### 6.1 Eligibility
 - All registered platform users are eligible. No community membership requirement. No additional eligibility restrictions initially.
-- Registration is automatic: no organizer approval and no pending approval queue.
+- Registration is automatic: no organizer approval and no pending approval queue. The button says "Count me in".
 
 ### 6.2 Capacity
 - Optional maximum participant capacity; unlimited by default.
@@ -174,7 +179,7 @@ Moved to section 21 (Future updates).
 - They can add or remove event registrations while registration is open. Changes are isolated to the selected event.
 - No registration changes after conclusion.
 - There is no separate round registration. Event registration makes participants eligible for applicable rounds; organizers manage advancement.
-- Picking no event while registering is allowed. When a Cubemeet is full, registered people can still change events; after a manual close or passed deadline they cannot. Ended events cannot be joined or dropped.
+- Picking no event while registering is allowed. When a Cubemeet is full, registered people can still change events; after a manual close or passed deadline they cannot. An event that has ended can only be joined when it has one round, which opens again (section 8.3).
 
 ### 6.5 Withdrawal and removal
 Participants can withdraw from an entire Cubemeet or an individual event before conclusion. Withdrawal:
@@ -207,8 +212,12 @@ Support the 17 official WCA events plus FTO. Clock becomes inactive from July 20
 
 ### 7.2 Round status
 - Upcoming, Ongoing, Completed.
-- Creators and organizers manually change round statuses. Status changes are not automatic based on time or solve submissions.
-- Completing a round does not automatically prevent late registration or solve submissions.
+- An organizer starts Round 1 of an event, once the Cubemeet is live.
+- A round finishes by itself when everyone in it has all their attempts. No one has to press anything. A round with nobody in it does not finish.
+- Deleting or resetting a time in a finished round makes it live again if the next round has not started; otherwise it stays finished and that average is blank.
+- An organizer starts the next round from the finished one (section 8.2). If someone is not done, starting the next round finishes this one; the last round then has "Finish", which names who will not be ranked.
+- A start can be undone until the new round has its first time. The round then gets a new first scramble, because someone may have seen the old one: a spare, or one the phone makes.
+- A finished round does not prevent late registration or corrections. Time of day never changes a status.
 
 ### 7.3 Round progression
 - Later rounds follow earlier rounds. No separate round registration. Organizers manage advancement.
@@ -217,13 +226,12 @@ Support the 17 official WCA events plus FTO. Clock becomes inactive from July 20
 - Rounds are sequential; arbitrary reordering is not supported.
 - Rounds can be added at any time, including after a previous round has been completed.
 
-### 7.4 Ending and reopening events
-Creators and organizers can explicitly End Event to declare that no further rounds will be added.
-- The current last completed round becomes the final round; its top three become the event podium.
-- Event completion can be reversed while the parent Cubemeet is Upcoming or Ongoing.
-- Reopening allows another round to be added; the previous podium is no longer final; ending again establishes the new podium.
-- Ending, reopening, round additions and podium changes are recorded and notified.
-- Once the Cubemeet is concluded, events cannot be reopened or modified.
+### 7.4 End of an event
+- An event ends by itself when its last round finishes. That round's top three are the winners; ties share a place.
+- The last round is called the Final. There is no End Event or Reopen button.
+- Adding a round to an ended event opens it again; the winners are then those of the new last round.
+- Times can still be corrected after an event has ended, until the Cubemeet is finished.
+- Once the Cubemeet is finished, events cannot be changed.
 
 ## 8. Qualification and advancement
 
@@ -232,13 +240,13 @@ Organizers configure qualification before a round starts.
 
 Rules:
 - Each round has independent qualification settings.
-- The system calculates candidates; organizers confirm the final advancement list.
+- The system calculates candidates; organizers see that list, already ticked, before the next round starts.
 - All participants tied at the qualification cutoff advance, even if this exceeds the configured quota.
 - DNF is evaluated according to the selected solve format.
 - Participants with only DNF or DNS, or no solves, never advance.
 - Incomplete results count: anyone with a successful solve is placed in the live standing.
 - Top X% rounds down, with at least one person. The WCA 25 percent minimum is not enforced.
-- Manual overrides are supported.
+- Manual overrides are supported: an organizer can swap people, but the number of places stays fixed.
 
 ### 8.1 Live qualification
 During an ongoing round:
@@ -247,19 +255,22 @@ During an ongoing round:
 - Organizers can change qualification settings after a round starts, with confirmation. Rankings update immediately. No notification is sent for a rule change.
 
 ### 8.2 Final advancement
-After a round is Completed: the system calculates qualification candidates; organizers review final rankings; organizers confirm the advancement list; assignments take effect only after confirmation. Each newly advanced person gets one notification.
+Starting the next round opens the list of who is included (4.10 to 4.14).
+- It is ticked by the rule. Taking someone out leaves a free place, and the round cannot start until someone else is ticked. A tie at the cutoff adds a place. People who have not finished are named.
+- Starting saves the list and starts the round in one step. Each newly advanced person gets one notification.
+- If a result changes after that and someone else should be in, organizers see a card with Keep and Swap. Swap warns when it deletes times.
 
 ### 8.3 Late registration and assignments
 - Late registration is allowed while registration remains open, even after rounds have started or completed.
-- People registered for an event join round 1 automatically unless it is Completed. Later rounds are filled by advancement or by organizers.
+- People registered for an event join round 1 automatically. Someone who joins late opens a finished Round 1 again, unless the next round has started. Later rounds are filled by advancement or by organizers.
 - Organizers can assign late registrants to Upcoming, Ongoing or Completed rounds, and can add, remove or modify assignments before conclusion.
 - Round membership changes send no notifications.
 - Removing someone from a round permanently deletes their solves in that round. Reassigning does not transfer solves.
-- Changing qualification criteria after assignments requires confirmation. The system recalculates the suggested list, keeping manual overrides separately; nothing moves until an organizer confirms.
+- Changing qualification criteria after assignments requires confirmation. The system recalculates the suggested list, keeping manual overrides separately; nothing moves until an organizer starts the next round or answers the card in 8.2.
 ## 9. Solve submission and management
 
 ### 9.1 Who can manage solves
-While a round is Ongoing:
+From the start of a round until the Cubemeet is finished, with no time limit, also after the round or the event has finished:
 - Participants can record, edit and delete solves for any participant. Participants can change penalties.
 - Creators and organizers can also record, edit and delete solves for any participant.
 - There is no need to record who originally entered a solve.
@@ -267,7 +278,8 @@ While a round is Ongoing:
 
 ### 9.2 Solve entry
 - Manual entry: solve time and penalty (None, +2, DNF).
-- Integrated timer: start, stop, reset, WCA inspection.
+- Tapping a person opens their next attempt with its scramble; tapping a time shows it and lets you fix it. This is the only way in.
+- Integrated timer with WCA inspection. Hold to start, tap to stop. A stopped time saves by itself; +2, DNF and the next attempt are on the same screen. If saving fails, the time stays on the screen.
 - External Stackmat integration is deferred, but the architecture should allow it later.
 
 ### 9.3 Inspection
@@ -277,7 +289,7 @@ While a round is Ongoing:
 ### 9.4 DNS and DNF
 DNS and DNF are distinct.
 - No submitted attempt does not automatically mean DNS. If no attempts have started, there is no result yet.
-- Creators and organizers can explicitly mark DNS with confirmation. DNS is treated as the worst attempt under applicable format calculations.
+- Only creators and organizers can mark DNS. DNS is treated as the worst attempt under applicable format calculations.
 - Organizers can correct DNS to a valid solve or DNF. Changes recalculate results.
 
 ### 9.5 Precision and penalties
@@ -302,15 +314,13 @@ Follow official WCA rules for DNF/DNS and format calculations; verify exact rule
 
 ### 9.8 Solve visibility
 Participants can see other participants' submitted individual solve times, penalties, DNF/DNS, and current results and rankings. Unsubmitted attempts remain hidden. Organizers cannot hide individual solve results from participants.
-### 9.9 Editing after round completion
-After a round is Completed:
-- Participants cannot modify solves.
-- Creators and organizers can still correct solves until the parent Cubemeet is concluded.
-- Corrections require confirmation; results recalculate; no notification is sent.
+### 9.9 Editing after a round has finished
+- The same people can still enter and correct solves until the Cubemeet is finished (9.1).
+- Results recalculate; no notification is sent.
 
 ### 9.10 Reopening rounds
-A Completed round can be reopened while the parent Cubemeet is not concluded.
-- Existing solves are preserved; participants regain solve permissions; results and qualification update.
+There is no reopen button. A finished round becomes live again when someone joins late (8.3), as long as the next round has not started.
+- Existing solves are preserved; results and qualification update.
 - No notification is sent.
 - Reopening preserves data; resetting deletes data.
 
@@ -359,8 +369,12 @@ Moved to section 21 (Future updates).
 ### 10.4 Community Records (CRs)
 - Supported; displayed as profile achievements; attributed to the relevant community; based on finalized eligible results.
 
-### 10.5 Profile statistics
-Include: total Cubemeets, events, rounds, completed solves, number of CRs. Do not display PR count in the profile overview.
+### 10.5 What a profile shows
+- Records: per event the best single or average (a switch) with the Cubemeet where it was set, then the community records the person holds.
+- Results: pick an event; every finished Cubemeet with its rounds, and in each the place, the average and the solves.
+- Cubemeets: the finished ones the person took part in, by month; each opens.
+- No totals (Cubemeets, events, rounds, solves, records).
+- During a live round a time that beats a personal or community record is marked. It becomes official when the Cubemeet is finished.
 
 ### 10.6 Record recalculation
 Corrections to finalized results must automatically recalculate affected records.
@@ -373,9 +387,9 @@ Current rules (these win over anything below that differs): scrambles are genera
 
 ### 11.1 General requirements
 - Store scrambles persistently. Enforce access control.
-- Support manual entry and import as fallback. Maintain a reserve pool.
+- Support manual entry and import as fallback. Every round has spares.
 - Prevent participants from accessing scrambles before their intended release.
-- Investigate TNoodle license compatibility before selecting an implementation (open item 3).
+- Show the licence notice of cubing.js in the app before release (open item 3).
 
 ### 11.2 Global one-time-use uniqueness
 A scramble must never be reused across the entire platform: across attempts, rounds, events and Cubemeets. A scramble assigned once cannot be assigned again anywhere, even in a different Cubemeet.
@@ -388,29 +402,28 @@ A scramble must never be reused across the entire platform: across attempts, rou
 - Custom Events remain deferred. Design the event catalog to accommodate future additions.
 
 ### 11.4 Scramble Manager
-Each Cubemeet has a dedicated Scramble Manager accessible to creators and organizers. It includes: scramble generation; manual entry and import; assigned and unassigned scramble lists; reserve pool management; assignment to specific rounds and attempts; validation and duplicate warnings; remaining reserve count. Participants cannot access the Scramble Manager.
+Manage has a Scrambles page for creators and organizers: every event and round with how many are ready and how many are spare, a button to make missing ones, and a sheet to add your own, one on each line, with duplicate warnings. A round shows its scrambles only after it has started. Participants cannot open it.
 
 ### 11.5 Generation and assignment
-- Creators and organizers can generate scrambles in batches, import or enter them manually, and assign them to specific attempts.
+- Creators and organizers can generate scrambles in batches, or enter and paste them. The first ones fill the attempts, the rest are spares.
 - Participants cannot choose or replace their own scrambles.
 - Unassigned scrambles can be kept as reserves. The system checks global uniqueness before assignment.
 
 ### 11.6 Scramble visibility
-- Upcoming round: scrambles remain hidden from participants.
-- Ongoing round: eligible participants can view the scramble for their current attempt.
+- Upcoming round: scrambles remain hidden from everyone, organizers included. Organizers see how many there are.
+- Ongoing round: anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or for someone else, even if they have not solved it yet (owner, 27 Dec 2026).
 - Completed attempt: its scramble remains visible alongside the solve record.
-- Organizers can view all scrambles. Future attempts remain hidden until eligible.
-- No Reveal Scramble button: the scramble appears automatically when the participant opens the corresponding eligible attempt in an ongoing round. Displaying the scramble does not start the timer.
-- Other participants' unreleased scrambles remain hidden.
+- Organizers can view the whole list of a started round, spares included. Participants see it attempt by attempt.
+- No Reveal Scramble button: the scramble appears automatically when an attempt is opened in an ongoing round. Displaying the scramble does not start the timer.
 ### 11.7 Assignment order
-- Assign scrambles sequentially by default. Creators and organizers can manually assign or rearrange unassigned scrambles.
-- Assigned scrambles cannot be rearranged after the corresponding attempt begins. Unassigned reserves can be reordered freely.
+- Scrambles are assigned in order. There is no rearranging by hand.
 - Global uniqueness is checked on assignment.
 
 ### 11.8 Replacing scrambles
 An assigned scramble can be replaced only before the corresponding attempt begins.
 - Replacement must pass global uniqueness validation. The original scramble is permanently retired and cannot be reused.
 - No replacement after the attempt begins.
+- One person can get a redo: a spare for that person only, on an attempt without a time.
 - Record replacements in Activity History.
 
 ### 11.9 Validation and reserves
@@ -443,13 +456,13 @@ In-app notifications initially. Push notifications are deferred.
 
 Categories include: event and round updates; qualification decisions; ownership transfers; registration and participant updates; other important competition updates.
 
-- Users can independently disable notification categories, except security notifications.
+- Users can independently disable notification categories, except security notifications (later, section 21).
 
 Notification page:
 - Mark one or all as read; delete individual notifications; clear all; show unread count.
 - Retain indefinitely until manually deleted. Read notifications remain. Deleted notifications cannot be recovered.
 - Deep links to relevant content.
-- Group similar updates where appropriate while retaining individual timestamps and read statuses.
+- Three groups: Waiting for you (with the answer buttons in the row), Today, Earlier.
 ## 14. User profiles and social features
 
 Profiles are visible to logged-in users. Users can edit profile picture, display name and an optional bio. No private profiles initially.
@@ -465,6 +478,17 @@ Profiles are visible to logged-in users. Users can edit profile picture, display
 ### 14.2 Global user search
 - Search display name and username. Show picture, name, username and relationship status. Manage requests directly.
 - Exclude deleted or suspended accounts. Relevance-based sorting. No advanced filters.
+
+### 14.3 Home and getting around
+- Four tabs: Home, Cubemeets, Communities, Profile.
+- Home shows the one Cubemeet that matters now, with a cube that carries its people. The order is fixed: live and your solves wait; live and you are in it; live and you can still join (one with friends first); live and closed; your next one; the next one you could join; one that just ended; nothing planned.
+- Below it, only when there is something: Waiting for you (rounds you run that need a tap), Also live, Lately, Coming up.
+- Lately lists records, podiums and friends who are going. The app writes it. No posts, likes or comments.
+- Without an account Home shows where and when, never who.
+
+### 14.4 First visit
+- A short intro, then Create account, Log in or Look around. Signing up asks for the display name, the username, then email and password, one screen each.
+- The display name and the username are never tied together: the username starts empty.
 
 ## 15. Account and security
 
@@ -487,7 +511,7 @@ Moved to section 21 (Future updates).
 
 ### 16.2 Feedback
 - Categories: 1. Bug Report, 2. Feature Request, 3. Improvement Suggestion.
-- Require title and description. Optional supporting information and image attachments are supported for appropriate categories.
+- Require title and description. Screenshots are optional.
 - After submission show: confirmation, unique reference number, category, submission title.
 - No public voting, discussion, tracking, editing or deletion of submitted feedback.
 
@@ -505,13 +529,12 @@ Keep these in a separate future-feature backlog. Do not implement them simply be
 - Cubemeet Discussion Boards
 - Participant-to-participant Chat
 - Cubemeet Activity Feed
-- Friend Activity Feed
+- Friend Activity Feed (the small Lately list on Home is in, section 14.3)
 - Push notifications
 - Google Sign-in
 - Dark Mode
 - Additional languages
 - Announcement image attachments
-- Guided onboarding
 - Custom Events
 - Advanced analytics
 - Advanced discovery filters
@@ -526,7 +549,7 @@ Keep these in a separate future-feature backlog. Do not implement them simply be
 Do not silently invent answers. Document them and resolve them before the relevant implementation phase. Do not ask about already approved requirements.
 1. Authorized post-conclusion result correction policy.
 2. Detailed statistics beyond the already approved profile statistics.
-3. Final TNoodle integration and license compatibility.
+3. Licence notice of cubing.js in the app before release.
 4. Exact WCA calculation and inspection-rule verification.
 5. Final event-specific scramble support.
 6. Exact account deletion and historical record retention behavior.
@@ -615,6 +638,7 @@ UNRESOLVED POLICY CONFLICT (open item 1): concluded Cubemeets are normally perma
 
 ### Notifications (from 13)
 - Announcements, new PRs and CRs, Cubemeet conclusion, and disputes.
+- Turning notification kinds off.
 
 ### Help screen and contact email (16.1). Terms of Service and Privacy Policy stay in Settings now.
 FAQs, guides, contact email, Terms of Service, Privacy Policy. No ticketing system or live chat initially.

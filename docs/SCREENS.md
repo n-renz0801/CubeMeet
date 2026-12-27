@@ -1,0 +1,321 @@
+# Screens: the final design and how it maps to the code
+
+The whole app was redesigned in Figma and finalized by the owner on 27 Dec 2026. This file is the bridge between those pictures and the code. The look is called "Arena".
+
+**Designed, not built.** The app still runs the older "Scoreboard" screens. Only the Arena colors are in the code (`src/theme/palette.json`). What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
+
+Figma: [CubeMeet redesign](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN), the pages whose name starts with "Final". Start at [Start here](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-16373). All older pages are history: never build from them and never change them.
+
+## How to use this file
+1. Find the screen by its number. The number is the same in Figma and here.
+2. Look at the picture in Figma for what is on the screen and how it looks.
+3. Read its line here for what it does, and which code it replaces.
+4. Read the rule in `DECISIONS_AND_OPEN_ITEMS.md` (current rules) or `PRD.md` (requirements).
+5. Check "Database work" below. If the screen needs one of those items, ask the owner before writing a migration.
+
+Also read "Rules the pictures do not show" at the end.
+
+When they disagree: the picture wins for the look, `DECISIONS_AND_OPEN_ITEMS.md` wins for the rule. Tell the owner about the difference.
+
+| Figma page | Screens | Holds |
+|---|---|---|
+| [Final 1 Getting in](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=244-54) | 15 | First screen, sign up, log in, codes |
+| [Final 2 Home](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=244-9999) | 26 | Home in every situation |
+| [Final 3 Cubemeets](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=244-22940) | 18 | The list, joining, reading |
+| [Final 4 Rounds and times](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=246-1407) | 52 | A live Cubemeet: rounds, timer, who goes on |
+| [Final 5 Running a Cubemeet](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=247-20860) | 19 | Start, manage, people, scrambles |
+| [Final 6 Making a Cubemeet](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=247-22599) | 11 | Three steps |
+| [Final 7 Communities](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=248-2165) | 18 | Find, be in, run one |
+| [Final 8 Profile and friends](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=249-1384) | 19 | Records, results, friends |
+| [Final 9 Settings and notifications](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=249-3454) | 14 | Settings, notifications, error states |
+| [Final 10 Motion and small phones](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-1890) | 32 | Stills of the animations, 360 by 640 |
+
+## One Cubemeet, from start to end
+This is the flow the app has to get right. Bold steps happen by themselves.
+
+1. 6.1 Someone makes it, in three steps. The phone makes the scrambles (6.10).
+2. 3.9 People join with "Count me in" and pick events, or none.
+3. 5.2 An organizer starts the Cubemeet. This starts no round.
+4. 4.1 An organizer starts Round 1 of an event. Everyone in the event is already in the list.
+5. 4.19 Anyone in the Cubemeet enters times for anyone, with the timer or the keypad.
+6. **4.5 The round finishes with the last time.** Times can still be fixed.
+7. 4.10 An organizer taps "Start Final". The list opens ticked by the rule and can be changed. Starting closes the round if someone was not done.
+8. 4.15 The next round is live. "Undo" works until its first time is entered.
+9. **4.9 The Final ends the event with its last time** and shows the winners.
+10. 5.6 The creator finishes the Cubemeet. Results become final and records count.
+
+A latecomer in step 5 or 6 joins Round 1 by themselves; a finished Round 1 opens again if the next round has not started. A result that changes after step 8 shows the Keep or Swap card (4.17).
+
+## Navigation
+- Four tabs in a floating pill, icons only: **Home, Cubemeets, Communities, Profile**. Icons are our own solid SVGs. Every icon-only button needs an `accessibilityLabel`.
+- Home is `/`. The Cubemeets list moves from `/` to its own tab route, `/cubemeets`. Places that send people to `/` today and must be checked: `login`, `sign-up`, `verify-email`, `reset-password`, `edit-profile`, `create-cubemeet-form.tsx`, and "Find a Cubemeet" or "Back to Cubemeets" buttons.
+- The bell (notifications) is on the stage of Home; the gear (settings) is on your own Profile.
+- Without an account: 1.1 opens after the intro. "Look around" goes to Home (2.11). Home, the Cubemeets list and a Cubemeet page can be read; everything else asks to log in (7.3, 8.7).
+- The pill hides on pushed pages, sheets, the timer and all of page 1.
+
+| Route today | Becomes |
+|---|---|
+| `/` (Cubemeets list) | Home; the list moves to `/cubemeets` |
+| `/forgot-password`, `/forgot-username` | One screen with a switch (1.9) |
+| `/cubemeet-events` | Gone. The events row, the Rounds sheet and the Events sheet on the Cubemeet page (4.42 to 4.52) |
+| `/cubemeet-round` | Gone. The round is on the Cubemeet page (4.1 to 4.9) |
+| `/edit-profile` | A sheet on Profile (8.8, 8.9) |
+| `/invite-people` | A sheet on the members page (7.12) |
+| none | New pages: Manage a Cubemeet (5.3), its Scrambles (5.17), community members (7.11), records (7.9) and Manage (7.14) |
+| all others | Stay, with the new look |
+
+## 1 Getting in
+Everything happens on one name badge that turns over. Sign up asks the same things as today, one at a time.
+
+| No. | Screen | What it does | Code today |
+|---|---|---|---|
+| 1.1 | First screen | The intro plays first, only for people who are not logged in. Create account, Log in, Look around | new |
+| 1.2 | Display name | Any name, up to 40 characters, can be changed later | `(auth)/sign-up` |
+| 1.3 | Username | Empty field, checked while typing. Never filled in from the display name | `sign-up-api.ts` |
+| 1.4 | Private side | Email, password rules, Terms and Privacy tick | `sign-up`, `rule-checklist` |
+| 1.5 | Check your email | Six-digit code. Same words whether or not the email is known | `(auth)/verify-email` |
+| 1.6 | Nice to meet you | The badge opens into Home | new |
+| 1.7, 1.8 | Log in, no match | Username or email. One answer for every wrong combination | `(auth)/login` |
+| 1.9 | Can't log in | Switch: forgot password or forgot username | `forgot-password`, `forgot-username` |
+| 1.10 | New password | Code and new password together, then logs in | `reset-password` |
+| 1.11 | Accounts on this phone | Only when the phone has saved accounts | `accounts-sheet.tsx` |
+| 1.12 to 1.15 | Something is off | No name yet, username taken, terms not ticked, wrong code | same files |
+
+## 2 Home
+"Your cube": the stage shows the one thing that matters now. The cube carries the people in that Cubemeet as stickers; the orange sticker is your place. Drag to turn it, tap a sticker for the name.
+
+What is on the stage, first match wins:
+1. Live, and your solves wait (2.1, 2.13). Button "Enter my times" opens 4.19 for yourself.
+2. Live, and you are in it, but done or your round is not open (2.14).
+3. Live, and you can still join (2.2, 2.16). One with friends in it comes first.
+4. Live, closed to new people (2.3). Button "Follow it live".
+5. The next one you are in (2.4 right after joining, 2.5 later).
+6. The next one you could join (2.6).
+7. One that ended in the last days (2.7), with the people you met.
+8. Nothing planned (2.8), or your first time (2.9, 2.10).
+
+If two are equal, the one that started first is on top. It never changes while you look at it, only when Home opens again or you pull to refresh.
+
+Below the stage, in this order, and only when there is something:
+- **Waiting for you**: rounds you run that need a tap, for example "All 12 finished" with "Start Final" (2.1, 2.15). The button opens 4.10.
+- **Also live**: other live ones, three rows at most, then the arrow opens the list (2.12 to 2.17, 2.22). The round button does the next thing: stopwatch, check, plus or arrow.
+- **Lately**: records, podiums and friends who are going, written by the app. No posts, likes or comments.
+- **Coming up**: the next Cubemeets by month, with a plus to join.
+
+| No. | Screen | Note |
+|---|---|---|
+| 2.11, 2.17 | Without an account | Where and when, never who or how many. Cubes without faces. No Lately |
+| 2.18 to 2.22 | The same screens, scrolled | One per situation |
+| 2.23, 2.24 | Cube turned, a name tapped | The cube turns back by itself |
+| 2.25, 2.26 | Online, a very long name | The name takes up to three lines and gets smaller |
+
+Code: all new. The bell comes from `bell-button.tsx`; the list rows are shared with page 3.
+
+## 3 Cubemeets
+
+| No. | Screen | What it does | Code today |
+|---|---|---|---|
+| 3.1 | Coming up | Live ones first, then by month. Plus joins and opens 3.10, the check means you are in | `cubemeets-screen`, `meet-card` |
+| 3.2 | Mine | Joined, organizing or created. Drafts row on top when there are any | `list_cubemeets` with `p_mine` |
+| 3.3 | Finished | Newest first | same |
+| 3.4 to 3.6 | Empty, search, no match | Search covers name and place, all three lists at once | same |
+| 3.7 | Your drafts | Opens a draft where it was left; delete is here | `your-drafts-screen` |
+| 3.8 | Without an account | Name, place and time only. No Mine | `log-in-prompt` |
+| 3.9 | Before you join | The ticket "Count me in" | `cubemeet-screen`, `registration-card`, `register-action` |
+| 3.10 | Pick your events | None is fine: "or none to come and watch" | `event-picker-sheet` |
+| 3.11, 3.12 | You are going, change events | Withdraw is in the same sheet | `use-registration`, `my-events-api` |
+| 3.13 | Withdraw | Asks first | `confirm-dialog` |
+| 3.14, 3.15 | Full, closed | The ticket says why | `registration-api` |
+| 3.16 | One, without an account | No people, no numbers, no host. "Count me in" asks to log in and comes back here | `use-require-session` |
+| 3.17 | A finished one | Winners, your results, who went. Read only | `podium-card`, `result-line` |
+| 3.18 | Details of a live one | Behind the "i". Description, time, place or link, organizers | `details-card`, `hosts-card` |
+
+There are no filter pills, status chips or cover pictures any more.
+
+## 4 Rounds and times
+The page of a live Cubemeet, `/cubemeet?id=`. Today this is `ongoing-cubemeet.tsx`, `use-round-panel.tsx`, `entry-sheet.tsx` and `solve-timer.tsx`.
+
+**Everyone sees the same page.** Only organizers get the gear, the pencil, the plus after the events, add people, the start and finish buttons, DNS and the three dots.
+
+The events row (stage):
+- Order: live, up next, finished. An orange square marks one that waits for you. Only the open event shows its name.
+- Up to five fit, with the plus at the end. From six the row slides and a number opens the Events sheet (4.52), where the plus then is.
+
+The rounds switch (stage):
+- Up to three rounds show their full names. From four only the open round and the Final keep names: earlier ones are bare numbers, later ones a lock. From six the switch slides.
+
+The list (sheet):
+- Heading "Up next" before the round starts, "Standings" after.
+- Each person: place, name, average, and their solves in tiles of 60 by 30 below. The dropped best and worst are outlined, never in brackets.
+- "Top 8 advance" is a line in the list. No tint on first place, no "8 of 16 finished".
+- Your own row stays docked at the bottom in blue. There is no "Enter my times" button here: tap a person or a time.
+- Marks: a light "PR" for a personal best, a solid crown for a community record. Only the crown when it is both. On a tile it sits on the top right corner, next to an average it sits on the left. None on a first result ever. Never the letters "CR". They become official when the Cubemeet is finished.
+- Every layout has to hold times as long as 1:34.68.
+
+| No. | Screen | What it does |
+|---|---|---|
+| 4.1 | Round 1, not started yet | Names only. "Start Round 1". Tapping a name does nothing yet |
+| 4.2, 4.3 | In progress | For organizers, for people who solve |
+| 4.4 | The whole list | "Start Final" at the end, in the quiet style while the round runs |
+| 4.5, 4.6 | Finished | The same button, now solid. Times stay open to fix for everyone |
+| 4.7, 4.8 | The Final, one person not done | "Finish Final" asks, naming who is not ranked |
+| 4.9 | The Final is finished | Winners on the stage. The event has ended |
+| 4.10 | Who is included | Ticked by the rule. The number is fixed |
+| 4.11, 4.12 | One taken out, swapped | "7 of 8" turns the button off until someone else is ticked |
+| 4.13 | Two people not finished | A line names them. Starting closes the round |
+| 4.14 | A tie at the cut | The tie adds a place |
+| 4.15, 4.16 | Undo, started again | Undo only while no time is in. Then it offers a new first scramble |
+| 4.17, 4.18 | A result changed afterwards | Keep or Swap. Swap warns when it deletes times |
+| 4.19 | Tap someone | Opens on their next attempt with its scramble, whoever it is |
+| 4.20, 4.21 | Inspection | Starts at once. The ring fills in 15 seconds, then +2, at 17 DNF |
+| 4.22, 4.23 | Holding, solving | Green while holding. While solving only the time is on screen |
+| 4.24 | Stopped and saved | Saves by itself. +2, DNF, "Next attempt" |
+| 4.25 | Not saved | The time stays on screen until it is saved or closed |
+| 4.26, 4.27 | Type a time | 1308 types 13.08. "That isn't a valid time." |
+| 4.28 to 4.30 | Fix a time | Shows its scramble first, then "Edit time" |
+| 4.31, 4.32 | DNF, DNS | DNS and the three dots are for organizers |
+| 4.33 to 4.36 | Big puzzles | Long scrambles and long times |
+| 4.37 to 4.40 | The three dots | Redo scramble (only an attempt without a time), Reset solves, Remove from round |
+| 4.41 | Add people to a round | Organizers |
+| 4.42, 4.43 | Rounds of an event | Behind the pencil. Format, who advances, reset, remove. Only the last round can be removed |
+| 4.44 | Add a round | The plus in the Rounds sheet |
+| 4.45 to 4.48 | Questions | Change format, reset round, remove round, remove event. Each says what is lost |
+| 4.49, 4.50 | No rounds, no events | |
+| 4.51, 4.52 | Many events and rounds | |
+
+The Scrambles button: organizers get all scrambles of a started round. People who solve get their own finished ones and their next one there, and anyone else's next one by tapping that person (D13).
+
+## 5 Running a Cubemeet
+
+| No. | Screen | What it does | Code today |
+|---|---|---|---|
+| 5.1 | The page, organizers | Events with rounds and the number of scrambles ready. People see it without the gear and "Start Cubemeet" | `cubemeet-screen` |
+| 5.2 | Start it? | "Rounds can begin once it has started." | `start_cubemeet` |
+| 5.3 | Manage, before | Behind the gear. Tiles: People, Registration (switch), Scrambles. Then Organizers, Hand over, Delete | new, from `cubemeet-screen` |
+| 5.4 | Manage, live | The same, with "Finish Cubemeet" above the list | same |
+| 5.5 | Edit | Behind the pencil. The fields of 6.1 | `edit-cubemeet-form` |
+| 5.6 | Finish it? | Creator only. "It can't be reopened." | `conclude_cubemeet` |
+| 5.7 | Delete it? | Creator only. Always asks for the name, before, live and finished | `delete_cubemeet` |
+| 5.8 to 5.10 | People | Search, a person's events, take out of an event, remove | `participants-screen`, `participant-removal-sheet` |
+| 5.11, 5.12 | Registration | Open, limit, close by itself | `registration-settings-screen` |
+| 5.13, 5.14 | Organizers | The creator adds and removes | `organizers-screen`, `add-organizer-sheet` |
+| 5.15, 5.16 | Hand it over | Waits for the other person, can be taken back | `transfer-picker-screen`, `ownership-section` |
+| 5.17 | Scrambles | Every event and round with ready and spare. "Make" where there are none | `scrambles-sheet`, `spares-api` |
+| 5.18 | One round | The scrambles themselves, **only once the round has started**. Before that only how many there are | `list_round_scrambles` |
+| 5.19 | Add your own | Make them, or by hand, one on each line. "Line 2 was used" | `scramble-pad`, `add_round_scrambles` |
+
+"Events and rounds" is not in Manage, because the Cubemeet page itself has it.
+
+## 6 Making a Cubemeet
+Three steps: Details, Events, Review. Code: `create-cubemeet-form`, `details-step`, `events-rounds-step`, `review-step`.
+
+| No. | Screen | What it does |
+|---|---|---|
+| 6.1, 6.2 | Details | Only the name is needed |
+| 6.3 to 6.5 | Date, place, community | Each in its own sheet. "Not yet" leaves the place open. Only communities you own |
+| 6.6, 6.7 | Events | Picking an event gives it a usual format and one round |
+| 6.8 | Rounds of one event | Tapping a round opens the same sheet as 4.44 |
+| 6.9 | Review | What people will see. Create, or save as a draft |
+| 6.10 | Making scrambles | On the phone, can be skipped |
+| 6.11 | Leave? | Only when something was typed |
+
+## 7 Communities
+
+| No. | Screen | What it does | Code today |
+|---|---|---|---|
+| 7.1, 7.2 | Your communities, none yet | Invitations on top, yours, then the others with "Join" or "Ask to join" | `communities-list`, `my-communities` |
+| 7.3 | Without an account | Asks to log in | `log-in-prompt` |
+| 7.4 to 7.6 | Not in it, asked, invited | One button at the bottom for each | `community-detail` |
+| 7.7, 7.8 | The page, members | Cubemeets, records, members. Leave asks first | same |
+| 7.9 | Records | Single and Average switch | `community-records` |
+| 7.10 | The page, owner | "3 people want to join", gear and pencil | same |
+| 7.11, 7.12 | Members, invite | Members see the list without the buttons | `community-people`, `invite-people-screen` |
+| 7.13, 7.15 | New, edit | | `community-form`, `community-edit` |
+| 7.14, 7.16 to 7.18 | Manage | Who can join, hand over (stay or leave), delete (new words for 7.18: "Rules the pictures do not show") | `community-edit`, `transfer-ownership-screen` |
+
+## 8 Profile and friends
+One layout for you and for others. The stage has photo, name, username and bio, the Friends button and the switch Records, Results, Cubemeets. It shrinks when you scroll.
+
+| No. | Screen | What it does | Code today |
+|---|---|---|---|
+| 8.1 | Records | Single and Average switch, each with the Cubemeet where it was set. The crown marks one that is also a community record | `profile-records` |
+| 8.2, 8.3 | Results | Pick an event. Each finished Cubemeet with its rounds: place, average, solves. In best-of rounds the number is the best solve | new |
+| 8.4 | Cubemeets | Finished ones by month and year, each opens | new |
+| 8.5, 8.6 | New person | "They count once a Cubemeet is finished." | |
+| 8.7 | Without an account | Log in, create, saved accounts, terms | `signed-out-profile` |
+| 8.8, 8.9 | Edit, photo | Name, about you, photo | `edit-profile`, `avatar-editor` |
+| 8.10 to 8.15 | Someone else | Add friend, take back, answer, unfriend | `other-profile-screen`, `friend-button-area` |
+| 8.16 to 8.19 | Friends | Behind the faces. Requests on top; the plus finds people | `friends-screen`, `people-picker`, `person-friends-screen` |
+
+No longer shown: the totals (Cubemeets, events, rounds, solves) and the date someone joined.
+
+## 9 Settings and notifications
+
+| No. | Screen | What it does | Code today |
+|---|---|---|---|
+| 9.1 | Settings | You and the other accounts on this phone (tap to switch), feedback, other devices, terms, log out, delete | `settings`, `accounts-sheet` |
+| 9.2 | Sign out other devices? | Asks first | `signOut({ scope: "others" })` |
+| 9.3, 9.4 | Feedback | Kind, title, what happened, screenshots. The extra details field is gone | `feedback-form` |
+| 9.5 | Terms | Privacy looks the same | `legal-screen` |
+| 9.6 to 9.8 | Delete account | What goes, what stays, password, last question, or what to finish first | `delete-account` |
+| 9.9 to 9.11 | Notifications | Grouped: Waiting for you, Today, Earlier. The tick marks all as read; Clear all is at the end | `notifications-screen` |
+| 9.12 to 9.14 | Loading, no connection, not available | The same three on every page | `row-skeleton`, `state-block` |
+
+## 10 Motion and small phones
+Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagline is an old one) and `docs/design/home-1.html` (cube, Home, "Count me in"). They hold the exact shapes and curves. Read numbers from there, never from a picture.
+
+- Three curves everywhere: things that move `.6,0,.2,1`, things that fade `.42,0,.28,1`, things that enter `.2,.65,.3,1`.
+- Intro 4.5 s: the cube is solved ("From cube"), the hands meet ("to community."). Badge turns 1.7 s. Outro 6.2 s, into Home.
+- Home comes up in 3 s the first time, 1.7 s after that. "Count me in" takes 1.7 s: the stub tears off, the check lands, your own face joins.
+- Nothing can be skipped, and taps do nothing while something moves. With the phone's reduce-motion setting everything is a short fade.
+- Vibration when the timer turns green, and at 8 and 12 seconds of inspection.
+- 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.
+
+## Look
+- **Stage and sheet.** Every main page is a cobalt stage (`#1B3FB8` to a deeper navy, with the cube) and a white sheet with 34 px corners that slides over it. Small pages use a small stage.
+- **Fonts.** Red Hat Display for titles, buttons and numbers; Figtree for everything else. Never a third one.
+- **Sizes.** Red Hat Display: stage title 41 (36 small, 26 on Home small), dialog 24, section 22, group 17, button 16 or 17, big time 30. Figtree: body 16, name 17 bold, label 15, caption 14, solve 14.
+- **Colors.** Page `#F3F6FE`, sheet white, quiet `#EDF2FF`, soft `#E3EAFB`, strong `#D3DFFF`, primary `#1B3FB8`, accent `#3E6CF0`, ink `#0F172A`, body `#334366`, muted `#46557C`, faint `#66759B`, on cobalt `#DCE6FF`, live `#FF7A33`.
+- **Orange means live or waiting for you.** Nothing else is orange. Never as text on white.
+- **Corners.** Mark 8, solve tile 11, chip 16, tile 18, card 24, sheet 34, buttons round.
+- **Buttons.** Icon only when the icon is clear, with a label for screen readers. Controls on the stage are 46 high, touch areas at least 44.
+- **Dangerous things** are the last row of a list, in red icon and text, and ask first. No red panels.
+- **Words.** Short and plain, no dashes, no ad voice. "Count me in" (never Register), "Finish" and "finished" (never Conclude), "Reset 2 solves?". They or them for people.
+- **Logo** Hand in hand (cleaned up), tagline "From cube to community.".
+- Light mode only.
+- Parts and their states are on the Figma pages "Foundations" and "Components".
+
+## Database work
+None of this exists yet. **Ask the owner before each migration.** Everything else in the design works with the functions there are.
+
+| | What | Why | Touches |
+|---|---|---|---|
+| D1 | A round finishes by itself when everyone in it has every attempt, and is live again when a time is deleted or reset before the next round starts | 4.5 | the solve functions, `set_round_status` |
+| D2 | The last round's finish ends the event. Adding a round, or a latecomer in a one-round event, opens it again | 4.9, 4.44 | `end_event`, `reopen_event`, `cubemeet_rounds_block_ended` |
+| D3 | Start the next round in one step: close this round if needed, save the list, start | 4.10, 4.13 | new function around `confirm_advancement` |
+| D4 | Undo that start while the new round has no time, and use a new first scramble | 4.15, 4.16 | new function, `replace_round_scramble` |
+| D5 | Everyone in the Cubemeet can enter and fix times in finished rounds and ended events, until the Cubemeet is finished | 4.6 | `cubemeet_solve_access` |
+| D6 | A latecomer opens a finished Round 1 again if the next round has not started | 3.10 | trigger `cubemeet_registration_round_one` |
+| D7 | Know that the list no longer fits after a changed result, and remember "Keep" | 4.17 | `list_round_advancement`, `confirm_advancement` |
+| D8 | PR and crown marks for the round on screen | 4.2 | new read function |
+| D9 | Visitors can read published Cubemeets: name, dates, place, description, events, live round, whether joining is open. Never people, numbers, organizers, times or the meeting link | 2.11, 3.8, 3.16 | new read functions for `anon`; the tables stay closed |
+| D10 | Home: what is on the stage, Waiting for you, Lately, people you have cubed with | page 2 | new read functions |
+| D11 | Results of a person with the place in each round | 8.2 | new read function next to `list_concluded_results` |
+| D12 | Search also finds the place | 3.6 | `list_cubemeets` |
+| D13 | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` (today only organizers see someone else's next one) |
+| D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (today it deletes them) |
+
+The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
+
+## Rules the pictures do not show
+Decided by the owner on 27 Dec 2026. There is no open question left about the design.
+- **Scrambles are not hidden between people in a started round.** Whoever you open, you see the scramble of their next attempt, even when you have not solved it yourself yet (D13). Before a round starts nobody sees any, only how many there are.
+- **A time deleted or reset in a finished round** makes the round live again if the next one has not started. Otherwise it stays finished and that average is blank.
+- **A round with nobody in it** never finishes by itself.
+- **Undo when there is no spare scramble:** the phone makes a new one.
+- **Tapping a locked round** opens the layout of 4.1 with the reason ("Round 1 must be finished first") and no button.
+- **An event with one round** calls it "Final".
+- **A round of a finished Cubemeet** (from 3.17) opens in the layout of 4.6, read only.
+- **Deleting a community** keeps its finished Cubemeets and their results, without a community; its other Cubemeets are deleted (D14). The picture 7.18 still says that all go. Write instead: "Its finished Cubemeets stay, without a community. The others are deleted. It can't be undone."
+- **Turning notification kinds off** comes later (PRD 21).
+- **Wide web screens** use the same pill, with the content in one column of up to 640.

@@ -4,32 +4,38 @@
 One Expo app (Android, iOS and web; iOS is untested so far) talks directly to Supabase. There is no custom API server or background worker.
 
 ## Client
-- Expo SDK 57, Expo Router (routes in `src/app/`), TypeScript strict
+- Expo SDK 57, Expo Router (routes in `src/app/`), TypeScript strict. The final design changes some routes: see "Navigation" in `docs/SCREENS.md`
 - NativeWind 4.2.6 / Tailwind 3.4.17, `global.css` imported in `src/app/_layout.tsx`
 - Supabase client in `src/lib/supabase.ts` (session storage in `src/lib/auth-storage.native.ts` (AES-256 encrypted session in AsyncStorage, key in SecureStore) on Android and iOS and browser localStorage on web via `src/lib/auth-storage.ts`; auto-refresh only while app is active)
 
 ## Backend (Supabase)
 - Postgres for all data; migrations in `supabase/migrations/` via Supabase CLI v3 (`--remote` for the hosted project)
-- Auth for accounts and sessions; Storage for images; Realtime only for live rankings and round status, notifications, announcements
+- Auth for accounts and sessions; Storage for images; Realtime only for live rankings and round status, and notifications
 - RLS on every table; role checks via `security definer` helper functions (creator, organizer, participant, community owner/member)
 - RPC functions for atomic operations: registration with capacity check, withdrawal/removal cascades, ownership transfer, round advancement, solve entry and recalculation, scramble assignment, conclusion
 - WCA format calculations (Bo1/2/3, Mo3, Ao5, DNF/DNS, ties, competition ranking) implemented in SQL; results always derived from solves
 - Deadline and capacity closing are computed at read time (no scheduled job needed)
-- Edge Functions only for: login by username or email (`login`), email (`account-email`), image validation/optimisation (not used for avatars for now), account deletion, scramble proxy
+- Edge Functions only for: login by username or email (`login`), email (`account-email`), account deletion (`delete-account`)
 
 ## Scrambles
 - `scrambles` table with a unique constraint on the normalised scramble string, platform-wide and permanent
 - Used scrambles are never deleted or returned to the reserve pool
-- Hidden from participants by RLS until their attempt is eligible
-- Source: pre-generated TNoodle output imported by organizers; a private service is deferred until a concrete need appears. TNoodle licence check is an open item.
+- Read only through functions: nobody sees one before its round starts, organizers included; then organizers see all, a participant their own finished ones and their next one. The final design lets anyone in the Cubemeet see the scramble of any attempt they open (D13)
+- Source: cubing.js on the phone (own copy in `src/features/cubemeets/cubing`), or tapped or pasted in. No server part
 
-## Planned folder structure
+## Database changes for the final design
+Fourteen items, D1 to D14, are listed at the end of `docs/SCREENS.md` with the functions they touch. None exists yet. Ask the owner before each migration. The three with the most risk:
+- Status changes that happen by themselves (D1, D2) must run in the same transaction as the solve that causes them, with the round locked, so two last times saved at once finish it only once.
+- "Start the next round" and "Undo" (D3, D4) must check the status again inside the function: another organizer may have been faster.
+- Reading without an account (D9) goes through new functions that return only the allowed fields. The tables stay closed to `anon`.
+
+## Folder structure
 ```
 src/app/            routes only
-src/features/       auth, profile, communities, cubemeet, registration, events, rounds,
-                    solves, scrambles, results, notifications, friends
+src/features/       auth, communities, cubemeets, feedback, friends, legal, notifications, records
 src/components/ui/  shared UI
-src/lib/            supabase client, service-result, formatting, wca helpers
+src/lib/            supabase client, session storage
+src/theme/          palette and colors
 src/types/          generated database types
 supabase/           migrations, functions, tests
 docs/

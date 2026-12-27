@@ -1,4 +1,4 @@
-# Implementation status (ACTIVE, condensed 25 Dec 2026, session 87)
+# Implementation status (ACTIVE, 27 Dec 2026)
 
 Full history is in `docs/archive/` (do not upload or read it unless needed). Keep THIS file under about 6 KB: fold finished work into "Done" in one line, replace (never append) "Current state", and keep ONE consolidated "Not verified" list.
 
@@ -10,23 +10,23 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phases 6 and 7: registration, events, rounds, event registration, End Event and reopen.
 - Phase 8: solves, results in SQL, live Round screen, entry sheet, corrections, solve timer, podium.
 - Phase 9: qualification and advancement; good on Android (owner).
-- Phase 11: scrambles (generate, paste, 2D pictures, redo); good on Android (owner). cubing.js is inside the app since 26 Dec 2026: every event and picture checked on the emulator with the network off.
+- Phase 11: scrambles (generate, paste, 2D pictures, redo); good on Android (owner). cubing.js is inside the app; checked on the emulator with the network off.
 - Phase 12: records and statistics on profiles and community pages; checks passed (owner).
 - Account deletion (database, `delete-account` Edge Function, screen); good on Android (owner).
 - Phase 13: feedback database and screen; good on Android (owner).
 - Home tab removed (Cubemeets is `/`); unfinished features are in PRD section 21.
 - The creator can delete a concluded Cubemeet by typing its name (`20261223160000`); good in the emulator (owner).
 - Create Cubemeet events and rounds step, with advancement, spares and scramble generation at creation (`20261223170000`, `20261223180000`), and the Cubemeet page redesign.
-- Tidied events and rounds and review steps; owner approved on the emulator.
 - UX simplification (owner approved the plan 25 Dec 2026): one main action per screen, rounds inside Events and rounds, shorter creation, shared UI parts; `/cubemeet-rounds`, `/cubemeet-created` and `/help` removed; "Mine" filter and a Cubemeets list on community pages (`20261225100000`).
+- "Scoreboard" redesign (owner approved 26 Dec 2026), all 5 phases: shared `Screen`, `Sheet`, rows and dialogs, pull to refresh, questions before removals, 1234 types 12.34, Upcoming Cubemeets and rounds locked, the page of an Ongoing Cubemeet built around its rounds. Its look is now replaced by "Arena".
 - Tests: 1485 pgTAP tests passing (local); typecheck and lint clean (26 Dec 2026).
 
-## Current state (session 87, 25 Dec 2026)
-- Redesign "Scoreboard" (owner approved 26 Dec 2026), branch `redesign/scoreboard`: all 5 phases built, one commit each; the facts are in `docs/redesign-handoff.md`. Review score C+ to A (own rerun, not a second opinion). On GitHub as its own branch, not merged.
-- After phase 5 (owner, 26 Dec): times typed as 1234 = 12.34, Upcoming Cubemeets and rounds locked, page of an Ongoing Cubemeet built around its rounds, menus replaced by visible icons.
-- Git: the simplification is committed on `main` (`cc954fa`); `a.out` stays untracked.
-- Hosted: up to date through `20261226120000` (pushed 26 Dec).
-- NEXT: owner tries all 5 phases on his phone (restart Metro first: `npx expo start -c`), then fixes, then merge. After that: PRD section 21 (Future updates).
+## Current state (27 Dec 2026)
+- DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. The PRD and the decisions file follow the new design; rules not built yet are marked **NEW** there.
+- CODE: still the "Scoreboard" look. Of Arena only the colors are in (`src/theme/palette.json`, `colors.ts`), not committed yet and not seen on a phone.
+- DATABASE: unchanged. The design needs fourteen items (D1 to D14 in `docs/SCREENS.md`); none is built and each needs the owner's yes. Hosted is up to date through `20261226120000`.
+- Git: branch `redesign/scoreboard`, on GitHub without the work of 27 Dec, not merged; `main` is at `cc954fa`. `a.out` stays untracked.
+- NEXT: step R1 of `docs/ROADMAP.md` (fonts, sizes, corners, icons, logo). How to build and test: `docs/redesign-handoff.md`. One roadmap step per session; no design question is open.
 
 ## Not verified (one list; do not repeat per session)
 - Walked through on the web and in the Android emulator against the local database (25 Dec): creator, organizer, participant and signed out, from draft to deletion. Not tried there: Skip or failure while generating scrambles, custom advancement, tied results, failed loads of single cards.

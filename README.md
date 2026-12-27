@@ -39,8 +39,10 @@ CubeMeet is a platform for organizing and running cubing (mainly speedcubing) co
 ## Documentation
 - `CLAUDE.md` - permanent instructions for Claude sessions
 - `docs/PRD.md` - product requirements
+- `docs/SCREENS.md` - the final design: every screen by number, with its rule and its code
 - `docs/ARCHITECTURE.md` - architecture and technical decisions
 - `docs/IMPLEMENTATION_STATUS.md` - done, in progress and pending work
 - `docs/DECISIONS_AND_OPEN_ITEMS.md` - approved decisions, open items, deferred features
-- `docs/ROADMAP.md` - development phases
+- `docs/ROADMAP.md` - build order of the final design, and the earlier phases
+- `docs/redesign-handoff.md` - how to build and test the final design
 - `docs/RECOVERY.md` - continuing work in another session or account

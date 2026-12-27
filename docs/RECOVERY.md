@@ -1,6 +1,8 @@
 # Recovery: continuing CubeMeet in another Claude account or session
 
-1. Read in this order: `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, then the newest `docs/handoffs/handoff-NN.md` (the upload holds only these and this file). Read `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` ON DEMAND only (see `CLAUDE.md`, "Token budget rules"). Older handoffs are history. If the handoff and the status file disagree, the status file and `git log` win.
+**In the Claude desktop app:** open a new session in this folder (no worktree: it would miss `.env`, the packages and uncommitted files) and say "Read the newest handoff in docs/handoffs and do that step." Nothing has to be uploaded.
+
+1. Read in this order: `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, then the newest `docs/handoffs/handoff-NN.md` (the upload holds only these and this file). Read `docs/SCREENS.md` (the final design, one page of it at a time), `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` ON DEMAND only (see `CLAUDE.md`, "Token budget rules"). Older handoffs are history. If the handoff and the status file disagree, the status file and `git log` win.
 2. Ask the owner for `git status; git log --oneline -5` as ONE command to confirm the current state.
 3. Continue from the first unfinished item in `IMPLEMENTATION_STATUS.md`. Do not redo finished steps.
 4. Follow the working rules in `CLAUDE.md`: one small step at a time, exact commands, wait for results, verify versions in current docs, never ask for secrets.
@@ -22,7 +24,7 @@ Use this when the owner says "handoff" or expects to hit a usage limit. A new se
 3. Record any decision made in chat in `docs/DECISIONS_AND_OPEN_ITEMS.md` as a FINAL RULE (edit the existing line; no dated sections).
 3b. Run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-doc-size.ps1`; condense any file marked OVER (old text goes to `docs/archive/`) before continuing.
 4. Write `docs/handoffs/handoff-NN.md` under 4 KB: short project summary, the read-first list, current state, the FIRST command to ask, the next slice, a few working notes. Nothing that is already in the status or decisions files (no per-screen specs, no verification lists).
-5. The owner commits these files (the handoff, the docs and `scripts/prepare-upload.ps1` must be committed). Then give him THIS command, unchanged, every time:
+5. (Not in the desktop app, where the commit is enough.) The owner commits these files (the handoff, the docs and `scripts/prepare-upload.ps1` must be committed). Then give him THIS command, unchanged, every time:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1
 

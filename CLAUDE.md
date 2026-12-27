@@ -2,9 +2,13 @@
 
 CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web from ONE Expo codebase. Requirements: `docs/PRD.md`. Also follow `AGENTS.md` (Expo's rules for AI assistants).
 
-## Token budget rules (read first)
+## Which kind of session is this (read first)
+- **Claude desktop app with this folder open** (used since 26 Dec 2026): read the newest `docs/handoffs/handoff-NN.md` first, it names the step to do. Edit files directly, run the commands and checks yourself and show the result. The rules below about uploads, file cards, `.ps1` files, clipboard commands and waiting for pasted output do NOT apply. Ask before each package, migration, commit and push. One roadmap step per session.
+- **A chat without the folder**: everything below applies.
+
+## Token budget rules
 - Upload per session is ONLY: this file, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, the NEWEST handoff and `docs/RECOVERY.md`. Do not ask for more at the start.
-- Everything else is read ON DEMAND, only when the task needs it: `docs/PRD.md` (only the section named in the handoff), `docs/ARCHITECTURE.md` (only for a new table or migration), `docs/ROADMAP.md`, `docs/design/README-*.md` (only the one for the screen in hand).
+- Everything else is read ON DEMAND, only when the task needs it: `docs/SCREENS.md` (the final design; only the page of the screen in hand), `docs/PRD.md` (only the section named in the handoff), `docs/ARCHITECTURE.md` (only for a new table or migration), `docs/ROADMAP.md`, `docs/redesign-handoff.md` (before building a screen).
 - `docs/archive/` holds old, full-length history. NEVER upload or read it unless Renz asks or a decision cannot be found in the active files. If you need it, ask him to paste one section (`Select-String -Pattern "<words>" -Context 0,12 | Set-Clipboard`).
 
 ## Stack (approved, do not change without asking)
@@ -56,19 +60,21 @@ CubeMeet organizes speedcubing competitions and meetups for Android, iOS and web
 
 ## Handoff
 When Renz says "handoff" (or a limit is near), follow the "Handoff protocol" in `docs/RECOVERY.md`. SIZE CAPS (check with `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-doc-size.ps1` before the upload command): handoff 4 KB, status 6 KB, decisions 28 KB, this file 14 KB. A handoff holds only: one-paragraph project summary, current state, the FIRST command to ask, the next slice, a few working notes. No per-screen specs and no verification lists (those live in the status file). If a file is over its cap, condense it in the same reply (replace finished items by one line, move old text to `docs/archive/`).
-Then give: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1` (it creates the next `Downloads\cubemeet-uploadN` folder; it must NOT copy `docs/archive/`). Never hand-write an upload list.
+Then give: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prepare-upload.ps1` (it creates the next `Downloads\cubemeet-uploadN` folder; it must NOT copy `docs/archive/`). Never hand-write an upload list. In the desktop app skip this command: the next session reads the folder.
 If a usage limit ended a session before a handoff, rebuild state from `git status`, `git log --oneline -5` and his console log, and record only what was verified.
 
 ## Docs to keep updated
-`README.md`, `CLAUDE.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/RECOVERY.md`.
+`README.md`, `CLAUDE.md`, `docs/PRD.md`, `docs/SCREENS.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS_AND_OPEN_ITEMS.md`, `docs/ROADMAP.md`, `docs/RECOVERY.md`.
 Keep the three active docs SHORT (caps above): never append a dated "session N" section; EDIT the current rule or REPLACE the finished item with one line, and move old text to `docs/archive/`. Do not record choices as "(mine, unconfirmed)" paragraphs: record the final rule only.
 
-## Design (owner, 26 Dec 2026)
+## Design (owner, 27 Dec 2026)
+- The whole app is redesigned and final ("Arena"). Build from the Figma pages named "Final" and `docs/SCREENS.md`, which gives every screen a number, a rule and its code. Never change an older Figma page; a new idea gets a new page.
+- The code still shows the older look until a screen is rebuilt, in the order of `docs/ROADMAP.md`. A rule marked **NEW** in the decisions file is not in the code yet. Ask before each migration (D1 to D14).
 - Design is led by the installed skills, not by fixed visual rules in this file. The earlier visual rules (Scoreboard brief, no mockups, color, type, corner, shadow and icon rules) are withdrawn; where other docs or handoffs repeat them, treat them as history.
 - Use together: `impeccable`, `ui-ux-pro-max`, `mobile-taste-skill` (for React Native), the other installed design skills that fit the task, and `no-ai-slop` for interface copy. Load the ones the task needs in full.
-- Look at real apps in Mobbin for reference (its MCP needs a paid Mobbin plan) and design on the canvas in Paper (Paper Desktop open with a file) before building a new or redesigned screen.
+- A screen that is not in Figma yet is drawn there first, on a new page, and approved before it is built. Mobbin helps for reference (its MCP needs a paid plan).
 
-## UI code facts
+## UI code facts (today's code)
 - Components in `src/components/ui`: `Button` (primary, secondary, tonal, danger; `loading` hides the label, `disabled`, `icon`, `large`, `grow`; a pill), `TextField` (`error`, `invalid`, `success`, `hint`, `counter`, `isPassword`, `inputRef`, `multiline`), `FormError`, `CheckboxField`, `RuleChecklist`, `AppHeader`, `HeaderButton`, `CountPill`, `LogoMark`, `Screen`, `Sheet`, `Card`, `SectionHeading`, `StateBlock`, `StatusChip`, `SearchField`, `ActionBar` and `IconButton` (`action-bar`), `ConfirmDialog` (+ `useConfirmAction`), `PersonRow` (every row of a person), `SegmentedControl`, `AnswerButtons`, `Avatar` (`name`, `path`), `SettingsGroup`, `SettingsRow`, `card-shadow`. Hooks there: `usePullRefresh`, `useDiscardGuard` (every form with a Save button). Reuse them. Plain color strings come from `@/theme/colors`.
 - `inlineRem: 16` in `metro.config.js` makes `h-11` 44 px on phones and web alike. After changing it run `npx expo start -c`.
 - Every screen uses `Screen` (header, column, footer, keyboard, pull to refresh, `outOfDate`; `list` for a long list); log-in screens use `AuthScreen`. Never copy that code into a screen. The app icon and splash come from `python scripts/build-icons.py`.
