@@ -25,7 +25,7 @@ Run `git status; git log --oneline -5` on `redesign/arena`. The R2 commit should
 4. D6: a latecomer opens a finished Round 1 again if the next round has not started.
 5. D13: anyone in the Cubemeet sees the scramble of the attempt they open, once the round has started.
 
-Before writing: read today's functions, explain each change to Renz in plain words and ask for the yes, one item at a time. New migrations only, never edit an applied one. Each item gets pgTAP tests. Regenerate the types if a signature changes.
+Renz said yes to all five on 28 Dec 2026, for building and testing on the LOCAL database: do not ask again per item. Ask only if something comes up that these rules do not cover. Read today's functions first. New migrations only, never edit an applied one. Each item gets pgTAP tests. Regenerate the types if a signature changes.
 
 The old round screens still have Complete, Reopen and End Event by hand. Check that they keep working, or say what changes for people until R4.
 

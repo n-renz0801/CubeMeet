@@ -161,13 +161,12 @@ select lives_ok(
 
 -- An ended event
 select public.set_round_status(current_setting('test.r2')::uuid, 'completed');
-select public.end_event(current_setting('test.meet')::uuid, '222');
-select throws_ok(
+select lives_ok(
   $$select public.reset_person_solves(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')$$,
-  'P0001', 'event_ended', 'no person is reset in an ended event');
-select throws_ok(
+  'a person is reset in an ended event');
+select lives_ok(
   $$select public.reset_round_solves(current_setting('test.r2')::uuid)$$,
-  'P0001', 'event_ended', 'no round of an ended event is reset');
+  'a round of an ended event is reset');
 
 select * from finish();
 rollback;

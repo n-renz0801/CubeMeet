@@ -246,7 +246,7 @@ Rules:
 - Participants with only DNF or DNS, or no solves, never advance.
 - Incomplete results count: anyone with a successful solve is placed in the live standing.
 - Top X% rounds down, with at least one person. The WCA 25 percent minimum is not enforced.
-- Manual overrides are supported: an organizer can swap people, but the number of places stays fixed.
+- Manual overrides are supported: an organizer can swap people, but the number of places stays fixed. When everyone advances there is nobody to swap in, so people can be left out; at least one goes on.
 
 ### 8.1 Live qualification
 During an ongoing round:
@@ -256,7 +256,7 @@ During an ongoing round:
 
 ### 8.2 Final advancement
 Starting the next round opens the list of who is included (4.10 to 4.14).
-- It is ticked by the rule. Taking someone out leaves a free place, and the round cannot start until someone else is ticked. A tie at the cutoff adds a place. People who have not finished are named.
+- It is ticked by the rule. Taking someone out leaves a free place, and the round cannot start until someone else is ticked (except when everyone advances). A tie at the cutoff adds a place. People who have not finished are named.
 - Starting saves the list and starts the round in one step. Each newly advanced person gets one notification.
 - If a result changes after that and someone else should be in, organizers see a card with Keep and Swap. Swap warns when it deletes times.
 

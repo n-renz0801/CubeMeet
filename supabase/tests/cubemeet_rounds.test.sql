@@ -133,6 +133,8 @@ select is(
   (select distinct event_status from public.list_cubemeet_rounds(current_setting('test.meet')::uuid)
     where event_code = '333'),
   'completed', 'the event is Completed when every round is Completed');
+-- That also ended it, which locks its rounds.
+select public.reopen_event(current_setting('test.meet')::uuid, '333');
 select is(
   (select distinct event_status from public.list_cubemeet_rounds(current_setting('test.meet')::uuid)
     where event_code = '222'),
@@ -196,6 +198,8 @@ select lives_ok(
 select lives_ok(
   $$select public.remove_round((select round_id from public.list_cubemeet_rounds(current_setting('test.meet')::uuid) where event_code = '222' and round_number = 2))$$,
   'bob removes round 2 of 2x2');
+-- Round 1 is the last one now and Completed: the event ended.
+select public.reopen_event(current_setting('test.meet')::uuid, '222');
 select lives_ok(
   $$select public.change_round_format((select round_id from public.list_cubemeet_rounds(current_setting('test.meet')::uuid) where event_code = '222' and round_number = 1), 'bo2')$$,
   'bob changes the format of 2x2 round 1');

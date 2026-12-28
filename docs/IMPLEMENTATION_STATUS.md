@@ -2,7 +2,7 @@
 
 Full history is in `docs/archive/` (do not upload or read it unless needed). Keep THIS file under about 6 KB: fold finished work into "Done" in one line, replace (never append) "Current state", and keep ONE consolidated "Not verified" list.
 
-## Done (all on hosted Supabase; migrations are in `supabase/migrations`, files in `src/features/<area>`)
+## Done (on hosted Supabase; migrations are in `supabase/migrations`, files in `src/features/<area>`)
 - Phases 0 and 1: Expo SDK 57 app, NativeWind, typed Supabase client, tabs, tokens, security baseline, local stack and pgTAP tests (`npx supabase test db`).
 - Phase 2: auth, Profile, Edit profile, Settings, profile pictures, switch account.
 - Phases 3 and 4: communities, invitations and ownership transfer, friends, search, notifications.
@@ -14,24 +14,23 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 12: records and statistics on profiles and community pages; checks passed (owner).
 - Account deletion (database, `delete-account` Edge Function, screen); good on Android (owner).
 - Phase 13: feedback database and screen; good on Android (owner).
-- Home tab removed (Cubemeets is `/`); unfinished features are in PRD section 21.
-- The creator can delete a concluded Cubemeet by typing its name (`20261223160000`); good in the emulator (owner).
 - Create Cubemeet events and rounds step, with advancement, spares and scramble generation at creation (`20261223170000`, `20261223180000`), and the Cubemeet page redesign.
 - UX simplification (owner approved the plan 25 Dec 2026): one main action per screen, rounds inside Events and rounds, shorter creation, shared UI parts; `/cubemeet-rounds`, `/cubemeet-created` and `/help` removed; "Mine" filter and a Cubemeets list on community pages (`20261225100000`).
 - "Scoreboard" redesign (owner approved 26 Dec 2026), all 5 phases: shared `Screen`, `Sheet`, rows and dialogs, pull to refresh, questions before removals, 1234 types 12.34, Upcoming Cubemeets and rounds locked, the page of an Ongoing Cubemeet built around its rounds. Its look is now replaced by "Arena".
-- Tests: 1485 pgTAP tests passing (local); typecheck and lint clean (26 Dec 2026).
+- Tests: 1728 pgTAP tests passing (local); typecheck and lint clean (28 Dec 2026).
 
 ## Current state (28 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. The PRD and the decisions file follow the new design; rules not built yet are marked **NEW** there.
 - CODE: steps R1 (look) and R2 (shared parts) are done. Old screens keep the "Scoreboard" layout but already show the new buttons, fields, headings, sheets, questions, empty and error states. New parts are listed in `docs/redesign-handoff.md`; no screen uses them yet.
-- DATABASE: unchanged. The design needs fourteen items (D1 to D14 in `docs/SCREENS.md`); none is built and each needs the owner's yes. Hosted is up to date through `20261226120000`.
+- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), LOCAL only. D9 to D12 and D14 each need the owner's yes. Hosted is at `20261226120000`; pushing needs its own yes.
 - Git: branch `redesign/arena` (local, not pushed), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: step R3a of `docs/ROADMAP.md` (rounds and events that finish by themselves; needs a yes for D1, D2, D5, D6, D13). How to build and test: `docs/redesign-handoff.md`. One roadmap step per session; no design question is open.
+- NEXT: step R4a of `docs/ROADMAP.md` (the live page), see `handoff-88.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Walked through on the web and in the Android emulator against the local database (25 Dec): creator, organizer, participant and signed out, from draft to deletion. Not tried there: Skip or failure while generating scrambles, custom advancement, tied results, failed loads of single cards.
 - R1: the real app icon and splash on a device (Expo Go shows neither; the pictures were checked).
-- R2: seen on Android and web, also 360 wide with 1.3x text. Not seen: the old screens behind a login with the new parts, iPhone, reduced motion, a screen reader, Android's three-button bar.
+- R2: seen on Android and web, also 360 wide with 1.3x text. The old screens behind a login: main ones seen on the web only (28 Dec). Not seen: iPhone, reduced motion, a screen reader, Android's three-button bar.
+- R3: the old round pages were tried on the web only. No screen yet, tested in the database only: latecomers, changes in an ended event, scrambles for participants, one-step start, Undo, Keep or Swap, marks.
 - Leaving a form with unsaved changes: iOS swipe back (built, untested); the browser's own Back button skips the warning. It uses `usePreventRemove` from `expo-router/react-navigation`, not documented for SDK 57: recheck when upgrading Expo.
 - Account deletion in the app: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages.
 - Feedback screen: failed send, upload retry and the daily limit.

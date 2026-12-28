@@ -20,13 +20,13 @@ One Expo app (Android, iOS and web; iOS is untested so far) talks directly to Su
 ## Scrambles
 - `scrambles` table with a unique constraint on the normalised scramble string, platform-wide and permanent
 - Used scrambles are never deleted or returned to the reserve pool
-- Read only through functions: nobody sees one before its round starts, organizers included; then organizers see all, a participant their own finished ones and their next one. The final design lets anyone in the Cubemeet see the scramble of any attempt they open (D13)
+- Read only through functions: nobody sees one before its round starts, organizers included; then anyone in the Cubemeet sees the scramble of any attempt they open. Spares only organizers
 - Source: cubing.js on the phone (own copy in `src/features/cubemeets/cubing`), or tapped or pasted in. No server part
 
 ## Database changes for the final design
-Fourteen items, D1 to D14, are listed at the end of `docs/SCREENS.md` with the functions they touch. None exists yet. Ask the owner before each migration. The three with the most risk:
-- Status changes that happen by themselves (D1, D2) must run in the same transaction as the solve that causes them, with the round locked, so two last times saved at once finish it only once.
-- "Start the next round" and "Undo" (D3, D4) must check the status again inside the function: another organizer may have been faster.
+Fourteen items, D1 to D14, are listed at the end of `docs/SCREENS.md` with the functions they touch. D1 to D8 and D13 are built (local, not on hosted). Ask the owner before each migration. The three with the most risk:
+- Status changes that happen by themselves (D1, D2) run in the same transaction as the solve that causes them, through triggers that lock the round, so two last times saved at once finish it only once. Keep it that way.
+- "Start the next round" and "Undo" (D3, D4) lock the Cubemeet and then read the status and the times again, because another organizer may have been faster. Saving a time takes the same lock in share mode, so a time and an undo cannot cross.
 - Reading without an account (D9) goes through new functions that return only the allowed fields. The tables stay closed to `anon`.
 
 ## Folder structure

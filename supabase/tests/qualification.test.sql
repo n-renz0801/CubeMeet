@@ -91,14 +91,14 @@ select public.add_round_entry(current_setting('test.r2')::uuid, 'ffffffff-ffff-f
 select is((select string_agg(p.display_name || ':' || o.kind, ',' order by p.display_name) from public.cubemeet_round_overrides o join public.profiles p on p.id = o.profile_id where o.round_id = current_setting('test.r1')::uuid), 'Carol:exclude,Erin:exclude,Frank:include,Hank:include', 'manual changes are remembered');
 select is((select string_agg(p.display_name, ',' order by p.display_name) from public.list_round_advancement(current_setting('test.r1')::uuid) a join public.profiles p on p.id = a.profile_id where a.suggested), 'Frank,Hank', 'suggestions follow the overrides');
 select public.set_round_status(current_setting('test.r2')::uuid, 'completed');
+select public.reopen_event(current_setting('test.meet')::uuid, '333');
 select throws_ok($$select public.confirm_advancement(current_setting('test.r2')::uuid, '{}'::uuid[])$$, 'P0001', 'no_next_round', 'the last round has nowhere to advance to');
 select public.remove_round(current_setting('test.r2')::uuid);
 select set_config('test.r2', public.add_round(current_setting('test.meet')::uuid, '333', 'bo1')::text, true);
 select is((select advancement_confirmed_at from public.cubemeet_rounds where id = current_setting('test.r1')::uuid), null::timestamptz, 'a new next round is not confirmed');
 select public.set_round_status(current_setting('test.r2')::uuid, 'completed');
-select public.end_event(current_setting('test.meet')::uuid, '333');
-select throws_ok($$select public.confirm_advancement(current_setting('test.r1')::uuid, array['cccccccc-cccc-cccc-cccc-cccccccccccc']::uuid[])$$, 'P0001', 'event_ended', 'an ended event cannot advance');
-select throws_ok($$select public.set_round_qualification(current_setting('test.r1')::uuid, 'all')$$, 'P0001', 'event_ended', 'an ended event keeps its rules');
+select lives_ok($$select public.confirm_advancement(current_setting('test.r1')::uuid, array['cccccccc-cccc-cccc-cccc-cccccccccccc']::uuid[])$$, 'the list can change in an ended event');
+select lives_ok($$select public.set_round_qualification(current_setting('test.r1')::uuid, 'all')$$, 'and so can the rule');
 
 select * from finish();
 rollback;

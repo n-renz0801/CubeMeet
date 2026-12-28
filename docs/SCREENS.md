@@ -161,7 +161,7 @@ The list (sheet):
 | 4.7, 4.8 | The Final, one person not done | "Finish Final" asks, naming who is not ranked |
 | 4.9 | The Final is finished | Winners on the stage. The event has ended |
 | 4.10 | Who is included | Ticked by the rule. The number is fixed |
-| 4.11, 4.12 | One taken out, swapped | "7 of 8" turns the button off until someone else is ticked |
+| 4.11, 4.12 | One taken out, swapped | "7 of 8" turns the button off until someone else is ticked. When everyone advances the button stays on, with at least one ticked |
 | 4.13 | Two people not finished | A line names them. Starting closes the round |
 | 4.14 | A tie at the cut | The tie adds a place |
 | 4.15, 4.16 | Undo, started again | Undo only while no time is in. Then it offers a new first scramble |
@@ -286,23 +286,23 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 - Parts and their states are on the Figma pages "Foundations" and "Components".
 
 ## Database work
-None of this exists yet. **Ask the owner before each migration.** Everything else in the design works with the functions there are.
+D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hosted yet). The others do not exist. **Ask the owner before each migration.** Everything else in the design works with the functions there are.
 
 | | What | Why | Touches |
 |---|---|---|---|
-| D1 | A round finishes by itself when everyone in it has every attempt, and is live again when a time is deleted or reset before the next round starts | 4.5 | the solve functions, `set_round_status` |
-| D2 | The last round's finish ends the event. Adding a round, or a latecomer in a one-round event, opens it again | 4.9, 4.44 | `end_event`, `reopen_event`, `cubemeet_rounds_block_ended` |
-| D3 | Start the next round in one step: close this round if needed, save the list, start | 4.10, 4.13 | new function around `confirm_advancement` |
-| D4 | Undo that start while the new round has no time, and use a new first scramble | 4.15, 4.16 | new function, `replace_round_scramble` |
-| D5 | Everyone in the Cubemeet can enter and fix times in finished rounds and ended events, until the Cubemeet is finished | 4.6 | `cubemeet_solve_access` |
-| D6 | A latecomer opens a finished Round 1 again if the next round has not started | 3.10 | trigger `cubemeet_registration_round_one` |
-| D7 | Know that the list no longer fits after a changed result, and remember "Keep" | 4.17 | `list_round_advancement`, `confirm_advancement` |
-| D8 | PR and crown marks for the round on screen | 4.2 | new read function |
+| D1 (built) | A round finishes by itself when everyone in it has every attempt, and is live again when a time is deleted or reset before the next round starts | 4.5 | the solve functions, `set_round_status` |
+| D2 (built) | The last round's finish ends the event. Adding a round, or a latecomer in a one-round event, opens it again | 4.9, 4.44 | `cubemeet_finish_event`, `cubemeet_rounds_reopen_event` |
+| D3 (built) | Start the next round in one step: close this round if needed, save the list, start | 4.10, 4.13 | `start_next_round`; `wrong_count` when the number of people is not the number of places. When everyone advances, `p_left_out` names who was taken out |
+| D4 (built) | Undo that start while the new round has no time. `start_undone` in `list_cubemeet_rounds` tells the next start to ask about a new first scramble | 4.15, 4.16 | `undo_round_start`; then `replace_round_scramble` for attempt 1 (no spare: `add_round_scrambles` first) |
+| D5 (built) | Everyone in the Cubemeet can enter and fix times in finished rounds and ended events, until the Cubemeet is finished | 4.6 | `cubemeet_solve_access` |
+| D6 (built) | A latecomer opens a finished Round 1 again if the next round has not started | 3.10 | trigger `cubemeet_registration_round_one` |
+| D7 (built) | Know that the list no longer fits after a changed result, and remember "Keep" | 4.17 | `list_advancement_changes`; Keep is `keep_advancement`, Swap is `confirm_advancement` |
+| D8 (built) | PR and crown marks for the round on screen | 4.2 | `list_round_records` |
 | D9 | Visitors can read published Cubemeets: name, dates, place, description, events, live round, whether joining is open. Never people, numbers, organizers, times or the meeting link | 2.11, 3.8, 3.16 | new read functions for `anon`; the tables stay closed |
 | D10 | Home: what is on the stage, Waiting for you, Lately, people you have cubed with | page 2 | new read functions |
 | D11 | Results of a person with the place in each round | 8.2 | new read function next to `list_concluded_results` |
 | D12 | Search also finds the place | 3.6 | `list_cubemeets` |
-| D13 | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` (today only organizers see someone else's next one) |
+| D13 (built) | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |
 | D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (today it deletes them) |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".

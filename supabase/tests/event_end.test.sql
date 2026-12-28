@@ -1,6 +1,6 @@
 begin;
 
-select plan(53);
+select plan(50);
 
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice_ee', 'Alice', 'test'),
@@ -75,15 +75,21 @@ select lives_ok(
 select throws_ok(
   $$select public.end_event(current_setting('test.meet')::uuid, '333')$$,
   'P0001', 'rounds_not_completed', 'every round must be completed');
-select lives_ok(
-  $$select public.set_round_status(current_setting('test.r2')::uuid, 'completed')$$,
-  'round 2 is completed');
-select throws_ok(
-  $$select public.end_event(current_setting('test.meet')::uuid, '555')$$,
-  'P0001', 'event_not_found', 'the event must be on the Cubemeet');
 select throws_ok(
   $$select public.reopen_event(current_setting('test.meet')::uuid, '333')$$,
   'P0001', 'event_not_ended', 'a running event cannot be reopened');
+-- Completing the last round ends the event by itself (events_finish.test.sql). Reopened by hand,
+-- its rounds stay Completed and it can be ended by hand.
+select lives_ok(
+  $$select public.set_round_status(current_setting('test.r2')::uuid, 'completed')$$,
+  'round 2 is completed');
+select public.reopen_event(current_setting('test.meet')::uuid, '333');
+reset role;
+delete from public.notifications where type in ('event_ended', 'event_reopened');
+set local role authenticated;
+select throws_ok(
+  $$select public.end_event(current_setting('test.meet')::uuid, '555')$$,
+  'P0001', 'event_not_found', 'the event must be on the Cubemeet');
 select set_config('request.jwt.claims',
   '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}', true);
 select throws_ok(
@@ -122,22 +128,13 @@ select is(
   (select count(*)::int from public.notifications where type = 'event_ended' and user_id = 'ffffffff-ffff-ffff-ffff-ffffffffffff'),
   0, 'frank, in another event, is not told');
 
--- Rounds are locked
+-- Only starting and reopening rounds by hand is locked (change_ended_events.test.sql has the rest)
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select throws_ok(
-  $$select public.add_round(current_setting('test.meet')::uuid, '333', 'ao5')$$,
-  'P0001', 'event_ended', 'no round can be added');
-select throws_ok(
-  $$select public.change_round_format(current_setting('test.r1')::uuid, 'bo3')$$,
-  'P0001', 'event_ended', 'the format is locked');
-select throws_ok(
   $$select public.set_round_status(current_setting('test.r1')::uuid, 'ongoing')$$,
   'P0001', 'event_ended', 'the status is locked');
-select throws_ok(
-  $$select public.remove_round(current_setting('test.r2')::uuid)$$,
-  'P0001', 'event_ended', 'the last round cannot be removed');
 select lives_ok(
   $$select public.add_round(current_setting('test.meet')::uuid, '222', 'ao5')$$,
   'other events are not locked');
@@ -181,6 +178,7 @@ select set_config('test.r3', public.add_round(current_setting('test.meet')::uuid
 select lives_ok(
   $$select public.set_round_status(current_setting('test.r3')::uuid, 'completed')$$,
   'a new round is added and completed');
+select public.reopen_event(current_setting('test.meet')::uuid, '333');
 select lives_ok(
   $$select public.end_event(current_setting('test.meet')::uuid, '333')$$,
   'the event is ended again');
@@ -205,6 +203,7 @@ select lives_ok(
 select lives_ok(
   $$select public.set_round_status(current_setting('test.r4')::uuid, 'completed')$$,
   'it is completed');
+select public.reopen_event(current_setting('test.meet')::uuid, '444');
 select lives_ok(
   $$select public.end_event(current_setting('test.meet')::uuid, '444')$$,
   '4x4 is ended');

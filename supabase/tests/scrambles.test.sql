@@ -48,19 +48,19 @@ select public.start_cubemeet(current_setting('test.meet')::uuid);
 select public.set_round_status(current_setting('test.r1')::uuid, 'ongoing');
 select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}', true);
 select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')),
-  'R U', 'only the next attempt shows');
-select is((select count(*) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee')),
-  0::bigint, 'nothing shows on another person''s card');
+  'R U,R F,R D,R L,R B', 'every attempt shows once the round has started');
+select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee')),
+  'R U,R F,R D,R L,R B', 'also on another person''s card');
 
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select lives_ok($$select public.replace_round_scramble(current_setting('test.r1')::uuid, 1)$$,
   'attempt 1 is replaced');
 select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}', true);
 select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')),
-  'U R', 'the first spare took its place');
+  'U R,R F,R D,R L,R B', 'the first spare took its place');
 select public.save_solve(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 1, 'time', 1000, 'none');
 select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')),
-  'U R,R F', 'the solved one stays and the next shows');
+  'U R,R F,R D,R L,R B', 'a solved one stays');
 
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select throws_ok($$select public.replace_round_scramble(current_setting('test.r1')::uuid, 1)$$,
@@ -71,7 +71,7 @@ select lives_ok($$select public.give_redo_scramble(current_setting('test.r1')::u
   'carol gets a redo scramble');
 select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}', true);
 select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')),
-  'U R,U F', 'carol sees her redo scramble');
+  'U R,U F,R D,R L,R B', 'carol sees her redo scramble');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee')),
   'U R,R F,R D,R L,R B', 'others keep the shared set');
@@ -81,9 +81,10 @@ select throws_ok($$select public.give_redo_scramble(current_setting('test.r1')::
 select public.set_round_status(current_setting('test.r1')::uuid, 'completed');
 select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","role":"authenticated"}', true);
 select is((select string_agg(body, ',' order by attempt_number) from public.list_attempt_scrambles(current_setting('test.r1')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')),
-  'U R', 'a Completed round shows the solved attempts');
+  'U R,U F,R D,R L,R B', 'a Completed round keeps showing them');
 
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+select public.reopen_event(current_setting('test.meet')::uuid, '333');
 select public.remove_round(current_setting('test.r1')::uuid);
 select set_config('test.r2', public.add_round(current_setting('test.meet')::uuid, '333', 'ao5')::text, true);
 select throws_ok($$select public.add_round_scrambles(current_setting('test.r2')::uuid, array['R U'])$$,

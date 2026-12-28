@@ -1,6 +1,6 @@
 begin;
 
-select plan(123);
+select plan(121);
 
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice_sv', 'Alice', 'test'),
@@ -325,7 +325,7 @@ select lives_ok(
   $$select public.remove_round_entry(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')$$,
   'taking out someone who is not in the round counts as done');
 
--- A Completed round: late registrants are not put in, organizers still can
+-- A Completed round (who opens it again is in latecomers.test.sql)
 select set_config('request.jwt.claims',
   '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select lives_ok(
@@ -340,10 +340,16 @@ select is(
   (select count(*) from public.cubemeet_round_entries
     where round_id = current_setting('test.r3')::uuid
       and profile_id = '99999999-9999-9999-9999-999999999999'),
-  0::bigint, 'a late registrant is not put into a Completed round');
-select throws_ok(
+  1::bigint, 'a late registrant is put into a Completed round 1');
+select set_config('request.jwt.claims',
+  '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+select public.set_round_status(current_setting('test.r3')::uuid, 'completed');
+select public.reopen_event(current_setting('test.meet')::uuid, '222');
+select set_config('request.jwt.claims',
+  '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated"}', true);
+select lives_ok(
   $$select public.save_solve(current_setting('test.r3')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 1, 'time', 1500, 'none')$$,
-  'P0001', 'round_not_open', 'a participant cannot save on a Completed round');
+  'a participant can save on a Completed round');
 select set_config('request.jwt.claims',
   '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
 select lives_ok(
@@ -358,7 +364,7 @@ select is(
       and profile_id = '99999999-9999-9999-9999-999999999999'),
   1::bigint, 'gina is in the Completed round');
 
--- An ended event locks its solves and entries
+-- An ended event locks its entries, not its solves
 select set_config('request.jwt.claims',
   '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select lives_ok(
@@ -366,15 +372,9 @@ select lives_ok(
   'alice ends 2x2');
 select set_config('request.jwt.claims',
   '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
-select throws_ok(
+select lives_ok(
   $$select public.save_solve(current_setting('test.r3')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 2, 'time', 1600, 'none')$$,
-  'P0001', 'event_ended', 'the solves of an ended event are locked');
-select throws_ok(
-  $$select public.remove_round_entry(current_setting('test.r3')::uuid, '99999999-9999-9999-9999-999999999999')$$,
-  'P0001', 'event_ended', 'an entry of an ended event cannot be removed');
-select throws_ok(
-  $$select public.add_round_entry(current_setting('test.r3')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee')$$,
-  'P0001', 'event_ended', 'an entry cannot be added to an ended event');
+  'the solves of an ended event can still be saved');
 select set_config('request.jwt.claims',
   '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select lives_ok(
@@ -410,7 +410,7 @@ select lives_ok(
   'carol drops 3x3');
 select is(
   (select count(*) from public.cubemeet_round_entries
-    where profile_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'),
+    where profile_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc' and event_code = '333'),
   0::bigint, 'dropping an event deletes the entries');
 select is(
   (select count(*) from public.cubemeet_solves
