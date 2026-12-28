@@ -27,28 +27,22 @@ import { useCubemeetPage, type CubemeetPage } from "./use-cubemeet-page";
 
 type ManageKind = "start" | "conclude" | "delete";
 
-const QUESTIONS: Record<
-  ManageKind,
-  { title: string; message: string; confirm: string; icon: "play" | "checkmark" | "trash" }
-> = {
+const QUESTIONS: Record<ManageKind, { title: string; message: string; confirm: string }> = {
   start: {
     title: "Start Cubemeet?",
     message: "Rounds can start, and people can enter times. It can\u2019t go back to Upcoming.",
     confirm: "Start",
-    icon: "play",
   },
   conclude: {
     title: "Conclude Cubemeet?",
     message: "The Cubemeet becomes read-only and can\u2019t be reopened.",
     confirm: "Conclude",
-    icon: "checkmark",
   },
   delete: {
     title: "Delete Cubemeet?",
     message:
       "This can\u2019t be undone. It removes the events, rounds, registrations and solves, and notifies the participants.",
     confirm: "Delete",
-    icon: "trash",
   },
 };
 
@@ -213,7 +207,6 @@ export function CubemeetScreen({
     <ConfirmDialog
       {...manage.dialog}
       tone={kind === "delete" ? "danger" : "primary"}
-      icon={question.icon}
       title={question.title}
       message={kind === "delete" && concluded ? DELETE_CONCLUDED : question.message}
       confirmLabel={question.confirm}

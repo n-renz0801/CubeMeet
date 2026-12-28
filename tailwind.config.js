@@ -28,6 +28,16 @@ module.exports = {
       go: palette.go,
       "go-fill": palette.goFill,
       "go-row": palette.goRow,
+      "error-fill": palette.errorFill,
+      "error-fill-pressed": palette.errorFillPressed,
+      "error-pressed": palette.errorPressed,
+      "primary-pressed": palette.primaryPressed,
+      accent: palette.accent,
+      live: palette.live,
+      picked: palette.picked,
+      off: palette.off,
+      neutral: palette.neutral,
+      "on-stage": palette.tintLight,
     },
     // The six sizes of the older look. Rebuilt screens use the `type-*` classes of src/theme/type.js;
     // these go when the last old screen is rebuilt.
@@ -56,6 +66,8 @@ module.exports = {
       chip: "16px",
       tile: "18px",
       card: "24px",
+      // The white sheet of a page, over the stage. A bottom sheet has the larger 34.
+      page: "30px",
       "card-large": "34px",
     },
     extend: {

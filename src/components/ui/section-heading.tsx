@@ -1,14 +1,20 @@
-import { Ionicons } from "@expo/vector-icons";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { AnyIcon, type AnyIconName } from "@/components/ui/any-icon";
+import { Icon } from "@/components/ui/icon";
 import { colors } from "@/theme/colors";
+import { TABULAR } from "@/theme/tabular";
 
 type SectionHeadingProps = {
-  // A FILLED icon (its weight matches the bold title).
-  icon?: ComponentProps<typeof Ionicons>["name"];
+  // Only on screens that are not rebuilt yet.
+  icon?: AnyIconName;
   title: string;
   count?: number;
+  // A quiet line under the title.
+  detail?: string;
+  // The title opens a page with all of it: an arrow stands behind it.
+  onPress?: () => void;
   // One quiet text action at the right end, for example "Change".
   action?: { label: string; onPress: () => void; accessibilityLabel?: string };
   // Anything else at the right end (a menu button).
@@ -16,15 +22,24 @@ type SectionHeadingProps = {
 };
 
 // The heading above a card, the same on every screen.
-export function SectionHeading({ icon, title, count, action, right }: SectionHeadingProps) {
-  return (
-    <View className="mb-2 min-h-[32px] flex-row items-center gap-2 px-1">
-      {icon ? <Ionicons name={icon} size={20} color={colors.ink} /> : null}
+export function SectionHeading({
+  icon,
+  title,
+  count,
+  detail,
+  onPress,
+  action,
+  right,
+}: SectionHeadingProps) {
+  const spoken = count === undefined ? title : title + ", " + count;
+  const heading = (
+    <>
+      {icon ? <AnyIcon name={icon} size={20} color={colors.ink} /> : null}
       <Text
-        accessibilityRole="header"
-        accessibilityLabel={count === undefined ? title : title + ", " + count}
+        accessibilityRole={onPress ? undefined : "header"}
+        accessibilityLabel={spoken}
         numberOfLines={2}
-        className="shrink font-heading-extrabold text-lg text-ink"
+        className="type-heading-section shrink text-ink"
       >
         {title}
       </Text>
@@ -32,24 +47,45 @@ export function SectionHeading({ icon, title, count, action, right }: SectionHea
         <Text
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          className="font-body-medium text-base text-muted"
-          style={{ fontVariant: ["tabular-nums"] }}
+          className="type-label-control text-muted"
+          style={TABULAR}
         >
           {count.toLocaleString("en-US")}
         </Text>
       ) : null}
-      <View className="flex-1" />
-      {action ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={action.accessibilityLabel ?? action.label}
-          onPress={action.onPress}
-          className="min-h-[44px] justify-center pl-2 active:opacity-70"
-        >
-          <Text className="font-body-medium text-base text-primary">{action.label}</Text>
-        </Pressable>
-      ) : null}
-      {right}
+    </>
+  );
+
+  return (
+    <View className="mb-2">
+      <View className="min-h-[32px] flex-row items-center gap-2">
+        {onPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={spoken}
+            onPress={onPress}
+            className="min-h-[44px] shrink flex-row items-center gap-1.5 active:opacity-70"
+          >
+            {heading}
+            <Icon name="next" size={17} color={colors.primary} />
+          </Pressable>
+        ) : (
+          heading
+        )}
+        <View className="flex-1" />
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action.accessibilityLabel ?? action.label}
+            onPress={action.onPress}
+            className="min-h-[44px] justify-center pl-2 active:opacity-70"
+          >
+            <Text className="type-label-control text-primary">{action.label}</Text>
+          </Pressable>
+        ) : null}
+        {right}
+      </View>
+      {detail ? <Text className="type-body-small text-muted">{detail}</Text> : null}
     </View>
   );
 }

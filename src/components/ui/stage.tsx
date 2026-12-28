@@ -1,0 +1,73 @@
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+
+import { colors } from "@/theme/colors";
+
+// How far the white sheet of a page reaches over the stage.
+export const SHEET_OVERLAP = 30;
+
+// The cobalt light of the stage: dark at the top, a glow right of the middle. The box is stretched over
+// the stage, whatever its height. Its shape (100 by 152) makes the stretched glow the ellipse of Figma.
+function StageLight() {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
+      <Svg width="100%" height="100%" viewBox="0 0 100 152" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient
+            id="stageBase"
+            gradientUnits="userSpaceOnUse"
+            x1={0}
+            y1={0}
+            x2={12}
+            y2={159}
+          >
+            <Stop offset={0} stopColor={colors.stageDeep} />
+            <Stop offset={0.38} stopColor={colors.stageMid} />
+            <Stop offset={0.78} stopColor={colors.primary} />
+            <Stop offset={1} stopColor={colors.primary} />
+          </LinearGradient>
+          <RadialGradient id="stageGlow" gradientUnits="userSpaceOnUse" cx={75} cy={74} r={84.6}>
+            <Stop offset={0} stopColor={colors.stageGlow} stopOpacity={0.95} />
+            <Stop offset={1} stopColor={colors.accent} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={100} height={152} fill="url(#stageBase)" />
+        <Rect width={100} height={152} fill="url(#stageGlow)" />
+      </Svg>
+    </View>
+  );
+}
+
+// The cobalt top of a main page. It is as high as what stands on it, so a small page gets a small
+// stage. `toolbar` is a Toolbar with on="stage". `art` lies behind the words: a picture that places
+// itself (position absolute). Used through Page, which lays the white sheet over its bottom edge.
+export function Stage({
+  toolbar,
+  art,
+  children,
+}: {
+  toolbar?: ReactNode;
+  art?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <View className="overflow-hidden" style={{ paddingBottom: SHEET_OVERLAP }}>
+      <StageLight />
+      <View className="w-full max-w-[640px] self-center">
+        {art ? (
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={StyleSheet.absoluteFill}
+          >
+            {art}
+          </View>
+        ) : null}
+        {toolbar}
+        {children ?? <View className="h-4" />}
+      </View>
+    </View>
+  );
+}

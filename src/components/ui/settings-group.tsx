@@ -1,22 +1,21 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Children, type ComponentProps, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Children, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
 
+import { AnyIcon, type AnyIconName } from "@/components/ui/any-icon";
+import { Icon } from "@/components/ui/icon";
+import { Spinner } from "@/components/ui/spinner";
+import { SwitchTrack } from "@/components/ui/switch";
 import { colors } from "@/theme/colors";
 
-import { CARD_SHADOW } from "./card-shadow";
-
-type IconName = ComponentProps<typeof Ionicons>["name"];
-
-// A group with rounded corners. The lines between the rows start at the label.
+// A quiet card of rows. The lines between the rows start at the label.
 export function SettingsGroup({ children }: { children: ReactNode }) {
   const items = Children.toArray(children);
 
   return (
-    <View style={CARD_SHADOW} className="overflow-hidden rounded-2xl bg-card">
+    <View className="overflow-hidden rounded-card bg-tint">
       {items.map((item, index) => (
         <View key={index}>
-          {index > 0 ? <View className="ml-[52px] h-px bg-line" /> : null}
+          {index > 0 ? <View className="ml-[54px] mr-4 h-px bg-line" /> : null}
           {item}
         </View>
       ))}
@@ -25,12 +24,16 @@ export function SettingsGroup({ children }: { children: ReactNode }) {
 }
 
 type SettingsRowProps = {
-  icon: IconName;
+  icon: AnyIconName;
   label: string;
   onPress: () => void;
+  // A word before the arrow: what is chosen now.
+  value?: string;
+  // Makes the row a switch: a tap anywhere turns it on or off.
+  on?: boolean;
   // The icon on the right. By default the arrow of a row that opens a screen; null for none.
-  trailing?: IconName | null;
-  // danger: red label, for the one destructive row.
+  trailing?: AnyIconName | null;
+  // danger: red, for the one destructive row, which is the last.
   tone?: "default" | "danger";
   // Shows a spinner on the right and ignores presses.
   loading?: boolean;
@@ -42,20 +45,30 @@ export function SettingsRow({
   icon,
   label,
   onPress,
-  trailing = "chevron-forward",
+  value,
+  on,
+  trailing = "next",
   tone = "default",
   loading = false,
   expanded,
 }: SettingsRowProps) {
   const danger = tone === "danger";
+  const isSwitch = on !== undefined;
+  const tint = danger ? colors.error : colors.primary;
+
+  let end: ReactNode = null;
+  if (loading) end = <Spinner size={20} color={tint} />;
+  else if (isSwitch) end = <SwitchTrack on={on} />;
+  else if (trailing === "next") end = <Icon name="next" size={18} color={tint} />;
+  else if (trailing) end = <AnyIcon name={trailing} size={20} color={tint} />;
 
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy: loading, expanded }}
+      accessibilityRole={isSwitch ? "switch" : "button"}
+      accessibilityLabel={value ? label + ", " + value : label}
+      accessibilityState={isSwitch ? { busy: loading, checked: on } : { busy: loading, expanded }}
       onPress={loading ? undefined : onPress}
-      className="min-h-[56px] flex-row items-center px-4 py-2 active:bg-ink/5"
+      className="min-h-[58px] flex-row items-center gap-3.5 px-4 py-2 active:bg-bone"
     >
       {/* The icons only repeat the label, so screen readers skip them. */}
       <View
@@ -63,24 +76,13 @@ export function SettingsRow({
         importantForAccessibility="no-hide-descendants"
         className="w-6 items-center"
       >
-        <Ionicons name={icon} size={22} color={danger ? colors.error : colors.ink} />
+        <AnyIcon name={icon} size={24} color={tint} />
       </View>
-      <Text
-        className={
-          danger
-            ? "ml-3 flex-1 font-body-medium text-base text-error"
-            : "ml-3 flex-1 font-body-medium text-base text-ink"
-        }
-      >
+      <Text className={"type-body-name flex-1 " + (danger ? "text-error" : "text-ink")}>
         {label}
       </Text>
-      {loading ? (
-        <ActivityIndicator color={danger ? colors.error : colors.ink} />
-      ) : trailing ? (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Ionicons name={trailing} size={20} color={colors.muted} />
-        </View>
-      ) : null}
+      {value ? <Text className="type-label-control text-muted">{value}</Text> : null}
+      {end}
     </Pressable>
   );
 }

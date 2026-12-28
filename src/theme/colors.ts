@@ -9,4 +9,9 @@ import palette from "./palette.json";
 // behind a chosen or tappable thing (tintMid and tintLight only in generated pictures).
 // error, success, warning: messages and penalties. go, goFill, goRow: ongoing, qualifying, accepted.
 // draft, draftFill, infoFill, neutral: the other status chips. scrim: behind a sheet.
+//
+// Figma's names for the fills: quiet is tint, soft is bone, strong is line. In rebuilt parts:
+// accent: the open round on the stage. live: live or waiting for you, never text on white. picked: the
+// chosen tab, and a pressed second button. off: text and icon of a disabled button. ...Pressed: under a
+// finger. stage...: the cobalt stage. tintLight: quiet text on it (class `on-stage`).
 export const colors = palette;

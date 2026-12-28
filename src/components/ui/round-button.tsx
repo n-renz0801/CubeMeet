@@ -1,0 +1,70 @@
+import { Pressable } from "react-native";
+
+import { Icon, type IconName } from "@/components/ui/icon";
+import { Spinner } from "@/components/ui/spinner";
+import { colors } from "@/theme/colors";
+
+type Kind = "main" | "soft" | "danger" | "glass";
+
+const SHAPE: Record<Kind, string> = {
+  main: "bg-primary active:bg-primary-pressed",
+  soft: "bg-bone active:bg-line",
+  danger: "bg-error-fill active:bg-error-fill-pressed",
+  glass: "border border-on-primary/20 bg-on-primary/15 active:bg-on-primary/30",
+};
+
+const TINT: Record<Kind, string> = {
+  main: colors.onPrimary,
+  soft: colors.primary,
+  danger: colors.error,
+  glass: colors.onPrimary,
+};
+
+// A button that is only an icon, used where the picture is clear. 46 in a toolbar and on the stage, 44
+// in a row.
+export function RoundButton({
+  icon,
+  label,
+  onPress,
+  kind = "soft",
+  size = 46,
+  disabled = false,
+  loading = false,
+}: {
+  icon: IconName;
+  // Spoken, because the button has no words.
+  label: string;
+  onPress: () => void;
+  // main: the check that saves. soft: everything else on white. danger: removes something.
+  // glass: on the stage.
+  kind?: Kind;
+  size?: 44 | 46;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
+  const inactive = disabled || loading;
+  const glass = kind === "glass";
+  const off = disabled && !loading;
+  const tint = off ? (glass ? colors.tintLight : colors.off) : TINT[kind];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: loading, disabled: inactive }}
+      disabled={inactive}
+      onPress={onPress}
+      style={{ width: size, height: size }}
+      className={
+        "items-center justify-center rounded-full " +
+        (off && !glass ? "bg-tint" : SHAPE[kind]) +
+        (off && glass ? " opacity-60" : "")
+      }
+    >
+      {loading ? (
+        <Spinner size={20} color={tint} />
+      ) : (
+        <Icon name={icon} size={size === 46 ? 22 : 21} color={tint} />
+      )}
+    </Pressable>
+  );
+}

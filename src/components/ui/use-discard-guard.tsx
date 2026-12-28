@@ -11,7 +11,7 @@ export function useDiscardGuard({
   busy,
   title = "Discard changes?",
   message = "Your changes are not saved yet.",
-  confirmLabel = "Discard changes",
+  confirmLabel = "Discard",
 }: {
   changed: boolean;
   busy: boolean;

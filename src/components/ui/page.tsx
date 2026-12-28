@@ -1,0 +1,218 @@
+import { LinearGradient } from "expo-linear-gradient";
+import { useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useState, type ReactElement, type ReactNode } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
+
+import { OutOfDateNote } from "@/components/ui/out-of-date-note";
+import type { ScreenList } from "@/components/ui/screen";
+import { SHEET_OVERLAP } from "@/components/ui/stage";
+import { colors } from "@/theme/colors";
+import { curves } from "@/theme/motion";
+
+// The same colors as card and stageEdge, see-through: where a fade ends.
+const CLEAR_WHITE = "rgba(255, 255, 255, 0)";
+const CLEAR_EDGE = "rgba(15, 39, 136, 0)";
+// The strip behind the clock.
+const CLOCK = { position: "absolute", left: 0, right: 0, top: 0 } as const;
+// How high the fade above a fixed button is.
+const FADE = 36;
+
+type PageProps<T> = {
+  // A main page: the cobalt Stage. It scrolls away with the sheet.
+  stage?: ReactElement;
+  // A plain white page: a Toolbar, which stays in view.
+  toolbar?: ReactElement;
+  // Stays in view at the bottom: the main action.
+  footer?: ReactNode;
+  // One of the four tabs: leaves room for the floating pill.
+  tab?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  // The last refresh failed: one line says so, the old content stays.
+  outOfDate?: boolean;
+  // The content starts at the top again when this changes (the step of a form).
+  scrollKey?: string;
+  // A long list under the content: only the rows near the screen are drawn. Rows run from edge to edge
+  // of the column and bring their own padding.
+  list?: ScreenList<T>;
+  children?: ReactNode;
+};
+
+// The frame of every rebuilt screen, in place of `Screen`: a cobalt stage with a white sheet over it, or
+// a plain white page with a toolbar. One centered column, at most 640 wide.
+export function Page<T>({
+  stage,
+  toolbar,
+  footer,
+  tab = false,
+  refreshing = false,
+  onRefresh,
+  outOfDate = false,
+  scrollKey,
+  list,
+  children,
+}: PageProps<T>) {
+  const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const onStage = stage !== undefined;
+  // The white sheet has reached the clock, so the clock turns dark.
+  const [past, setPast] = useState(false);
+  const scrollY = useSharedValue(0);
+  const stageHeight = useSharedValue(0);
+  const top = insets.top;
+
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.set(event.contentOffset.y);
+  });
+
+  useAnimatedReaction(
+    () => stageHeight.get() > 0 && scrollY.get() > stageHeight.get() - SHEET_OVERLAP - top * 0.6,
+    (now, before) => {
+      if (before !== null && now !== before) scheduleOnRN(setPast, now);
+    },
+  );
+
+  // Pulled down (iOS): the dark top of the stage goes on above it.
+  const above = useAnimatedStyle(() => ({ height: Math.max(0, -scrollY.get()) }));
+  // Behind the clock: cobalt while the stage slides under it, white once the sheet is there.
+  const cobalt = useAnimatedStyle(() => ({
+    opacity: past
+      ? withTiming(0, { duration: 160, easing: curves.fade })
+      : interpolate(scrollY.get(), [0, 40], [0, 1], Extrapolation.CLAMP),
+  }));
+  const white = useAnimatedStyle(() => ({
+    opacity: withTiming(past ? 1 : 0, { duration: 160, easing: curves.fade }),
+  }));
+
+  // iOS can scroll to the focused field by itself, but only without a footer to lift.
+  const scrollsToField = Platform.OS === "ios" && !footer;
+  const scrolling = {
+    onScroll,
+    scrollEventThrottle: 16,
+    keyboardShouldPersistTaps: "handled" as const,
+    keyboardDismissMode: "on-drag" as const,
+    automaticallyAdjustKeyboardInsets: scrollsToField,
+    style: { flex: 1 },
+    refreshControl: onRefresh ? (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        tintColor={onStage ? colors.onPrimary : colors.primary}
+        colors={[colors.primary]}
+        progressViewOffset={onStage ? top : 0}
+      />
+    ) : undefined,
+  };
+  const bottomRoom = tab ? insets.bottom + 108 : footer ? FADE + 12 : insets.bottom + 32;
+
+  const column = <View className="w-full max-w-[640px] self-center px-5">{children}</View>;
+  const head = onStage ? (
+    <>
+      <View
+        onLayout={(event: LayoutChangeEvent) => stageHeight.set(event.nativeEvent.layout.height)}
+      >
+        {stage}
+      </View>
+      <View
+        className="rounded-t-page bg-card"
+        style={{ marginTop: -SHEET_OVERLAP, paddingTop: SHEET_OVERLAP }}
+      >
+        {outOfDate ? <OutOfDateNote /> : null}
+        {column}
+      </View>
+    </>
+  ) : (
+    <View className="pt-6">{column}</View>
+  );
+
+  return (
+    <View className="flex-1 bg-card">
+      {focused ? <StatusBar style={onStage && !past ? "light" : "dark"} /> : null}
+      {onStage ? (
+        <Animated.View
+          style={[
+            { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: colors.stageDeep },
+            above,
+          ]}
+        />
+      ) : (
+        <View className="bg-card pb-2">{toolbar}</View>
+      )}
+      {outOfDate && !onStage ? <OutOfDateNote /> : null}
+      <KeyboardAvoidingView behavior="padding" enabled={!scrollsToField} style={{ flex: 1 }}>
+        {list ? (
+          <Animated.FlatList
+            {...scrolling}
+            data={list.items}
+            keyExtractor={list.keyOf}
+            renderItem={({ item, index }) => (
+              <View className="w-full max-w-[640px] self-center">{list.row(item, index)}</View>
+            )}
+            initialNumToRender={12}
+            ListHeaderComponent={head}
+            ListFooterComponent={
+              list.end ? (
+                <View className="w-full max-w-[640px] self-center px-5">{list.end}</View>
+              ) : null
+            }
+            contentContainerStyle={{ paddingBottom: bottomRoom }}
+          />
+        ) : (
+          <Animated.ScrollView
+            {...scrolling}
+            key={scrollKey}
+            contentContainerStyle={{ paddingBottom: bottomRoom }}
+          >
+            {head}
+          </Animated.ScrollView>
+        )}
+        {footer ? (
+          <View className="bg-card" style={{ paddingBottom: Math.max(insets.bottom, 22) + 8 }}>
+            <LinearGradient
+              pointerEvents="none"
+              colors={[CLEAR_WHITE, colors.card]}
+              style={{ position: "absolute", left: 0, right: 0, top: -FADE, height: FADE }}
+            />
+            <View className="w-full max-w-[640px] self-center px-5">{footer}</View>
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
+      {onStage && top > 0 ? (
+        <>
+          <Animated.View pointerEvents="none" style={[CLOCK, { height: top * 1.5 }, cobalt]}>
+            <LinearGradient
+              colors={[colors.stageEdge, colors.stageEdge, CLEAR_EDGE]}
+              locations={[0, 0.42, 1]}
+              style={{ flex: 1 }}
+            />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[CLOCK, { height: top * 1.4 }, white]}>
+            <LinearGradient
+              colors={[colors.card, colors.card, CLEAR_WHITE]}
+              locations={[0, 0.58, 1]}
+              style={{ flex: 1 }}
+            />
+          </Animated.View>
+        </>
+      ) : null}
+    </View>
+  );
+}

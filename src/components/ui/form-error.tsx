@@ -1,23 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
-import { colors } from "@/theme/colors";
+import { Note } from "@/components/ui/note";
 
-// Form errors use the `error` color together with the alert icon and the message,
-// so color is never the only signal.
+// What went wrong with a form, above its button.
 export function FormError({ message }: { message: string }) {
-  return (
-    <View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      className="flex-row items-start gap-2 rounded-lg border border-error bg-card px-3 py-2.5"
-    >
-      <Ionicons
-        name="alert-circle-outline"
-        size={18}
-        color={colors.error}
-        style={{ marginTop: 1 }}
-      />
-      <Text className="flex-1 font-body text-sm text-error">{message}</Text>
-    </View>
-  );
+  return <Note kind="problem" text={message} />;
 }

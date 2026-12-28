@@ -1,21 +1,28 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Button } from "@/components/ui/button";
+import { Note } from "@/components/ui/note";
+import { TextField } from "@/components/ui/text-field";
 import { colors } from "@/theme/colors";
-
-import { Button } from "./button";
-import { CARD_SHADOW } from "./card-shadow";
-import { FormError } from "./form-error";
+import { curves } from "@/theme/motion";
 
 // Where a confirmed action stands. "ready": the question. "working": the confirm button shows a
 // spinner and nothing can be dismissed. "error": it failed; the reason shows and the button says
@@ -24,16 +31,17 @@ export type ConfirmPhase = "ready" | "working" | "error";
 
 type ConfirmDialogProps = {
   visible: boolean;
+  // A short question that names the thing ("Remove Bea Lim?").
   title: string;
+  // One line: what is lost or what happens next.
   message?: string;
+  // One word where it can be: the same verb as the title.
   confirmLabel: string;
   cancelLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
   // danger: red (removes something). primary: blue.
   tone?: "danger" | "primary";
-  // An icon tile above the title, for actions that need an extra beat of attention.
-  icon?: ComponentProps<typeof Ionicons>["name"];
   phase?: ConfirmPhase;
   // Shown in the error phase.
   errorText?: string;
@@ -45,14 +53,48 @@ type ConfirmDialogProps = {
   extra?: { label: string; onPress: () => void };
 };
 
+const MARGIN = 12;
+const WIDEST = 440;
+
 // Phone keyboards may type curly apostrophes.
 function plainQuotes(text: string): string {
   return text.trim().replace(/[\u2018\u2019]/g, "\u0027");
 }
 
-// The one confirmation popup of the app: a white 16 px card on a dimmed screen, the question, one
-// short line, then the action above Cancel. The Android Back button and a tap on the dimmed area
-// cancel, except while the action is running.
+// Comes up a little while the dimmed screen fades in.
+function Rise({ children }: { children: ReactNode }) {
+  const away = useSharedValue(1);
+  useEffect(() => {
+    away.set(
+      withTiming(0, { duration: 280, easing: curves.enter, reduceMotion: ReduceMotion.System }),
+    );
+  }, [away]);
+  const place = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * 40 }] }));
+  return (
+    <Animated.View
+      accessibilityViewIsModal
+      style={[
+        {
+          width: "100%",
+          maxWidth: WIDEST,
+          alignSelf: "center",
+          flexShrink: 1,
+          overflow: "hidden",
+          borderRadius: 36,
+          borderCurve: "continuous",
+          backgroundColor: colors.card,
+        },
+        place,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+// The one question of the app: a white card near the thumb, over a dimmed screen. Cancel is left, the
+// action right; labels too long for that stand under each other, the action first. The Android Back
+// button and a tap on the dimmed area cancel, except while the action is running.
 export function ConfirmDialog({
   visible,
   title,
@@ -62,21 +104,27 @@ export function ConfirmDialog({
   onCancel,
   onConfirm,
   tone = "danger",
-  icon,
   phase = "ready",
   errorText = "Something went wrong. Try again.",
   confirmText,
   children,
   extra,
 }: ConfirmDialogProps) {
+  const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
   const [typed, setTyped] = useState("");
   // Start empty every time the dialog opens.
   if (!visible && typed !== "") setTyped("");
 
   const working = phase === "working";
   const failed = phase === "error";
-  const danger = tone === "danger";
   const matches = confirmText === undefined || plainQuotes(typed) === plainQuotes(confirmText);
+
+  const action = failed ? "Try again" : confirmLabel;
+  // A letter of the button text is about 9.2 wide.
+  const longest = Math.max(action.length, cancelLabel.length) * 9.2 * Math.min(fontScale, 1.4);
+  const half = (Math.min(width - 2 * MARGIN, WIDEST) - 44 - 8) / 2;
+  const stacked = longest > half - 32;
 
   function cancelIfIdle() {
     if (!working) onCancel();
@@ -90,103 +138,94 @@ export function ConfirmDialog({
       statusBarTranslucent
       onRequestClose={cancelIfIdle}
     >
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <View className="flex-1 items-center justify-center bg-ink/50 px-6 py-10">
-          {/* The dimmed area is a button only for touch; screen readers use the Cancel button. */}
-          <Pressable
-            accessible={false}
-            importantForAccessibility="no"
-            onPress={cancelIfIdle}
-            style={StyleSheet.absoluteFill}
-          />
-          <View
-            accessibilityViewIsModal
-            style={[CARD_SHADOW, { flexShrink: 1 }]}
-            className="w-full max-w-[400px] overflow-hidden rounded-2xl bg-card"
-          >
+      <View style={{ flex: 1, backgroundColor: colors.scrim }}>
+        {/* The dimmed area is a button only for touch; screen readers use the Cancel button. */}
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          onPress={cancelIfIdle}
+          style={StyleSheet.absoluteFill}
+        />
+        <KeyboardAvoidingView
+          pointerEvents="box-none"
+          behavior="padding"
+          style={{
+            flex: 1,
+            justifyContent: "flex-end",
+            paddingHorizontal: MARGIN,
+            paddingTop: insets.top + MARGIN,
+          }}
+        >
+          <Rise>
             <ScrollView
               style={{ flexGrow: 0 }}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ padding: 20 }}
+              contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 26, paddingBottom: 18 }}
             >
-              {icon ? (
-                <View
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  className={
-                    "mb-4 h-14 w-14 items-center justify-center self-center rounded-lg " +
-                    (danger ? "bg-error/10" : "bg-primary/10")
-                  }
-                >
-                  <Ionicons name={icon} size={28} color={danger ? colors.error : colors.primary} />
-                </View>
-              ) : null}
-              <Text
-                accessibilityRole="header"
-                className="text-center font-heading-extrabold text-lg text-ink"
-              >
+              <Text accessibilityRole="header" className="type-heading-dialog text-ink">
                 {title}
               </Text>
               {message ? (
-                <Text className="mt-2 text-center font-body text-base text-muted">{message}</Text>
+                <Text className="type-body-regular mt-2 text-muted">{message}</Text>
               ) : null}
               {failed ? (
                 <View className="mt-4">
-                  <FormError message={errorText} />
+                  <Note kind="problem" text={errorText} />
                 </View>
               ) : null}
               {children ? <View className="mt-4">{children}</View> : null}
               {confirmText !== undefined ? (
-                <View className="mt-4 gap-2">
-                  <Text className="font-body-medium text-sm text-ink">
-                    {"Type \u201c" + confirmText + "\u201d to confirm"}
-                  </Text>
-                  <TextInput
-                    accessibilityLabel="Type the name to confirm"
+                <View className="mt-4">
+                  <TextField
+                    label={"Type \u201c" + confirmText + "\u201d to confirm"}
                     value={typed}
                     onChangeText={setTyped}
                     editable={!working}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    className="min-h-[48px] rounded-lg border border-faint px-3 font-body text-base text-ink"
                   />
                 </View>
               ) : null}
-              <View className="mt-5 gap-2">
+              <View className={"mt-6 gap-2 " + (stacked ? "" : "flex-row-reverse")}>
                 <Button
-                  label={failed ? "Try again" : confirmLabel}
-                  variant={danger ? "danger" : "primary"}
+                  label={action}
+                  variant={tone === "danger" ? "danger-main" : "primary"}
                   large
+                  grow={!stacked}
                   loading={working}
                   disabled={!matches}
                   onPress={onConfirm}
                 />
                 <Button
                   label={cancelLabel}
-                  variant="tonal"
+                  variant="secondary"
                   large
+                  grow={!stacked}
                   disabled={working}
                   onPress={onCancel}
                 />
-                {extra ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={extra.label}
-                    accessibilityState={{ disabled: working }}
-                    onPress={working ? undefined : extra.onPress}
-                    className={
-                      "min-h-[44px] items-center justify-center active:opacity-70" +
-                      (working ? " opacity-60" : "")
-                    }
-                  >
-                    <Text className="font-body-medium text-base text-error">{extra.label}</Text>
-                  </Pressable>
-                ) : null}
               </View>
+              {extra ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={extra.label}
+                  accessibilityState={{ disabled: working }}
+                  onPress={working ? undefined : extra.onPress}
+                  className="mt-2 min-h-[44px] items-center justify-center rounded-full active:bg-error-fill"
+                >
+                  <Text className={"type-button-small " + (working ? "text-off" : "text-error")}>
+                    {extra.label}
+                  </Text>
+                </Pressable>
+              ) : null}
             </ScrollView>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
+          </Rise>
+          {/* Clear of the Android buttons; on an iPhone it stands beside the round corners. */}
+          <View
+            style={{ height: Platform.OS === "android" ? Math.max(insets.bottom, MARGIN) : MARGIN }}
+          />
+        </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

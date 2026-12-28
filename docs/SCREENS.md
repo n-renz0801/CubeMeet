@@ -272,12 +272,12 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 - 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.
 
 ## Look
-- **Stage and sheet.** Every main page is a cobalt stage (`#1B3FB8` to a deeper navy, with the cube) and a white sheet with 34 px corners that slides over it. Small pages use a small stage.
+- **Stage and sheet.** Every main page is a cobalt stage (`#1B3FB8` to a deeper navy, with the cube) and a white sheet with 30 px corners that slides over it. Small pages use a small stage.
 - **Fonts.** Red Hat Display for titles, buttons and numbers; Figtree for everything else. Never a third one.
 - **Sizes.** Red Hat Display: stage title 41 (36 small, 26 on Home small), dialog 24, section 22, group 17, button 16 or 17, big time 30. Figtree: body 16, name 17 bold, label 15, caption 14, solve 14.
 - **Colors.** Page `#F3F6FE`, sheet white, quiet `#EDF2FF`, soft `#E3EAFB`, strong `#D3DFFF`, primary `#1B3FB8`, accent `#3E6CF0`, ink `#0F172A`, body `#334366`, muted `#46557C`, faint `#66759B`, on cobalt `#DCE6FF`, live `#FF7A33`.
 - **Orange means live or waiting for you.** Nothing else is orange. Never as text on white.
-- **Corners.** Mark 8, solve tile 11, chip 16, tile 18, card 24, sheet 34, buttons round.
+- **Corners.** Mark 8, solve tile 11, chip 16, tile 18, card 24, page sheet 30, bottom sheet 34, question 36, buttons round.
 - **Buttons.** Icon only when the icon is clear, with a label for screen readers. Controls on the stage are 46 high, touch areas at least 44.
 - **Dangerous things** are the last row of a list, in red icon and text, and ask first. No red panels.
 - **Words.** Short and plain, no dashes, no ad voice. "Count me in" (never Register), "Finish" and "finished" (never Conclude), "Reset 2 solves?". They or them for people.

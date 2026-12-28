@@ -23,14 +23,15 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 
 ## Current state (28 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. The PRD and the decisions file follow the new design; rules not built yet are marked **NEW** there.
-- CODE: step R1 is done. Arena colors, fonts, 34 text styles, corners, 41 icons, logo, app icon and splash are in. Screens keep the "Scoreboard" layout and their old sizes and icons until each is rebuilt.
+- CODE: steps R1 (look) and R2 (shared parts) are done. Old screens keep the "Scoreboard" layout but already show the new buttons, fields, headings, sheets, questions, empty and error states. New parts are listed in `docs/redesign-handoff.md`; no screen uses them yet.
 - DATABASE: unchanged. The design needs fourteen items (D1 to D14 in `docs/SCREENS.md`); none is built and each needs the owner's yes. Hosted is up to date through `20261226120000`.
 - Git: branch `redesign/arena` (local, not pushed), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: step R2 of `docs/ROADMAP.md` (shared parts). How to build and test: `docs/redesign-handoff.md`. One roadmap step per session; no design question is open.
+- NEXT: step R3a of `docs/ROADMAP.md` (rounds and events that finish by themselves; needs a yes for D1, D2, D5, D6, D13). How to build and test: `docs/redesign-handoff.md`. One roadmap step per session; no design question is open.
 
 ## Not verified (one list; do not repeat per session)
 - Walked through on the web and in the Android emulator against the local database (25 Dec): creator, organizer, participant and signed out, from draft to deletion. Not tried there: Skip or failure while generating scrambles, custom advancement, tied results, failed loads of single cards.
 - R1: the real app icon and splash on a device (Expo Go shows neither; the pictures were checked).
+- R2: seen on Android and web, also 360 wide with 1.3x text. Not seen: the old screens behind a login with the new parts, iPhone, reduced motion, a screen reader, Android's three-button bar.
 - Leaving a form with unsaved changes: iOS swipe back (built, untested); the browser's own Back button skips the warning. It uses `usePreventRemove` from `expo-router/react-navigation`, not documented for SDK 57: recheck when upgrading Expo.
 - Account deletion in the app: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages.
 - Feedback screen: failed send, upload retry and the daily limit.

@@ -1,7 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
+import { Icon } from "@/components/ui/icon";
 import { colors } from "@/theme/colors";
 
 type SearchFieldProps = {
@@ -14,7 +14,7 @@ type SearchFieldProps = {
   onSubmit?: () => void;
 };
 
-// The one search box of the app: a light gray field, a blue ring while it has
+// The one search box of the app: a pale blue pill, a blue ring while it has
 // focus, and a clear button while there is text.
 export function SearchField({
   value,
@@ -29,9 +29,9 @@ export function SearchField({
   return (
     <View
       style={{ borderWidth: 2, borderColor: focused ? colors.primary : "transparent" }}
-      className="min-h-[48px] flex-row items-center rounded-lg bg-ink/[0.06] pl-3"
+      className="min-h-[46px] flex-row items-center rounded-full bg-bone pl-3.5"
     >
-      <Ionicons name="search" size={20} color={colors.muted} />
+      <Icon name="search" size={20} color={colors.muted} />
       <TextInput
         ref={inputRef}
         accessibilityLabel={placeholder}
@@ -46,7 +46,7 @@ export function SearchField({
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={maxLength}
-        className="ml-2 min-h-[44px] flex-1 p-0 font-body text-base text-ink"
+        className="ml-2.5 min-h-[42px] flex-1 p-0 font-body-medium text-base text-ink"
       />
       {value !== "" ? (
         <Pressable
@@ -58,7 +58,7 @@ export function SearchField({
           }}
           className="h-11 w-11 items-center justify-center active:opacity-70"
         >
-          <Ionicons name="close-circle" size={20} color={colors.muted} />
+          <Icon name="close" size={18} color={colors.muted} />
         </Pressable>
       ) : null}
     </View>

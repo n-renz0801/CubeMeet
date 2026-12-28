@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { Icon } from "@/components/ui/icon";
 import { colors } from "@/theme/colors";
 
 type CheckboxFieldProps = {
@@ -27,8 +27,8 @@ export function CheckboxField({
   const boxClass = checked
     ? "border-primary bg-primary"
     : error
-      ? "border-2 border-error bg-card"
-      : "border-faint bg-card";
+      ? "border-error bg-card"
+      : "border-off bg-card";
 
   return (
     <View className={disabled ? "opacity-60" : ""}>
@@ -39,28 +39,27 @@ export function CheckboxField({
           accessibilityLabel={accessibilityLabel}
           onPress={disabled ? undefined : onToggle}
           hitSlop={8}
-          className="h-11 w-6 items-start justify-center active:opacity-70"
+          className="h-11 w-[26px] items-start justify-center active:opacity-70"
         >
-          <View className={`h-6 w-6 items-center justify-center rounded-md border ${boxClass}`}>
-            {checked ? <Ionicons name="checkmark" size={18} color={colors.onPrimary} /> : null}
+          <View
+            className={`h-[26px] w-[26px] items-center justify-center rounded-mark border-2 ${boxClass}`}
+          >
+            {checked ? <Icon name="check" size={18} color={colors.onPrimary} /> : null}
           </View>
         </Pressable>
         <Text
           onPress={disabled ? undefined : onToggle}
-          className="flex-1 pt-3 font-body text-sm text-ink"
+          className="type-body-regular flex-1 pt-[11px] text-ink"
         >
           {children}
         </Text>
       </View>
       {error ? (
         <View className="flex-row items-start gap-1.5">
-          <Ionicons
-            name="alert-circle-outline"
-            size={16}
-            color={colors.error}
-            style={{ marginTop: 2 }}
-          />
-          <Text className="flex-1 font-body text-sm text-error">{error}</Text>
+          <View className="mt-px">
+            <Icon name="alert" size={18} color={colors.error} />
+          </View>
+          <Text className="type-body-small flex-1 text-error">{error}</Text>
         </View>
       ) : null}
     </View>

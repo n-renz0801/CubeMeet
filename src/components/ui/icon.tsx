@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { iconDrawings, type IconName } from "@/components/ui/icon-drawings";
@@ -12,6 +13,15 @@ type IconProps = {
   color?: string;
 };
 
+// Out of the way of screen readers. On the web the drawing is a plain svg, which knows only the last one.
+const HIDDEN =
+  Platform.OS === "web"
+    ? { "aria-hidden": true }
+    : {
+        accessibilityElementsHidden: true,
+        importantForAccessibility: "no-hide-descendants" as const,
+      };
+
 // The app's own solid icons. Decorative: the button or row around it carries the label for screen
 // readers. Event icons are not here, they are the CubingIcons font.
 export function Icon({ name, size, color = colors.ink }: IconProps) {
@@ -19,14 +29,7 @@ export function Icon({ name, size, color = colors.ink }: IconProps) {
     iconDrawings[name];
   const side = size ?? box;
   return (
-    <Svg
-      width={side}
-      height={side}
-      viewBox={`0 0 ${box} ${box}`}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      aria-hidden
-    >
+    <Svg width={side} height={side} viewBox={`0 0 ${box} ${box}`} {...HIDDEN}>
       {paths.map(({ d, evenOdd }) => (
         <Path
           key={d}

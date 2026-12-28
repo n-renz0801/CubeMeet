@@ -6,7 +6,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | Step | What | Screens | Database |
 |---|---|---|---|
 | R1 (done) | Look: fonts, text sizes, corners, own icons, logo, app icon, splash | Foundations | none |
-| R2 | Shared parts: stage and sheet, floating pill, buttons, rows, switches, questions, empty and error states | Components, 9.12 to 9.14 | none |
+| R2 (done) | Shared parts: stage and sheet, floating pill, buttons, rows, switches, questions, empty and error states | Components, 9.12 to 9.14 | none |
 | R3a | Rounds and events that finish by themselves, who may fix times and see scrambles, with pgTAP tests | none | D1, D2, D5, D6, D13 |
 | R3b | Starting the next round, Undo, Keep or Swap, record marks, with pgTAP tests | none | D3, D4, D7, D8 |
 | R4a | The live page: events, rounds, the list, who goes on, the Rounds sheet | 4.1 to 4.18, 4.42 to 4.52 | none |

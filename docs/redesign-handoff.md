@@ -4,8 +4,8 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 ## Where things stand (28 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Step R1, the look, is done; screens keep the Scoreboard layout.
-- Next: step R2 of the roadmap.
+- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look) and R2 (shared parts) are done; screens keep the Scoreboard layout.
+- Next: step R3a of the roadmap.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -30,6 +30,29 @@ Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptic
 
 `Sheet` slides with a transform on purpose. A Reanimated layout animation (`SlideInDown`) made sheets stop about 50 px above the bottom.
 
+## The parts (R2)
+All in `src/components/ui`. Rebuilt screens use the first list; the second was restyled in place, so old screens show it too.
+
+New:
+- `Page`: the frame, instead of `Screen`. Give it a `stage` (a `Stage`) or a `toolbar` (a white page), and `tab` where the floating pill stands.
+- `Toolbar`: back or close, title, buttons. `on="stage"` on cobalt. `RoundButton`: main, soft, danger, glass.
+- `TabPill`: only the drawing, `current` and `onSelect`. The app still has its three old tabs.
+- `ListRow`: a row on the white page, without a card: icon or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
+- `Note`: one line, quiet or a problem. `Spinner`. `LoadingRows`. `NotAvailable`.
+
+Restyled:
+- `Button`: `primary` is 56 high (`small` makes it 44), others 44 (`large` makes them 56). `danger` is pale red and leads to a question; `danger-main` is the red answer in it; `stage` is white, for cobalt.
+- `ConfirmDialog`: Cancel left, action right, one word each where it can be. Long labels stack by themselves. No icon.
+- `StateBlock`: `art` is `first` (nothing yet), `out` (did not load) or `search` (not found, not available), plus one `action`. `icon` is only for old screens.
+- `SectionHeading`: `onPress` adds the arrow, `detail` a line. `icon` is only for old screens.
+- `Sheet` (`save` puts a check in its title), `TextField`, `SearchField`, `CheckboxField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check), `SettingsGroup`.
+
+To delete with the last old screen: `Screen`, `AppHeader`, `RowSkeleton`, `AnyIcon` (it turns old icon names into ours) and the `icon` options above.
+
+Built with the first screen that needs them: dropdown, small menu, number stepper, big choices, status badge, square community picture, loading shape of a result. `RuleChecklist` keeps its old look until 1.4.
+
+Android cut the last word of a button label ("Add an event" became "Add an"). `Button` prevents it with `textBreakStrategy="simple"` and 2 px of side padding; do the same for other short labels in Red Hat Display.
+
 ## Testing without touching real data
 `.env` points at the hosted database. For tests, override it for that one command:
 
@@ -46,7 +69,7 @@ Checks before each commit: `npx tsc --noEmit`, `npx expo lint`, `npx prettier --
 
 ## Loose ends in today's code
 - "Can't perform a React state update on a component that hasn't mounted yet", pointing at `useLinking.native.js` inside expo-router, seen in the owner's terminal. Not investigated; compare with `main` first.
-- `expo-linear-gradient` is installed and unused. The cobalt stage is a gradient, so it may be needed again.
+- `logo-mark.tsx` passes screen reader props to an svg, which logs two harmless warnings on the web. `icon.tsx` shows the fix.
 - When only the records or people part of a page fails to refresh, the "out of date" note does not show.
 - Not checked since the Scoreboard redesign: iOS, a real phone, Android's three-button bar.
 

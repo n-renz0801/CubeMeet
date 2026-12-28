@@ -23,5 +23,16 @@
   "draftFill": "#FFEDD5",
   "infoFill": "#D3DFFF",
   "neutral": "#334366",
+  "accent": "#3E6CF0",
+  "live": "#FF7A33",
+  "picked": "#A9C1FF",
+  "off": "#8292B9",
+  "primaryPressed": "#153292",
+  "errorPressed": "#8E1D17",
+  "errorFillPressed": "#F6D5D2",
+  "stageDeep": "#060E3E",
+  "stageMid": "#0E2480",
+  "stageEdge": "#0F2788",
+  "stageGlow": "#4E7CFF",
   "scrim": "rgba(6, 14, 62, 0.52)"
 }
