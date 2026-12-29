@@ -20,7 +20,7 @@ import { concludeCubemeet, deleteCubemeet, startCubemeet } from "./cubemeets-api
 import { DetailsCard } from "./details-card";
 import { EventsSection } from "./events-section";
 import { HostsCard } from "./hosts-card";
-import { OngoingCubemeet } from "./ongoing-cubemeet";
+import { LiveCubemeet } from "./live/live-cubemeet";
 import { RegisterAction } from "./register-action";
 import { RegistrationCard } from "./registration-card";
 import { useCubemeetPage, type CubemeetPage } from "./use-cubemeet-page";
@@ -84,7 +84,7 @@ function mainActionOf(
 }
 
 // The Cubemeet page (route `/cubemeet?id=`). Before the start it says what the Cubemeet is; while it
-// is Ongoing the rounds take over (`OngoingCubemeet`); afterwards the results come first. The one
+// is Ongoing the rounds take over (`LiveCubemeet`); afterwards the results come first. The one
 // thing to do next stays in view at the bottom, and what else an organizer can do is a row of icons.
 // `justCreated` shows a short message after the create flow.
 export function CubemeetScreen({
@@ -216,7 +216,7 @@ export function CubemeetScreen({
 
   if (cubemeet.status === "ongoing") {
     return (
-      <OngoingCubemeet
+      <LiveCubemeet
         page={state}
         about={
           <>
@@ -228,11 +228,10 @@ export function CubemeetScreen({
         manageActions={actions}
         outOfDate={outOfDate}
         onRefresh={refresh}
-        onConclude={access.canConclude ? () => manage.ask("conclude") : undefined}
         onBack={back}
       >
         {dialog}
-      </OngoingCubemeet>
+      </LiveCubemeet>
     );
   }
 

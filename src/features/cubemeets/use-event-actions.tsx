@@ -35,7 +35,7 @@ export function canEnd(event: CubemeetEvent, own: Round[]): boolean {
 }
 
 // What organizers do with the events of a Cubemeet: add events, add a round, end, reopen and remove.
-// The events screen and the page of an Ongoing Cubemeet both use it. `overlays` holds the sheets
+// The events screen and the page of a live Cubemeet both use it. `overlays` holds the sheets
 // and the question.
 export function useEventActions({
   cubemeetId,
@@ -77,7 +77,6 @@ export function useEventActions({
         <AddRoundSheet
           cubemeetId={cubemeetId}
           eventCode={addRoundTo.code}
-          eventName={addRoundTo.name}
           nextNumber={rounds.filter((round) => round.eventCode === addRoundTo.code).length + 1}
           onClose={() => setAddRoundTo(null)}
           onAdded={onChanged}

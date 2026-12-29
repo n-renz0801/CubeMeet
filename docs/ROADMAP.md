@@ -9,7 +9,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R2 (done) | Shared parts: stage and sheet, floating pill, buttons, rows, switches, questions, empty and error states | Components, 9.12 to 9.14 | none |
 | R3a (done) | Rounds and events that finish by themselves, who may fix times and see scrambles, with pgTAP tests | none | D1, D2, D5, D6, D13 |
 | R3b (done) | Starting the next round, Undo, Keep or Swap, record marks, with pgTAP tests | none | D3, D4, D7, D8 |
-| R4a | The live page: events, rounds, the list, who goes on, the Rounds sheet | 4.1 to 4.18, 4.42 to 4.52 | none |
+| R4a (done) | The live page: events, rounds, the list, who goes on, the Rounds sheet | 4.1 to 4.18, 4.42 to 4.52 | none |
 | R4b | Entering times: scramble, timer, keypad, fixing a time | 4.19 to 4.41 | none |
 | R5a | The Cubemeet page, joining, starting and finishing it, Manage | 3.9 to 3.15, 3.17, 3.18, 5.1 to 5.7 | none |
 | R5b | People, registration, organizers, handing over, scrambles | 5.8 to 5.19 | none |

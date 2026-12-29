@@ -1,16 +1,19 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useState, type ReactElement, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
   View,
   type LayoutChangeEvent,
+  type ViewToken,
 } from "react-native";
 import Animated, {
   Extrapolation,
+  FadeIn,
+  FadeOut,
   interpolate,
   useAnimatedReaction,
   useAnimatedScrollHandler,
@@ -34,6 +37,10 @@ const CLEAR_EDGE = "rgba(15, 39, 136, 0)";
 const CLOCK = { position: "absolute", left: 0, right: 0, top: 0 } as const;
 // How high the fade above a fixed button is.
 const FADE = 36;
+// The white behind a docked row: see-through at its top.
+const DOCK_FADE = ["rgba(255, 255, 255, 0)", "rgba(255, 255, 255, 0.92)", colors.card] as const;
+// A row counts as in view when all of it is.
+const WHOLE_ROW = { itemVisiblePercentThreshold: 100 };
 
 type PageProps<T> = {
   // A main page: the cobalt Stage. It scrolls away with the sheet.
@@ -53,6 +60,8 @@ type PageProps<T> = {
   // A long list under the content: only the rows near the screen are drawn. Rows run from edge to edge
   // of the column and bring their own padding.
   list?: ScreenList<T>;
+  // A row of the list that stays at the bottom while its own place is out of view (your own result).
+  dock?: { key: string; row: ReactElement };
   children?: ReactNode;
 };
 
@@ -68,6 +77,7 @@ export function Page<T>({
   outOfDate = false,
   scrollKey,
   list,
+  dock,
   children,
 }: PageProps<T>) {
   const insets = useSafeAreaInsets();
@@ -78,6 +88,15 @@ export function Page<T>({
   const scrollY = useSharedValue(0);
   const stageHeight = useSharedValue(0);
   const top = insets.top;
+
+  // The keys of the rows in view. FlatList wants one function that never changes.
+  const [inView, setInView] = useState<string[]>([]);
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      setInView(viewableItems.map((item) => item.key));
+    },
+    [],
+  );
 
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y);
@@ -121,7 +140,13 @@ export function Page<T>({
       />
     ) : undefined,
   };
-  const bottomRoom = tab ? insets.bottom + 108 : footer ? FADE + 12 : insets.bottom + 32;
+  // At the end of a long list the docked row would cover the last rows.
+  const dockPlace =
+    dock && list ? list.items.findIndex((item) => list.keyOf(item) === dock.key) : -1;
+  const docked = dockPlace >= 0 && list && !inView.includes(dock!.key);
+  const dockRoom = dockPlace >= 0 && list && dockPlace < list.items.length - 5 ? 142 : 0;
+  const bottomRoom =
+    dockRoom + (tab ? insets.bottom + 108 : footer ? FADE + 12 : insets.bottom + 32);
 
   const column = <View className="w-full max-w-[640px] self-center px-5">{children}</View>;
   const head = onStage ? (
@@ -167,6 +192,8 @@ export function Page<T>({
               <View className="w-full max-w-[640px] self-center">{list.row(item, index)}</View>
             )}
             initialNumToRender={12}
+            onViewableItemsChanged={onViewableItemsChanged}
+            viewabilityConfig={WHOLE_ROW}
             ListHeaderComponent={head}
             ListFooterComponent={
               list.end ? (
@@ -184,6 +211,31 @@ export function Page<T>({
             {head}
           </Animated.ScrollView>
         )}
+        {docked ? (
+          // Takes no height itself, so it stands right above the footer or the edge of the screen.
+          <View pointerEvents="box-none">
+            <Animated.View
+              entering={FadeIn.duration(180)}
+              exiting={FadeOut.duration(120)}
+              pointerEvents="box-none"
+              style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
+            >
+              <LinearGradient
+                pointerEvents="none"
+                colors={DOCK_FADE}
+                locations={[0, 0.2, 0.29]}
+                style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+              />
+              <View
+                pointerEvents="box-none"
+                className="w-full max-w-[640px] self-center pt-[52px]"
+                style={{ paddingBottom: footer ? 14 : Math.max(insets.bottom, 22) + 12 }}
+              >
+                {dock?.row}
+              </View>
+            </Animated.View>
+          </View>
+        ) : null}
         {footer ? (
           <View className="bg-card" style={{ paddingBottom: Math.max(insets.bottom, 22) + 8 }}>
             <LinearGradient

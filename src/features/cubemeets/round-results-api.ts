@@ -85,3 +85,84 @@ export function attemptText(item: Attempt): string {
   if (item.cs === null) return "";
   return formatTime(item.cs) + (item.penalty === "plus2" ? "+" : "");
 }
+
+// The attempts that count, in order.
+export function countedOf(row: ResultRow): Attempt[] {
+  return row.attempts
+    .filter((item) => item.counted)
+    .sort((one, other) => one.attempt - other.attempt);
+}
+
+export function isDone(row: ResultRow): boolean {
+  return countedOf(row).length >= row.required;
+}
+
+// The best and the worst of an average of 5, which do not count towards it. Empty until all five are
+// in, and for every other format. DNF and DNS are the worst; of two equal ones the first is dropped
+// as the best and the last as the worst.
+export function droppedOf(row: ResultRow, dropsTwo: boolean): Set<number> {
+  const counted = countedOf(row);
+  if (!dropsTwo || counted.length < row.required) return new Set();
+  const order = [...counted].sort(
+    (one, other) => (one.cs ?? Infinity) - (other.cs ?? Infinity) || one.attempt - other.attempt,
+  );
+  return new Set([order[0].attempt, order[order.length - 1].attempt]);
+}
+
+// A mark next to a time (`list_round_records`): a personal best, or a community record.
+export type RecordMark = "personal" | "community";
+// By solve number; the average is under "average".
+export type RecordMarks = Map<number | "average", RecordMark>;
+
+// The marks of a round by person. Empty when they cannot be read: the times matter more.
+export async function fetchRoundRecords(roundId: string): Promise<Map<string, RecordMarks>> {
+  const byPerson = new Map<string, RecordMarks>();
+  try {
+    const { data, error } = await supabase.rpc("list_round_records", { p_round_id: roundId });
+    if (error || !data) return byPerson;
+    for (const row of data) {
+      const marks: RecordMarks = byPerson.get(row.profile_id) ?? new Map();
+      const attempt = row.attempt_number as number | null;
+      marks.set(attempt ?? "average", row.mark === "community" ? "community" : "personal");
+      byPerson.set(row.profile_id, marks);
+    }
+  } catch {
+    // Without marks.
+  }
+  return byPerson;
+}
+
+// The live rounds in which this person still has a solve to do.
+export async function fetchMyOpenRounds(
+  rounds: { id: string; attempts: number }[],
+  profileId: string,
+): Promise<Set<string>> {
+  const open = new Set<string>();
+  if (rounds.length === 0) return open;
+  try {
+    const ids = rounds.map((round) => round.id);
+    const [entries, solves] = await Promise.all([
+      supabase
+        .from("cubemeet_round_entries")
+        .select("round_id")
+        .eq("profile_id", profileId)
+        .in("round_id", ids),
+      supabase
+        .from("cubemeet_solves")
+        .select("round_id, attempt_number")
+        .eq("profile_id", profileId)
+        .in("round_id", ids),
+    ]);
+    if (entries.error || solves.error) return open;
+    for (const { round_id } of entries.data) {
+      const attempts = rounds.find((round) => round.id === round_id)?.attempts ?? 0;
+      const done = solves.data.filter(
+        (solve) => solve.round_id === round_id && solve.attempt_number <= attempts,
+      ).length;
+      if (done < attempts) open.add(round_id);
+    }
+  } catch {
+    // Without the squares.
+  }
+  return open;
+}

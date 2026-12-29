@@ -2,7 +2,7 @@
 
 The whole app was redesigned in Figma and finalized by the owner on 27 Dec 2026. This file is the bridge between those pictures and the code. The look is called "Arena".
 
-**Designed, not built.** The app still runs the older "Scoreboard" screens. The look is in the code (colors, fonts, text styles, corners, icons, logo); no screen is rebuilt yet. What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
+**Designed, not built.** The app still runs the older "Scoreboard" screens. The look is in the code (colors, fonts, text styles, corners, icons, logo); and so is the live page (4.1 to 4.18, 4.42 to 4.52). What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
 
 Figma: [CubeMeet redesign](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN), the pages whose name starts with "Final". Start at [Start here](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-16373). All older pages are history: never build from them and never change them.
 
@@ -133,7 +133,7 @@ Code: all new. The bell comes from `bell-button.tsx`; the list rows are shared w
 There are no filter pills, status chips or cover pictures any more.
 
 ## 4 Rounds and times
-The page of a live Cubemeet, `/cubemeet?id=`. Today this is `ongoing-cubemeet.tsx`, `use-round-panel.tsx`, `entry-sheet.tsx` and `solve-timer.tsx`.
+The page of a live Cubemeet, `/cubemeet?id=`. 4.1 to 4.18 and 4.42 to 4.52 are built: `src/features/cubemeets/live/`, starting at `live-cubemeet.tsx`. 4.19 to 4.41 are still the older `entry-sheet.tsx`, `solve-timer.tsx`, `scrambles-sheet.tsx` and `add-people-sheet.tsx`.
 
 **Everyone sees the same page.** Only organizers get the gear, the pencil, the plus after the events, add people, the start and finish buttons, DNS and the three dots.
 

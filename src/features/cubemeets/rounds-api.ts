@@ -83,7 +83,27 @@ export type Round = {
   eventStatus: RoundStatus;
   rule: QualifyRule;
   advancementConfirmed: boolean;
+  // Its start was undone and it has not started since: someone may have seen the first scramble.
+  startUndone: boolean;
 };
+
+// The rounds of one event, in order.
+export function roundsOf(rounds: Round[], eventCode: string): Round[] {
+  return rounds.filter((round) => round.eventCode === eventCode);
+}
+
+// "Round 2", and "Final" for the last round of its event. `rounds` may hold other events too.
+export function roundName(round: Round, rounds: Round[]): string {
+  const last = !rounds.some(
+    (item) => item.eventCode === round.eventCode && item.number > round.number,
+  );
+  return last ? "Final" : "Round " + round.number;
+}
+
+// The same inside a sentence: "the Final", "Round 2".
+export function inWords(name: string): string {
+  return name === "Final" ? "the Final" : name;
+}
 
 export type RoundsResult = { ok: true; items: Round[] } | { ok: false };
 
@@ -114,7 +134,7 @@ export function roundLock(round: Round, rounds: Round[], cubemeet: CubemeetStatu
       item.number < round.number &&
       item.status !== "completed",
   );
-  return waitsFor ? "Round " + waitsFor.number + " must be completed first." : null;
+  return waitsFor ? "Round " + waitsFor.number + " must be finished first." : null;
 }
 
 // The statuses a round can have now, its own included.
@@ -183,10 +203,10 @@ function failFrom(text: string, fallback: string) {
     return fail("Start the Cubemeet first. Its rounds can start after that.", true);
   }
   if (text.includes("previous_round_not_completed")) {
-    return fail("Complete the round before this one first.", true);
+    return fail("Finish the round before this one first.", true);
   }
   if (text.includes("next_round_started")) {
-    return fail("The next round has started, so this one stays completed.", true);
+    return fail("The next round has started, so this one stays finished.", true);
   }
   if (text.includes("event_ended")) {
     return fail("This event has ended. Reopen it to change its rounds.", true);
@@ -219,6 +239,7 @@ export async function fetchRounds(cubemeetId: string): Promise<RoundsResult> {
         eventStatus: toStatus(row.event_status),
         rule: { method: toMethod(row.qualify_method), value: row.qualify_value },
         advancementConfirmed: row.advancement_confirmed_at !== null,
+        startUndone: row.start_undone === true,
       })),
     };
   } catch {

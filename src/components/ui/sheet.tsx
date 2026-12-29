@@ -17,6 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import type { IconName } from "@/components/ui/icon";
 import { RoundButton } from "@/components/ui/round-button";
 import { Toolbar } from "@/components/ui/toolbar";
 import { colors } from "@/theme/colors";
@@ -56,6 +57,7 @@ export function Sheet({
   header,
   footer,
   save,
+  action,
   onDismiss,
   tall = false,
 }: {
@@ -68,6 +70,8 @@ export function Sheet({
   footer?: ReactNode;
   // The check at the right of the title.
   save?: { label?: string; onPress: () => void; disabled?: boolean; loading?: boolean };
+  // Another button there instead (a plus).
+  action?: { icon: IconName; label: string; onPress: () => void };
   // iOS only: the sheet has left the screen, so another modal can open.
   onDismiss?: () => void;
   // The content may use the whole height of the screen (the keypad of the time entry).
@@ -125,6 +129,8 @@ export function Sheet({
                     disabled={save.disabled}
                     loading={save.loading}
                   />
+                ) : action ? (
+                  <RoundButton {...action} />
                 ) : undefined
               }
             />

@@ -40,7 +40,10 @@ export async function fetchScrambles(
   }
 }
 
-export type ScrambleResult = { ok: true } | { ok: false; message: string; stale: boolean };
+export type ScrambleResult =
+  | { ok: true }
+  // `noSpare`: there is nothing left to put in its place. `noScramble`: that attempt has none.
+  | { ok: false; message: string; stale: boolean; noSpare?: boolean; noScramble?: boolean };
 
 const FAILED = "Couldn\u2019t save. Check your connection and try again.";
 const MESSAGES: [string, string][] = [
@@ -68,6 +71,8 @@ function failFrom(text: string): ScrambleResult {
     ok: false,
     message: known ? known[1] : FAILED,
     stale: known !== undefined && known[0] !== "no_scrambles",
+    noSpare: known?.[0] === "no_spare",
+    noScramble: known?.[0] === "scramble_not_found",
   };
 }
 

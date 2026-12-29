@@ -4,9 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { ActionBar, type BarAction } from "@/components/ui/action-bar";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormError } from "@/components/ui/form-error";
 import { RowSkeleton } from "@/components/ui/row-skeleton";
 import type { ScreenList } from "@/components/ui/screen";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
@@ -15,10 +13,7 @@ import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { colors } from "@/theme/colors";
 
 import { AddPeopleSheet } from "./add-people-sheet";
-import type { AdvancementRow } from "./advancement-api";
-import { AdvancementSheet } from "./advancement-sheet";
 import { EditRoundSheet } from "./edit-round-sheet";
-import { EntrySheet } from "./entry-sheet";
 import { ResultLine } from "./result-line";
 import { resetRoundSolves } from "./round-entries-api";
 import { useRoundLive } from "./round-live";
@@ -30,16 +25,14 @@ import {
   hasAverage,
   removeRound,
   ruleText,
-  setRoundStatus,
   type Round,
-  type RoundStatus,
 } from "./rounds-api";
 import type { ScrambleData } from "./scrambles-api";
 import { ScramblesSheet } from "./scrambles-sheet";
-import { useRound, type RoundFrame } from "./use-round";
+import { useRound } from "./use-round";
 
-type SheetKind = "people" | "edit" | "review" | "scrambles";
-type Question = { kind: "complete" | "reset" | "remove"; round: Round };
+type SheetKind = "people" | "edit" | "scrambles";
+type Question = { kind: "reset" | "remove"; round: Round };
 
 // How many attempts of the round have their scramble.
 function scramblesReady(data: ScrambleData, attempts: number): number {
@@ -48,51 +41,21 @@ function scramblesReady(data: ScrambleData, attempts: number): number {
   ).length;
 }
 
-// Where the advancement of a Completed round stands, above its Review button.
-function AdvancementNote({ round, review }: { round: Round; review: AdvancementRow[] }) {
-  if (!round.advancementConfirmed) return null;
-  const changed = review.some((row) => row.suggested !== row.inNext);
-  return (
-    <View className="flex-row items-center justify-center gap-2">
-      <Ionicons
-        name={changed ? "alert-circle" : "checkmark-circle"}
-        size={20}
-        color={changed ? colors.error : colors.success}
-      />
-      <Text className="font-body-medium text-base text-ink">
-        {changed ? "Results changed" : "Advancement confirmed"}
-      </Text>
-    </View>
-  );
-}
-
-// One round, ready to be placed on a screen: the round's own screen and the page of an Ongoing
-// Cubemeet both draw it. `summary` is its status and format, `body` what stands above the people,
-// `list` the people, `footer` the one main action that follows the round (Start, Complete, Review
-// advancement, or the times of the person looking), and `overlays` its sheets and dialogs. It reads
-// again when the screen comes into view and when the database reports a change.
+// One round of a Cubemeet that has not started yet or is finished, for its own screen (`RoundScreen`).
+// A live one has its rounds on the Cubemeet page (`live/live-cubemeet.tsx`). `summary` is its status and
+// format, `body` what stands above the people, `list` the people, and `overlays` its sheets and dialogs.
 export function useRoundPanel({
   cubemeetId,
   roundId,
-  onFrame,
-  onAdvanced,
   onRemoved,
 }: {
   cubemeetId: string;
-  // Null while the event has no round.
-  roundId: string | null;
-  // The events and rounds around it, each time they were read. Pass a stable function.
-  onFrame?: (frame: RoundFrame) => void;
-  // Who goes on to the next round was confirmed.
-  onAdvanced?: () => void;
+  roundId: string;
   onRemoved: () => void;
 }) {
-  const { frame, data, failed, load, retry } = useRound(cubemeetId, roundId, onFrame);
+  const { frame, data, failed, load, retry } = useRound(cubemeetId, roundId);
   // What is open, with the round it is about: a switch to another round closes it.
   const [sheet, setSheet] = useState<{ kind: SheetKind; roundId: string } | null>(null);
-  const [entry, setEntry] = useState<{ row: ResultRow; roundId: string } | null>(null);
-  const [startingId, setStartingId] = useState<string | null>(null);
-  const [startError, setStartError] = useState<{ roundId: string; text: string } | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -101,23 +64,8 @@ export function useRoundPanel({
   );
   useRoundLive(cubemeetId, roundId, load);
 
-  async function changeStatus(id: string, status: RoundStatus) {
-    const result = await setRoundStatus(id, status);
-    if (result.ok || result.stale) void load();
-    return result;
-  }
-
-  async function start(id: string) {
-    setStartingId(id);
-    setStartError(null);
-    const result = await changeStatus(id, "ongoing");
-    setStartingId(null);
-    if (!result.ok) setStartError({ roundId: id, text: result.message });
-  }
-
   const confirm = useConfirmAction<Question>(
     async ({ kind, round }) => {
-      if (kind === "complete") return changeStatus(round.id, "completed");
       const result =
         kind === "reset" ? await resetRoundSolves(round.id) : await removeRound(round.id);
       if (!result.ok && result.stale) void load();
@@ -134,17 +82,16 @@ export function useRoundPanel({
   const solvers = data?.rows.filter((row) => row.attempts.length > 0).length ?? 0;
 
   let body: ReactNode = null;
-  let footer: ReactNode = null;
   let summary: ReactNode = null;
   let list: ScreenList<ResultRow> | undefined;
 
-  if (roundId !== null && data === null) {
+  if (data === null) {
     body = failed ? (
       <ErrorBlock title={"Couldn\u2019t load results"} onRetry={retry} />
     ) : (
       <RowSkeleton label="Loading results" rows={4} />
     );
-  } else if (roundId !== null && round === null) {
+  } else if (round === null) {
     body = (
       <StateBlock
         icon="layers"
@@ -152,13 +99,12 @@ export function useRoundPanel({
         line={"It isn\u2019t on this Cubemeet any more."}
       />
     );
-  } else if (data !== null && round !== null) {
+  } else if (round !== null) {
     const open = (kind: SheetKind) => setSheet({ kind, roundId: round.id });
     const name = "round " + round.number;
     const required = FORMAT_ATTEMPTS[round.format];
     const ready = data.scrambles ? scramblesReady(data.scrambles, required) : required;
     const averaged = hasAverage(round.format);
-    const canEnter = data.canEnter;
 
     const actions: BarAction[] = [];
     if (data.organizer) {
@@ -199,58 +145,6 @@ export function useRoundPanel({
       }
     }
 
-    const everyoneDone = data.rows.every(
-      (row) => row.attempts.filter((item) => item.counted).length >= row.required,
-    );
-    const mine = data.rows.find((row) => row.profileId === data.myId);
-    if (data.organizer && round.status === "upcoming" && data.lock === null) {
-      footer = (
-        <View className="gap-2">
-          {startError?.roundId === round.id ? <FormError message={startError.text} /> : null}
-          <Button
-            label={"Start " + name}
-            icon="play"
-            loading={startingId === round.id}
-            onPress={() => void start(round.id)}
-          />
-        </View>
-      );
-    } else if (data.organizer && round.status === "ongoing") {
-      footer = (
-        <Button
-          label={"Complete " + name}
-          // Quiet until everyone has all their attempts.
-          variant={everyoneDone ? "primary" : "tonal"}
-          large
-          onPress={() => confirm.ask({ kind: "complete", round })}
-        />
-      );
-    } else if (data.review !== null) {
-      footer = (
-        <View className="gap-2">
-          <AdvancementNote round={round} review={data.review} />
-          <Button
-            label="Review advancement"
-            variant={round.advancementConfirmed ? "tonal" : "primary"}
-            large
-            onPress={() => open("review")}
-          />
-        </View>
-      );
-    } else if (canEnter && mine && round.status === "ongoing") {
-      // A completed round leaves the place to the next step. Organizers still correct it in the list.
-      const done = mine.attempts.filter((item) => item.counted).length >= mine.required;
-      footer = (
-        <Button
-          label={done ? "Change my times" : "Enter my times"}
-          icon="stopwatch"
-          variant={done ? "tonal" : "primary"}
-          large
-          onPress={() => setEntry({ row: mine, roundId: round.id })}
-        />
-      );
-    }
-
     summary = (
       <View className="flex-row items-center gap-3">
         <StatusChip status={round.status} />
@@ -287,15 +181,8 @@ export function useRoundPanel({
         {data.showRule ? (
           <View className="flex-row items-center gap-2 px-1">
             <View className="h-3.5 w-3.5 rounded-sm" style={{ backgroundColor: colors.go }} />
-            <Text className="flex-1 font-body text-sm text-muted">
-              {ruleText(round.rule) + (round.status === "ongoing" ? " \u00b7 live" : "")}
-            </Text>
+            <Text className="flex-1 font-body text-sm text-muted">{ruleText(round.rule)}</Text>
           </View>
-        ) : null}
-        {canEnter && data.rows.length > 0 && solves === 0 ? (
-          <Text className="px-1 font-body text-sm text-muted">
-            Tap a person to enter their times.
-          </Text>
         ) : null}
         {data.rows.length === 0 ? (
           <StateBlock
@@ -316,21 +203,14 @@ export function useRoundPanel({
             row={row}
             averaged={averaged}
             qualifying={data.qualifying.has(row.profileId)}
-            onPress={canEnter ? () => setEntry({ row, roundId: round.id }) : undefined}
           />
         ),
       };
     }
   }
 
-  const asked = confirm.target?.kind ?? "complete";
+  const asked = confirm.target?.kind ?? "reset";
   const question = {
-    complete: {
-      title: "Complete round " + (confirm.target?.round.number ?? "") + "?",
-      message:
-        "Participants can no longer enter times. You can still correct results, and reopen it in Edit until the next round starts.",
-      label: "Complete round",
-    },
     reset: {
       title: "Reset all solves in this round?",
       message:
@@ -377,19 +257,6 @@ export function useRoundPanel({
               onReload={load}
             />
           ) : null}
-          {shown === "review" && data.review ? (
-            <AdvancementSheet
-              roundId={round.id}
-              nextNumber={round.number + 1}
-              people={data.rows}
-              rows={data.review}
-              onClose={closeSheet}
-              onChanged={() => {
-                void load();
-                onAdvanced?.();
-              }}
-            />
-          ) : null}
           {shown === "scrambles" && data.scrambles ? (
             <ScramblesSheet
               roundId={round.id}
@@ -402,25 +269,10 @@ export function useRoundPanel({
               onChanged={load}
             />
           ) : null}
-          {entry !== null && entry.roundId === round.id ? (
-            <EntrySheet
-              key={entry.row.profileId}
-              roundId={round.id}
-              profileId={entry.row.profileId}
-              eventCode={round.eventCode}
-              name={entry.row.name}
-              required={entry.row.required}
-              organizer={data.organizer}
-              completed={round.status === "completed"}
-              onClose={() => setEntry(null)}
-              onChanged={load}
-            />
-          ) : null}
         </>
       ) : null}
       <ConfirmDialog
         {...confirm.dialog}
-        tone={asked === "complete" ? "primary" : "danger"}
         title={question.title}
         message={question.message}
         confirmLabel={question.label}
@@ -435,7 +287,6 @@ export function useRoundPanel({
     summary,
     body,
     list,
-    footer,
     overlays,
     outOfDate: failed && data !== null,
     load,

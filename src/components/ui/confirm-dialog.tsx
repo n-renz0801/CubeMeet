@@ -39,6 +39,8 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   cancelLabel?: string;
   onCancel: () => void;
+  // Set when the left button is an answer too ("Keep old"): Back and the dimmed area then only close.
+  onDismiss?: () => void;
   onConfirm: () => void;
   // danger: red (removes something). primary: blue.
   tone?: "danger" | "primary";
@@ -102,6 +104,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = "Cancel",
   onCancel,
+  onDismiss = onCancel,
   onConfirm,
   tone = "danger",
   phase = "ready",
@@ -126,8 +129,8 @@ export function ConfirmDialog({
   const half = (Math.min(width - 2 * MARGIN, WIDEST) - 44 - 8) / 2;
   const stacked = longest > half - 32;
 
-  function cancelIfIdle() {
-    if (!working) onCancel();
+  function dismissIfIdle() {
+    if (!working) onDismiss();
   }
 
   return (
@@ -136,14 +139,14 @@ export function ConfirmDialog({
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={cancelIfIdle}
+      onRequestClose={dismissIfIdle}
     >
       <View style={{ flex: 1, backgroundColor: colors.scrim }}>
         {/* The dimmed area is a button only for touch; screen readers use the Cancel button. */}
         <Pressable
           accessible={false}
           importantForAccessibility="no"
-          onPress={cancelIfIdle}
+          onPress={dismissIfIdle}
           style={StyleSheet.absoluteFill}
         />
         <KeyboardAvoidingView
