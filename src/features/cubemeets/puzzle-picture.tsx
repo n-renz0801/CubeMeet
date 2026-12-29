@@ -24,6 +24,8 @@ export function PuzzlePicture({ event, scramble }: { event: string; scramble: st
         originWhitelist={["*"]}
         source={{ html: picturePage(puzzle, scramble), baseUrl: PAGE_ADDRESS }}
         scrollEnabled={false}
+        // The card behind it shows through.
+        style={{ backgroundColor: "transparent" }}
       />
     </View>
   );

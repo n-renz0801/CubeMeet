@@ -9,7 +9,7 @@ export const SHEET_OVERLAP = 30;
 
 // The cobalt light of the stage: dark at the top, a glow right of the middle. The box is stretched over
 // the stage, whatever its height. Its shape (100 by 152) makes the stretched glow the ellipse of Figma.
-function StageLight() {
+export function StageLight() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
       <Svg width="100%" height="100%" viewBox="0 0 100 152" preserveAspectRatio="none">

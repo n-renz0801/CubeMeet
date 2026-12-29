@@ -21,13 +21,14 @@ const TINT: Record<Kind, string> = {
 };
 
 // A button that is only an icon, used where the picture is clear. 46 in a toolbar and on the stage, 44
-// in a row.
+// in a row, 56 beside a large button.
 export function RoundButton({
   icon,
   label,
   onPress,
   kind = "soft",
   size = 46,
+  open,
   disabled = false,
   loading = false,
 }: {
@@ -38,7 +39,9 @@ export function RoundButton({
   // main: the check that saves. soft: everything else on white. danger: removes something.
   // glass: on the stage.
   kind?: Kind;
-  size?: 44 | 46;
+  size?: 44 | 46 | 56;
+  // The menu of this button is open.
+  open?: boolean;
   disabled?: boolean;
   loading?: boolean;
 }) {
@@ -50,20 +53,20 @@ export function RoundButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ busy: loading, disabled: inactive }}
+      accessibilityState={{ busy: loading, disabled: inactive, expanded: open }}
       disabled={inactive}
       onPress={onPress}
       style={{ width: size, height: size }}
       className={
         "items-center justify-center rounded-full " +
-        (off && !glass ? "bg-tint" : SHAPE[kind]) +
+        (off && !glass ? "bg-tint" : open ? "bg-line" : SHAPE[kind]) +
         (off && glass ? " opacity-60" : "")
       }
     >
       {loading ? (
         <Spinner size={20} color={tint} />
       ) : (
-        <Icon name={icon} size={size === 46 ? 22 : 21} color={tint} />
+        <Icon name={icon} size={size === 44 ? 21 : 22} color={tint} />
       )}
     </Pressable>
   );

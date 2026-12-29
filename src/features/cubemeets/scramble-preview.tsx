@@ -38,6 +38,9 @@ const PLACES: Record<string, [number, number]> = {
   D: [1, 2],
 };
 
+// How far apart the stickers are, by the size of the cube: every picture ends up about as large.
+const STEPS: Record<number, number> = { 2: 19, 3: 13, 4: 11, 5: 9, 6: 8, 7: 7 };
+
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // A quarter turn clockwise, seen from the end of axis `a`.
@@ -111,40 +114,49 @@ function place(sticker: Sticker, n: number): [string, number, number] {
 export function ScramblePreview({
   event,
   scramble,
-  small = false,
+  centered = false,
 }: {
   event: string;
   scramble?: string;
-  // Leaves room for the keypad of the time entry.
-  small?: boolean;
+  // In the middle of a card, instead of at the left under a line of text.
+  centered?: boolean;
 }) {
   const n = sizeOf(event);
   if (!scramble) return null;
   if (n === null) return <PuzzlePicture event={event} scramble={scramble} />;
-  const face = n + 0.3;
+  const step = STEPS[n];
+  // A line of 1 around every sticker, and 4 between the faces.
+  const face = n * step + 1;
+  const side = face + 4;
   return (
     <View
       accessible
       accessibilityLabel="Picture of the scrambled cube"
-      className={small ? "mt-1" : "mt-2"}
+      className={centered ? "items-center" : "mt-2 items-start"}
     >
-      <Svg
-        width={small ? 144 : 192}
-        height={small ? 108 : 144}
-        viewBox={`0 0 ${face * 4} ${face * 3}`}
-      >
+      <Svg width={4 * side - 4} height={3 * side - 4}>
+        {Object.entries(PLACES).map(([name, [column, row]]) => (
+          <Rect
+            key={name}
+            x={column * side}
+            y={row * side}
+            width={face}
+            height={face}
+            rx={3}
+            fill={colors.ink}
+          />
+        ))}
         {scrambled(n, scramble).map((sticker, index) => {
           const [name, column, row] = place(sticker, n);
           return (
             <Rect
               key={index}
-              x={PLACES[name][0] * face + column + 0.04}
-              y={PLACES[name][1] * face + row + 0.04}
-              width={0.92}
-              height={0.92}
+              x={PLACES[name][0] * side + column * step + 1}
+              y={PLACES[name][1] * side + row * step + 1}
+              width={step - 1}
+              height={step - 1}
+              rx={step > 10 ? 2 : 1}
               fill={sticker.color}
-              stroke={colors.ink}
-              strokeWidth={0.06}
             />
           );
         })}

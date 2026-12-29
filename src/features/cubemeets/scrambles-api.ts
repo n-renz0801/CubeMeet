@@ -102,14 +102,19 @@ export async function replaceScramble(roundId: string, attempt: number): Promise
 
 // What the entry sheet shows for one person: the scrambles the caller may see, by attempt, and
 // whether a spare is left (only organizers learn that).
-export type EntryScrambles = { byAttempt: Map<number, string>; hasSpare: boolean };
+export type EntryScrambles = {
+  byAttempt: Map<number, string>;
+  hasSpare: boolean;
+  // They could not be read, so an attempt without one says nothing.
+  failed: boolean;
+};
 
 export async function fetchEntryScrambles(
   roundId: string,
   profileId: string,
   organizer: boolean,
 ): Promise<EntryScrambles> {
-  const none = { byAttempt: new Map<number, string>(), hasSpare: false };
+  const none = { byAttempt: new Map<number, string>(), hasSpare: false, failed: true };
   try {
     const [shown, all] = await Promise.all([
       supabase.rpc("list_attempt_scrambles", { p_round_id: roundId, p_profile_id: profileId }),
@@ -119,6 +124,7 @@ export async function fetchEntryScrambles(
     return {
       byAttempt: new Map(shown.data.map((row) => [row.attempt_number, row.body])),
       hasSpare: all?.ok === true && all.data.items.some((item) => item.attempt === null),
+      failed: false,
     };
   } catch {
     return none;

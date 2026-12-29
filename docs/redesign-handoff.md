@@ -2,10 +2,10 @@
 
 How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules, `docs/SCREENS.md` the screens, `docs/ROADMAP.md` the order. The guide of the earlier "Scoreboard" redesign is in `docs/archive/redesign-handoff-scoreboard.md`.
 
-## Where things stand (28 Dec 2026)
+## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) and R4a (the live page) are done; the other screens keep the Scoreboard layout.
-- Next: step R4b of the roadmap.
+- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) and R4 (the live page, entering times) are done; the other screens keep the Scoreboard layout.
+- Next: step R5a of the roadmap.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -28,6 +28,8 @@ Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptic
 - **Logo**: `<LogoMark size={72} on="blue" />`. Up to 48 it uses the small drawing. The app icon and splash come from the same file through `python scripts/build-icons.py`.
 - The old sizes and corners in `tailwind.config.js` go when the last old screen is rebuilt.
 
+Classes do not reach an `Animated.View` on the web: put `className` on a `View` inside it.
+
 `Sheet` slides with a transform on purpose. A Reanimated layout animation (`SlideInDown`) made sheets stop about 50 px above the bottom.
 
 ## The parts (R2)
@@ -35,9 +37,10 @@ All in `src/components/ui`. Rebuilt screens use the first list; the second was r
 
 New:
 - `Page`: the frame, instead of `Screen`. Give it a `stage` (a `Stage`) or a `toolbar` (a white page), and `tab` where the floating pill stands. `dock` floats a row or button over the end of the list.
-- `Toolbar`: back or close, title, buttons. `on="stage"` on cobalt. `RoundButton`: main, soft, danger, glass.
+- `Toolbar`: back or close, title, buttons. `on="stage"` on cobalt. `RoundButton`: main, soft, danger, glass; 56 beside a main button, `open` while its menu shows.
 - `TabPill`: only the drawing, `current` and `onSelect`. The app still has its three old tabs.
 - `ListRow`: a row on the white page, without a card: icon or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
+- `Menu`: the small menu under the three dots, `items` with `danger`. Give it to `Sheet` as `menu`.
 - `Note`: one line, quiet or a problem. `Spinner`. `LoadingRows`. `NotAvailable`.
 
 Restyled:
@@ -51,18 +54,18 @@ To delete with the last old screen: `Screen`, `AppHeader`, `RowSkeleton`, `AnyIc
 
 The cube is one picture, `assets/images/cube.png`, exported from Figma with the owner's yes.
 
-Built with the first screen that needs them: dropdown, small menu, number stepper, big choices, status badge, square community picture, loading shape of a result. `RuleChecklist` keeps its old look until 1.4.
+Built with the first screen that needs them: dropdown, number stepper, big choices, status badge, square community picture, loading shape of a result. `RuleChecklist` keeps its old look until 1.4.
 
 Android cut the last word of a button label ("Add an event" became "Add an"). `Button` prevents it with `textBreakStrategy="simple"` and 2 px of side padding; do the same for other short labels in Red Hat Display.
 
 ## Testing without touching real data
 `.env` points at the hosted database. For tests, override it for that one command:
 
-- Set `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and `EXPO_PUBLIC_SUPABASE_KEY` to the `PUBLISHABLE_KEY` from `npx supabase status -o env`, then `npx expo start --port 8081 --localhost`. Do not set `CI=1`: it stops Metro seeing edits.
+- Set `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` and `EXPO_PUBLIC_SUPABASE_KEY` to the `PUBLISHABLE_KEY` from `npx supabase status -o env`, then `npx expo start --port 8081 --offline` (without `--localhost`; with it Expo Go lost its connection). Do not set `CI=1`: it stops Metro seeing edits.
 - Emulator: `emulator -avd Medium_Phone -no-snapshot-save` (not `-read-only`: every run leaves hundreds of MB in `%TEMP%\AndroidEmulator`), then `adb reverse` for 8081 and 54321.
 - If the owner has Metro running on 8081, use another port and point `TEMP`/`TMP` at your own folder, so the two caches never mix.
 - To test offline, removing the `adb reverse` is not enough (open connections stay alive). Reverse 54321 to a small proxy that can drop or delay traffic.
-- Expo Go often hangs on its first launch. Force-stop it and open it again. The first clean bundle takes about 30 seconds; fetch it once with curl first.
+- Expo Go often hangs on its first launch. Force-stop it, wait two seconds and open it again. The first clean bundle takes about 30 seconds; fetch it once with curl first.
 - "Bluetooth keeps stopping" is the emulator. `adb shell settings put global hide_error_dialogs 1` hides it. An emulator that ran for hours loses taps: restart it before blaming the app.
 - For the full on-screen keyboard: `adb shell settings put secure show_ime_with_hard_keyboard 1`, then pick "Show on-screen keyboard" in its floating menu.
 - Test people were made with the auth admin API and the app's own database functions. Delete Cubemeets, communities, notifications, friendships, auth users and profiles afterwards, in that order. The 7 rows in `scrambles` were there before: leave them.

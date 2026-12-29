@@ -20,7 +20,7 @@ import { colors } from "@/theme/colors";
 
 import { AddPeopleSheet } from "../add-people-sheet";
 import { undoRoundStart } from "../advancement-api";
-import { EntrySheet } from "../entry-sheet";
+import { EntrySheet } from "../entry/entry-sheet";
 import type { CubemeetEvent } from "../events-api";
 import { RegisterAction } from "../register-action";
 import { useRoundLive } from "../round-live";
@@ -161,7 +161,10 @@ export function LiveCubemeet({
     null;
   const own = event === null ? [] : roundsOf(rounds, event.code);
   const shown =
-    own.find((item) => event !== null && item.id === picked[event.code]) ?? currentRound(own);
+    // While someone enters times the page stays on that round, also when the next one starts.
+    own.find((item) => item.id === entry?.roundId) ??
+    own.find((item) => event !== null && item.id === picked[event.code]) ??
+    currentRound(own);
 
   const onFrame = useCallback(
     (next: RoundFrame) => {
@@ -409,7 +412,7 @@ export function LiveCubemeet({
               name={entry.row.name}
               required={entry.row.required}
               organizer={data.organizer}
-              completed={round.status === "completed"}
+              roundName={name}
               onClose={() => setEntry(null)}
               onChanged={reload}
             />

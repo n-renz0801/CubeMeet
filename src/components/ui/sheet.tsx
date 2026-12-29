@@ -58,6 +58,7 @@ export function Sheet({
   footer,
   save,
   action,
+  menu,
   onDismiss,
   tall = false,
 }: {
@@ -71,7 +72,9 @@ export function Sheet({
   // The check at the right of the title.
   save?: { label?: string; onPress: () => void; disabled?: boolean; loading?: boolean };
   // Another button there instead (a plus).
-  action?: { icon: IconName; label: string; onPress: () => void };
+  action?: { icon: IconName; label: string; onPress: () => void; open?: boolean };
+  // Under that button while it is open (`Menu`). A touch elsewhere and Back only close the menu.
+  menu?: { content: ReactNode; onClose: () => void } | null;
   // iOS only: the sheet has left the screen, so another modal can open.
   onDismiss?: () => void;
   // The content may use the whole height of the screen (the keypad of the time entry).
@@ -79,13 +82,14 @@ export function Sheet({
 }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const leave = menu ? menu.onClose : onClose;
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={leave}
       onDismiss={onDismiss}
     >
       <View style={{ flex: 1, backgroundColor: colors.scrim }}>
@@ -94,7 +98,7 @@ export function Sheet({
           accessible={false}
           importantForAccessibility="no"
           style={StyleSheet.absoluteFill}
-          onPress={onClose}
+          onPress={leave}
         />
         <KeyboardAvoidingView
           pointerEvents="box-none"
@@ -143,6 +147,17 @@ export function Sheet({
               {children}
             </ScrollView>
             {footer ? <View className="px-5 pt-4">{footer}</View> : null}
+            {menu ? (
+              <>
+                <Pressable
+                  accessible={false}
+                  importantForAccessibility="no"
+                  style={StyleSheet.absoluteFill}
+                  onPress={menu.onClose}
+                />
+                <View className="absolute right-5 top-[70px]">{menu.content}</View>
+              </>
+            ) : null}
             {/* Android lifts the sheet a little higher than the keyboard: white, not dim, in between. */}
             <View
               pointerEvents="none"

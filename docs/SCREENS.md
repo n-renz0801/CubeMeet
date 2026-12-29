@@ -133,7 +133,7 @@ Code: all new. The bell comes from `bell-button.tsx`; the list rows are shared w
 There are no filter pills, status chips or cover pictures any more.
 
 ## 4 Rounds and times
-The page of a live Cubemeet, `/cubemeet?id=`. 4.1 to 4.18 and 4.42 to 4.52 are built: `src/features/cubemeets/live/`, starting at `live-cubemeet.tsx`. 4.19 to 4.41 are still the older `entry-sheet.tsx`, `solve-timer.tsx`, `scrambles-sheet.tsx` and `add-people-sheet.tsx`.
+The page of a live Cubemeet, `/cubemeet?id=`. All built: the page in `src/features/cubemeets/live/`, starting at `live-cubemeet.tsx`; entering times (4.19 to 4.40) in `src/features/cubemeets/entry/`, starting at `entry-sheet.tsx`; 4.41 is `add-people-sheet.tsx`. The Scrambles button still opens the older `scrambles-sheet.tsx` (R5b).
 
 **Everyone sees the same page.** Only organizers get the gear, the pencil, the plus after the events, add people, the start and finish buttons, DNS and the three dots.
 

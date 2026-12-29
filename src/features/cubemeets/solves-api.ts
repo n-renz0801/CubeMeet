@@ -27,7 +27,9 @@ export async function fetchSolves(roundId: string, profileId: string): Promise<S
 }
 
 // `stale: true` means the screen was out of date, so the caller should read everything again.
-export type SolveResult = { ok: true } | { ok: false; message: string; stale: boolean };
+export type SolveResult =
+  // `offline`: there was no answer at all.
+  { ok: true } | { ok: false; message: string; stale: boolean; offline?: boolean };
 
 const FAILED = "Couldn\u2019t save. Check your connection and try again.";
 
@@ -46,7 +48,12 @@ const MESSAGES: [string, string][] = [
 
 function failFrom(text: string): SolveResult {
   const found = MESSAGES.find(([code]) => text.includes(code));
-  return { ok: false, message: found ? found[1] : FAILED, stale: found !== undefined };
+  return {
+    ok: false,
+    message: found ? found[1] : FAILED,
+    stale: found !== undefined,
+    offline: /network|fetch|timed? ?out/i.test(text),
+  };
 }
 
 export async function saveSolve(
@@ -65,7 +72,7 @@ export async function saveSolve(
     });
     return error ? failFrom(error.message ?? "") : { ok: true };
   } catch {
-    return { ok: false, message: FAILED, stale: false };
+    return { ok: false, message: FAILED, stale: false, offline: true };
   }
 }
 

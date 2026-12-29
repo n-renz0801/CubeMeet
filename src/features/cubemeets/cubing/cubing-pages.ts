@@ -47,7 +47,7 @@ export function scramblePage(eventCode: string, count: number): string {
 export function picturePage(puzzle: string, scramble: string): string {
   return `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<body style="margin:0;background:#ffffff">
+<body style="margin:0;background:transparent">
 <script>${inline(pictureLibrary.page)}</script>
 <script>
   const player = new globalThis.cubing.TwistyPlayer({
