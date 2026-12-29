@@ -1,9 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactElement, type ReactNode } from "react";
-import { BackHandler, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ActionBar, type BarAction } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
@@ -20,6 +19,7 @@ import { colors } from "@/theme/colors";
 
 import { AddPeopleSheet } from "../add-people-sheet";
 import { undoRoundStart } from "../advancement-api";
+import { DetailsSheet } from "../details-sheet";
 import { EntrySheet } from "../entry/entry-sheet";
 import type { CubemeetEvent } from "../events-api";
 import { RegisterAction } from "../register-action";
@@ -38,7 +38,7 @@ import {
   type Round,
 } from "../rounds-api";
 import { ScramblesSheet } from "../scrambles-sheet";
-import type { CubemeetPage } from "../use-cubemeet-page";
+import { cubemeetName, type CubemeetPage } from "../use-cubemeet-page";
 import { useEventActions } from "../use-event-actions";
 import { useRound, type RoundFrame } from "../use-round";
 
@@ -47,7 +47,7 @@ import { ChangeCard } from "./change-card";
 import { sortEvents, waitsForYou } from "./event-order";
 import { EventsRow } from "./events-row";
 import { EventsSheet } from "./events-sheet";
-import { HeaderPill, LiveTitle, StageCube } from "./live-header";
+import { HeaderPill, LiveTitle, MeetTitle, StageCube } from "./live-header";
 import { MyScramblesSheet } from "./my-scrambles-sheet";
 import { listNames } from "./names";
 import { Podium, winnersOf } from "./podium";
@@ -56,7 +56,7 @@ import { RoundsSwitch } from "./rounds-switch";
 import { CutLine, StandingRow } from "./standing-row";
 import { hasFirstScramble, useFirstScramble } from "./use-first-scramble";
 
-type SheetKind = "advance" | "rounds" | "events" | "people" | "scrambles";
+type SheetKind = "details" | "advance" | "rounds" | "events" | "people" | "scrambles";
 
 // The event the page opens on: one that is being solved now, mine before others; else the first that is
 // not finished.
@@ -111,25 +111,21 @@ function UndoPill({ working, onPress }: { working: boolean; onPress: () => void 
 
 // The page of a Cubemeet that is live. The stage says which event and round, the sheet has everyone in it
 // with their solves. Everyone sees the same; organizers also get the buttons that run it.
+// `start` opens one event of a Cubemeet that is not live too: before the start with the reason why its
+// rounds are locked, after the end read only.
 export function LiveCubemeet({
   page,
-  about,
-  manageActions,
+  start: opening,
   outOfDate,
   onRefresh,
   onBack,
-  children,
 }: {
   page: CubemeetPage;
-  // The details, registration and hosts cards. They get their own look later (roadmap R5a).
-  about: ReactNode;
-  // What this person may do with the whole Cubemeet.
-  manageActions: BarAction[];
+  // The event to open on, and the round when it is not the current one.
+  start: { eventCode: string; roundId: string | null } | null;
   outOfDate: boolean;
   onRefresh: () => Promise<void>;
   onBack: () => void;
-  // The dialogs of the page.
-  children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const { cubemeet, role, registration, myEventCodes } = page;
@@ -137,14 +133,18 @@ export function LiveCubemeet({
   const [frame, setFrame] = useState<RoundFrame | null>(null);
   const events = frame?.events ?? page.events ?? [];
   const rounds = frame?.rounds ?? page.rounds;
-  const runs = role !== "visitor";
+  const status = frame?.status ?? cubemeet.status;
+  const live = status === "ongoing";
+  const runs = role !== "visitor" && status !== "concluded";
 
-  // The details and what organizers can change are pages of their own on top of this one.
-  const [side, setSide] = useState<"details" | "manage" | null>(null);
   // Kept while the page is open, so the view never jumps to another event by itself.
-  const [chosen, setChosen] = useState(() => firstEvent(events, rounds, myEventCodes));
+  const [chosen, setChosen] = useState(
+    () => opening?.eventCode ?? firstEvent(events, rounds, myEventCodes),
+  );
   // The rounds picked by hand, per event. Without one the page follows the current round.
-  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [picked, setPicked] = useState<Record<string, string>>(() =>
+    opening?.roundId ? { [opening.eventCode]: opening.roundId } : {},
+  );
   // What is open, with the round it is about: another round closes it.
   const [sheet, setSheet] = useState<{ kind: SheetKind; roundId: string | null } | null>(null);
   const [entry, setEntry] = useState<{ row: ResultRow; roundId: string } | null>(null);
@@ -169,10 +169,10 @@ export function LiveCubemeet({
   const onFrame = useCallback(
     (next: RoundFrame) => {
       setFrame(next);
-      // Finished by someone else: the page itself changes.
-      if (next.status !== "ongoing") void onRefresh();
+      // Started or finished by someone else: the page itself changes.
+      if (next.status !== cubemeet.status) void onRefresh();
     },
-    [onRefresh],
+    [cubemeet.status, onRefresh],
   );
   const { data, failed, load, retry } = useRound(cubemeet.id, shown?.id ?? null, onFrame);
   useFocusEffect(
@@ -184,6 +184,9 @@ export function LiveCubemeet({
 
   const reloadAll = () => Promise.all([onRefresh(), load()]);
   const reload = () => void reloadAll();
+  const refreshAll = async () => {
+    await reloadAll();
+  };
   const pull = usePullRefresh(reloadAll);
   const eventActions = useEventActions({
     cubemeetId: cubemeet.id,
@@ -191,18 +194,6 @@ export function LiveCubemeet({
     rounds,
     onChanged: reload,
   });
-
-  // Back on one of the side pages goes to the rounds first.
-  useFocusEffect(
-    useCallback(() => {
-      if (side === null) return;
-      const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-        setSide(null);
-        return true;
-      });
-      return () => listener.remove();
-    }, [side]),
-  );
 
   // The list and the switch come from the same read, so take the round from there once it is in.
   const round = data?.round ?? shown;
@@ -319,17 +310,8 @@ export function LiveCubemeet({
       );
     }
   }
-  if (!runs && registration?.state === "open" && !registration.isRegistered) {
-    footer = (
-      <RegisterAction
-        cubemeetId={cubemeet.id}
-        events={events}
-        variant="primary"
-        onChanged={async () => {
-          await reloadAll();
-        }}
-      />
-    );
+  if (live && !runs && registration?.state === "open" && !registration.isRegistered) {
+    footer = <RegisterAction page={{ ...page, events }} onChanged={refreshAll} />;
   }
 
   const overlays = (
@@ -419,6 +401,9 @@ export function LiveCubemeet({
           ) : null}
         </>
       ) : null}
+      {sheet?.kind === "details" ? (
+        <DetailsSheet page={{ ...page, events }} onClose={closeSheet} onChanged={refreshAll} />
+      ) : null}
       {isOpen("events") && event !== null ? (
         <EventsSheet
           events={events}
@@ -456,24 +441,8 @@ export function LiveCubemeet({
       />
       {firstScramble.maker}
       {eventActions.overlays}
-      {children}
     </>
   );
-
-  if (side !== null) {
-    const details = side === "details";
-    return (
-      <Page
-        key={side}
-        toolbar={<Toolbar title={details ? "Details" : "Manage"} onBack={() => setSide(null)} />}
-        outOfDate={outOfDate}
-        {...pull}
-      >
-        {details ? <View className="gap-6">{about}</View> : <ActionBar actions={manageActions} />}
-        {overlays}
-      </Page>
-    );
-  }
 
   // The Final with its winners on the stage.
   const winners =
@@ -488,23 +457,43 @@ export function LiveCubemeet({
           on="stage"
           onBack={onBack}
           right={
-            <HeaderPill
-              people={registration?.participantCount ?? null}
-              onPeople={() =>
-                router.push({
-                  pathname: "/cubemeet-participants",
-                  params: { id: cubemeet.id },
-                })
-              }
-              onDetails={() => setSide("details")}
-              onManage={runs ? () => setSide("manage") : undefined}
-            />
+            // Before and after, all of that is on the page this one opened from.
+            !live ? undefined : (
+              <HeaderPill
+                people={registration?.participantCount ?? null}
+                onPeople={() =>
+                  router.push({
+                    pathname: "/cubemeet-participants",
+                    params: { id: cubemeet.id },
+                  })
+                }
+                onDetails={() => open("details")}
+                onManage={
+                  runs
+                    ? () =>
+                        router.push({
+                          pathname: "/cubemeet-manage",
+                          params: { id: cubemeet.id },
+                        })
+                    : undefined
+                }
+              />
+            )
           }
         />
       }
       art={<StageCube top={insets.top} />}
     >
-      <LiveTitle name={cubemeet.name.trim() || "Untitled Cubemeet"} location={cubemeet.location} />
+      {live ? (
+        <LiveTitle name={cubemeetName(cubemeet)} location={cubemeet.location} />
+      ) : (
+        <MeetTitle
+          name={cubemeetName(cubemeet)}
+          cubemeet={cubemeet}
+          tight
+          onDetails={() => open("details")}
+        />
+      )}
       {event !== null ? (
         <EventsRow
           events={ordered}
@@ -522,7 +511,7 @@ export function LiveCubemeet({
           selected={round.id}
           locked={
             new Set(
-              own.filter((item) => roundLock(item, own, "ongoing") !== null).map((item) => item.id),
+              own.filter((item) => roundLock(item, own, status) !== null).map((item) => item.id),
             )
           }
           onSelect={(id) => {

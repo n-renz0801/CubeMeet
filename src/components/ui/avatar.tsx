@@ -5,7 +5,7 @@ import { avatarUrl } from "@/features/auth/avatar-api";
 
 // The first letters of the first and the last word, upper-cased. Array.from keeps an emoji or an
 // accented letter in one piece. An empty name shows a question mark.
-function initials(name: string): string {
+export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const chosen = words.length > 1 ? [words[0], words[words.length - 1]] : words;
   return chosen.map((word) => Array.from(word)[0].toUpperCase()).join("") || "?";

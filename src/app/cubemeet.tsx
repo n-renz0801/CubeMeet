@@ -2,11 +2,23 @@ import { useLocalSearchParams } from "expo-router";
 
 import { CubemeetScreen } from "@/features/cubemeets/cubemeet-screen";
 
-// The page of one Cubemeet. Its id is in `?id=`; `?created=1` comes from the create flow. The key
-// makes a different Cubemeet a fresh screen.
-export default function CubemeetRoute() {
-  const { id, created } = useLocalSearchParams<{ id?: string; created?: string }>();
-  const cubemeetId = typeof id === "string" ? id : "";
+type Params = { id?: string; created?: string; event?: string; round?: string };
 
-  return <CubemeetScreen key={cubemeetId} cubemeetId={cubemeetId} justCreated={created === "1"} />;
+const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : null);
+
+// The page of one Cubemeet. Its id is in `?id=`; `?created=1` comes from the create flow. `?event=` and
+// `?round=` open the rounds of one event. The key makes another Cubemeet or event a fresh screen.
+export default function CubemeetRoute() {
+  const { id, created, event, round } = useLocalSearchParams<Params>();
+  const cubemeetId = text(id) ?? "";
+
+  return (
+    <CubemeetScreen
+      key={[cubemeetId, text(event), text(round)].join(":")}
+      cubemeetId={cubemeetId}
+      justCreated={created === "1"}
+      eventCode={text(event)}
+      roundId={text(round)}
+    />
+  );
 }

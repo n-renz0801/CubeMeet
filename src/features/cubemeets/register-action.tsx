@@ -2,69 +2,73 @@ import { useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/form-error";
+import { Note } from "@/components/ui/note";
 
 import { EventPickerSheet } from "./event-picker-sheet";
-import type { CubemeetEvent } from "./events-api";
 import { registerForCubemeet } from "./registration-api";
+import type { CubemeetPage } from "./use-cubemeet-page";
 
-// The Register button. A Cubemeet with events asks which ones first; without events it registers
-// straight away.
+// "Count me in". It asks which events first; without events you are in straight away. When joining is
+// not possible the button says why. Nothing for someone who is in.
 export function RegisterAction({
-  cubemeetId,
-  events,
-  variant,
+  page: { cubemeet, registration, events },
+  small = false,
   onChanged,
 }: {
-  cubemeetId: string;
-  // Null when the events could not be read.
-  events: CubemeetEvent[] | null;
-  variant: "primary" | "tonal";
+  page: CubemeetPage;
+  // Beside a heading, for organizers: their main button is another one.
+  small?: boolean;
   // Reads the page again.
   onChanged: () => Promise<void>;
 }) {
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
-  // Returns the reason it failed, or null.
-  async function register(codes: string[]): Promise<string | null> {
-    const result = await registerForCubemeet(cubemeetId, codes);
-    if (result.ok) {
-      AccessibilityInfo.announceForAccessibility("You\u2019re registered");
-      await onChanged();
-      return null;
-    }
-    if (result.stale) await onChanged();
-    return result.message;
+  if (registration === null || registration.isRegistered || registration.state === "concluded") {
+    return null;
+  }
+  if (registration.state !== "open") {
+    if (small) return null;
+    const label = registration.state === "full" ? "Full" : "Registration closed";
+    return <Button label={label} large disabled onPress={() => undefined} />;
   }
 
   async function onPress() {
-    setErrorText(null);
+    setProblem(null);
     if (events === null) {
-      setErrorText("Couldn\u2019t load the events. Check your connection and try again.");
+      setProblem("Couldn\u2019t load the events. Check your connection and try again.");
       await onChanged();
     } else if (events.length > 0) {
       setPicking(true);
     } else {
       setBusy(true);
-      const message = await register([]);
+      const result = await registerForCubemeet(cubemeet.id);
+      if (result.ok) AccessibilityInfo.announceForAccessibility("You\u2019re in");
+      if (result.ok || result.stale) await onChanged();
       setBusy(false);
-      setErrorText(message);
+      if (!result.ok) setProblem(result.message);
     }
   }
 
   return (
-    <View className="gap-2">
-      {errorText ? <FormError message={errorText} /> : null}
-      <Button label="Register" variant={variant} loading={busy} onPress={() => void onPress()} />
+    <View className="gap-2.5">
+      {problem ? <Note kind="problem" text={problem} /> : null}
+      <Button
+        label="Count me in"
+        variant={small ? "secondary" : "primary"}
+        loading={busy}
+        onPress={() => void onPress()}
+      />
       {picking && events ? (
         <EventPickerSheet
-          mode="register"
+          cubemeetId={cubemeet.id}
+          registration={registration}
           events={events}
-          initialCodes={[]}
+          myCodes={[]}
+          live={cubemeet.status === "ongoing"}
           onClose={() => setPicking(false)}
-          onSubmit={register}
+          onChanged={onChanged}
         />
       ) : null}
     </View>

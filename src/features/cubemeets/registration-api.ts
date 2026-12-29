@@ -30,6 +30,16 @@ export type Registration = {
   manualOverride: ManualOverride | null;
 };
 
+// Someone who is in can't change events while registration is closed. A full Cubemeet is not closed,
+// unless its deadline passed too (and nobody reopened it by hand).
+export function eventsLocked({ state, deadlineInPast, manualOverride }: Registration): boolean {
+  return (
+    state === "closed" ||
+    state === "deadline_passed" ||
+    (state === "full" && deadlineInPast && manualOverride !== "open")
+  );
+}
+
 export type FetchRegistrationResult = { ok: true; registration: Registration } | { ok: false };
 
 // The generated types mark every column of get_registration as non-null, but capacity, deadline
@@ -90,11 +100,11 @@ export type RegistrationActionResult =
   { ok: true } | { ok: false; message: string; stale: boolean };
 
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
-const REGISTER_FAILED_MESSAGE = "Couldn\u2019t register. Check your connection and try again.";
+const REGISTER_FAILED_MESSAGE = "Couldn\u2019t count you in. Check your connection and try again.";
 const WITHDRAW_FAILED_MESSAGE = "Couldn\u2019t withdraw. Check your connection and try again.";
-const FULL_MESSAGE = "Registration just filled up.";
+const FULL_MESSAGE = "It just filled up.";
 const CLOSED_MESSAGE = "Registration is closed.";
-const UNAVAILABLE_MESSAGE = "This Cubemeet is no longer open for registration.";
+const UNAVAILABLE_MESSAGE = "This Cubemeet has changed. Go back and open it again.";
 
 function fail(message: string, stale = false): RegistrationActionResult {
   return { ok: false, message, stale };

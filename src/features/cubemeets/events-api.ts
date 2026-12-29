@@ -101,41 +101,6 @@ export async function addEvents(cubemeetId: string, codes: string[]): Promise<Ch
   }
 }
 
-const END_FAILED_MESSAGE = "Couldn\u2019t end this event. Check your connection and try again.";
-const REOPEN_FAILED_MESSAGE =
-  "Couldn\u2019t reopen this event. Check your connection and try again.";
-const NOT_COMPLETED_MESSAGE = "Every round has to be completed first.";
-const GONE_MESSAGE = "This event isn\u2019t on the Cubemeet any more.";
-
-// End or reopen one event (Phase 7 slice 7d). Already in the wanted state counts as success.
-export async function setEventEnded(
-  cubemeetId: string,
-  code: string,
-  ended: boolean,
-): Promise<ChangeEventsResult> {
-  const fallback = ended ? END_FAILED_MESSAGE : REOPEN_FAILED_MESSAGE;
-  try {
-    const { error } = await supabase.rpc(ended ? "end_event" : "reopen_event", {
-      p_cubemeet_id: cubemeetId,
-      p_code: code,
-    });
-    if (!error) return { ok: true };
-    const text = error.message ?? "";
-    if (text.includes("already_ended") || text.includes("event_not_ended")) return { ok: true };
-    if (text.includes("rounds_not_completed") || text.includes("no_rounds")) {
-      return fail(NOT_COMPLETED_MESSAGE, true);
-    }
-    if (text.includes("event_not_found")) return fail(GONE_MESSAGE, true);
-    if (text.includes("invalid_status") || text.includes("cubemeet_not_found")) {
-      return fail(UNAVAILABLE_MESSAGE, true);
-    }
-    if (text.includes("not_signed_in")) return fail(SESSION_MESSAGE);
-    return fail(fallback);
-  } catch {
-    return fail(fallback);
-  }
-}
-
 export async function removeEvent(cubemeetId: string, code: string): Promise<ChangeEventsResult> {
   try {
     const { error } = await supabase.rpc("remove_cubemeet_event", {

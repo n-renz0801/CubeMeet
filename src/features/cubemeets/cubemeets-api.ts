@@ -365,6 +365,20 @@ export type OwnedCommunity = { id: string; name: string; memberCount: number };
 
 export type OwnedCommunitiesResult = { ok: true; items: OwnedCommunity[] } | { ok: false };
 
+// How many members a community has (requests do not count), or null.
+export async function fetchMemberCount(communityId: string): Promise<number | null> {
+  try {
+    const { count, error } = await supabase
+      .from("community_members")
+      .select("*", { count: "exact", head: true })
+      .eq("community_id", communityId)
+      .eq("status", "member");
+    return error ? null : count;
+  } catch {
+    return null;
+  }
+}
+
 // The communities the person owns (today only the owner may attach a Cubemeet), sorted by name,
 // with the number of members (pending requests do not count).
 export async function fetchOwnedCommunities(): Promise<OwnedCommunitiesResult> {

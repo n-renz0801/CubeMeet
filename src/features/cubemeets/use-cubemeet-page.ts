@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { CubemeetRole } from "./cubemeet-access";
-import { currentUserId, fetchCubemeet, type CubemeetRecord } from "./cubemeets-api";
+import {
+  currentUserId,
+  fetchCubemeet,
+  fetchMemberCount,
+  type CubemeetRecord,
+} from "./cubemeets-api";
 import { fetchEvents, type CubemeetEvent } from "./events-api";
 import { fetchMyEventCodes } from "./my-events-api";
 import { fetchOrganizers, type OrganizerPerson } from "./organizers-api";
+import { fetchOutcomes, type Outcomes } from "./outcomes";
+import { fetchParticipantsPage, type Participant } from "./participants-api";
 import { fetchRegistration, type Registration } from "./registration-api";
 import { fetchRounds, type Round } from "./rounds-api";
+import { countScrambles } from "./scrambles-api";
 
 // Everything the Cubemeet page shows. A part that could not be read is null; the page still opens
 // and that part offers to try again.
@@ -19,6 +27,14 @@ export type CubemeetPage = {
   rounds: Round[];
   // The events the signed-in person joined.
   myEventCodes: string[];
+  // The first few people who joined.
+  faces: Participant[];
+  // Members of its community.
+  memberCount: number | null;
+  // Organizers, until it is finished: how many scrambles each round has.
+  scrambles: Map<string, number> | null;
+  // Once it is finished: the winners, and my own results.
+  outcomes: Outcomes | null;
 };
 
 export type CubemeetPageState =
@@ -27,9 +43,9 @@ export type CubemeetPageState =
   | { kind: "notFound" }
   | ({ kind: "ready" } & CubemeetPage);
 
-async function loadPage(id: string): Promise<CubemeetPageState> {
+async function loadPage(id: string, manages: boolean): Promise<CubemeetPageState> {
   if (id === "") return { kind: "notFound" };
-  const [record, viewerId, people, registration, events, rounds, mine] = await Promise.all([
+  const [record, viewerId, people, registration, events, rounds, mine, faces] = await Promise.all([
     fetchCubemeet(id),
     currentUserId().catch(() => null),
     fetchOrganizers(id),
@@ -37,6 +53,7 @@ async function loadPage(id: string): Promise<CubemeetPageState> {
     fetchEvents(id),
     fetchRounds(id),
     fetchMyEventCodes(id),
+    fetchParticipantsPage(id, "", 0, 5),
   ]);
   if (!record.ok) return { kind: record.notFound ? "notFound" : "error" };
   // A draft has no page: it opens in the create flow.
@@ -46,6 +63,20 @@ async function loadPage(id: string): Promise<CubemeetPageState> {
   if (viewerId !== null && viewerId === record.cubemeet.creatorId) role = "creator";
   else if (people.ok && people.items.some((person) => person.id === viewerId)) role = "organizer";
 
+  const { status, community } = record.cubemeet;
+  const roundItems = rounds.ok ? rounds.items : [];
+  const myEventCodes = mine.ok ? mine.codes : [];
+  // The page of a live one shows none of these.
+  const [memberCount, scrambles, outcomes] = await Promise.all([
+    community && status !== "ongoing" ? fetchMemberCount(community.id) : null,
+    role !== "visitor" && (status === "upcoming" || (status === "ongoing" && manages))
+      ? countScrambles(roundItems.map((round) => round.id))
+      : null,
+    status === "concluded" && !manages && events.ok && rounds.ok
+      ? fetchOutcomes(events.items, roundItems, myEventCodes, viewerId)
+      : null,
+  ]);
+
   return {
     kind: "ready",
     cubemeet: record.cubemeet,
@@ -53,14 +84,18 @@ async function loadPage(id: string): Promise<CubemeetPageState> {
     organizers: people.ok ? people.items : null,
     registration: registration.ok ? registration.registration : null,
     events: events.ok ? events.items : null,
-    rounds: rounds.ok ? rounds.items : [],
-    myEventCodes: mine.ok ? mine.codes : [],
+    rounds: roundItems,
+    myEventCodes,
+    faces: faces.ok ? faces.items : [],
+    memberCount,
+    scrambles,
+    outcomes,
   };
 }
 
-// One load for the whole Cubemeet page. What is shown stays on screen until a newer copy arrives,
+// One load for the whole Cubemeet page, and for Manage (`manages`). What is shown stays on screen until a newer copy arrives,
 // and a failed re-read keeps the old copy (`outOfDate`).
-export function useCubemeetPage(id: string) {
+export function useCubemeetPage(id: string, manages = false) {
   // Always starts as loading: on the web the page is built without its id, and the first draw must
   // match that copy.
   const [state, setState] = useState<CubemeetPageState>({ kind: "loading" });
@@ -68,14 +103,14 @@ export function useCubemeetPage(id: string) {
   const [outOfDate, setOutOfDate] = useState(false);
 
   const refresh = useCallback(async () => {
-    const next = await loadPage(id).catch((): CubemeetPageState => ({ kind: "error" }));
+    const next = await loadPage(id, manages).catch((): CubemeetPageState => ({ kind: "error" }));
     setOutOfDate(next.kind === "error");
     setState((previous) => (next.kind === "error" && previous.kind === "ready" ? previous : next));
-  }, [id]);
+  }, [id, manages]);
 
   useEffect(() => {
     let active = true;
-    void loadPage(id)
+    void loadPage(id, manages)
       .catch((): CubemeetPageState => ({ kind: "error" }))
       .then((next) => {
         if (active) setState(next);
@@ -83,7 +118,7 @@ export function useCubemeetPage(id: string) {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, manages]);
 
   const retry = useCallback(() => {
     setState({ kind: "loading" });
@@ -91,4 +126,8 @@ export function useCubemeetPage(id: string) {
   }, [refresh]);
 
   return { state, outOfDate, refresh, retry };
+}
+
+export function cubemeetName(cubemeet: CubemeetRecord): string {
+  return cubemeet.name.trim() || "Untitled Cubemeet";
 }

@@ -59,7 +59,7 @@ const MARGIN = 12;
 const WIDEST = 440;
 
 // Phone keyboards may type curly apostrophes.
-function plainQuotes(text: string): string {
+export function plainQuotes(text: string): string {
   return text.trim().replace(/[\u2018\u2019]/g, "\u0027");
 }
 

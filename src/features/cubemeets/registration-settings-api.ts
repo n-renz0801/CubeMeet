@@ -10,7 +10,7 @@ export type SettingsResult = { ok: true } | { ok: false; message: string };
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
 const SAVE_FAILED_MESSAGE = "Couldn\u2019t save. Check your connection and try again.";
 const NOT_ALLOWED_MESSAGE = "You can no longer change these settings.";
-const CONCLUDED_MESSAGE = "This Cubemeet is concluded, so registration can\u2019t be changed.";
+const CONCLUDED_MESSAGE = "This Cubemeet is finished, so registration can\u2019t be changed.";
 const CAPACITY_MESSAGE = "Enter a limit of 1 or more.";
 
 function fail(message: string): SettingsResult {

@@ -23,12 +23,6 @@ export const ROUND_FORMATS: { code: RoundFormat; name: string }[] = [
 ];
 export const DEFAULT_FORMAT: RoundFormat = "ao5";
 
-export const ROUND_STATUSES: { code: RoundStatus; name: string }[] = [
-  { code: "upcoming", name: "Upcoming" },
-  { code: "ongoing", name: "Ongoing" },
-  { code: "completed", name: "Completed" },
-];
-
 // How many attempts count in each format.
 export const FORMAT_ATTEMPTS: Record<RoundFormat, number> = {
   ao5: 5,
@@ -46,10 +40,6 @@ export function hasAverage(code: RoundFormat): boolean {
 
 export function formatName(code: RoundFormat): string {
   return ROUND_FORMATS.find((item) => item.code === code)?.name ?? code;
-}
-
-export function statusName(code: RoundStatus): string {
-  return ROUND_STATUSES.find((item) => item.code === code)?.name ?? code;
 }
 
 // Who advances from a round to the next one (Phase 9). `value` is null for "all".
@@ -127,7 +117,7 @@ export function roundLock(round: Round, rounds: Round[], cubemeet: CubemeetStatu
   if (cubemeet === "draft" || cubemeet === "upcoming") {
     return "Rounds can start once the Cubemeet has started.";
   }
-  if (round.status !== "upcoming") return null;
+  if (cubemeet === "concluded" || round.status !== "upcoming") return null;
   const waitsFor = rounds.find(
     (item) =>
       item.eventCode === round.eventCode &&
@@ -135,26 +125,6 @@ export function roundLock(round: Round, rounds: Round[], cubemeet: CubemeetStatu
       item.status !== "completed",
   );
   return waitsFor ? "Round " + waitsFor.number + " must be finished first." : null;
-}
-
-// The statuses a round can have now, its own included.
-export function allowedStatuses(
-  round: Round,
-  rounds: Round[],
-  cubemeet: CubemeetStatus,
-): RoundStatus[] {
-  const locked = roundLock(round, rounds, cubemeet) !== null;
-  const nextStarted = rounds.some(
-    (item) =>
-      item.eventCode === round.eventCode &&
-      item.number > round.number &&
-      item.status !== "upcoming",
-  );
-  return ROUND_STATUSES.map((item) => item.code).filter((code) => {
-    if (code === round.status) return true;
-    if (code !== "completed" && nextStarted) return false;
-    return code === "upcoming" || !locked;
-  });
 }
 
 // The round of one event that people want now: the one being solved, else the next one that can
@@ -166,13 +136,6 @@ export function currentRound(rounds: Round[]): Round | null {
   if (next < 0) return rounds[rounds.length - 1] ?? null;
   const before = rounds[next - 1];
   return before === undefined || before.advancementConfirmed ? rounds[next] : before;
-}
-
-// "No rounds yet", or "2 rounds · Ongoing" (the rounds of ONE event).
-export function roundSummary(rounds: Round[], ended = false): string {
-  if (rounds.length === 0) return "No rounds yet";
-  const count = rounds.length === 1 ? "1 round" : rounds.length + " rounds";
-  return count + " \u00b7 " + (ended ? "Ended" : statusName(rounds[0].eventStatus));
 }
 
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";

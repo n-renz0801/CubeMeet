@@ -63,7 +63,7 @@ export function EventsSheet({
                         accessibilityLabel={event.name + (waiting ? ", waiting for you" : "")}
                         onPress={() => onSelect(event.code)}
                         className={
-                          "min-h-[58px] flex-row items-center gap-2.5 rounded-tile pl-3.5 pr-2 " +
+                          "min-h-[58px] flex-row items-center gap-2 rounded-tile pl-3.5 pr-1 " +
                           (on
                             ? "bg-primary active:bg-primary-pressed"
                             : part === "finished"
@@ -85,7 +85,7 @@ export function EventsSheet({
                         />
                         <Text
                           numberOfLines={2}
-                          maxFontSizeMultiplier={1.4}
+                          maxFontSizeMultiplier={1.1}
                           className={
                             "type-label-control flex-1 " + (on ? "text-on-primary" : "text-ink")
                           }

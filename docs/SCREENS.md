@@ -2,7 +2,7 @@
 
 The whole app was redesigned in Figma and finalized by the owner on 27 Dec 2026. This file is the bridge between those pictures and the code. The look is called "Arena".
 
-**Designed, not built.** The app still runs the older "Scoreboard" screens. The look is in the code (colors, fonts, text styles, corners, icons, logo); and so is the live page (4.1 to 4.18, 4.42 to 4.52). What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
+**Designed, not built.** The app still runs the older "Scoreboard" screens. The look is in the code (colors, fonts, text styles, corners, icons, logo); and so are the Cubemeet page (3.9 to 3.15, 3.17, 3.18, all of page 4) and running it (5.1 to 5.7). What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
 
 Figma: [CubeMeet redesign](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN), the pages whose name starts with "Final". Start at [Start here](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-16373). All older pages are history: never build from them and never change them.
 
@@ -121,14 +121,14 @@ Code: all new. The bell comes from `bell-button.tsx`; the list rows are shared w
 | 3.4 to 3.6 | Empty, search, no match | Search covers name and place, all three lists at once | same |
 | 3.7 | Your drafts | Opens a draft where it was left; delete is here | `your-drafts-screen` |
 | 3.8 | Without an account | Name, place and time only. No Mine | `log-in-prompt` |
-| 3.9 | Before you join | The ticket "Count me in" | `cubemeet-screen`, `registration-card`, `register-action` |
+| 3.9 | Before you join | The ticket "Count me in" | `meet-page`, `register-action`, `event-tile`, `faces` |
 | 3.10 | Pick your events | None is fine: "or none to come and watch" | `event-picker-sheet` |
 | 3.11, 3.12 | You are going, change events | Withdraw is in the same sheet | `use-registration`, `my-events-api` |
 | 3.13 | Withdraw | Asks first | `confirm-dialog` |
 | 3.14, 3.15 | Full, closed | The ticket says why | `registration-api` |
 | 3.16 | One, without an account | No people, no numbers, no host. "Count me in" asks to log in and comes back here | `use-require-session` |
-| 3.17 | A finished one | Winners, your results, who went. Read only | `podium-card`, `result-line` |
-| 3.18 | Details of a live one | Behind the "i". Description, time, place or link, organizers | `details-card`, `hosts-card` |
+| 3.17 | A finished one | Winners, your results, who went. Read only | `meet-page`, `outcomes.ts`; its rounds in `live/live-cubemeet` |
+| 3.18 | Details of a live one | Behind the "i". Description, time, place or link, organizers | `details-sheet` |
 
 There are no filter pills, status chips or cover pictures any more.
 
@@ -189,13 +189,13 @@ The Scrambles button: organizers get all scrambles of a started round. People wh
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 5.1 | The page, organizers | Events with rounds and the number of scrambles ready. People see it without the gear and "Start Cubemeet" | `cubemeet-screen` |
-| 5.2 | Start it? | "Rounds can begin once it has started." | `start_cubemeet` |
-| 5.3 | Manage, before | Behind the gear. Tiles: People, Registration (switch), Scrambles. Then Organizers, Hand over, Delete | new, from `cubemeet-screen` |
+| 5.1 | The page, organizers | Events with rounds and the number of scrambles ready. People see it without the gear and "Start Cubemeet" | `meet-page` |
+| 5.2 | Start it? | "Rounds can begin once it has started." | `meet-page`, `start_cubemeet` |
+| 5.3 | Manage, before | Behind the gear. Tiles: People, Registration (switch), Scrambles. Then Organizers, Hand over, Delete | `manage-screen` |
 | 5.4 | Manage, live | The same, with "Finish Cubemeet" above the list | same |
 | 5.5 | Edit | Behind the pencil. The fields of 6.1 | `edit-cubemeet-form` |
-| 5.6 | Finish it? | Creator only. "It can't be reopened." | `conclude_cubemeet` |
-| 5.7 | Delete it? | Creator only. Always asks for the name, before, live and finished | `delete_cubemeet` |
+| 5.6 | Finish it? | Creator only. "It can't be reopened." | `manage-screen`, `conclude_cubemeet` |
+| 5.7 | Delete it? | Creator only. Always asks for the name, before, live and finished | `delete-cubemeet-sheet`, `delete_cubemeet` |
 | 5.8 to 5.10 | People | Search, a person's events, take out of an event, remove | `participants-screen`, `participant-removal-sheet` |
 | 5.11, 5.12 | Registration | Open, limit, close by itself | `registration-settings-screen` |
 | 5.13, 5.14 | Organizers | The creator adds and removes | `organizers-screen`, `add-organizer-sheet` |

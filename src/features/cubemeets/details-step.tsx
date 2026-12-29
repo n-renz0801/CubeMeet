@@ -15,8 +15,8 @@ import { locationDetail } from "./location-detail";
 import { formatLocation, LocationSheet } from "./location-sheet";
 import { useOwnedCommunities, type CubemeetForm } from "./use-cubemeet-form";
 
-const NAME_MAX = 100;
-const TEXT_MAX = 500;
+export const NAME_MAX = 100;
+export const TEXT_MAX = 500;
 
 // A row that opens a sheet and then shows the chosen value.
 function PickRow({

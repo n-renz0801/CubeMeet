@@ -39,8 +39,9 @@ New:
 - `Page`: the frame, instead of `Screen`. Give it a `stage` (a `Stage`) or a `toolbar` (a white page), and `tab` where the floating pill stands. `dock` floats a row or button over the end of the list.
 - `Toolbar`: back or close, title, buttons. `on="stage"` on cobalt. `RoundButton`: main, soft, danger, glass; 56 beside a main button, `open` while its menu shows.
 - `TabPill`: only the drawing, `current` and `onSelect`. The app still has its three old tabs.
-- `ListRow`: a row on the white page, without a card: icon or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
+- `ListRow`: a row on the white page, without a card: icon, `symbol` (an event) or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
 - `Menu`: the small menu under the three dots, `items` with `danger`. Give it to `Sheet` as `menu`.
+- For a Cubemeet, in `src/features/cubemeets`: `EventTiles` (3.10), `Faces` (a stack of pictures), `when-text.ts` (every date on the new pages), `MeetName` and `MeetTitle` in `live/live-header` (the stage with the cube). `CommunitySquare` is in `src/features/communities`.
 - `Note`: one line, quiet or a problem. `Spinner`. `LoadingRows`. `NotAvailable`.
 
 Restyled:

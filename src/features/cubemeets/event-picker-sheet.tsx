@@ -1,142 +1,190 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { AccessibilityInfo, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { Card, rowDivider } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormError } from "@/components/ui/form-error";
+import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
-import { colors } from "@/theme/colors";
 
-import { EventIcon } from "./event-icon";
+import { EventTile, EventTiles } from "./event-tile";
 import type { CubemeetEvent } from "./events-api";
-import type { SaveEventsError } from "./my-events-api";
+import { saveMyEvents } from "./my-events-api";
+import {
+  eventsLocked,
+  registerForCubemeet,
+  withdrawFromCubemeet,
+  type Registration,
+} from "./registration-api";
 
-// Picking my events, when registering and when changing them later (Phase 7 slice 7c). Picking none
-// is allowed. Dropping an event asks in a dialog first. The selection starts from
-// `initialCodes` when the sheet is mounted, so mount it each time it opens. A failed save keeps the
-// selection and shows the reason.
+// Your events: picked while joining, and changed later. Picking none is fine. Someone who is in can
+// also withdraw here. It starts from what is saved when it is mounted, so mount it each time it opens.
 export function EventPickerSheet({
-  mode,
+  cubemeetId,
+  registration,
   events,
-  initialCodes,
+  myCodes,
+  live,
   onClose,
-  onSubmit,
+  onChanged,
 }: {
-  mode: "register" | "change";
+  cubemeetId: string;
+  registration: Registration;
   events: CubemeetEvent[];
-  initialCodes: string[];
+  myCodes: string[];
+  // Dropping an event can delete times then, so it asks first.
+  live: boolean;
   onClose: () => void;
-  onSubmit: (codes: string[]) => Promise<SaveEventsError>;
+  // Reads the page again.
+  onChanged: () => Promise<void>;
 }) {
-  const [selected, setSelected] = useState<string[]>(initialCodes);
+  const joining = !registration.isRegistered;
+  const locked = !joining && eventsLocked(registration);
+  const [initial] = useState(() => (joining ? [] : myCodes));
+  const [selected, setSelected] = useState<string[]>(initial);
   const [busy, setBusy] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const chosen = events.filter((event) => selected.includes(event.code)).map((event) => event.code);
   const dropped = events.filter(
-    (event) => initialCodes.includes(event.code) && !selected.includes(event.code),
+    (event) => initial.includes(event.code) && !selected.includes(event.code),
   );
-  const added = chosen.filter((code) => !initialCodes.includes(code));
-  const unchanged = added.length === 0 && dropped.length === 0;
+  const changed = dropped.length > 0 || chosen.some((code) => !initial.includes(code));
 
-  function toggle(event: CubemeetEvent) {
-    if (busy || event.isEnded) return;
-    setErrorText(null);
-    setSelected((previous) =>
-      previous.includes(event.code)
-        ? previous.filter((item) => item !== event.code)
-        : [...previous, event.code],
+  function toggle(code: string) {
+    if (busy) return;
+    setProblem(null);
+    setSelected((old) =>
+      old.includes(code) ? old.filter((item) => item !== code) : [...old, code],
     );
   }
 
-  function submit() {
-    if (busy) return;
-    setErrorText(null);
-    setBusy(true);
-    void onSubmit(chosen).then((message) => {
-      setBusy(false);
-      if (message === null) {
-        onClose();
-        return;
-      }
-      setErrorText(message);
-    });
+  // The reason it failed, or null.
+  async function send(): Promise<string | null> {
+    if (!joining) {
+      const message = await saveMyEvents(cubemeetId, chosen);
+      await onChanged();
+      return message;
+    }
+    const result = await registerForCubemeet(cubemeetId, chosen);
+    if (result.ok) AccessibilityInfo.announceForAccessibility("You\u2019re in");
+    if (result.ok || result.stale) await onChanged();
+    return result.ok ? null : result.message;
   }
 
-  const drop = useConfirmAction<true>(
-    () =>
-      onSubmit(chosen).then((message) => ({ ok: message === null, message: message ?? undefined })),
-    onClose,
+  async function submit() {
+    setProblem(null);
+    setBusy(true);
+    const message = await send();
+    setBusy(false);
+    if (message === null) onClose();
+    else setProblem(message);
+  }
+
+  const drop = useConfirmAction<true>(async () => {
+    const message = await send();
+    return { ok: message === null, message: message ?? undefined };
+  }, onClose);
+
+  const withdraw = useConfirmAction<true>(
+    async () => {
+      const result = await withdrawFromCubemeet(cubemeetId);
+      if (!result.ok && result.stale) await onChanged();
+      return result;
+    },
+    () => {
+      AccessibilityInfo.announceForAccessibility("You withdrew from this Cubemeet");
+      onClose();
+      void onChanged();
+    },
   );
 
-  let confirmLabel = "Save events";
-  if (mode === "register") {
-    confirmLabel =
-      chosen.length === 0
-        ? "Register without events"
-        : "Register for " + chosen.length + (chosen.length === 1 ? " event" : " events");
-  }
+  const canSave = !locked && events.length > 0;
 
   return (
     <Sheet
       visible
-      title={mode === "register" ? "Choose your events" : "Change events"}
+      title="Your events"
       onClose={() => {
         if (!busy) onClose();
       }}
       footer={
-        <View className="gap-2">
-          {errorText ? <FormError message={errorText} /> : null}
-          <Button
-            label={confirmLabel}
-            loading={busy}
-            disabled={mode === "change" && unchanged}
-            onPress={() => (dropped.length > 0 ? drop.ask(true) : submit())}
-          />
+        <View className="gap-2.5">
+          {problem ? <Note kind="problem" text={problem} /> : null}
+          {joining ? (
+            <Button
+              label={"Count me in" + (chosen.length > 0 ? " for " + chosen.length : "")}
+              loading={busy}
+              onPress={() => void submit()}
+            />
+          ) : (
+            <>
+              {canSave ? (
+                <Button
+                  label="Save"
+                  loading={busy}
+                  disabled={!changed}
+                  onPress={() => (live && dropped.length > 0 ? drop.ask(true) : void submit())}
+                />
+              ) : null}
+              <Button
+                label="Withdraw"
+                variant="danger"
+                large
+                disabled={busy}
+                onPress={() => withdraw.ask(true)}
+              />
+            </>
+          )}
         </View>
       }
     >
-      <Card>
-        {events.map((event, index) => {
-          const checked = selected.includes(event.code);
-          return (
-            <Pressable
-              key={event.code}
-              accessibilityRole="checkbox"
-              accessibilityLabel={event.name + (event.isEnded ? ", ended" : "")}
-              accessibilityState={{ checked, disabled: busy || event.isEnded }}
-              onPress={() => toggle(event)}
-              className={
-                "min-h-[56px] flex-row items-center gap-3 px-4 py-2 active:bg-ink/5" +
-                rowDivider(index === 0)
-              }
-            >
-              <EventIcon code={event.code} hidden />
-              <Text className="flex-1 font-body-medium text-base text-ink">{event.name}</Text>
-              {event.isEnded ? <Text className="font-body text-sm text-muted">Ended</Text> : null}
-              <Ionicons
-                name={checked ? "checkbox" : "square-outline"}
-                size={24}
-                color={checked && !event.isEnded ? colors.primary : colors.faint}
+      <View className="gap-4">
+        {joining ? (
+          <Text className="type-body-regular text-muted">
+            {"Pick what you\u2019ll solve, or none to come and watch."}
+          </Text>
+        ) : null}
+        {locked ? (
+          <Note icon="lock" text={"Registration is closed, so your events can\u2019t change."} />
+        ) : null}
+        {events.length === 0 ? (
+          <Text className="type-body-regular text-muted">There are no events yet.</Text>
+        ) : (
+          <EventTiles>
+            {events.map((event) => (
+              <EventTile
+                key={event.code}
+                event={event}
+                picks
+                on={selected.includes(event.code)}
+                disabled={locked || event.isEnded}
+                onPress={() => toggle(event.code)}
               />
-            </Pressable>
-          );
-        })}
-      </Card>
+            ))}
+          </EventTiles>
+        )}
+      </View>
+      <ConfirmDialog
+        {...withdraw.dialog}
+        title="Withdraw from this Cubemeet?"
+        message={
+          live ? "Your times here are deleted for good." : "Your place opens up for someone else."
+        }
+        confirmLabel="Withdraw"
+        cancelLabel="Stay"
+      />
       <ConfirmDialog
         {...drop.dialog}
         title={dropped.length === 1 ? "Drop " + dropped[0].name + "?" : "Drop these events?"}
         message={
-          (dropped.length === 1
-            ? ""
-            : "You\u2019ll drop " + dropped.map((event) => event.name).join(", ") + ". ") +
-          "Any round assignments and solves there will be permanently deleted."
+          dropped.length === 1
+            ? "Your times in it are deleted for good."
+            : "Your times in " +
+              dropped.map((event) => event.name).join(", ") +
+              " are deleted for good."
         }
-        confirmLabel="Drop and save"
-        cancelLabel="Keep editing"
+        confirmLabel="Drop"
       />
     </Sheet>
   );

@@ -40,6 +40,19 @@ export async function fetchScrambles(
   }
 }
 
+// How many scrambles each round has, spares included. Null when one could not be read.
+export async function countScrambles(roundIds: string[]): Promise<Map<string, number> | null> {
+  try {
+    const lists = await Promise.all(
+      roundIds.map((id) => supabase.rpc("list_round_scrambles", { p_round_id: id })),
+    );
+    if (lists.some((list) => list.error || !list.data)) return null;
+    return new Map(roundIds.map((id, index) => [id, lists[index].data?.length ?? 0]));
+  } catch {
+    return null;
+  }
+}
+
 export type ScrambleResult =
   | { ok: true }
   // `noSpare`: there is nothing left to put in its place. `noScramble`: that attempt has none.

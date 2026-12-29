@@ -32,6 +32,7 @@ export function SectionHeading({
   right,
 }: SectionHeadingProps) {
   const spoken = count === undefined ? title : title + ", " + count;
+  const alone = count === undefined && !onPress;
   const heading = (
     <>
       {icon ? <AnyIcon name={icon} size={20} color={colors.ink} /> : null}
@@ -39,7 +40,9 @@ export function SectionHeading({
         accessibilityRole={onPress ? undefined : "header"}
         accessibilityLabel={spoken}
         numberOfLines={2}
-        className="type-heading-section shrink text-ink"
+        // Alone it takes the whole line: Android measures the tight letters a little too narrow and
+        // would drop the last word.
+        className={"type-heading-section text-ink " + (alone ? "flex-1" : "shrink")}
       >
         {title}
       </Text>
@@ -72,7 +75,7 @@ export function SectionHeading({
         ) : (
           heading
         )}
-        <View className="flex-1" />
+        {alone ? null : <View className="flex-1" />}
         {action ? (
           <Pressable
             accessibilityRole="button"

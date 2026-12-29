@@ -11,6 +11,8 @@ type ListRowProps = {
   // At the left: one of our icons, or a picture 44 wide (an Avatar).
   icon?: IconName;
   picture?: ReactNode;
+  // Or a drawing as wide as an icon (an event).
+  symbol?: ReactNode;
   // Under the detail (the events of a person).
   below?: ReactNode;
   // A word at the right: a tag ("Owner") or the value behind the row ("Open").
@@ -38,6 +40,7 @@ export function ListRow({
   detail,
   icon,
   picture,
+  symbol,
   below,
   value,
   right,
@@ -52,7 +55,9 @@ export function ListRow({
   const danger = tone === "danger";
   const isSwitch = on !== undefined;
   const hasRight = right !== undefined && right !== null;
-  const lineStart = icon ? 42 : picture ? 58 : 0;
+  // A short title ("Date") keeps its place beside a long value; a short value (a time) keeps its own.
+  const longValue = value !== undefined && value.length > 10;
+  const lineStart = icon || symbol ? 42 : picture ? 58 : 0;
 
   const main = (
     <>
@@ -61,8 +66,12 @@ export function ListRow({
           <Icon name={icon} size={24} color={danger ? colors.error : colors.primary} />
         </View>
       ) : null}
+      {symbol ? <View className="w-7 items-center">{symbol}</View> : null}
       {picture}
-      <View className="flex-1 gap-0.5">
+      <View
+        className={"gap-0.5 " + (longValue ? "grow" : "flex-1")}
+        style={longValue && { maxWidth: "60%" }}
+      >
         <Text
           numberOfLines={2}
           className={"type-body-name " + (danger ? "text-error" : "text-ink")}
@@ -72,7 +81,14 @@ export function ListRow({
         {detail ? <Text className="type-body-small text-muted">{detail}</Text> : null}
         {below}
       </View>
-      {value ? <Text className="type-label-control text-muted">{value}</Text> : null}
+      {value ? (
+        <Text
+          numberOfLines={1}
+          className={"type-label-control text-muted" + (longValue ? " shrink" : "")}
+        >
+          {value}
+        </Text>
+      ) : null}
       {isSwitch ? <SwitchTrack on={on} locked={disabled} /> : null}
       {onPress && arrow && !isSwitch && !hasRight ? (
         <Icon name="next" size={17} color={danger ? colors.error : colors.primary} />

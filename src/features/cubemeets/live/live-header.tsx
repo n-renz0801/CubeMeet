@@ -7,25 +7,27 @@ import { Title } from "@/components/ui/title";
 import { TABULAR } from "@/theme/tabular";
 import { colors } from "@/theme/colors";
 
-import type { LocationValue } from "../location-sheet";
+import type { CubemeetRecord } from "../cubemeets-api";
+import { formatLocation, type LocationValue } from "../location-sheet";
+import { lastDay, shortWhen } from "../when-text";
 
 const CUBE = require("@/../assets/images/cube.png");
-const CUBE_SIZE = 208;
 
 // The cube right of the name. On a phone it runs a little off the edge of the stage, on a small one
-// a little more, to stay clear of the name.
-export function StageCube({ top }: { top: number }) {
+// a little more, to stay clear of the name. `small`: on Manage, where the sheet covers its foot.
+export function StageCube({ top, small = false }: { top: number; small?: boolean }) {
   const { width } = useWindowDimensions();
+  const size = small ? 176 : 208;
   return (
     <Image
       source={CUBE}
       contentFit="contain"
       style={{
         position: "absolute",
-        right: -34 - Math.min(24, Math.max(0, 390 - width)),
-        top: top + 26,
-        width: CUBE_SIZE,
-        height: CUBE_SIZE,
+        right: (small ? -8 : -34) - Math.min(24, Math.max(0, 390 - width)),
+        top: top + (small ? 38 : 26),
+        width: size,
+        height: size,
       }}
     />
   );
@@ -107,27 +109,92 @@ function liveLine(location: LocationValue): string {
   return address === "" ? "Live" : "Live in " + address;
 }
 
+function MeetName({ name }: { name: string }) {
+  return (
+    <View className="max-w-[230px]">
+      <Title
+        // A long name takes the smaller letters, so it stays next to the cube.
+        kind={name.length > 34 ? "stage-small" : "stage"}
+        numberOfLines={4}
+        maxFontSizeMultiplier={1.15}
+        className="text-on-primary"
+      >
+        {name}
+      </Title>
+    </View>
+  );
+}
+
 // The name of the Cubemeet, beside the cube, and where it is live.
 export function LiveTitle({ name, location }: { name: string; location: LocationValue }) {
   return (
     <View className="gap-3 px-5 pt-[26px]">
-      <View className="max-w-[250px]">
-        <Title
-          // A long name takes the smaller letters, so it stays next to the cube.
-          kind={name.length > 34 ? "stage-small" : "stage"}
-          numberOfLines={4}
-          maxFontSizeMultiplier={1.15}
-          className="text-on-primary"
-        >
-          {name}
-        </Title>
-      </View>
+      <MeetName name={name} />
       <View className="max-w-[250px] flex-row items-center gap-2">
         <View className="h-2.5 w-2.5 rounded-[3px] bg-live" />
         <Text numberOfLines={2} className="type-label-control shrink text-on-primary">
           {liveLine(location)}
         </Text>
       </View>
+    </View>
+  );
+}
+
+// "Estancia Mall, Pasig", or null without a place.
+function placeLine(location: LocationValue): string | null {
+  if (location.type === "none") return null;
+  const parts = [location.venue.trim(), location.address.trim()].filter(Boolean);
+  if (location.type === "physical" && parts.length > 0) return parts.join(", ");
+  return formatLocation(location);
+}
+
+// Before the start and after the end: the name, when and where. A tap on those lines opens the details.
+export function MeetTitle({
+  name,
+  cubemeet,
+  tight = false,
+  onDetails,
+}: {
+  name: string;
+  cubemeet: CubemeetRecord;
+  // Something else follows on the stage.
+  tight?: boolean;
+  onDetails: () => void;
+}) {
+  const { dates, location, status } = cubemeet;
+  const day = lastDay(dates);
+  const lines: { icon: IconName; text: string | null }[] = [
+    status === "concluded"
+      ? { icon: "check", text: day ? "Finished " + day : "Finished" }
+      : { icon: "meets", text: shortWhen(dates, location) },
+    {
+      icon: location.type === "online" ? "link" : "pin",
+      text: placeLine(location),
+    },
+  ];
+  const shown = lines.filter((line) => line.text !== null);
+  return (
+    <View className={"gap-3 px-5 pt-[26px]" + (tight ? "" : " pb-7")}>
+      <MeetName name={name} />
+      {shown.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={shown.map((line) => line.text).join(", ")}
+          accessibilityHint="Opens the details"
+          onPress={onDetails}
+          hitSlop={8}
+          className="max-w-[250px] gap-3 self-start active:opacity-70"
+        >
+          {shown.map((line) => (
+            <View key={line.icon} className="flex-row items-center gap-2">
+              <Icon name={line.icon} size={18} color={colors.onPrimary} />
+              <Text numberOfLines={2} className="type-label-control shrink text-on-primary">
+                {line.text}
+              </Text>
+            </View>
+          ))}
+        </Pressable>
+      ) : null}
     </View>
   );
 }

@@ -125,7 +125,7 @@ function SavedCubemeet({ cubemeetId }: { cubemeetId: string }) {
           title={state.kind === "notEditable" ? "Can\u2019t edit this Cubemeet" : "Draft not found"}
           line={
             state.kind === "notEditable"
-              ? "Only the creator and the organizers can edit a Cubemeet that is Upcoming or Ongoing."
+              ? "Only the creator and the organizers can edit a Cubemeet, until it is finished."
               : "This draft may have been deleted. Go back to your Cubemeets."
           }
         >
