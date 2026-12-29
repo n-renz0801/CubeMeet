@@ -12,6 +12,15 @@ import { LiveCubemeet } from "./live/live-cubemeet";
 import { MeetPage } from "./meet-page";
 import { useCubemeetPage } from "./use-cubemeet-page";
 
+// Until it is known whether someone is logged in.
+export function MeetLoading() {
+  return (
+    <Page toolbar={<Toolbar onBack={() => goBackOr("/")} />}>
+      <LoadingRows label="Loading this Cubemeet" />
+    </Page>
+  );
+}
+
 // The page of a Cubemeet (route `/cubemeet?id=`). While it is live the rounds are the page
 // (`LiveCubemeet`); before and after it says what it is, who is in it and who won (`MeetPage`). With
 // `eventCode` the rounds of that event open, also before the start and after the end.

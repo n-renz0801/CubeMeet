@@ -33,7 +33,16 @@ export function StageCube({ top, small = false }: { top: number; small?: boolean
   );
 }
 
-function PillButton({
+// The glass pill at the right of the stage, for two or three PillButtons.
+export function GlassPill({ children }: { children: ReactNode }) {
+  return (
+    <View className="h-[46px] flex-row items-center rounded-full border border-on-primary/20 bg-on-primary/15 px-[3px]">
+      {children}
+    </View>
+  );
+}
+
+export function PillButton({
   icon,
   size,
   label,
@@ -63,7 +72,7 @@ function PillButton({
   );
 }
 
-// The glass pill at the right of the stage: how many people joined, the details, and for organizers
+// The pill of a Cubemeet: how many people joined, the details, and for organizers
 // everything they can change.
 export function HeaderPill({
   people,
@@ -77,7 +86,7 @@ export function HeaderPill({
   onManage?: () => void;
 }) {
   return (
-    <View className="h-[46px] flex-row items-center rounded-full border border-on-primary/20 bg-on-primary/15 px-[3px]">
+    <GlassPill>
       <PillButton
         icon="people"
         size={25}
@@ -96,7 +105,7 @@ export function HeaderPill({
       </PillButton>
       <PillButton icon="info" size={22} label="Details" onPress={onDetails} />
       {onManage ? <PillButton icon="gear" size={25} label="Manage" onPress={onManage} /> : null}
-    </View>
+    </GlassPill>
   );
 }
 
@@ -148,7 +157,8 @@ export function placeLine(location: LocationValue): string | null {
   return formatLocation(location);
 }
 
-// Before the start and after the end: the name, when and where. A tap on those lines opens the details.
+// Before the start and after the end: the name, when and where. A tap on those lines opens the details,
+// when there are any (not without an account).
 export function MeetTitle({
   name,
   cubemeet,
@@ -156,10 +166,10 @@ export function MeetTitle({
   onDetails,
 }: {
   name: string;
-  cubemeet: CubemeetRecord;
+  cubemeet: Pick<CubemeetRecord, "dates" | "location" | "status">;
   // Something else follows on the stage.
   tight?: boolean;
-  onDetails: () => void;
+  onDetails?: () => void;
 }) {
   const { dates, location, status } = cubemeet;
   const day = lastDay(dates);
@@ -173,10 +183,18 @@ export function MeetTitle({
     },
   ];
   const shown = lines.filter((line) => line.text !== null);
+  const drawn = shown.map((line) => (
+    <View key={line.icon} className="flex-row items-center gap-2">
+      <Icon name={line.icon} size={18} color={colors.onPrimary} />
+      <Text numberOfLines={2} className="type-label-control shrink text-on-primary">
+        {line.text}
+      </Text>
+    </View>
+  ));
   return (
     <View className={"gap-3 px-5 pt-[26px]" + (tight ? "" : " pb-7")}>
       <MeetName name={name} />
-      {shown.length > 0 ? (
+      {shown.length === 0 ? null : onDetails ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={shown.map((line) => line.text).join(", ")}
@@ -185,16 +203,11 @@ export function MeetTitle({
           hitSlop={8}
           className="max-w-[250px] gap-3 self-start active:opacity-70"
         >
-          {shown.map((line) => (
-            <View key={line.icon} className="flex-row items-center gap-2">
-              <Icon name={line.icon} size={18} color={colors.onPrimary} />
-              <Text numberOfLines={2} className="type-label-control shrink text-on-primary">
-                {line.text}
-              </Text>
-            </View>
-          ))}
+          {drawn}
         </Pressable>
-      ) : null}
+      ) : (
+        <View className="max-w-[250px] gap-3">{drawn}</View>
+      )}
     </View>
   );
 }

@@ -115,18 +115,18 @@ Code: all new. The bell comes from `bell-button.tsx`; the list rows are shared w
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 3.1 | Coming up | Live ones first, then by month. Plus joins and opens 3.10, the check means you are in | `cubemeets-screen`, `meet-card` |
+| 3.1 | Coming up | The first live one stands on the stage, then a row each with its day and month. Plus joins and opens 3.10, the check means you are in | `cubemeets-screen`, `meet-row`, `use-join` |
 | 3.2 | Mine | Joined, organizing or created. Drafts row on top when there are any | `list_cubemeets` with `p_mine` |
 | 3.3 | Finished | Newest first | same |
-| 3.4 to 3.6 | Empty, search, no match | Search covers name and place, all three lists at once | same |
+| 3.4 to 3.6 | Empty, search, no match | Search covers name and place, all three lists at once | `search-screen` (`/cubemeet-search`) |
 | 3.7 | Your drafts | Opens a draft where it was left; delete is here | `your-drafts-screen` |
-| 3.8 | Without an account | Name, place and time only. No Mine | `log-in-prompt` |
+| 3.8 | Without an account | Name, place, date and events only. No Mine | the same screens, `list_public_cubemeets` |
 | 3.9 | Before you join | The ticket "Count me in" | `meet-page`, `register-action`, `event-tile`, `faces` |
 | 3.10 | Pick your events | None is fine: "or none to come and watch" | `event-picker-sheet` |
 | 3.11, 3.12 | You are going, change events | Withdraw is in the same sheet | `use-registration`, `my-events-api` |
 | 3.13 | Withdraw | Asks first | `confirm-dialog` |
 | 3.14, 3.15 | Full, closed | The ticket says why | `registration-api` |
-| 3.16 | One, without an account | No people, no numbers, no host. "Count me in" asks to log in and comes back here | `use-require-session` |
+| 3.16 | One, without an account | No people, no numbers, no host. "Count me in" asks to log in and comes back here | `visitor-meet-screen` |
 | 3.17 | A finished one | Winners, your results, who went. Read only | `meet-page`, `outcomes.ts`; its rounds in `live/live-cubemeet` |
 | 3.18 | Details of a live one | Behind the "i". Description, time, place or link, organizers | `details-sheet` |
 
@@ -298,10 +298,10 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D6 (built) | A latecomer opens a finished Round 1 again if the next round has not started | 3.10 | trigger `cubemeet_registration_round_one` |
 | D7 (built) | Know that the list no longer fits after a changed result, and remember "Keep" | 4.17 | `list_advancement_changes`; Keep is `keep_advancement`, Swap is `confirm_advancement` |
 | D8 (built) | PR and crown marks for the round on screen | 4.2 | `list_round_records` |
-| D9 | Visitors can read published Cubemeets: name, dates, place, description, events, live round, whether joining is open. Never people, numbers, organizers, times or the meeting link | 2.11, 3.8, 3.16 | new read functions for `anon`; the tables stay closed |
+| D9 (built) | Visitors can read published Cubemeets: name, dates, place, description, events, live round, whether joining is open. Never people, numbers, organizers, times or the meeting link | 2.11, 3.8, 3.16 | `list_public_cubemeets`, `get_public_cubemeet`, for `anon` only; the tables stay closed |
 | D10 | Home: what is on the stage, Waiting for you, Lately, people you have cubed with | page 2 | new read functions |
 | D11 | Results of a person with the place in each round | 8.2 | new read function next to `list_concluded_results` |
-| D12 | Search also finds the place | 3.6 | `list_cubemeets` |
+| D12 (built) | Search also finds the place | 3.6 | `list_cubemeets` |
 | D13 (built) | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |
 | D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (today it deletes them) |
 

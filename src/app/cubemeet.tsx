@@ -1,20 +1,29 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { CubemeetScreen } from "@/features/cubemeets/cubemeet-screen";
+import { useSession } from "@/features/auth/auth-provider";
+import { CubemeetScreen, MeetLoading } from "@/features/cubemeets/cubemeet-screen";
+import { VisitorMeetScreen } from "@/features/cubemeets/visitor-meet-screen";
 
 type Params = { id?: string; created?: string; event?: string; round?: string };
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : null);
 
 // The page of one Cubemeet. Its id is in `?id=`; `?created=1` comes from the create flow. `?event=` and
-// `?round=` open the rounds of one event. The key makes another Cubemeet or event a fresh screen.
+// `?round=` open the rounds of one event. The key makes another Cubemeet, event or
+// account a fresh screen. Without an account it is a page of its own, without people.
 export default function CubemeetRoute() {
   const { id, created, event, round } = useLocalSearchParams<Params>();
+  const { session, isLoading } = useSession();
   const cubemeetId = text(id) ?? "";
+
+  if (isLoading) return <MeetLoading />;
+  if (session === null) {
+    return <VisitorMeetScreen key={cubemeetId} cubemeetId={cubemeetId} />;
+  }
 
   return (
     <CubemeetScreen
-      key={[cubemeetId, text(event), text(round)].join(":")}
+      key={[session.user.id, cubemeetId, text(event), text(round)].join(":")}
       cubemeetId={cubemeetId}
       justCreated={created === "1"}
       eventCode={text(event)}

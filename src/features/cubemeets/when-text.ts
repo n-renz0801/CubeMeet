@@ -148,6 +148,32 @@ export function lastDay(dates: DatesValue): string | null {
   return day ? dayMonth(day) + yearOf(day) : null;
 }
 
+// The day a row of the list stands for: the first day, and the last one once it is finished.
+export function listDay(
+  dates: DatesValue,
+  online: boolean,
+  finished: boolean,
+): { day: string; month: string; year: string | null; spoken: string } | null {
+  const { start, end } = whenOf(dates, online);
+  const date = finished ? (end ?? start) : (start ?? end);
+  if (!date) return null;
+  return {
+    day: String(date.d),
+    month: MONTHS[date.m - 1].slice(0, 3),
+    year: yearOf(date).trim() || null,
+    spoken: dayText(date),
+  };
+}
+
+// "Changed today", "Changed 12 Dec": when a draft was last saved.
+export function changedText(iso: string): string {
+  const local = new Date(iso);
+  const day = { y: local.getFullYear(), m: local.getMonth() + 1, d: local.getDate() };
+  const now = new Date();
+  const today = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  return "Changed " + (same(day, today) ? "today" : dayMonth(day) + yearOf(day));
+}
+
 // "Fri 30 Jan", the day of a moment on this phone.
 export function dayOf(iso: string): string {
   const local = new Date(iso);

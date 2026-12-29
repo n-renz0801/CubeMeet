@@ -3,14 +3,14 @@ import { useCallback, useState } from "react";
 
 import { supabase } from "@/lib/supabase";
 
-import { savedText } from "./date-labels";
+import { changedText } from "./when-text";
 
 // A Cubemeet the person has started and not made live.
 export type Draft = {
   id: string;
   // Empty when it has no name yet.
   name: string;
-  // Relative text for the last save, for example "2m ago".
+  // "Changed today", "Changed 12 Dec".
   savedLabel: string;
 };
 
@@ -34,13 +34,12 @@ async function fetchMyDrafts(): Promise<DraftsState> {
       .eq("status", "draft")
       .order("updated_at", { ascending: false });
     if (error || !data) return { kind: "error" };
-    const now = Date.now();
     return {
       kind: "ready",
       items: data.map((row) => ({
         id: row.id,
         name: row.name,
-        savedLabel: savedText(row.updated_at, now),
+        savedLabel: changedText(row.updated_at),
       })),
     };
   } catch {

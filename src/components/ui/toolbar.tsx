@@ -6,6 +6,8 @@ import { RoundButton } from "@/components/ui/round-button";
 
 type ToolbarProps = {
   title?: string;
+  // In the middle instead of a title: a search field.
+  middle?: ReactNode;
   // The button at the left: the arrow of a pushed page, or the cross of something that closes.
   onBack?: () => void;
   onClose?: () => void;
@@ -22,6 +24,7 @@ type ToolbarProps = {
 // The row at the top of every page and sheet: Back or Close, the title in the middle, actions.
 export function Toolbar({
   title,
+  middle,
   onBack,
   onClose,
   left,
@@ -56,7 +59,7 @@ export function Toolbar({
           {title}
         </Text>
       ) : (
-        <View className="min-h-[46px] flex-1" />
+        <View className="min-h-[46px] flex-1 justify-center">{middle}</View>
       )}
       {/* As wide as the button at the left, so the title stays in the middle. */}
       {right ?? (title ? <View className="h-[46px] w-[46px]" /> : null)}

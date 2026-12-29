@@ -6,7 +6,7 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phases 0 and 1: Expo SDK 57 app, NativeWind, typed Supabase client, tabs, tokens, security baseline, local stack and pgTAP tests (`npx supabase test db`).
 - Phase 2: auth, Profile, Edit profile, Settings, profile pictures, switch account.
 - Phases 3 and 4: communities, invitations and ownership transfer, friends, search, notifications.
-- Phase 5: Cubemeet create, edit, drafts, Start, Conclude, Delete, page, organizers, ownership transfer, list (screens 01 to 17). Postponed: share, QR, cover image.
+- Phase 5: Cubemeet create, edit, drafts, Start, Conclude, Delete, page, organizers, ownership transfer, list, events and rounds step, "Mine". Postponed: share, QR, cover image.
 - Phases 6 and 7: registration, events, rounds, event registration.
 - Phase 8: solves, results in SQL, corrections, solve timer, podium.
 - Phase 9: qualification, advancement.
@@ -14,20 +14,17 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - Phase 12: records and statistics on profiles and community pages.
 - Account deletion (`delete-account` Edge Function); good on Android.
 - Phase 13: feedback; good on Android.
-- Create Cubemeet: events and rounds step (`20261223170000`, `20261223180000`).
-- UX simplification, "Mine" filter (`20261225100000`).
-- "Scoreboard" redesign (26 Dec 2026), replaced step by step by "Arena".
-- Tests: 1728 pgTAP tests passing (local, 28 Dec 2026); typecheck and lint clean (30 Dec).
+- Tests: 1792 pgTAP tests passing (local), typecheck and lint clean (30 Dec 2026).
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: steps R1 (look), R2 (shared parts), R4 (the live page, `src/features/cubemeets/live/`, and entering times, `entry/`) and R5 (`meet-page`, `manage-screen`, `details-sheet`, Edit, Delete; People, Registration, Organizers, Hand over, Scrambles) and R6 (making a Cubemeet, three steps with sheets) are done. Pages behind Manage load through `page-load.ts`. Other screens keep the "Scoreboard" layout with the new parts.
-- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), LOCAL only. D9 to D12 and D14 each need the owner's yes. Hosted is at `20261226120000`; pushing needs its own yes. Until then start, undo and marks on the live page work only against the local database.
+- CODE: steps R1 (look), R2 (shared parts), R4 (the live page, `src/features/cubemeets/live/`, and entering times, `entry/`) and R5 (`meet-page`, `manage-screen`, `details-sheet`, Edit, Delete; People, Registration, Organizers, Hand over, Scrambles) and R6 (making a Cubemeet, three steps with sheets) and R7a (`cubemeets-screen`, `search-screen`, `your-drafts-screen`, `visitor-meet-screen`) are done. Pages behind Manage load through `page-load.ts`. Other screens keep the "Scoreboard" layout with the new parts.
+- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), all LOCAL only. D10, D11 and D14 each need the owner's yes. Hosted is at `20261226120000`; pushing needs its own yes. Until then the visitor list, the plus in the list, and start, undo and marks on the live page work only against the local database.
 - Git: branch `redesign/arena` (local, not pushed), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: step R7a of `docs/ROADMAP.md` (the list, and what visitors can read), see `handoff-93.md`.
+- NEXT: step R7b of `docs/ROADMAP.md` (Home), see `handoff-94.md`.
 
 ## Not verified (one list; do not repeat per session)
-- Walked through on the web and in the Android emulator against the local database (25 Dec), from draft to deletion. Not tried: ties, failed loads of single cards.
+- Older parts: ties, failed loads of single cards.
 - R1: the real app icon and splash on a device.
 - R2: seen on Android and web, also 360 wide with 1.3x text. Not seen: iPhone, reduced motion, a screen reader, Android's three-button bar.
 - R3: tested in the database only: latecomers, scrambles for participants.
@@ -36,13 +33,14 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 - R5a: seen on Android (also 360 wide, 1.3x text); on the web only looked at, phone and desktop width. Not tried: a pending hand-over in Manage, dropping an event while live, the link's copy button, failed loads, iPhone, a screen reader.
 - R5b: seen on Android (also 360 wide, 1.3x text, keyboard open) and web, creator, participant and signed out. Not tried: accepting a hand-over, swapping without a spare, making 6x6 and Clock scrambles on the new page, a failed save, iPhone, a screen reader.
 - R6: seen on Android (also 360 wide, 1.3x text, keyboard open) and web, creator and organizer. Not tried: scrambles failing, no connection while saving, a saved online place, iPhone, a screen reader.
+- R7a: seen on Android (also 360 wide, 1.3x text, keyboard open) and web (phone and desktop width), with and without an account. Not tried: Load more, a lost connection while joining, iPhone, a screen reader.
 - Leaving a form with unsaved changes: iOS swipe back (built, untested); the browser's own Back button skips the warning. `usePreventRemove` from `expo-router/react-navigation` is undocumented in SDK 57: recheck when upgrading.
 - Account deletion in the app: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages.
-- Feedback screen: failed send, upload retry and the daily limit.
+- Feedback: failed send, upload retry, daily limit.
 - Scrambles: iOS (the bundled cubing.js there); web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
 - Never seen on screen: Switch account from Settings.
 - iOS (everything), a real phone, how the timer vibrations feel (Android receives them), a second device for live updates, screen readers.
-- Edge cases: very long names, large font scale, small screens, keyboard open, 100+ friends, more than 20 Cubemeets (Load more), a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
+- Edge cases: 100+ friends, more than 20 Cubemeets (Load more), a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
 
 ## Known issues
 - Emulator-only: "Bluetooth keeps stopping", flickering wallpaper. `supabase_vector` restarts on Windows and `supabase gen types` prints an oxfmt hint (both harmless).

@@ -18,10 +18,14 @@ const TYPING_DELAY_MS = 350;
 
 type Loaded = { key: string; items: ListedCubemeet[]; hasMore: boolean };
 
-export function useCubemeetsList({ status, mine, communityId, search }: ListQuery) {
+// `enabled` off: nothing is read yet (a search without a word).
+export function useCubemeetsList(
+  { status, mine, communityId, search, visitor = false }: ListQuery,
+  enabled = true,
+) {
   const query = useMemo(
-    () => ({ status, mine, communityId, search }),
-    [status, mine, communityId, search],
+    () => ({ status, mine, communityId, search, visitor }),
+    [status, mine, communityId, search, visitor],
   );
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<Loaded | null>(null);
@@ -33,6 +37,7 @@ export function useCubemeetsList({ status, mine, communityId, search }: ListQuer
   const key = JSON.stringify([attempt, query]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
     const timer = setTimeout(
       () => {
@@ -54,7 +59,7 @@ export function useCubemeetsList({ status, mine, communityId, search }: ListQuer
       active = false;
       clearTimeout(timer);
     };
-  }, [query, key]);
+  }, [query, key, enabled]);
 
   const loadMore = useCallback(() => {
     if (data === null || data.key !== key || !data.hasMore || moreState === "loading") return;
@@ -77,6 +82,7 @@ export function useCubemeetsList({ status, mine, communityId, search }: ListQuer
   // Reads as many rows as are on screen. A failure keeps the old list and marks it out of date.
   const shownCount = data?.items.length ?? 0;
   const refresh = useCallback(async () => {
+    if (!enabled) return;
     const result = await fetchCubemeetsPage(query, 0, Math.max(shownCount, LIST_PAGE_SIZE));
     if (!result.ok) {
       setOutOfDateKey(key);
@@ -89,7 +95,7 @@ export function useCubemeetsList({ status, mine, communityId, search }: ListQuer
         : current,
     );
     setFailedKey((current) => (current === key ? null : current));
-  }, [key, query, shownCount]);
+  }, [enabled, key, query, shownCount]);
   useRefreshOnReturn(refresh);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);

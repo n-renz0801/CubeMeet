@@ -23,7 +23,8 @@ export function EventTile({
   on: boolean;
   picks?: boolean;
   disabled?: boolean;
-  onPress: () => void;
+  // Without it the tile only names the event.
+  onPress?: () => void;
 }) {
   const spoken = event.name + (picks ? (event.isEnded ? ", finished" : "") : on ? ", yours" : "");
   const shape = disabled
@@ -36,10 +37,10 @@ export function EventTile({
   return (
     <View className="w-1/2 p-1">
       <Pressable
-        accessibilityRole={picks ? "checkbox" : "button"}
+        accessibilityRole={picks ? "checkbox" : onPress ? "button" : "text"}
         accessibilityLabel={spoken}
         accessibilityState={picks ? { checked: on, disabled } : undefined}
-        disabled={disabled}
+        disabled={disabled || !onPress}
         onPress={onPress}
         className={"min-h-[58px] flex-row items-center gap-2 rounded-tile pl-3.5 pr-1 " + shape}
       >

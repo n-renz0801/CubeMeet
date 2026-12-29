@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -10,12 +10,15 @@ export const SHEET_OVERLAP = 30;
 // The cobalt light of the stage: dark at the top, a glow right of the middle. The box is stretched over
 // the stage, whatever its height. Its shape (100 by 152) makes the stretched glow the ellipse of Figma.
 export function StageLight() {
+  // On web the pages under this one stay in the document: with the same names, the light of a hidden
+  // page would be used, and nothing drawn.
+  const name = "stage" + useId().replace(/[^\w]/g, "");
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" aria-hidden>
       <Svg width="100%" height="100%" viewBox="0 0 100 152" preserveAspectRatio="none">
         <Defs>
           <LinearGradient
-            id="stageBase"
+            id={name + "Base"}
             gradientUnits="userSpaceOnUse"
             x1={0}
             y1={0}
@@ -27,13 +30,19 @@ export function StageLight() {
             <Stop offset={0.78} stopColor={colors.primary} />
             <Stop offset={1} stopColor={colors.primary} />
           </LinearGradient>
-          <RadialGradient id="stageGlow" gradientUnits="userSpaceOnUse" cx={75} cy={74} r={84.6}>
+          <RadialGradient
+            id={name + "Glow"}
+            gradientUnits="userSpaceOnUse"
+            cx={75}
+            cy={74}
+            r={84.6}
+          >
             <Stop offset={0} stopColor={colors.stageGlow} stopOpacity={0.95} />
             <Stop offset={1} stopColor={colors.accent} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Rect width={100} height={152} fill="url(#stageBase)" />
-        <Rect width={100} height={152} fill="url(#stageGlow)" />
+        <Rect width={100} height={152} fill={`url(#${name}Base)`} />
+        <Rect width={100} height={152} fill={`url(#${name}Glow)`} />
       </Svg>
     </View>
   );

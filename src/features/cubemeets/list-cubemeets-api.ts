@@ -1,10 +1,14 @@
 import { supabase } from "@/lib/supabase";
 
+import { parseHm, parseYmd } from "./cubemeets-api";
 import { buildDateLabel } from "./date-labels";
+import type { DatesValue } from "./dates-model";
+import { DEFAULT_LOCATION, type LocationValue } from "./location-sheet";
 
-// The list of every Cubemeet that is not a draft, behind the Cubemeets tab (Phase 5 slice 4).
-// One database call, `list_cubemeets`: Ongoing first, then Upcoming, then Concluded, with optional
-// filters, a name search and paging. The database decides the order. Community pages use it too.
+// Every Cubemeet that is not a draft, behind the Cubemeets tab, the search and the community pages. One
+// database call: live first, then coming up soonest first, then finished newest first, with optional
+// filters, a search in name and place, and paging. The database decides the order. Someone without an
+// account reads the same list through a function of its own, without people and numbers.
 
 export type ListedStatus = "upcoming" | "ongoing" | "concluded";
 
@@ -14,16 +18,20 @@ export type ListedCubemeet = {
   status: ListedStatus;
   // The Cubemeet's own time, no zone shown. Null when there is no start date.
   dateLabel: string | null;
-  // "In person" or "Online". Null when the location is not specified.
-  placeLabel: string | null;
-  communityName: string | null;
-  // All events of the Cubemeet in catalog order (codes and display names, same order), and how
-  // many there are. The card shows the first five.
+  dates: DatesValue;
+  // Only the type, the venue and the address; the rest is on the page of the Cubemeet.
+  location: LocationValue;
+  // All its events in catalog order (codes and display names, same order).
   eventCodes: string[];
   eventNames: string[];
-  eventCount: number;
-  // Everyone registered, the same number as the Registration card.
-  goingCount: number;
+  // Everyone who joined. Null without an account.
+  goingCount: number | null;
+  // Null means no limit.
+  capacity: number | null;
+  isIn: boolean;
+  organizes: boolean;
+  // Joining is possible now.
+  canJoin: boolean;
 };
 
 export const LIST_PAGE_SIZE = 20;
@@ -31,26 +39,90 @@ export const LIST_PAGE_SIZE = 20;
 const MAX_ROWS = 49;
 
 export type ListQuery = {
-  // Null means every status.
-  status: ListedStatus | null;
-  // Only what the person created, helps to run or is registered for.
+  // "coming": live and upcoming together. Null means every status.
+  status: ListedStatus | "coming" | null;
+  // Only what the person created, helps to run or joined.
   mine: boolean;
   communityId: string | null;
   // Already trimmed; empty means no search.
   search: string;
+  // Someone without an account. `mine` and `communityId` do not work then.
+  visitor?: boolean;
 };
 
 export type ListPageResult =
   { ok: true; items: ListedCubemeet[]; hasMore: boolean } | { ok: false };
 
-function toListedStatus(value: string): ListedStatus | null {
+// What both functions return, with null where the generated types leave it out.
+type Row = {
+  id: string;
+  name: string;
+  status: string;
+  location_type: string;
+  venue: string | null;
+  address: string | null;
+  start_date: string | null;
+  start_time: string | null;
+  end_date: string | null;
+  end_time: string | null;
+  time_zone: string;
+  event_codes: string[];
+  event_names: string[];
+  // Only with an account.
+  going_count?: number;
+  capacity?: number | null;
+  is_registered?: boolean;
+  is_organizer?: boolean;
+  joining?: string;
+  // Only without one.
+  joining_open?: boolean;
+};
+
+export function toListedStatus(value: string): ListedStatus | null {
   return value === "upcoming" || value === "ongoing" || value === "concluded" ? value : null;
 }
 
-function placeLabelOf(locationType: string): string | null {
-  if (locationType === "physical") return "In person";
-  if (locationType === "online") return "Online";
-  return null;
+export function datesOf(
+  row: Pick<Row, "start_date" | "start_time" | "end_date" | "end_time" | "time_zone">,
+): DatesValue {
+  return {
+    startDate: parseYmd(row.start_date),
+    startTime: parseHm(row.start_time),
+    endDate: parseYmd(row.end_date),
+    endTime: parseHm(row.end_time),
+    endEdited: true,
+    tzId: row.time_zone,
+  };
+}
+
+export function locationOf(row: Pick<Row, "location_type" | "venue" | "address">): LocationValue {
+  const type = row.location_type;
+  return {
+    ...DEFAULT_LOCATION,
+    type: type === "physical" || type === "online" ? type : "none",
+    venue: row.venue ?? "",
+    address: row.address ?? "",
+  };
+}
+
+function toItem(row: Row, thisYear: number): ListedCubemeet | null {
+  const status = toListedStatus(row.status);
+  if (status === null) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    status,
+    dateLabel: buildDateLabel(row, thisYear),
+    dates: datesOf(row),
+    location: locationOf(row),
+    eventCodes: row.event_codes,
+    eventNames: row.event_names,
+    goingCount: row.going_count ?? null,
+    capacity: row.capacity ?? null,
+    isIn: row.is_registered === true,
+    organizes: row.is_organizer === true,
+    canJoin: row.joining === "open" || row.joining_open === true,
+  };
 }
 
 // Rows from `offset` on: one page, or more to read a longer list again.
@@ -60,37 +132,37 @@ export async function fetchCubemeetsPage(
   count = LIST_PAGE_SIZE,
 ): Promise<ListPageResult> {
   const size = Math.min(count, MAX_ROWS);
+  const coming = query.status === "coming";
+  const common = {
+    p_status: query.status === null || coming ? undefined : query.status,
+    p_search: query.search === "" ? undefined : query.search,
+    p_limit: size + 1,
+    p_offset: offset,
+  };
   try {
-    const { data, error } = await supabase.rpc("list_cubemeets", {
-      p_status: query.status ?? undefined,
-      p_search: query.search === "" ? undefined : query.search,
-      p_limit: size + 1,
-      p_offset: offset,
-      // Only sent when they are used.
-      ...(query.mine ? { p_mine: true } : {}),
-      ...(query.communityId ? { p_community_id: query.communityId } : {}),
-    });
+    const { data, error } = query.visitor
+      ? await supabase.rpc("list_public_cubemeets", common)
+      : await supabase.rpc("list_cubemeets", {
+          ...common,
+          // Only sent when they are used.
+          ...(query.mine ? { p_mine: true } : {}),
+          ...(query.communityId ? { p_community_id: query.communityId } : {}),
+        });
     if (error || !data) return { ok: false };
 
+    // The finished ones come last, so "coming up" is everything before the first of them.
+    const rows = data as Row[];
+    const end = coming ? rows.findIndex((row) => row.status === "concluded") : -1;
+    const wanted = end === -1 ? rows : rows.slice(0, end);
     const thisYear = new Date().getFullYear();
-    const items: ListedCubemeet[] = [];
-    for (const row of data.slice(0, size)) {
-      const rowStatus = toListedStatus(row.status);
-      if (rowStatus === null) continue;
-      items.push({
-        id: row.id,
-        name: row.name,
-        status: rowStatus,
-        dateLabel: buildDateLabel(row, thisYear),
-        placeLabel: placeLabelOf(row.location_type),
-        communityName: row.community_name,
-        eventCodes: row.event_codes,
-        eventNames: row.event_names,
-        eventCount: row.event_count,
-        goingCount: row.going_count,
-      });
-    }
-    return { ok: true, items, hasMore: data.length > size };
+    return {
+      ok: true,
+      items: wanted
+        .slice(0, size)
+        .map((row) => toItem(row, thisYear))
+        .filter((item) => item !== null),
+      hasMore: wanted.length > size,
+    };
   } catch {
     return { ok: false };
   }

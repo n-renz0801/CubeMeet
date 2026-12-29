@@ -12,6 +12,8 @@ type SearchFieldProps = {
   maxLength?: number;
   // The keyboard's search key.
   onSubmit?: () => void;
+  // The keyboard opens with the page.
+  autoFocus?: boolean;
 };
 
 // The one search box of the app: a pale blue pill, a blue ring while it has
@@ -22,6 +24,7 @@ export function SearchField({
   placeholder,
   maxLength = 60,
   onSubmit,
+  autoFocus = false,
 }: SearchFieldProps) {
   const inputRef = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
@@ -38,6 +41,7 @@ export function SearchField({
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         value={value}
+        autoFocus={autoFocus}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
