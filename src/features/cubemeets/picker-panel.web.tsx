@@ -48,12 +48,12 @@ export function PickerPanel({
     style: {
       width: "100%",
       boxSizing: "border-box",
-      height: 48,
-      padding: "0 12px",
+      height: 56,
+      padding: "0 14px",
       fontSize: 16,
-      borderRadius: 14,
-      border: "1px solid " + colors.line,
-      backgroundColor: colors.tint,
+      borderRadius: 18,
+      border: "1.5px solid " + colors.off,
+      backgroundColor: colors.card,
       color: colors.ink,
     },
   });

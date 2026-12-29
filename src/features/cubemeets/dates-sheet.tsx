@@ -1,135 +1,148 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useState, type ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icon";
+import { ListRow } from "@/components/ui/list-row";
+import { RoundMark } from "@/components/ui/round-button";
 import { SearchField } from "@/components/ui/search-field";
 import { Sheet } from "@/components/ui/sheet";
+import { NoMatches } from "@/components/ui/state-block";
 import { colors } from "@/theme/colors";
 
 import {
-  buildPreview,
   endBeforeStart,
   followStart,
-  formatDateShort,
   fromLocalDate,
   toLocalDate,
   type DatesValue,
   type Ymd,
 } from "./dates-model";
 import { PickerPanel } from "./picker-panel";
-import {
-  ZONES,
-  deviceZoneId,
-  formatFieldTime,
-  offsetLabel,
-  offsetMinutes,
-  zoneInfo,
-} from "./time-zones";
+import { deviceZoneId, offsetLabel, offsetMinutes, zoneInfo, ZONES } from "./time-zones";
+import { clock, dayText } from "./when-text";
 
-// The time field only needs room for "10:25"; everything else goes to the date.
-const TIME_FIELD_WIDTH = 116;
-
-type IoniconName = ComponentProps<typeof Ionicons>["name"];
 type PickerKey = "startDate" | "startTime" | "endDate" | "endTime";
 
-// A tappable field that opens the picker: icon and the value (or a gray prompt). No chevron: the
-// icon and the box already say "tap me", and the saved width goes to the text. `wide` fields (the
-// date) take the free width, the others (the time) a fixed width.
+// A label over a box that opens the picker.
 function PickerField({
-  icon,
   label,
+  spoken,
   text,
-  placeholder,
   active,
-  hasError = false,
-  wide = false,
+  wrong = false,
   onPress,
-}: {
-  icon: IoniconName;
-  label: string;
-  text: string | null;
-  placeholder: string;
-  active: boolean;
-  hasError?: boolean;
-  wide?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label + ", " + (text ?? "not set")}
-      accessibilityState={{ expanded: active }}
-      onPress={onPress}
-      className="active:opacity-70"
-      style={{
-        ...(wide ? { flex: 1 } : { width: TIME_FIELD_WIDTH }),
-        minHeight: 52,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        paddingHorizontal: 12,
-        backgroundColor: colors.tint,
-        borderRadius: 10,
-        borderCurve: "continuous",
-        borderWidth: active || hasError ? 2 : 1,
-        borderColor: hasError ? colors.error : active ? colors.primary : colors.line,
-      }}
-    >
-      <Ionicons name={icon} size={20} color={hasError ? colors.error : colors.navy} />
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.9}
-        className="flex-1 font-body-medium text-base"
-        style={{ color: text !== null ? colors.ink : colors.muted }}
-      >
-        {text ?? placeholder}
-      </Text>
-    </Pressable>
-  );
-}
-
-// A group heading ("Start", "End", "Time zone") with an optional Clear action at the right.
-function GroupHeading({
-  title,
-  canClear = false,
   onClear,
 }: {
-  title: string;
-  canClear?: boolean;
+  label: string;
+  // The label alone ("At") does not say what it belongs to.
+  spoken: string;
+  text: string | null;
+  active: boolean;
+  wrong?: boolean;
+  onPress: () => void;
+  // Empties the date and time of the line. Stands at its right end.
   onClear?: () => void;
 }) {
+  const edge = active
+    ? { borderWidth: 2, borderColor: colors.primary, paddingHorizontal: 14 }
+    : {
+        borderWidth: 1.5,
+        borderColor: wrong ? colors.error : colors.off,
+        paddingHorizontal: 14.5,
+      };
   return (
-    <View className="mb-2 min-h-[28px] flex-row items-center justify-between">
-      <Text accessibilityRole="header" className="font-body-semibold text-base text-ink">
-        {title}
-      </Text>
-      {canClear ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={"Clear " + title.toLowerCase()}
-          onPress={onClear}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          className="min-h-[44px] justify-center px-1 active:opacity-70"
+    <View className="flex-1 gap-2">
+      <View className="flex-row justify-between">
+        <Text className="type-label-control text-ink">{label}</Text>
+        {onClear ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={"Clear " + spoken.split(" ")[0].toLowerCase()}
+            onPress={onClear}
+            hitSlop={{ top: 16, bottom: 8, left: 16, right: 16 }}
+            className="active:opacity-70"
+          >
+            <Text textBreakStrategy="simple" className="type-label-control px-px text-primary">
+              Clear
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={spoken + ", " + (text ?? "none")}
+        accessibilityState={{ expanded: active }}
+        onPress={onPress}
+        style={edge}
+        className="min-h-[56px] flex-row items-center gap-2 rounded-tile bg-card active:bg-tint"
+      >
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          maxFontSizeMultiplier={1.3}
+          className={"type-body-name flex-1 " + (text === null ? "text-faint" : "text-ink")}
         >
-          <Text className="font-body-medium text-sm text-primary">Clear</Text>
-        </Pressable>
-      ) : null}
+          {text ?? "None"}
+        </Text>
+        <Icon name="down" size={20} color={colors.primary} />
+      </Pressable>
     </View>
   );
 }
 
-// A hairline between the groups inside the one white card.
-function GroupDivider() {
-  return <View className="my-4 h-px bg-line" />;
+// The time zone, in the same sheet.
+function ZoneList({
+  visible,
+  chosen,
+  atMs,
+  onChoose,
+  onClose,
+}: {
+  visible: boolean;
+  chosen: string;
+  // The moment the offsets are read for: they change with the season.
+  atMs: number;
+  onChoose: (id: string) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const device = deviceZoneId();
+  const needle = query.trim().toLowerCase();
+  const starts = (city: string) => Number(city.toLowerCase().startsWith(needle));
+  const matches = [zoneInfo(device), ...ZONES.filter((item) => item.id !== device)]
+    .filter((item) => (item.city + " " + item.country).toLowerCase().includes(needle))
+    .sort((a, b) => (needle === "" ? 0 : starts(b.city) - starts(a.city)));
+
+  return (
+    <Sheet
+      visible={visible}
+      title="Time zone"
+      onClose={onClose}
+      header={<SearchField value={query} onChangeText={setQuery} placeholder="City or country" />}
+    >
+      {matches.length === 0 ? <NoMatches /> : null}
+      {matches.map((item, index) => (
+        <ListRow
+          key={item.id}
+          title={item.city}
+          detail={
+            [item.id === device ? "This phone" : "", item.country].filter(Boolean).join(", ") ||
+            undefined
+          }
+          value={offsetLabel(offsetMinutes(atMs, item.id))}
+          arrow={false}
+          right={item.id === chosen ? <RoundMark label="Chosen" /> : undefined}
+          onPress={() => onChoose(item.id)}
+          last={index === matches.length - 1}
+        />
+      ))}
+    </Sheet>
+  );
 }
 
-// Dates and time zone. One white card holds three groups separated by hairlines:
-// Start, End and Time zone. Under it a tinted card shows how other people see the time. The sheet
-// keeps what was set when it is closed; only "Confirm dates" hands the value to the Dates and time
-// zone row.
+// When a Cubemeet starts and ends, every part optional. The end follows the start until it is changed
+// by hand. The sheet keeps what was set when it is closed; only the check hands the value back.
 export function DatesSheet({
   visible,
   initial,
@@ -143,18 +156,12 @@ export function DatesSheet({
 }) {
   const [value, setValue] = useState<DatesValue>(initial);
   const [open, setOpen] = useState<PickerKey | null>(null);
-  const [view, setView] = useState<"main" | "zone">("main");
-  const [query, setQuery] = useState("");
+  const [choosingZone, setChoosingZone] = useState(false);
   // Fixed once, so rendering stays pure.
   const [nowMs] = useState(() => Date.now());
 
-  const hasError = endBeforeStart(value);
-  const preview = buildPreview(value);
-  const zone = zoneInfo(value.tzId);
-  const refMs = value.startDate
-    ? Date.UTC(value.startDate.y, value.startDate.m - 1, value.startDate.d, 12)
-    : nowMs;
-  const zoneLabel = zone.city + ", " + offsetLabel(offsetMinutes(refMs, value.tzId));
+  const { startDate, startTime, endDate, endTime, tzId } = value;
+  const wrong = endBeforeStart(value);
 
   function update(patch: Partial<DatesValue>, startChanged = false) {
     setValue((previous) => {
@@ -164,15 +171,11 @@ export function DatesSheet({
   }
 
   function pickerValue(key: PickerKey): Date {
-    const today = new Date(nowMs);
-    const todayYmd: Ymd = { y: today.getFullYear(), m: today.getMonth() + 1, d: today.getDate() };
+    const today = fromLocalDate(new Date(nowMs)).date;
     if (key === "startDate" || key === "startTime") {
-      return toLocalDate(value.startDate ?? todayYmd, value.startTime ?? { h: 9, min: 0 });
+      return toLocalDate(startDate ?? today, startTime ?? { h: 9, min: 0 });
     }
-    return toLocalDate(
-      value.endDate ?? value.startDate ?? todayYmd,
-      value.endTime ?? { h: 11, min: 0 },
-    );
+    return toLocalDate(endDate ?? startDate ?? today, endTime ?? { h: 11, min: 0 });
   }
 
   function pick(key: PickerKey, picked: Date) {
@@ -183,13 +186,8 @@ export function DatesSheet({
     else update({ endTime: time, endEdited: true });
   }
 
-  function toggle(key: PickerKey) {
-    setOpen((current) => (current === key ? null : key));
-  }
-
-  // The picker for a group sits right under that group's fields. On Android it is a native dialog,
-  // so nothing is drawn in the layout.
-  function renderPanel(first: PickerKey, second: PickerKey) {
+  // The picker stands right under its own line. On Android it is a dialog and draws nothing here.
+  function panel(first: PickerKey, second: PickerKey) {
     if (open === null || (open !== first && open !== second)) return null;
     return (
       <PickerPanel
@@ -202,273 +200,100 @@ export function DatesSheet({
     );
   }
 
-  function close() {
-    setOpen(null);
-    setView("main");
-    setQuery("");
-    onClose();
-  }
-
-  function confirm() {
-    if (hasError) return;
-    setOpen(null);
-    onConfirm(value);
-  }
-
-  function chooseZone(id: string) {
-    update({ tzId: id });
-    setView("main");
-    setQuery("");
-  }
-
-  const device = deviceZoneId();
-  const needle = query.trim().toLowerCase();
-  const everyZone = [zoneInfo(device), ...ZONES.filter((item) => item.id !== device)];
-  const matches =
-    needle === ""
-      ? everyZone
-      : everyZone
-          .filter((item) => (item.city + " " + item.country).toLowerCase().includes(needle))
-          .sort(
-            (a, b) =>
-              Number(b.city.toLowerCase().startsWith(needle)) -
-              Number(a.city.toLowerCase().startsWith(needle)),
-          );
-
-  const dateText = (date: Ymd | null) => (date ? formatDateShort(date) : null);
-
-  function leaveZones() {
-    setView("main");
-    setQuery("");
-  }
-
-  if (view === "zone") {
+  function field(key: PickerKey, date: Ymd | null, text: string | null) {
+    const start = key === "startDate" || key === "startTime";
+    const isDate = key === "startDate" || key === "endDate";
+    const set = start ? startDate || startTime : endDate || endTime;
     return (
-      <Sheet
-        visible={visible}
-        title="Time zone"
-        onClose={leaveZones}
-        header={
-          <SearchField value={query} onChangeText={setQuery} placeholder="Search city or country" />
+      <PickerField
+        label={isDate ? (start ? "Starts" : "Ends") : "At"}
+        spoken={(start ? "Start " : "End ") + (isDate ? "date" : "time")}
+        text={date ? dayText(date) : text}
+        active={open === key}
+        wrong={!start && wrong}
+        onPress={() => setOpen((current) => (current === key ? null : key))}
+        onClear={
+          !isDate && set
+            ? () => {
+                setOpen(null);
+                update(
+                  start
+                    ? { startDate: null, startTime: null }
+                    : { endDate: null, endTime: null, endEdited: true },
+                );
+              }
+            : undefined
         }
-      >
-        <Card>
-          {matches.length === 0 ? (
-            <Text className="px-4 py-6 text-center font-body text-sm text-muted">
-              No time zone matches that.
-            </Text>
-          ) : (
-            matches.map((item, index) => {
-              const selected = item.id === value.tzId;
-              const detail =
-                item.id === device
-                  ? item.country !== ""
-                    ? "Your device, " + item.country
-                    : "Your device"
-                  : item.country;
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    item.city +
-                    ", " +
-                    offsetLabel(offsetMinutes(refMs, item.id)) +
-                    (selected ? ", selected" : "")
-                  }
-                  accessibilityState={{ selected }}
-                  onPress={() => chooseZone(item.id)}
-                  className="active:opacity-70"
-                  style={{
-                    minHeight: 56,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                    paddingHorizontal: 16,
-                    backgroundColor: selected ? colors.tint : undefined,
-                    borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                    borderTopColor: colors.line,
-                  }}
-                >
-                  <View className="h-6 w-6 items-center justify-center">
-                    {selected ? (
-                      <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
-                    ) : null}
-                  </View>
-                  <View className="flex-1 py-2">
-                    <Text numberOfLines={1} className="font-body-medium text-base text-ink">
-                      {item.city}
-                    </Text>
-                    {detail !== "" ? (
-                      <Text numberOfLines={1} className="font-body text-sm text-muted">
-                        {detail}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Text className="font-body text-sm text-muted">
-                    {offsetLabel(offsetMinutes(refMs, item.id))}
-                  </Text>
-                </Pressable>
-              );
-            })
-          )}
-        </Card>
-      </Sheet>
+      />
+    );
+  }
+
+  if (choosingZone) {
+    return (
+      <ZoneList
+        visible={visible}
+        chosen={tzId}
+        atMs={startDate ? Date.UTC(startDate.y, startDate.m - 1, startDate.d, 12) : nowMs}
+        onClose={() => setChoosingZone(false)}
+        onChoose={(id) => {
+          update({ tzId: id });
+          setChoosingZone(false);
+        }}
+      />
     );
   }
 
   return (
     <Sheet
       visible={visible}
-      title="Dates and time zone"
-      onClose={close}
-      footer={<Button label="Confirm dates" large disabled={hasError} onPress={confirm} />}
+      title="Date"
+      onClose={() => {
+        setOpen(null);
+        onClose();
+      }}
+      save={{
+        label: "Done",
+        disabled: wrong,
+        onPress: () => {
+          setOpen(null);
+          onConfirm(value);
+        },
+      }}
     >
-      <Text className="mb-2 px-1 font-body text-sm text-muted">All fields are optional.</Text>
-      <Card padded>
-        <GroupHeading
-          title="Start"
-          canClear={value.startDate !== null || value.startTime !== null}
-          onClear={() => {
-            setOpen(null);
-            update({ startDate: null, startTime: null });
-          }}
-        />
-        <View className="flex-row gap-2">
-          <PickerField
-            icon="calendar-outline"
-            label="Start date"
-            text={dateText(value.startDate)}
-            placeholder="Select date"
-            active={open === "startDate"}
-            wide
-            onPress={() => toggle("startDate")}
-          />
-          <PickerField
-            icon="time-outline"
-            label="Start time"
-            text={value.startTime ? formatFieldTime(value.startTime.h, value.startTime.min) : null}
-            placeholder="Time"
-            active={open === "startTime"}
-            onPress={() => toggle("startTime")}
-          />
+      <View className="gap-[18px]">
+        <View>
+          <View className="flex-row gap-2.5">
+            {field("startDate", startDate, null)}
+            {field("startTime", null, startTime && clock(startTime))}
+          </View>
+          {panel("startDate", "startTime")}
         </View>
-        {renderPanel("startDate", "startTime")}
-
-        <GroupDivider />
-
-        <GroupHeading
-          title="End"
-          canClear={value.endDate !== null || value.endTime !== null}
-          onClear={() => {
-            setOpen(null);
-            update({ endDate: null, endTime: null, endEdited: false });
-          }}
-        />
-        <View className="flex-row gap-2">
-          <PickerField
-            icon="calendar-outline"
-            label="End date"
-            text={dateText(value.endDate)}
-            placeholder="Select date"
-            active={open === "endDate"}
-            hasError={hasError}
-            wide
-            onPress={() => toggle("endDate")}
-          />
-          <PickerField
-            icon="time-outline"
-            label="End time"
-            text={value.endTime ? formatFieldTime(value.endTime.h, value.endTime.min) : null}
-            placeholder="Time"
-            active={open === "endTime"}
-            hasError={hasError}
-            onPress={() => toggle("endTime")}
-          />
-        </View>
-        {hasError ? (
-          <View accessibilityLiveRegion="polite" className="mt-2 flex-row items-start gap-1.5">
-            <Ionicons
-              name="alert-circle-outline"
-              size={16}
-              color={colors.error}
-              style={{ marginTop: 2 }}
-            />
-            <Text className="flex-1 font-body text-sm text-error">
+        <View>
+          <View className="flex-row gap-2.5">
+            {field("endDate", endDate, null)}
+            {field("endTime", null, endTime && clock(endTime))}
+          </View>
+          {wrong ? (
+            <Text accessibilityLiveRegion="polite" className="type-body-small pt-2 text-error">
               End must be after the start.
             </Text>
-          </View>
-        ) : null}
-        {renderPanel("endDate", "endTime")}
-
-        <GroupDivider />
-
-        <GroupHeading title="Time zone" />
+          ) : null}
+          {panel("endDate", "endTime")}
+        </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={"Time zone, " + zoneLabel + ". Change"}
+          accessibilityLabel={"Time zone, " + zoneInfo(tzId).city}
           onPress={() => {
             setOpen(null);
-            setView("zone");
+            setChoosingZone(true);
           }}
-          className="active:opacity-70"
-          style={{
-            minHeight: 52,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 8,
-            paddingHorizontal: 12,
-            backgroundColor: colors.tint,
-            borderRadius: 10,
-            borderCurve: "continuous",
-            borderWidth: 1,
-            borderColor: colors.line,
-          }}
+          hitSlop={{ top: 4, bottom: 4, right: 16 }}
+          className="-my-2.5 min-h-[40px] flex-row items-center gap-1 self-start active:opacity-70"
         >
-          <Ionicons name="globe-outline" size={20} color={colors.navy} />
-          <Text numberOfLines={1} className="flex-1 font-body-medium text-base text-ink">
-            {zoneLabel}
-          </Text>
-          <Text className="font-body-medium text-sm text-primary">Change</Text>
+          <Text className="type-body-small text-muted">{zoneInfo(tzId).city + " time"}</Text>
+          <Icon name="down" size={16} color={colors.muted} />
         </Pressable>
-      </Card>
-
-      {hasError ? null : preview.kind === "ready" ? (
-        <View style={{ backgroundColor: colors.tint }} className="mt-4 rounded-2xl p-4">
-          <View className="flex-row items-center gap-2">
-            <Ionicons name="eye-outline" size={18} color={colors.navy} />
-            <Text className="font-body-medium text-sm" style={{ color: colors.navy }}>
-              How others will see it
-            </Text>
-          </View>
-          <Text className="mt-2 font-heading-extrabold text-lg" style={{ color: colors.ink }}>
-            {preview.dateLine}
-          </Text>
-          <Text className="mt-0.5 font-body-semibold text-base" style={{ color: colors.ink }}>
-            {preview.timeLine}
-          </Text>
-          <Text className="mt-2 font-body text-sm text-muted">
-            {preview.original ?? "People in other time zones see this in their own local time."}
-          </Text>
-        </View>
-      ) : (
-        <View
-          style={{ backgroundColor: colors.tint }}
-          className="mt-4 flex-row items-start gap-3 rounded-2xl p-4"
-        >
-          <Ionicons name="information-circle-outline" size={22} color={colors.navy} />
-          <View className="flex-1">
-            <Text className="font-body-semibold text-base" style={{ color: colors.ink }}>
-              {preview.kind === "needsTime" ? "Add a start time" : "Dates aren\u2019t set"}
-            </Text>
-            <Text className="mt-0.5 font-body text-sm text-muted">
-              {preview.kind === "needsTime"
-                ? "Then you can see how it looks in other time zones."
-                : "People will see that they\u2019re not set."}
-            </Text>
-          </View>
-        </View>
-      )}
+      </View>
     </Sheet>
   );
 }

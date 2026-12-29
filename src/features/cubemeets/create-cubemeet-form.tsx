@@ -1,26 +1,30 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormError } from "@/components/ui/form-error";
-import { goBackOr, Screen } from "@/components/ui/screen";
+import { Note } from "@/components/ui/note";
+import { Page } from "@/components/ui/page";
+import { goBackOr } from "@/components/ui/screen";
+import { Sheet } from "@/components/ui/sheet";
+import { Toolbar } from "@/components/ui/toolbar";
 import { useLeaveGuard } from "@/components/ui/use-leave-guard";
 
-import { CreateStepIndicator } from "./create-step-indicator";
+import { CREATE_STEPS, CreateStepIndicator } from "./create-step-indicator";
 import { saveCubemeet, type CubemeetRecord } from "./cubemeets-api";
 import { DetailsStep } from "./details-step";
-import { EventsRoundsStep, type EventPlan } from "./events-rounds-step";
+import type { EventPlan } from "./event-plan";
+import { EventsRoundsStep } from "./events-rounds-step";
 import { GenerateScramblesModal } from "./generate-scrambles-modal";
-import { ReviewStep } from "./review-step";
+import { ReviewStage, ReviewStep } from "./review-step";
 import { useCubemeetForm } from "./use-cubemeet-form";
 
-const LAST_STEP = 2;
+const LAST_STEP = CREATE_STEPS.length - 1;
 
-// Creates a Cubemeet, or finishes a saved draft: Details, Events and rounds, Review. Back goes one
-// step back; on the first step it leaves, and asks first when something is not saved. A draft is
-// saved from Review or from that question, and keeps its id.
+// Makes a Cubemeet, or finishes a saved draft: Details, Events, Review. Back goes one step back; the
+// first step closes, and asks first when something is not saved. A draft is saved from Review or from
+// that question, and keeps its id.
 export function CreateCubemeetForm({
   draft,
   draftEvents = [],
@@ -28,6 +32,7 @@ export function CreateCubemeetForm({
   draft: CubemeetRecord | null;
   draftEvents?: EventPlan[];
 }) {
+  const insets = useSafeAreaInsets();
   const form = useCubemeetForm(draft, draftEvents);
   const { values } = form;
   const [step, setStep] = useState(() =>
@@ -36,7 +41,7 @@ export function CreateCubemeetForm({
   const [busy, setBusy] = useState<"creating" | "saving" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  // Set after Create Cubemeet while the scrambles are being generated.
+  // Set after Create Cubemeet while the scrambles are being made.
   const [generatingFor, setGeneratingFor] = useState<string | null>(null);
 
   function goTo(next: number) {
@@ -53,6 +58,12 @@ export function CreateCubemeetForm({
     setError(null);
     setAsking(true);
   });
+  const back = () => goBackOr("/");
+
+  // On to the next step, or back to the name when it is missing.
+  function next() {
+    goTo(form.checkName() ? step + 1 : 0);
+  }
 
   // The id of the saved Cubemeet, or null when it failed (`error` then says why).
   async function save(publish: boolean): Promise<string | null> {
@@ -84,13 +95,13 @@ export function CreateCubemeetForm({
 
   async function create() {
     if (busy !== null) return;
-    if (values.name.trim() === "") {
-      setError("Enter a name to continue.");
+    if (!form.checkName()) {
+      goTo(0);
       return;
     }
     const id = await save(true);
     if (id === null) return;
-    // Scrambles are generated on the phone. On the web they are added later.
+    // Scrambles are made on the phone. On the web they are added later.
     if (Platform.OS !== "web" && values.events.length > 0) setGeneratingFor(id);
     else openCreated(id);
   }
@@ -100,57 +111,72 @@ export function CreateCubemeetForm({
   }
 
   return (
-    <Screen
-      title={draft ? "Finish draft" : "Create Cubemeet"}
-      onBack={() => goBackOr("/")}
-      scrollKey={String(step)}
-      footer={
-        step < LAST_STEP ? (
-          <Button
-            label="Next"
-            large
-            onPress={() => {
-              if (form.checkName()) goTo(step + 1);
-              else setStep(0);
-            }}
-          />
-        ) : (
-          <View className="gap-2">
-            {error && !asking ? <FormError message={error} /> : null}
-            <Button
-              label="Create Cubemeet"
-              large
-              loading={busy === "creating"}
-              disabled={busy === "saving"}
-              onPress={() => void create()}
+    <>
+      {step === LAST_STEP ? (
+        <Page
+          key="review"
+          stage={
+            <ReviewStage
+              values={values}
+              top={insets.top}
+              disabled={busy !== null}
+              onBack={back}
+              onEdit={() => goTo(0)}
             />
-            <Button
-              label="Save draft"
-              variant="tonal"
-              large
-              loading={busy === "saving"}
-              disabled={busy === "creating"}
-              onPress={() => void saveDraft()}
-            />
-          </View>
-        )
-      }
-    >
-      <View className="gap-6">
-        <CreateStepIndicator current={step} />
-        {step === 0 ? <DetailsStep form={form} /> : null}
-        {step === 1 ? (
-          <EventsRoundsStep events={values.events} onChange={(events) => form.set({ events })} />
-        ) : null}
-        {step === LAST_STEP ? (
+          }
+          footer={
+            <View className="gap-2.5">
+              {error && !asking ? <Note kind="problem" text={error} /> : null}
+              <Button
+                label="Create Cubemeet"
+                loading={busy === "creating"}
+                disabled={busy === "saving"}
+                onPress={() => void create()}
+              />
+              <Button
+                label="Save draft"
+                variant="tonal"
+                large
+                loading={busy === "saving"}
+                disabled={busy === "creating"}
+                onPress={() => void saveDraft()}
+              />
+            </View>
+          }
+        >
           <ReviewStep
             values={values}
             disabled={busy !== null}
             onEditDetails={() => goTo(0)}
             onEditEvents={() => goTo(1)}
           />
-        ) : null}
-      </View>
+        </Page>
+      ) : (
+        <Page
+          key="form"
+          scrollKey={String(step)}
+          toolbar={
+            step === 0 ? (
+              <Toolbar title="New Cubemeet" onClose={back} />
+            ) : (
+              <Toolbar title="Events" onBack={back} />
+            )
+          }
+          footer={<Button label="Next" onPress={next} />}
+        >
+          <View className="-mt-3.5 gap-6">
+            <CreateStepIndicator current={step} />
+            {step === 0 ? (
+              <DetailsStep form={form} />
+            ) : (
+              <EventsRoundsStep
+                events={values.events}
+                onChange={(events) => form.set({ events })}
+              />
+            )}
+          </View>
+        </Page>
+      )}
 
       {generatingFor ? (
         <GenerateScramblesModal
@@ -160,28 +186,30 @@ export function CreateCubemeetForm({
         />
       ) : null}
 
-      <ConfirmDialog
+      <Sheet
         visible={asking}
-        tone="primary"
-        title="Leave without saving?"
-        message="Your Cubemeet is not saved yet. Save it as a draft to finish it later."
-        confirmLabel="Save draft"
-        cancelLabel="Keep editing"
-        phase={busy === "saving" ? "working" : error ? "error" : "ready"}
-        errorText={error ?? undefined}
-        onCancel={() => {
+        title="Leave this Cubemeet?"
+        onClose={() => {
+          if (busy !== null) return;
           setAsking(false);
           setError(null);
         }}
-        onConfirm={() => void saveDraft()}
-        extra={{
-          label: "Leave without saving",
-          onPress: () => {
-            setAsking(false);
-            leave();
-          },
-        }}
-      />
-    </Screen>
+      >
+        <View className="gap-2.5">
+          {error ? <Note kind="problem" text={error} /> : null}
+          <Button label="Save draft" loading={busy === "saving"} onPress={() => void saveDraft()} />
+          <Button
+            label="Leave without saving"
+            variant="danger"
+            large
+            disabled={busy !== null}
+            onPress={() => {
+              setAsking(false);
+              leave();
+            }}
+          />
+        </View>
+      </Sheet>
+    </>
   );
 }

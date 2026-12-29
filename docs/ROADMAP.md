@@ -13,7 +13,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R4b (done) | Entering times: scramble, timer, keypad, fixing a time | 4.19 to 4.41 | none |
 | R5a (done) | The Cubemeet page, joining, starting and finishing it, Manage | 3.9 to 3.15, 3.17, 3.18, 5.1 to 5.7 | none |
 | R5b (done) | People, registration, organizers, handing over, scrambles | 5.8 to 5.19 | none |
-| R6 | Making a Cubemeet | page 6 | none |
+| R6 (done) | Making a Cubemeet | page 6 | none |
 | R7a | The list, and what visitors can read | 3.1 to 3.8, 3.16 | D9, D12 |
 | R7b | Home as the fourth tab; the list moves to `/cubemeets` | page 2 | D10 |
 | R8 | Getting in, with the intro and the outro | page 1, 10.1 to 10.10 | none |

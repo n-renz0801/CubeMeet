@@ -1,15 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { View } from "react-native";
 
-import { Button } from "@/components/ui/button";
-import { goBackOr, Screen } from "@/components/ui/screen";
-import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { Page } from "@/components/ui/page";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { goBackOr } from "@/components/ui/screen";
+import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
+import { Toolbar } from "@/components/ui/toolbar";
 
 import { CreateCubemeetForm } from "./create-cubemeet-form";
 import { currentUserId, fetchCubemeet, type CubemeetRecord } from "./cubemeets-api";
 import { EditCubemeetForm } from "./edit-cubemeet-form";
 import { fetchEvents } from "./events-api";
-import type { EventPlan } from "./events-rounds-step";
+import type { EventPlan } from "./event-plan";
 import { fetchOrganizers } from "./organizers-api";
 import { fetchRounds } from "./rounds-api";
 import { DEFAULT_SPARES, fetchSpareCounts } from "./spares-api";
@@ -36,9 +37,9 @@ export function CreateCubemeetScreen({ draftId = null }: { draftId?: string | nu
   );
   if (isPrebuiltCopy) {
     return (
-      <Screen title="Create Cubemeet" onBack={() => goBackOr("/")}>
-        <LoadingBlock label="Opening the form" />
-      </Screen>
+      <Page toolbar={<Toolbar onClose={() => goBackOr("/")} />}>
+        <LoadingRows label="Opening the form" />
+      </Page>
     );
   }
   if (draftId === null) return <CreateCubemeetForm draft={null} />;
@@ -108,10 +109,9 @@ function SavedCubemeet({ cubemeetId }: { cubemeetId: string }) {
 
   const back = () => goBackOr("/");
   return (
-    <Screen title="Edit Cubemeet" onBack={back}>
-      {state.kind === "loading" ? (
-        <LoadingBlock label="Opening the Cubemeet" />
-      ) : state.kind === "error" ? (
+    <Page toolbar={<Toolbar onBack={back} />}>
+      {state.kind === "loading" ? <LoadingRows label="Opening the Cubemeet" /> : null}
+      {state.kind === "error" ? (
         <ErrorBlock
           title={"Couldn\u2019t open the Cubemeet"}
           onRetry={() => {
@@ -119,21 +119,16 @@ function SavedCubemeet({ cubemeetId }: { cubemeetId: string }) {
             setAttempt((value) => value + 1);
           }}
         />
-      ) : (
+      ) : null}
+      {state.kind === "notFound" ? <NotAvailable onBack={back} /> : null}
+      {state.kind === "notEditable" ? (
         <StateBlock
-          icon={state.kind === "notEditable" ? "lock-closed" : "document-text"}
-          title={state.kind === "notEditable" ? "Can\u2019t edit this Cubemeet" : "Draft not found"}
-          line={
-            state.kind === "notEditable"
-              ? "Only the creator and the organizers can edit a Cubemeet, until it is finished."
-              : "This draft may have been deleted. Go back to your Cubemeets."
-          }
-        >
-          <View className="mt-4 min-w-[160px]">
-            <Button label="Back" variant="tonal" onPress={back} />
-          </View>
-        </StateBlock>
-      )}
-    </Screen>
+          art="search"
+          title={"You can\u2019t change this"}
+          line="Only organizers can, until the Cubemeet is finished."
+          action={{ label: "Back", onPress: back }}
+        />
+      ) : null}
+    </Page>
   );
 }

@@ -24,13 +24,14 @@ export function useEventActions({
 
   const overlays = (
     <>
-      <AddEventsSheet
-        visible={addingEvents}
-        cubemeetId={cubemeetId}
-        existingCodes={events.map((event) => event.code)}
-        onClose={() => setAddingEvents(false)}
-        onAdded={onChanged}
-      />
+      {addingEvents ? (
+        <AddEventsSheet
+          cubemeetId={cubemeetId}
+          existingCodes={events.map((event) => event.code)}
+          onClose={() => setAddingEvents(false)}
+          onAdded={onChanged}
+        />
+      ) : null}
       {addRoundTo ? (
         <AddRoundSheet
           cubemeetId={cubemeetId}

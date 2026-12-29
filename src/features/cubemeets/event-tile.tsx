@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { colors } from "@/theme/colors";
 
 import { EventIcon } from "./event-icon";
-import type { CubemeetEvent } from "./events-api";
+import type { CatalogEvent, CubemeetEvent } from "./events-api";
 
 // Two tiles beside each other, 8 between them.
 export function EventTiles({ children }: { children: ReactNode }) {
@@ -19,7 +19,7 @@ export function EventTile({
   disabled = false,
   onPress,
 }: {
-  event: CubemeetEvent;
+  event: CatalogEvent & Partial<CubemeetEvent>;
   on: boolean;
   picks?: boolean;
   disabled?: boolean;

@@ -207,17 +207,17 @@ The Scrambles button: organizers get all scrambles of a started round. People wh
 "Events and rounds" is not in Manage, because the Cubemeet page itself has it.
 
 ## 6 Making a Cubemeet
-Three steps: Details, Events, Review. Code: `create-cubemeet-form`, `details-step`, `events-rounds-step`, `review-step`.
+Three steps: Details, Events, Review. Code: `create-cubemeet-form` (holds the steps), `use-cubemeet-form` (the values), `event-plan` (events and rounds before they are saved).
 
-| No. | Screen | What it does |
-|---|---|---|
-| 6.1, 6.2 | Details | Only the name is needed |
-| 6.3 to 6.5 | Date, place, community | Each in its own sheet. "Not yet" leaves the place open. Only communities you own |
-| 6.6, 6.7 | Events | Picking an event gives it a usual format and one round |
-| 6.8 | Rounds of one event | Tapping a round opens the same sheet as 4.44 |
-| 6.9 | Review | What people will see. Create, or save as a draft |
-| 6.10 | Making scrambles | On the phone, can be skipped |
-| 6.11 | Leave? | Only when something was typed |
+| No. | Screen | What it does | Code |
+|---|---|---|---|
+| 6.1, 6.2 | Details | Only the name is needed | `details-step`, also used by Edit (5.5) |
+| 6.3 to 6.5 | Date, place, community | Each in its own sheet. "Not yet" leaves the place open. Only communities you own | `dates-sheet`, `location-sheet`, `community-sheet` |
+| 6.6, 6.7 | Events | Picking an event gives it a usual format and one round | `events-rounds-step`, `add-events-sheet` |
+| 6.8 | Rounds of one event | Tapping a round opens its format and who goes on, with the parts of 4.44 | `planned-rounds-sheet`, `live/round-choices` |
+| 6.9 | Review | What people will see. Create, or save as a draft | `review-step` |
+| 6.10 | Making scrambles | On the phone, can be skipped | `generate-scrambles-modal` |
+| 6.11 | Leave? | Only when something was typed | `create-cubemeet-form` |
 
 ## 7 Communities
 

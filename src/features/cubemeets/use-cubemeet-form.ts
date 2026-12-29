@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_COMMUNITY, type CommunitiesState, type CommunityChoice } from "./community-sheet";
 import { fetchOwnedCommunities, type CubemeetRecord, type OwnedCommunity } from "./cubemeets-api";
 import { DEFAULT_DATES, type DatesValue, type Hm, type Ymd } from "./dates-model";
-import type { EventPlan } from "./events-rounds-step";
+import type { EventPlan } from "./event-plan";
 import { DEFAULT_LOCATION, type LocationValue } from "./location-sheet";
 
 // The fields of a Cubemeet, shared by creating and editing.
@@ -69,7 +69,7 @@ export function useCubemeetForm(initial: CubemeetRecord | null, initialEvents: E
   // The name is the only required field. False when it is missing (the field then says so).
   function checkName(): boolean {
     if (values.name.trim() !== "") return true;
-    setNameError("Enter a name to continue.");
+    setNameError("Give it a name first.");
     return false;
   }
 

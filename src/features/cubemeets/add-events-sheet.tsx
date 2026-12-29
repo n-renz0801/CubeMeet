@@ -1,123 +1,113 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 
-import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { FormError } from "@/components/ui/form-error";
+import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
-import { colors } from "@/theme/colors";
 
-import { EventIcon } from "./event-icon";
+import { EventTile, EventTiles } from "./event-tile";
 import { addEvents, fetchCatalog, type CatalogEvent } from "./events-api";
 
 type CatalogState =
   { kind: "loading" } | { kind: "error" } | { kind: "ready"; items: CatalogEvent[] };
 
-// The Add events sheet: a grid of the active events that are not chosen yet, in catalog order, as
-// a multi-select. With `cubemeetId` the confirm button adds them in one call (one bad code refuses
-// the whole add). With `onPick` the choices are handed back and nothing is written (create flow).
-export function AddEventsSheet({
-  visible,
-  cubemeetId,
-  existingCodes,
-  onClose,
-  onAdded,
-  onPick,
-}: {
-  visible: boolean;
-  cubemeetId?: string;
+type AddEventsSheetProps = {
   existingCodes: string[];
   onClose: () => void;
-  onAdded?: () => void;
-  onPick?: (items: CatalogEvent[]) => void;
-}) {
+} & (
+  | {
+      // Writes at once: shows the events that are not there yet and adds the picked ones in one call.
+      cubemeetId: string;
+      onAdded: () => void;
+      onPick?: undefined;
+    }
+  | {
+      // Writes nothing: shows every event, the ones already there picked, and hands the changes back.
+      onPick: (added: CatalogEvent[], removedCodes: string[]) => void;
+      cubemeetId?: undefined;
+      onAdded?: undefined;
+    }
+);
+
+// The events to pick from, in the order of the catalog. Mount it each time it opens.
+export function AddEventsSheet({
+  existingCodes,
+  onClose,
+  cubemeetId,
+  onAdded,
+  onPick,
+}: AddEventsSheetProps) {
   const [catalog, setCatalog] = useState<CatalogState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(onPick ? existingCodes : []);
   const [busy, setBusy] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
-  // The catalog loads each time the sheet opens (and again on Try again).
   useEffect(() => {
-    if (!visible) return;
-    let cancelled = false;
+    let active = true;
     void fetchCatalog().then((result) => {
-      if (cancelled) return;
+      if (!active) return;
       setCatalog(result.ok ? { kind: "ready", items: result.items } : { kind: "error" });
     });
     return () => {
-      cancelled = true;
+      active = false;
     };
-  }, [visible, attempt]);
+  }, [attempt]);
 
-  const available =
-    catalog.kind === "ready"
-      ? catalog.items.filter((item) => !existingCodes.includes(item.code))
-      : [];
-  // Only checked events that are still available count.
-  const chosen = selected.filter((code) => available.some((item) => item.code === code));
-
-  function handleClose() {
-    if (busy) return;
-    setSelected([]);
-    setErrorText(null);
-    onClose();
-  }
+  const items = catalog.kind === "ready" ? catalog.items : [];
+  const shown = onPick ? items : items.filter((item) => !existingCodes.includes(item.code));
+  const added = shown.filter(
+    (item) => selected.includes(item.code) && !existingCodes.includes(item.code),
+  );
+  const removed = onPick ? existingCodes.filter((code) => !selected.includes(code)) : [];
 
   function toggle(code: string) {
     if (busy) return;
-    setErrorText(null);
-    setSelected((previous) =>
-      previous.includes(code) ? previous.filter((item) => item !== code) : [...previous, code],
+    setProblem(null);
+    setSelected((old) =>
+      old.includes(code) ? old.filter((item) => item !== code) : [...old, code],
     );
   }
 
-  function confirm() {
-    if (busy || chosen.length === 0) return;
+  async function confirm() {
     if (onPick) {
-      onPick(available.filter((item) => chosen.includes(item.code)));
-      setSelected([]);
+      onPick(added, removed);
       onClose();
       return;
     }
-    if (!cubemeetId) return;
-    setErrorText(null);
+    setProblem(null);
     setBusy(true);
-    void addEvents(cubemeetId, chosen).then((result) => {
-      setBusy(false);
-      if (!result.ok) {
-        setErrorText(result.message);
-        return;
-      }
-      setSelected([]);
-      onAdded?.();
-      onClose();
-    });
+    const result = await addEvents(
+      cubemeetId,
+      added.map((item) => item.code),
+    );
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(result.message);
+      return;
+    }
+    onAdded();
+    onClose();
   }
 
   return (
     <Sheet
-      visible={visible}
+      visible
       title="Add events"
-      onClose={handleClose}
-      footer={
-        <Button
-          label={
-            chosen.length === 0
-              ? "Add events"
-              : "Add " + chosen.length + (chosen.length === 1 ? " event" : " events")
-          }
-          loading={busy}
-          disabled={chosen.length === 0}
-          onPress={confirm}
-        />
-      }
+      tall
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      save={{
+        label: "Done",
+        onPress: () => void confirm(),
+        loading: busy,
+        disabled: added.length + removed.length === 0,
+      }}
     >
-      {errorText ? (
-        <View className="mb-3">
-          <FormError message={errorText} />
+      {problem ? (
+        <View className="pb-4">
+          <Note kind="problem" text={problem} />
         </View>
       ) : null}
       {catalog.kind === "loading" ? <LoadingBlock label="Loading events" /> : null}
@@ -130,43 +120,20 @@ export function AddEventsSheet({
           }}
         />
       ) : null}
-      {catalog.kind === "ready" && available.length === 0 ? (
+      {catalog.kind === "ready" && shown.length === 0 ? (
         <StateBlock line="Every event is already added." />
       ) : null}
-
-      <View className="-mx-1 flex-row flex-wrap">
-        {available.map((item) => {
-          const checked = chosen.includes(item.code);
-          return (
-            <View key={item.code} className="w-1/3 p-1">
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel={item.name}
-                accessibilityState={{ checked, disabled: busy }}
-                onPress={() => toggle(item.code)}
-                style={[CARD_SHADOW, { borderColor: checked ? colors.primary : colors.line }]}
-                className={
-                  "min-h-[104px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-1 py-3 active:opacity-80 " +
-                  (checked ? "bg-tint" : "bg-card")
-                }
-              >
-                <EventIcon
-                  code={item.code}
-                  size={36}
-                  color={checked ? colors.primary : colors.ink}
-                  hidden
-                />
-                <Text className="text-center font-body-medium text-sm text-ink">{item.name}</Text>
-                {checked ? (
-                  <View className="absolute right-1.5 top-1.5">
-                    <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-                  </View>
-                ) : null}
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+      <EventTiles>
+        {shown.map((item) => (
+          <EventTile
+            key={item.code}
+            event={item}
+            picks
+            on={selected.includes(item.code)}
+            onPress={() => toggle(item.code)}
+          />
+        ))}
+      </EventTiles>
     </Sheet>
   );
 }

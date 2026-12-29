@@ -1,12 +1,9 @@
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Text, type TextInput, View } from "react-native";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
-import { colors } from "@/theme/colors";
 
 const VENUE_MAX = 100;
 const ADDRESS_MAX = 200;
@@ -34,12 +31,12 @@ export const DEFAULT_LOCATION: LocationValue = {
   link: "",
 };
 
-// The line the Location row shows after the sheet is confirmed.
+// The place in one line, for the Place row and the stage.
 export function formatLocation(value: LocationValue): string {
   if (value.type === "physical") {
     const venue = value.venue.trim();
     const address = value.address.trim();
-    return venue !== "" ? venue : address !== "" ? address : "Physical";
+    return venue !== "" ? venue : address !== "" ? address : "In person";
   }
   if (value.type === "online") {
     const platform = value.platform.trim();
@@ -58,11 +55,11 @@ function isValidLink(link: string): boolean {
 const TYPES = [
   { key: "physical", label: "In person" },
   { key: "online", label: "Online" },
-  { key: "none", label: "Not specified" },
+  { key: "none", label: "Not yet" },
 ] as const;
 
-// Where a Cubemeet happens: a place, online, or not specified. Every field is optional. The sheet
-// keeps what was typed when it is closed; only "Confirm location" hands the value back.
+// Where a Cubemeet happens: a place, online, or not known yet. Every field is optional. The sheet keeps
+// what was typed when it is closed; only the check hands the value back.
 export function LocationSheet({
   visible,
   initial,
@@ -74,8 +71,14 @@ export function LocationSheet({
   onClose: () => void;
   onConfirm: (value: LocationValue) => void;
 }) {
-  const [value, setValue] = useState<LocationValue>(initial);
+  // Someone who opens this without a place wants to add one.
+  const [value, setValue] = useState<LocationValue>(() =>
+    initial.type === "none" ? { ...initial, type: "physical" } : initial,
+  );
   const [linkTouched, setLinkTouched] = useState(false);
+  const addressRef = useRef<TextInput>(null);
+  const findRef = useRef<TextInput>(null);
+  const linkRef = useRef<TextInput>(null);
 
   function set(patch: Partial<LocationValue>) {
     setValue((previous) => ({ ...previous, ...patch }));
@@ -97,54 +100,61 @@ export function LocationSheet({
   return (
     <Sheet
       visible={visible}
-      title="Location"
+      title="Place"
       onClose={onClose}
+      save={{ label: "Done", onPress: confirm }}
       header={
         <SegmentedControl options={TYPES} value={value.type} onChange={(type) => set({ type })} />
       }
-      footer={<Button label="Confirm location" large onPress={confirm} />}
     >
-      {value.type === "physical" ? (
-        <Card padded>
-          <View className="gap-4">
+      <View className="gap-[18px]">
+        {value.type === "physical" ? (
+          <>
             <TextField
-              label="Venue name (optional)"
+              label="Venue"
               value={value.venue}
               onChangeText={(venue) => set({ venue })}
               maxLength={VENUE_MAX}
               autoCapitalize="words"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => addressRef.current?.focus()}
             />
             <TextField
-              label="Address (optional)"
+              label="Address"
+              inputRef={addressRef}
               value={value.address}
               onChangeText={(address) => set({ address })}
               maxLength={ADDRESS_MAX}
               autoCapitalize="words"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => findRef.current?.focus()}
             />
             <TextField
-              label="Finding instructions (optional)"
+              label="How to find it"
+              inputRef={findRef}
               value={value.instructions}
               onChangeText={(instructions) => set({ instructions })}
               maxLength={INSTRUCTIONS_MAX}
-              hint="For example the floor, the entrance or parking."
-              multiline
             />
-          </View>
-        </Card>
-      ) : null}
-      {value.type === "online" ? (
-        <Card padded>
-          <View className="gap-4">
+          </>
+        ) : null}
+        {value.type === "online" ? (
+          <>
             <TextField
-              label="Platform (optional)"
+              label="Platform"
               value={value.platform}
               onChangeText={(platform) => set({ platform })}
               maxLength={PLATFORM_MAX}
-              hint="For example Zoom, Google Meet or Discord."
               autoCapitalize="words"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => linkRef.current?.focus()}
             />
             <TextField
-              label="Meeting link (optional)"
+              label="Meeting link"
+              inputRef={linkRef}
               value={value.link}
               onChangeText={(link) => {
                 set({ link });
@@ -153,21 +163,17 @@ export function LocationSheet({
               onBlur={() => setLinkTouched(true)}
               maxLength={LINK_MAX}
               placeholder="https://"
-              placeholderTextColor={colors.muted}
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
               error={linkError}
-              hint="Make sure the link is open to everyone who registers."
             />
-          </View>
-        </Card>
-      ) : null}
-      {value.type === "none" ? (
-        <Text className="px-1 py-2 font-body text-base text-muted">
-          {"You can add it later. People will see that it isn\u2019t set."}
-        </Text>
-      ) : null}
+          </>
+        ) : null}
+        {value.type === "none" ? (
+          <Text className="type-body-regular text-muted">You can add it later.</Text>
+        ) : null}
+      </View>
     </Sheet>
   );
 }

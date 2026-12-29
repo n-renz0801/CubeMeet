@@ -1,20 +1,45 @@
+import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
+import { StageLight } from "@/components/ui/stage";
+import { Title } from "@/components/ui/title";
 import { colors } from "@/theme/colors";
+import { curves } from "@/theme/motion";
+import { TABULAR } from "@/theme/tabular";
 
-import type { EventPlan } from "./events-rounds-step";
+import type { EventPlan } from "./event-plan";
 import { FORMAT_ATTEMPTS, fetchRounds } from "./rounds-api";
 import { ScrambleGenerator } from "./scramble-generator";
 import { addScrambles } from "./scrambles-api";
 import { DEFAULT_SPARES } from "./spares-api";
 
+const CUBE = require("@/../assets/images/cube.png");
+
 type Job = { roundId: string; eventCode: string; count: number };
 
+// `part` is 0 to 1.
+function Progress({ part }: { part: number }) {
+  const fill = useAnimatedStyle(() => ({
+    width: withTiming(`${part * 100}%`, { duration: 420, easing: curves.move }),
+  }));
+  return (
+    <View aria-hidden className="h-3 overflow-hidden rounded-full">
+      <View
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.stageDeep, opacity: 0.32 }]}
+      />
+      <Animated.View
+        style={[{ height: 12, borderRadius: 6, backgroundColor: colors.onPrimary }, fill]}
+      />
+    </View>
+  );
+}
+
 // Runs after Create Cubemeet: one round at a time, scrambles first, then spares. The Cubemeet
-// already exists, so anything skipped or failed can be generated from the Scrambles sheet.
+// already exists, so anything skipped or failed can be made on its Scrambles page.
 export function GenerateScramblesModal({
   cubemeetId,
   events,
@@ -24,6 +49,7 @@ export function GenerateScramblesModal({
   events: EventPlan[];
   onFinished: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [plan] = useState(events);
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -71,56 +97,78 @@ export function GenerateScramblesModal({
     if (index + 1 >= jobs.length && problems === 0) finish.current();
   }
 
+  const part = stopped ? 1 : jobs ? Math.min(1, (index + 1) / jobs.length) : 0;
+  const line = stopped
+    ? "Make the rest later, in Manage."
+    : jobs && job
+      ? "Round " + (index + 1) + " of " + jobs.length
+      : "Getting ready";
+
   return (
     <Modal
       visible
-      transparent
       statusBarTranslucent
+      navigationBarTranslucent
       animationType="fade"
       onRequestClose={onFinished}
     >
-      <View
-        className="flex-1 items-center justify-center px-6"
-        style={{ backgroundColor: colors.scrim }}
-      >
-        <View style={CARD_SHADOW} className="w-full max-w-[360px] gap-3 rounded-2xl bg-card p-4">
-          <Text
-            accessibilityRole="header"
-            className="text-center font-heading-extrabold text-lg text-ink"
-          >
-            {stopped ? "Some scrambles are missing" : "Generating scrambles"}
-          </Text>
-          {stopped ? null : <ActivityIndicator size="large" color={colors.primary} />}
-          <Text
-            accessibilityLiveRegion="polite"
-            className="text-center font-body text-base text-muted"
-          >
-            {stopped
-              ? "Your Cubemeet was created. Generate the rest from each round\u2019s Scrambles sheet."
-              : jobs && job
-                ? "Round " + (index + 1) + " of " + jobs.length
-                : "Getting ready"}
-          </Text>
-          <Button
-            label={stopped ? "Continue" : "Skip for now"}
-            variant={stopped ? "primary" : "tonal"}
-            large
-            onPress={onFinished}
-          />
-          {job ? (
-            <ScrambleGenerator
-              key={job.roundId}
-              eventCode={job.eventCode}
-              count={job.count}
-              onDone={(list) => {
-                void addScrambles(job.roundId, list.join("\n")).then((result) =>
-                  advance(result.ok),
-                );
-              }}
-              onError={() => advance(false)}
+      <View className="flex-1 bg-primary">
+        <StageLight />
+        <View
+          className="w-full max-w-[480px] flex-1 self-center"
+          style={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 22) + 12 }}
+        >
+          <View className="flex-1 justify-center">
+            <Image
+              source={CUBE}
+              contentFit="contain"
+              accessible={false}
+              style={{ width: "100%", maxHeight: 390, flex: 1 }}
             />
-          ) : null}
+          </View>
+          <View className="gap-2.5 px-5 pb-[22px] pt-[26px]">
+            <Title kind="stage" maxFontSizeMultiplier={1.15} className="text-on-primary">
+              {stopped ? "Some scrambles are missing" : "Making scrambles"}
+            </Title>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={TABULAR}
+              className="type-heading-group text-on-primary"
+            >
+              {line}
+            </Text>
+          </View>
+          <View className="gap-[22px] px-5">
+            {stopped ? null : <Progress part={part} />}
+            {stopped ? (
+              <Button label="Continue" variant="stage" large onPress={onFinished} />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onFinished}
+                className="min-h-[44px] items-center justify-center self-center rounded-full px-5 active:bg-on-primary/20"
+              >
+                <Text
+                  textBreakStrategy="simple"
+                  className="type-label-control px-px text-on-primary"
+                >
+                  Skip, make them later
+                </Text>
+              </Pressable>
+            )}
+          </View>
         </View>
+        {job ? (
+          <ScrambleGenerator
+            key={job.roundId}
+            eventCode={job.eventCode}
+            count={job.count}
+            onDone={(list) => {
+              void addScrambles(job.roundId, list.join("\n")).then((result) => advance(result.ok));
+            }}
+            onError={() => advance(false)}
+          />
+        ) : null}
       </View>
     </Modal>
   );

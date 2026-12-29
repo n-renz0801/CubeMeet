@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import type { Database } from "@/types/database.types";
 
 import type { DatesValue, Hm, Ymd } from "./dates-model";
-import type { EventPlan } from "./events-rounds-step";
+import type { EventPlan } from "./event-plan";
 import type { LocationType, LocationValue } from "./location-sheet";
 
 // Database access for Cubemeets and drafts (Phase 5 slice 1). The rules are in

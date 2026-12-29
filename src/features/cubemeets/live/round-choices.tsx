@@ -1,8 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
-import { RoundButton } from "@/components/ui/round-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { TABULAR } from "@/theme/tabular";
+import { Stepper } from "@/components/ui/stepper";
 
 import {
   QUALIFY_METHODS,
@@ -104,28 +103,15 @@ export function AdvanceChoice({
         onChange={choose}
       />
       {limits && amount !== null ? (
-        <View className="min-h-[54px] flex-row items-center justify-between rounded-full bg-tint px-[5px]">
-          <RoundButton
-            icon="minus"
-            label="Fewer"
-            disabled={disabled || amount <= limits.min}
-            onPress={() => onChange({ method, value: Math.max(limits.min, amount - limits.step) })}
-          />
-          <Text
-            accessibilityLiveRegion="polite"
-            maxFontSizeMultiplier={1.4}
-            style={TABULAR}
-            className="type-heading-section text-ink"
-          >
-            {"Top " + amount + (method === "top_percent" ? "%" : "")}
-          </Text>
-          <RoundButton
-            icon="plus"
-            label="More"
-            disabled={disabled || amount >= limits.max}
-            onPress={() => onChange({ method, value: Math.min(limits.max, amount + limits.step) })}
-          />
-        </View>
+        <Stepper
+          text={"Top " + amount + (method === "top_percent" ? "%" : "")}
+          lessLabel="Fewer"
+          moreLabel="More"
+          canLess={!disabled && amount > limits.min}
+          canMore={!disabled && amount < limits.max}
+          onLess={() => onChange({ method, value: Math.max(limits.min, amount - limits.step) })}
+          onMore={() => onChange({ method, value: Math.min(limits.max, amount + limits.step) })}
+        />
       ) : null}
     </View>
   );

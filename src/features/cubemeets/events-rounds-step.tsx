@@ -1,79 +1,17 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 
-import { IconButton } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { Sheet } from "@/components/ui/sheet";
-import { useConfirmAction } from "@/components/ui/use-confirm-action";
-import { colors } from "@/theme/colors";
+import { ListRow } from "@/components/ui/list-row";
 
 import { AddEventsSheet } from "./add-events-sheet";
 import { EventIcon } from "./event-icon";
+import { newRound, roundCount, type EventPlan } from "./event-plan";
 import type { CatalogEvent } from "./events-api";
-import { OptionGroup, Stepper } from "./option-group";
-import { QualificationPicker } from "./qualification-picker";
-import {
-  DEFAULT_FORMAT,
-  DEFAULT_RULE,
-  FORMAT_ATTEMPTS,
-  formatName,
-  ROUND_FORMATS,
-  ruleText,
-  type QualifyRule,
-  type RoundFormat,
-} from "./rounds-api";
-import { DEFAULT_SPARES, MAX_SPARES } from "./spares-api";
+import { PlannedRoundsSheet } from "./planned-rounds-sheet";
+import { colors } from "@/theme/colors";
 
-export type PlannedRound = { format: RoundFormat; rule: QualifyRule; spares: number };
-
-// One event chosen in the create flow, with the settings of each round in order.
-export type EventPlan = {
-  code: string;
-  name: string;
-  sortOrder: number;
-  rounds: PlannedRound[];
-};
-
-// The number of scrambles follows the solve format and cannot be edited; spares can.
-export function plannedText(round: PlannedRound): string {
-  const count = FORMAT_ATTEMPTS[round.format];
-  return (
-    count +
-    (count === 1 ? " scramble" : " scrambles") +
-    " + " +
-    round.spares +
-    (round.spares === 1 ? " spare" : " spares")
-  );
-}
-
-// The line that says who goes on from a round. A rule the organizer changed is always shown (and
-// marked `custom`); with the default rule the last round just reads "Final".
-export function advanceText(
-  rounds: PlannedRound[],
-  index: number,
-  everyone: string,
-): { text: string; custom: boolean } {
-  const text = ruleText(rounds[index].rule);
-  if (text !== ruleText(DEFAULT_RULE)) return { text, custom: true };
-  return { text: index === rounds.length - 1 ? "Final" : everyone, custom: false };
-}
-
-// Blindfolded events are ranked by best single.
-function defaultFormat(code: string): RoundFormat {
-  if (code === "333bf") return "bo5";
-  if (code === "444bf" || code === "555bf") return "bo3";
-  return DEFAULT_FORMAT;
-}
-
-function newRound(code: string): PlannedRound {
-  return { format: defaultFormat(code), rule: DEFAULT_RULE, spares: DEFAULT_SPARES };
-}
-
-// Step 2 of the create flow. Nothing is saved here: the screen holds the list until Save draft or
+// Step 2 of making a Cubemeet. Nothing is saved here: the form holds the list until Save draft or
 // Create Cubemeet.
 export function EventsRoundsStep({
   events,
@@ -83,163 +21,57 @@ export function EventsRoundsStep({
   onChange: (events: EventPlan[]) => void;
 }) {
   const [adding, setAdding] = useState(false);
-  // The round whose settings sheet is open.
-  const [editing, setEditing] = useState<{ code: string; index: number } | null>(null);
-  const editingEvent = events.find((event) => event.code === editing?.code);
-  const editingRound = editingEvent?.rounds[editing?.index ?? 0];
-  const remove = useConfirmAction<EventPlan>(
-    async () => ({ ok: true }),
-    (event) => onChange(events.filter((item) => item.code !== event.code)),
-  );
-  // Only the last round can be removed, and never the first.
-  const canRemoveRound =
-    editing !== null &&
-    editingEvent !== undefined &&
-    editing.index > 0 &&
-    editing.index === editingEvent.rounds.length - 1;
+  // The event whose rounds are open.
+  const [openCode, setOpenCode] = useState<string | null>(null);
+  const opened = events.find((event) => event.code === openCode);
 
-  function setRounds(code: string, rounds: PlannedRound[]) {
-    onChange(events.map((event) => (event.code === code ? { ...event, rounds } : event)));
-  }
-
-  function changeRound(change: Partial<PlannedRound>) {
-    if (!editing || !editingEvent) return;
-    setRounds(
-      editing.code,
-      editingEvent.rounds.map((item, index) =>
-        index === editing.index ? { ...item, ...change } : item,
-      ),
-    );
-  }
-
-  function addPicked(items: CatalogEvent[]) {
-    const added = items.map((item) => ({ ...item, rounds: [newRound(item.code)] }));
-    onChange([...events, ...added].sort((a, b) => a.sortOrder - b.sortOrder));
+  function changePicked(added: CatalogEvent[], removedCodes: string[]) {
+    const kept = events.filter((event) => !removedCodes.includes(event.code));
+    const fresh = added.map((item) => ({ ...item, rounds: [newRound(item.code)] }));
+    onChange([...kept, ...fresh].sort((a, b) => a.sortOrder - b.sortOrder));
   }
 
   return (
-    <View className="gap-4">
-      <Text className="px-1 font-body text-base text-muted">
-        Optional. Scrambles are generated when you create the Cubemeet.
-      </Text>
-
-      {events.map((event) => (
-        <Card key={event.code}>
-          <View className="min-h-[56px] flex-row items-center gap-3 py-1.5 pl-4 pr-2">
-            <EventIcon code={event.code} size={26} hidden />
-            <Text
-              accessibilityRole="header"
-              className="flex-1 font-heading-extrabold text-lg text-ink"
-            >
-              {event.name}
-            </Text>
-            <View className="flex-row">
-              <IconButton
-                icon="add"
-                tone="blue"
-                label={"Add a round to " + event.name}
-                onPress={() => setRounds(event.code, [...event.rounds, newRound(event.code)])}
-              />
-              <IconButton
-                icon="trash"
-                label={"Remove " + event.name}
-                onPress={() => remove.ask(event)}
-              />
-            </View>
-          </View>
-          {event.rounds.map((round, index) => {
-            const advance = advanceText(event.rounds, index, "Everyone advances").text;
-            return (
-              <Pressable
-                key={index}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  [
-                    event.name + " round " + (index + 1),
-                    formatName(round.format),
-                    advance,
-                    plannedText(round),
-                  ].join(", ") + ". Opens its settings."
-                }
-                onPress={() => setEditing({ code: event.code, index })}
-                className="min-h-[60px] flex-row items-center gap-3 border-t border-line px-4 py-2 active:bg-ink/5"
-              >
-                <View className="flex-1">
-                  <Text className="font-body-medium text-base text-ink">
-                    {"Round " + (index + 1) + " \u00b7 " + formatName(round.format)}
-                  </Text>
-                  <Text className="font-body text-sm text-muted">
-                    {advance + ", " + plannedText(round)}
-                  </Text>
-                </View>
-                <Ionicons name="pencil" size={20} color={colors.primary} />
-              </Pressable>
-            );
-          })}
-        </Card>
-      ))}
-
-      <Button label="Add events" icon="add" variant="tonal" large onPress={() => setAdding(true)} />
-
-      <AddEventsSheet
-        visible={adding}
-        existingCodes={events.map((event) => event.code)}
-        onClose={() => setAdding(false)}
-        onPick={addPicked}
-      />
-
-      <Sheet
-        visible={editing !== null}
-        title={((editingEvent?.name ?? "") + " round " + ((editing?.index ?? 0) + 1)).trim()}
-        onClose={() => setEditing(null)}
-        footer={<Button label="Done" onPress={() => setEditing(null)} />}
-      >
-        <View className="gap-5">
-          <OptionGroup
-            icon="stopwatch"
-            title="Solve format"
-            options={ROUND_FORMATS}
-            value={editingRound?.format ?? DEFAULT_FORMAT}
-            disabled={false}
-            onChange={(format) => changeRound({ format })}
-          />
-          <QualificationPicker
-            value={editingRound?.rule ?? DEFAULT_RULE}
-            disabled={false}
-            onChange={(rule) => changeRound({ rule })}
-          />
-          <View>
-            <SectionHeading icon="shuffle" title="Spare scrambles" />
-            <Stepper
-              text={String(editingRound?.spares ?? DEFAULT_SPARES)}
-              value={editingRound?.spares ?? DEFAULT_SPARES}
-              min={0}
-              max={MAX_SPARES}
-              lessLabel="Fewer spares"
-              moreLabel="More spares"
-              onChange={(spares) => changeRound({ spares })}
+    <View className="gap-6">
+      {events.length > 0 ? (
+        <View>
+          {events.map((event, index) => (
+            <ListRow
+              key={event.code}
+              symbol={<EventIcon code={event.code} size={24} color={colors.primary} hidden />}
+              title={event.name}
+              detail={roundCount(event.rounds.length)}
+              onPress={() => setOpenCode(event.code)}
+              last={index === events.length - 1}
             />
-          </View>
-          {canRemoveRound ? (
-            <Button
-              label="Remove round"
-              icon="trash"
-              variant="danger"
-              onPress={() => {
-                setRounds(editing.code, editingEvent.rounds.slice(0, -1));
-                setEditing(null);
-              }}
-            />
-          ) : null}
+          ))}
         </View>
-      </Sheet>
-
-      <ConfirmDialog
-        {...remove.dialog}
-        title={"Remove " + (remove.target?.name ?? "") + "?"}
-        message="Its rounds and their settings go too. You can add the event again."
-        confirmLabel="Remove"
+      ) : null}
+      <Button
+        label="Add events"
+        icon="plus"
+        variant="tonal"
+        large
+        onPress={() => setAdding(true)}
       />
+
+      {adding ? (
+        <AddEventsSheet
+          existingCodes={events.map((event) => event.code)}
+          onClose={() => setAdding(false)}
+          onPick={changePicked}
+        />
+      ) : null}
+      {opened ? (
+        <PlannedRoundsSheet
+          event={opened}
+          onClose={() => setOpenCode(null)}
+          onChange={(rounds) =>
+            onChange(events.map((event) => (event === opened ? { ...event, rounds } : event)))
+          }
+          onRemove={() => onChange(events.filter((event) => event !== opened))}
+        />
+      ) : null}
     </View>
   );
 }

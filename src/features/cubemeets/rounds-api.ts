@@ -53,12 +53,6 @@ export const QUALIFY_METHODS: { code: QualifyMethod; name: string }[] = [
 ];
 export const DEFAULT_RULE: QualifyRule = { method: "all", value: null };
 
-export function ruleText(rule: QualifyRule): string {
-  if (rule.method === "top_n") return "Top " + rule.value + " advance";
-  if (rule.method === "top_percent") return "Top " + rule.value + "% advance";
-  return "Everyone with a result advances";
-}
-
 function toMethod(value: string): QualifyMethod {
   return value === "top_n" || value === "top_percent" ? value : "all";
 }

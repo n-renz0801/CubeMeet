@@ -4,13 +4,14 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
 import { colors } from "@/theme/colors";
 
-type Kind = "main" | "soft" | "danger" | "glass";
+type Kind = "main" | "soft" | "danger" | "glass" | "white";
 
 const SHAPE: Record<Kind, string> = {
   main: "bg-primary active:bg-primary-pressed",
   soft: "bg-bone active:bg-line",
   danger: "bg-error-fill active:bg-error-fill-pressed",
   glass: "border border-on-primary/20 bg-on-primary/15 active:bg-on-primary/30",
+  white: "bg-card active:bg-line",
 };
 
 const TINT: Record<Kind, string> = {
@@ -18,6 +19,7 @@ const TINT: Record<Kind, string> = {
   soft: colors.primary,
   danger: colors.error,
   glass: colors.onPrimary,
+  white: colors.primary,
 };
 
 // A button that is only an icon, used where the picture is clear. 46 in a toolbar and on the stage, 44
@@ -37,7 +39,7 @@ export function RoundButton({
   label: string;
   onPress: () => void;
   // main: the check that saves. soft: everything else on white. danger: removes something.
-  // glass: on the stage.
+  // glass: on the stage. white: on a tint (the ends of a Stepper).
   kind?: Kind;
   size?: 44 | 46 | 56;
   // The menu of this button is open.

@@ -109,7 +109,7 @@ function liveLine(location: LocationValue): string {
   return address === "" ? "Live" : "Live in " + address;
 }
 
-function MeetName({ name }: { name: string }) {
+export function MeetName({ name }: { name: string }) {
   return (
     <View className="max-w-[230px]">
       <Title
@@ -141,7 +141,7 @@ export function LiveTitle({ name, location }: { name: string; location: Location
 }
 
 // "Estancia Mall, Pasig", or null without a place.
-function placeLine(location: LocationValue): string | null {
+export function placeLine(location: LocationValue): string | null {
   if (location.type === "none") return null;
   const parts = [location.venue.trim(), location.address.trim()].filter(Boolean);
   if (location.type === "physical" && parts.length > 0) return parts.join(", ");

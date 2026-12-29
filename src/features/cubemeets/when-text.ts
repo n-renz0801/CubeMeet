@@ -79,7 +79,8 @@ function whenOf(dates: DatesValue, online: boolean): When {
   return { start, startTime, end, endTime, zone };
 }
 
-function clock({ h, min }: Hm, half = true): string {
+// "6 PM", "6:30 PM".
+export function clock({ h, min }: Hm, half = true): string {
   const minutes = min === 0 ? "" : ":" + String(min).padStart(2, "0");
   return (h % 12 === 0 ? 12 : h % 12) + minutes + (half ? (h < 12 ? " AM" : " PM") : "");
 }
@@ -99,6 +100,11 @@ function dayMonth(date: Ymd): string {
 
 function shortDay(date: Ymd): string {
   return weekday(date).slice(0, 3) + " " + dayMonth(date);
+}
+
+// "Sat 9 Jan", with the year when it is far away.
+export function dayText(date: Ymd): string {
+  return shortDay(date) + yearOf(date);
 }
 
 function daysText(start: Ymd, end: Ymd): string {
