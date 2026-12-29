@@ -9,11 +9,11 @@ import type { OrganizerPerson } from "./organizers-api";
 export type PendingOffer = { to: OrganizerPerson; sentAt: string };
 
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
-const PENDING_MESSAGE = "This Cubemeet already has a pending offer.";
-const CONCLUDED_MESSAGE = "Ownership can\u2019t be transferred after this Cubemeet is concluded.";
-const USER_GONE_MESSAGE = "This person can no longer receive the offer.";
+const PENDING_MESSAGE = "Someone was asked already. Take that back first.";
+const CONCLUDED_MESSAGE = "A finished Cubemeet can\u2019t be handed over.";
+const USER_GONE_MESSAGE = "This person has no account any more.";
 const CUBEMEET_GONE_MESSAGE = "This Cubemeet is no longer available. Go back and check it.";
-export const SEND_FAILED_MESSAGE = "Couldn\u2019t send the offer. Try again.";
+export const SEND_FAILED_MESSAGE = "Couldn\u2019t ask them. Check your connection and try again.";
 
 // ---- Reading the pending offer ----
 

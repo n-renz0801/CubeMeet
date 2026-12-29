@@ -1,5 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
+
+import { Icon, type IconName } from "@/components/ui/icon";
 import { colors } from "@/theme/colors";
 
 type Keys = { rows: string[][]; mods: string[] };
@@ -36,11 +37,14 @@ function modify(move: string, mod: string): string {
 
 function Key({
   label,
-  name,
+  icon,
+  name = label,
   disabled,
   onPress,
 }: {
   label: string;
+  icon?: IconName;
+  // Spoken instead of the label.
   name?: string;
   disabled: boolean;
   onPress: () => void;
@@ -48,45 +52,47 @@ function Key({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={name ?? label}
+      accessibilityLabel={name}
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      className={
-        "min-h-[44px] flex-1 items-center justify-center rounded-lg bg-card active:bg-primary/10" +
-        (disabled ? " opacity-60" : "")
-      }
+      className="min-h-[46px] flex-1 items-center justify-center rounded-tile bg-tint active:bg-line"
     >
-      {label === "" ? (
-        <Ionicons name="backspace" size={22} color={colors.ink} />
+      {icon ? (
+        <Icon name={icon} size={22} color={disabled ? colors.off : colors.ink} />
       ) : (
-        <Text className="font-heading-extrabold text-base text-ink">{label}</Text>
+        <Text
+          maxFontSizeMultiplier={1.2}
+          className={"type-label-control " + (disabled ? "text-off" : "text-ink")}
+        >
+          {label}
+        </Text>
       )}
     </Pressable>
   );
 }
 
+const MOD_NAMES: Record<string, string> = { "'": "Prime", w: "Wide", "2": "Twice", "3": "Three" };
+
+// Keys for the moves of an event. They write at the end of the last line of `text`.
 export function ScramblePad({
   keys,
-  moves,
+  text,
   disabled,
   onChange,
 }: {
   keys: Keys;
-  moves: string[];
+  text: string;
   disabled: boolean;
-  onChange: (moves: string[]) => void;
+  onChange: (text: string) => void;
 }) {
+  const lines = text.split("\n");
+  const moves = (lines[lines.length - 1] ?? "").split(/\s+/).filter(Boolean);
   const last = moves[moves.length - 1];
+  const write = (next: string[]) => onChange([...lines.slice(0, -1), next.join(" ")].join("\n"));
+
   return (
     <View className="gap-1.5">
-      <View className="min-h-[44px] justify-center rounded-lg bg-card px-3 py-2">
-        <Text
-          accessibilityLiveRegion="polite"
-          className={"font-body-medium text-base " + (last ? "text-ink" : "text-muted")}
-        >
-          {last ? moves.join(" ") : "Tap the moves"}
-        </Text>
-      </View>
       {keys.rows.map((row) => (
         <View key={row.join()} className="flex-row gap-1.5">
           {row.map((move) => (
@@ -94,7 +100,7 @@ export function ScramblePad({
               key={move}
               label={move}
               disabled={disabled}
-              onPress={() => onChange([...moves, move])}
+              onPress={() => write([...moves, move])}
             />
           ))}
         </View>
@@ -104,18 +110,27 @@ export function ScramblePad({
           <Key
             key={mod}
             label={mod}
-            name={mod === "'" ? "Prime" : mod === "w" ? "Wide" : mod === "2" ? "Twice" : "Three"}
+            name={MOD_NAMES[mod]}
             disabled={disabled || !last}
-            onPress={() => onChange([...moves.slice(0, -1), modify(last, mod)])}
+            onPress={() => write([...moves.slice(0, -1), modify(last, mod)])}
           />
         ))}
         <Key
           label=""
+          icon="backspace"
           name="Delete last move"
-          disabled={disabled || !last}
-          onPress={() => onChange(moves.slice(0, -1))}
+          disabled={disabled || text === ""}
+          // On an empty line it goes back to the one before.
+          onPress={() =>
+            last ? write(moves.slice(0, -1)) : onChange(lines.slice(0, -1).join("\n"))
+          }
         />
-        <Key label="Clear" disabled={disabled || !last} onPress={() => onChange([])} />
+        <Key
+          label="Next"
+          name="Next scramble"
+          disabled={disabled || !last}
+          onPress={() => onChange(text + "\n")}
+        />
       </View>
     </View>
   );

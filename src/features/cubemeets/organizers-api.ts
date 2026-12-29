@@ -13,7 +13,7 @@ export type OrganizerPerson = {
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
 const LIMIT_MESSAGE = "This Cubemeet already has 50 organizers.";
 const USER_GONE_MESSAGE = "This person can no longer be added.";
-const CONCLUDED_MESSAGE = "Organizers can\u2019t be changed after this Cubemeet is concluded.";
+const CONCLUDED_MESSAGE = "Organizers can\u2019t be changed after this Cubemeet is finished.";
 const CUBEMEET_GONE_MESSAGE = "This Cubemeet is no longer available. Go back and check it.";
 export const APPOINT_FAILED_MESSAGE =
   "Couldn\u2019t add this organizer. Check your connection and try again.";

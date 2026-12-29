@@ -14,7 +14,7 @@ import { fetchOutcomes, type Outcomes } from "./outcomes";
 import { fetchParticipantsPage, type Participant } from "./participants-api";
 import { fetchRegistration, type Registration } from "./registration-api";
 import { fetchRounds, type Round } from "./rounds-api";
-import { countScrambles } from "./scrambles-api";
+import { countScrambles, type ScrambleCount } from "./scrambles-api";
 
 // Everything the Cubemeet page shows. A part that could not be read is null; the page still opens
 // and that part offers to try again.
@@ -32,7 +32,7 @@ export type CubemeetPage = {
   // Members of its community.
   memberCount: number | null;
   // Organizers, until it is finished: how many scrambles each round has.
-  scrambles: Map<string, number> | null;
+  scrambles: Map<string, ScrambleCount> | null;
   // Once it is finished: the winners, and my own results.
   outcomes: Outcomes | null;
 };

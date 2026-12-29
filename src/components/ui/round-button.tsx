@@ -1,4 +1,4 @@
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
@@ -69,5 +69,18 @@ export function RoundButton({
         <Icon name={icon} size={size === 44 ? 21 : 22} color={tint} />
       )}
     </Pressable>
+  );
+}
+
+// The same circle as a plain mark: this person is in.
+export function RoundMark({ label }: { label: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={label}
+      className="h-11 w-11 items-center justify-center rounded-full bg-primary"
+    >
+      <Icon name="check" size={21} color={colors.onPrimary} />
+    </View>
   );
 }

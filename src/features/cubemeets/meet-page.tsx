@@ -49,7 +49,7 @@ function roundsLine(event: CubemeetEvent, page: CubemeetPage): string {
   if (own.length === 0) return "No rounds yet";
   const rounds = own.length === 1 ? "1 round" : own.length + " rounds";
   if (page.scrambles === null) return rounds;
-  const ready = own.reduce((sum, round) => sum + (page.scrambles?.get(round.id) ?? 0), 0);
+  const ready = own.reduce((sum, round) => sum + (page.scrambles?.get(round.id)?.total ?? 0), 0);
   if (ready === 0) return rounds + ", no scrambles";
   return rounds + ", " + ready + (ready === 1 ? " scramble ready" : " scrambles ready");
 }

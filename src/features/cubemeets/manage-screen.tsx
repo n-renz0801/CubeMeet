@@ -27,7 +27,6 @@ import { concludeCubemeet } from "./cubemeets-api";
 import { DeleteCubemeetSheet } from "./delete-cubemeet-sheet";
 import { Faces } from "./faces";
 import { StageCube } from "./live/live-header";
-import { fetchPendingOffer } from "./ownership-offers-api";
 import type { Registration } from "./registration-api";
 import { updateRegistrationSettings } from "./registration-settings-api";
 import { cubemeetName, useCubemeetPage, type CubemeetPage } from "./use-cubemeet-page";
@@ -176,10 +175,13 @@ function ScramblesTile({ page }: { page: CubemeetPage }) {
         round.eventCode === event.code &&
         round.status !== "completed" &&
         scrambles !== null &&
-        (scrambles.get(round.id) ?? 0) === 0,
+        (scrambles.get(round.id)?.total ?? 0) === 0,
     ),
   );
-  const total = scrambles === null ? null : [...scrambles.values()].reduce((a, b) => a + b, 0);
+  const total =
+    scrambles === null
+      ? null
+      : [...scrambles.values()].reduce((sum, count) => sum + count.total, 0);
   const line =
     total === null
       ? "Couldn\u2019t load"
@@ -190,22 +192,12 @@ function ScramblesTile({ page }: { page: CubemeetPage }) {
           : without.length === 1
             ? without[0].name + " has none"
             : without.length + " events have none";
-  // Straight to the event that needs them: its rounds have the Scrambles button.
-  const target = without[0] ?? events[0];
 
   return (
     <Tile
       label={"Scrambles, " + (total === null ? "" : total + ", ") + line}
       className="flex-1 gap-3.5 px-4 pb-4 pt-3.5"
-      onPress={
-        target
-          ? () =>
-              router.push({
-                pathname: "/cubemeet",
-                params: { id: cubemeet.id, event: target.code },
-              })
-          : undefined
-      }
+      onPress={() => router.push({ pathname: "/cubemeet-scrambles", params: { id: cubemeet.id } })}
     >
       <View pointerEvents="none" className="h-11 flex-row items-center justify-between">
         <Icon name="shuffle" size={26} color={colors.primary} />
@@ -271,20 +263,15 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
 
   const params = { id: cubemeetId };
   const back = () => goBackOr({ pathname: "/cubemeet", params });
-  const go = (pathname: "/cubemeet-participants" | "/cubemeet-organizers" | "/create-cubemeet") =>
-    router.push({ pathname, params } as Href);
+  const go = (
+    pathname:
+      "/cubemeet-participants" | "/cubemeet-organizers" | "/cubemeet-transfer" | "/create-cubemeet",
+  ) => router.push({ pathname, params } as Href);
 
   const finish = useConfirmAction<true>(async () => {
     const result = await concludeCubemeet(cubemeetId);
     return { ok: result.ok, message: "Couldn\u2019t finish this Cubemeet. Try again." };
   }, back);
-
-  // Someone who was asked already is shown with the organizers, where it can be taken back.
-  async function handOver() {
-    const pending = await fetchPendingOffer(cubemeetId);
-    if (pending.ok && pending.offer !== null) go("/cubemeet-organizers");
-    else router.push({ pathname: "/cubemeet-transfer", params });
-  }
 
   if (state.kind !== "ready" || state.role === "visitor") {
     return (
@@ -315,7 +302,7 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
       right: <Faces people={(organizers ?? []).slice(0, 3)} on="tile" />,
     });
     if (role === "creator") {
-      actions.push({ icon: "swap", label: "Hand over", onPress: () => void handOver() });
+      actions.push({ icon: "swap", label: "Hand over", onPress: () => go("/cubemeet-transfer") });
     }
   }
   if (access.canDelete) {

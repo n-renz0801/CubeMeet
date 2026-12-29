@@ -27,7 +27,6 @@ import { useRoundLive } from "../round-live";
 import { countedOf, isDone, type ResultRow } from "../round-results-api";
 import {
   currentRound,
-  FORMAT_ATTEMPTS,
   formatName,
   hasAverage,
   inWords,
@@ -37,7 +36,6 @@ import {
   setRoundStatus,
   type Round,
 } from "../rounds-api";
-import { ScramblesSheet } from "../scrambles-sheet";
 import { cubemeetName, type CubemeetPage } from "../use-cubemeet-page";
 import { useEventActions } from "../use-event-actions";
 import { useRound, type RoundFrame } from "../use-round";
@@ -359,18 +357,7 @@ export function LiveCubemeet({
               onChanged={load}
             />
           ) : null}
-          {isOpen("scrambles") && data.scrambles !== null ? (
-            <ScramblesSheet
-              roundId={round.id}
-              eventCode={round.eventCode}
-              attempts={FORMAT_ATTEMPTS[round.format]}
-              hidden={!started}
-              data={data.scrambles}
-              people={rows}
-              onClose={closeSheet}
-              onChanged={load}
-            />
-          ) : isOpen("scrambles") && data.myId !== null ? (
+          {isOpen("scrambles") && data.myId !== null ? (
             <MyScramblesSheet
               finished={round.status === "completed"}
               roundId={round.id}
@@ -607,7 +594,14 @@ export function LiveCubemeet({
                 label="Scrambles"
                 icon="shuffle"
                 variant="secondary"
-                onPress={() => open("scrambles")}
+                onPress={() =>
+                  data.scrambles === null
+                    ? open("scrambles")
+                    : router.push({
+                        pathname: "/cubemeet-round-scrambles",
+                        params: { id: cubemeet.id, round: round.id },
+                      })
+                }
               />
             ) : null}
             {organizer ? (

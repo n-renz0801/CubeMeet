@@ -2,14 +2,12 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
-import { Icon } from "@/components/ui/icon";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
-import { RoundButton } from "@/components/ui/round-button";
+import { RoundButton, RoundMark } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
-import { colors } from "@/theme/colors";
 
 import { addRoundEntry, fetchAddable, type Addable } from "./round-entries-api";
 
@@ -89,13 +87,7 @@ export function AddPeopleSheet({
             last={index === people.length - 1}
             right={
               added.has(person.id) ? (
-                <View
-                  accessible
-                  accessibilityLabel="Added"
-                  className="h-11 w-11 items-center justify-center rounded-full bg-primary"
-                >
-                  <Icon name="check" size={21} color={colors.onPrimary} />
-                </View>
+                <RoundMark label="Added" />
               ) : (
                 <RoundButton
                   icon="plus"

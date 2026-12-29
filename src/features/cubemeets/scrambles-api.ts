@@ -40,14 +40,37 @@ export async function fetchScrambles(
   }
 }
 
-// How many scrambles each round has, spares included. Null when one could not be read.
-export async function countScrambles(roundIds: string[]): Promise<Map<string, number> | null> {
+// `ready`: attempts with a scramble for everyone. `total` also counts the ones given to one person.
+export type ScrambleCount = { ready: number; spare: number; total: number };
+
+export function countOf(items: Pick<Scramble, "attempt" | "profileId">[]): ScrambleCount {
+  return {
+    ready: items.filter((item) => item.attempt !== null && item.profileId === null).length,
+    spare: items.filter((item) => item.attempt === null).length,
+    total: items.length,
+  };
+}
+
+// How many scrambles each round has. Null when one could not be read.
+export async function countScrambles(
+  roundIds: string[],
+): Promise<Map<string, ScrambleCount> | null> {
   try {
     const lists = await Promise.all(
       roundIds.map((id) => supabase.rpc("list_round_scrambles", { p_round_id: id })),
     );
     if (lists.some((list) => list.error || !list.data)) return null;
-    return new Map(roundIds.map((id, index) => [id, lists[index].data?.length ?? 0]));
+    return new Map(
+      roundIds.map((id, index) => [
+        id,
+        countOf(
+          (lists[index].data ?? []).map((row) => ({
+            attempt: row.attempt_number ?? null,
+            profileId: row.profile_id ?? null,
+          })),
+        ),
+      ]),
+    );
   } catch {
     return null;
   }
@@ -56,7 +79,15 @@ export async function countScrambles(roundIds: string[]): Promise<Map<string, nu
 export type ScrambleResult =
   | { ok: true }
   // `noSpare`: there is nothing left to put in its place. `noScramble`: that attempt has none.
-  | { ok: false; message: string; stale: boolean; noSpare?: boolean; noScramble?: boolean };
+  // `line`: one of the lines is the problem.
+  | {
+      ok: false;
+      message: string;
+      stale: boolean;
+      noSpare?: boolean;
+      noScramble?: boolean;
+      line?: boolean;
+    };
 
 const FAILED = "Couldn\u2019t save. Check your connection and try again.";
 const MESSAGES: [string, string][] = [
@@ -75,9 +106,9 @@ function failFrom(text: string): ScrambleResult {
   if (line) {
     const problem =
       line[1] === "scramble_used"
-        ? " was already used. "
-        : " has characters that don\u2019t fit this event. ";
-    return { ok: false, message: "Line " + line[2] + problem + "Nothing was added.", stale: false };
+        ? " was used before. Take it out to add the rest."
+        : " doesn\u2019t fit this event. Fix it to add the rest.";
+    return { ok: false, message: "Line " + line[2] + problem, stale: false, line: true };
   }
   const known = MESSAGES.find(([code]) => text.includes(code));
   return {

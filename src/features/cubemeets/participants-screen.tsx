@@ -2,47 +2,32 @@ import { router } from "expo-router";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 
-import { IconButton } from "@/components/ui/action-bar";
+import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ListRow } from "@/components/ui/list-row";
 import { LoadMore } from "@/components/ui/load-more";
-import { PersonRow } from "@/components/ui/person-row";
-import { RowSkeleton } from "@/components/ui/row-skeleton";
-import { Screen, goBackOr } from "@/components/ui/screen";
+import { Page } from "@/components/ui/page";
+import { RoundButton } from "@/components/ui/round-button";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
+import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 
-import { EventIcon } from "./event-icon";
 import { ParticipantRemovalSheet } from "./participant-removal-sheet";
 import type { Participant } from "./participants-api";
-import { removeParticipant, removeParticipantEvent } from "./remove-participant-api";
+import { removeParticipant } from "./remove-participant-api";
 import { useParticipants } from "./use-participants";
 import { useRemovalRights } from "./use-removal-rights";
 
-const REMOVE_BODY =
-  "Their registrations, round assignments and solves will be permanently deleted. They can register again while registration is open, but nothing is restored.";
+const ROLES = { creator: "Creator", organizer: "Organizer", participant: undefined };
 
-// The icons of a person's events. Hidden from screen readers: the row's label names them.
-function EventIcons({ person }: { person: Participant }) {
-  if (person.events.length === 0) return null;
-  return (
-    <View className="mt-1.5 flex-row flex-wrap gap-2">
-      {person.events.map((event) => (
-        <EventIcon key={event.code} code={event.code} size={18} hidden />
-      ))}
-    </View>
-  );
-}
+type Removal = { person: Participant; lost: string | null };
 
-function spokenExtraOf(person: Participant): string {
-  return person.events.length > 0
-    ? ", events: " + person.events.map((event) => event.name).join(", ")
-    : "";
-}
-
-// Everyone registered, alphabetical, 20 at a time. A row opens the profile; the people who may
-// remove someone get an icon for it on that row. A Concluded Cubemeet lists its participants too.
+// Everyone who joined, alphabetical, 20 at a time. A row opens the profile; the people who may take
+// someone out get three dots on that row. A finished Cubemeet lists its people too.
 export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   const [query, setQuery] = useState("");
   const rights = useRemovalRights(cubemeetId);
@@ -58,22 +43,22 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetKey, setSheetKey] = useState(0);
   // iOS cannot open the dialog while the sheet is still closing, so it waits here.
-  const afterSheet = useRef<Participant | null>(null);
+  const afterSheet = useRef<Removal | null>(null);
 
   // A failure keeps the dialog open with the reason; an out-of-date page also reads the rights and
   // the list again.
-  const remove = useConfirmAction<Participant>(
-    (person) =>
+  const remove = useConfirmAction<Removal>(
+    ({ person }) =>
       removeParticipant(cubemeetId, person.id).then((result) => {
         if (!result.ok && result.stale) reloadAll();
         return result;
       }),
-    () => retry(),
+    () => void list.refresh(),
   );
 
   function reloadAll() {
     rights.reload();
-    retry();
+    void list.refresh();
   }
 
   // The creator and organizers remove plain participants; only the creator removes an organizer;
@@ -90,57 +75,40 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   }
 
   // The sheet closes before the dialog opens, so two modals are never open together.
-  function removeFromSheet() {
+  function removeFromSheet(lost: string | null) {
     if (sheetPerson === null) return;
+    const removal = { person: sheetPerson, lost };
     setSheetOpen(false);
-    if (Platform.OS === "ios") afterSheet.current = sheetPerson;
-    else remove.ask(sheetPerson);
+    if (Platform.OS === "ios") afterSheet.current = removal;
+    else remove.ask(removal);
   }
 
   function sheetDismissed() {
-    const person = afterSheet.current;
+    const removal = afterSheet.current;
     afterSheet.current = null;
-    if (person) remove.ask(person);
+    if (removal) remove.ask(removal);
   }
 
-  function removeEvent(code: string): Promise<string | null> {
-    if (sheetPerson === null) return Promise.resolve(null);
-    const person = sheetPerson;
-    return removeParticipantEvent(cubemeetId, person.id, code).then((result) => {
-      if (!result.ok) {
-        if (result.stale) reloadAll();
-        return result.message;
-      }
-      setSheetPerson({ ...person, events: person.events.filter((event) => event.code !== code) });
-      retry();
-      return null;
-    });
-  }
-
-  function row(person: Participant): ReactElement {
+  function row(person: Participant, index: number): ReactElement {
     return (
-      <View style={{ opacity: stale ? 0.5 : 1 }}>
-        <PersonRow
-          person={person}
-          isFirst={false}
-          tag={
-            person.role === "participant"
-              ? undefined
-              : person.role === "creator"
-                ? "Creator"
-                : "Organizer"
-          }
-          spokenExtra={spokenExtraOf(person)}
+      <View className="px-5" style={{ opacity: stale ? 0.5 : 1 }}>
+        <ListRow
+          title={person.name}
+          detail={person.events.map((event) => event.name).join(", ") || "No events"}
+          picture={<Avatar name={person.name} path={person.avatarPath} size={44} />}
+          value={ROLES[person.role]}
+          last={index === items.length - 1}
           right={
             canRemove(person) ? (
-              <IconButton
-                icon="person-remove"
-                label={"Remove " + person.name}
+              <RoundButton
+                icon="more"
+                size={44}
+                label={"Events of " + person.name}
                 onPress={() => openSheet(person)}
               />
-            ) : null
+            ) : undefined
           }
-          below={<EventIcons person={person} />}
+          arrow={false}
           onPress={
             person.username
               ? () => router.push({ pathname: "/users/[id]", params: { id: person.id } })
@@ -153,26 +121,26 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
 
   let body: ReactNode;
   if (view === "loading") {
-    body = <RowSkeleton label="Loading the participants" rows={4} />;
+    body = <LoadingRows label="Loading the people" />;
   } else if (view === "error") {
-    body = <ErrorBlock title={"Couldn\u2019t load participants"} onRetry={retry} />;
+    body = <ErrorBlock title={"Couldn\u2019t load the people"} onRetry={retry} />;
   } else if (items.length === 0) {
     body =
       search !== "" ? (
         <NoMatches />
       ) : (
-        <StateBlock
-          icon="people"
-          title="No participants yet"
-          line="People who register show up here."
-        />
+        <StateBlock art="first" title="Nobody yet" line="People who join show up here." />
       );
   }
 
   return (
-    <Screen
-      title={total === null ? "Participants" : "Participants (" + total + ")"}
-      onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
+    <Page
+      toolbar={
+        <Toolbar
+          title="People"
+          onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
+        />
+      }
       outOfDate={list.outOfDate}
       {...pull}
       list={
@@ -186,27 +154,35 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
           : undefined
       }
     >
-      <View className={items.length > 0 ? "" : "mb-4"}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search participants" />
+      <View className="mb-2.5">
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder={
+            total === null || total < 2 ? "Search people" : "Search " + total + " people"
+          }
+        />
       </View>
       {body}
 
-      <ParticipantRemovalSheet
-        key={sheetKey}
-        visible={sheetOpen}
-        name={sheetPerson?.name ?? ""}
-        events={sheetPerson?.events ?? []}
-        onClose={() => setSheetOpen(false)}
-        onDismissed={sheetDismissed}
-        onRemoveEvent={removeEvent}
-        onRemoveFromCubemeet={removeFromSheet}
-      />
+      {sheetPerson !== null ? (
+        <ParticipantRemovalSheet
+          key={sheetKey}
+          cubemeetId={cubemeetId}
+          visible={sheetOpen}
+          person={sheetPerson}
+          onClose={() => setSheetOpen(false)}
+          onDismissed={sheetDismissed}
+          onChanged={reloadAll}
+          onRemove={removeFromSheet}
+        />
+      ) : null}
       <ConfirmDialog
         {...remove.dialog}
-        title={"Remove " + (remove.target?.name ?? "") + "?"}
-        message={REMOVE_BODY}
+        title={"Remove " + (remove.target?.person.name ?? "") + "?"}
+        message={remove.target?.lost ?? undefined}
         confirmLabel="Remove"
       />
-    </Screen>
+    </Page>
   );
 }

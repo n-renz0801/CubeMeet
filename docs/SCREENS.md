@@ -133,7 +133,7 @@ Code: all new. The bell comes from `bell-button.tsx`; the list rows are shared w
 There are no filter pills, status chips or cover pictures any more.
 
 ## 4 Rounds and times
-The page of a live Cubemeet, `/cubemeet?id=`. All built: the page in `src/features/cubemeets/live/`, starting at `live-cubemeet.tsx`; entering times (4.19 to 4.40) in `src/features/cubemeets/entry/`, starting at `entry-sheet.tsx`; 4.41 is `add-people-sheet.tsx`. The Scrambles button still opens the older `scrambles-sheet.tsx` (R5b).
+The page of a live Cubemeet, `/cubemeet?id=`. All built: the page in `src/features/cubemeets/live/`, starting at `live-cubemeet.tsx`; entering times (4.19 to 4.40) in `src/features/cubemeets/entry/`, starting at `entry-sheet.tsx`; 4.41 is `add-people-sheet.tsx`. The Scrambles button opens 5.18 for organizers and `my-scrambles-sheet.tsx` for people who solve.
 
 **Everyone sees the same page.** Only organizers get the gear, the pencil, the plus after the events, add people, the start and finish buttons, DNS and the three dots.
 
@@ -196,13 +196,13 @@ The Scrambles button: organizers get all scrambles of a started round. People wh
 | 5.5 | Edit | Behind the pencil. The fields of 6.1 | `edit-cubemeet-form` |
 | 5.6 | Finish it? | Creator only. "It can't be reopened." | `manage-screen`, `conclude_cubemeet` |
 | 5.7 | Delete it? | Creator only. Always asks for the name, before, live and finished | `delete-cubemeet-sheet`, `delete_cubemeet` |
-| 5.8 to 5.10 | People | Search, a person's events, take out of an event, remove | `participants-screen`, `participant-removal-sheet` |
-| 5.11, 5.12 | Registration | Open, limit, close by itself | `registration-settings-screen` |
+| 5.8 to 5.10 | People | Search, a person's events, take out of an event, remove. Asks first and says how many solves go | `participants-screen`, `participant-removal-sheet` |
+| 5.11, 5.12 | Registration | Open, limit, close by itself. A switch saves at once; the row opens its sheet | `registration-settings-screen` |
 | 5.13, 5.14 | Organizers | The creator adds and removes | `organizers-screen`, `add-organizer-sheet` |
-| 5.15, 5.16 | Hand it over | Waits for the other person, can be taken back | `transfer-picker-screen`, `ownership-section` |
-| 5.17 | Scrambles | Every event and round with ready and spare. "Make" where there are none | `scrambles-sheet`, `spares-api` |
-| 5.18 | One round | The scrambles themselves, **only once the round has started**. Before that only how many there are | `list_round_scrambles` |
-| 5.19 | Add your own | Make them, or by hand, one on each line. "Line 2 was used" | `scramble-pad`, `add_round_scrambles` |
+| 5.15, 5.16 | Hand it over | Waits for the other person, can be taken back | `transfer-picker-screen` |
+| 5.17 | Scrambles | Every event and round with ready and spare. "Make" where there are none | `/cubemeet-scrambles`: `scrambles-screen`, `spares-api` |
+| 5.18 | One round | The scrambles themselves, **only once the round has started**. Before that only how many there are. The bin on a spare is not built: scrambles are never deleted (9.8) | `/cubemeet-round-scrambles`: `round-scrambles-screen` |
+| 5.19 | Add your own | Make them, or by hand, one on each line. "Line 2 was used". The keys to tap stay under "By hand" | `add-scrambles-sheet`, `scramble-pad`, `add_round_scrambles` |
 
 "Events and rounds" is not in Manage, because the Cubemeet page itself has it.
 

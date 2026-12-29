@@ -1,121 +1,139 @@
-import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { View } from "react-native";
 
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ListRow } from "@/components/ui/list-row";
+import { Note } from "@/components/ui/note";
+import { Page } from "@/components/ui/page";
 import type { RowPerson } from "@/components/ui/person-row";
-import { RowSkeleton } from "@/components/ui/row-skeleton";
-import { Screen, goBackOr } from "@/components/ui/screen";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
+import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { fetchFriendsOverview, type Person } from "@/features/friends/friends-list-api";
 import { PeoplePicker } from "@/features/friends/people-picker";
 
-import { currentUserId, fetchCubemeet } from "./cubemeets-api";
-import { fetchOrganizers } from "./organizers-api";
-import { sendOffer } from "./ownership-offers-api";
+import { firstNames } from "./live/names";
+import {
+  fetchPendingOffer,
+  sendOffer,
+  withdrawOffer,
+  type PendingOffer,
+} from "./ownership-offers-api";
+import { fetchCrew, usePageLoad, type Crew, type PageLoad } from "./page-load";
 
-type LoadState =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "denied" }
-  | { kind: "ready"; me: string; friends: Person[]; organizerIds: string[] };
+type HandOver = Crew & {
+  friends: Person[] | "error";
+  // The person who was asked and has not answered.
+  offer: PendingOffer | null;
+};
 
-// Choosing the new creator of a Cubemeet. Any registered user can be chosen, organizers included
-// (PRD 5.4). A tap asks to confirm; after the offer is sent the screen goes back to Organizers,
-// which shows it as pending.
+async function loadHandOver(cubemeetId: string): Promise<PageLoad<HandOver>> {
+  const [crew, pending] = await Promise.all([fetchCrew(cubemeetId), fetchPendingOffer(cubemeetId)]);
+  if (crew.kind !== "ready") return crew;
+  if (!pending.ok) return { kind: "error" };
+  const overview =
+    crew.myId === null ? null : await fetchFriendsOverview(crew.myId).catch(() => null);
+  return { ...crew, friends: overview?.friends ?? "error", offer: pending.offer };
+}
+
+// Handing a Cubemeet to someone else. Anyone with an account can be asked, organizers first
+// (PRD 5.4). Until they accept the page shows who was asked, and it can be taken back.
 export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
+  const { state, outOfDate, refresh, retry } = usePageLoad(
+    useCallback(() => loadHandOver(cubemeetId), [cubemeetId]),
+  );
+  useRefreshOnReturn(refresh);
+  const pull = usePullRefresh(refresh);
   const [query, setQuery] = useState("");
-  const [load, setLoad] = useState<LoadState>({ kind: "loading" });
-  const [reloadKey, setReloadKey] = useState(0);
-  const offer = useConfirmAction<RowPerson>((person) => sendOffer(cubemeetId, person.id), goBack);
+  const [takingBack, setTakingBack] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const ask = useConfirmAction<RowPerson>(async (person) => {
+    const result = await sendOffer(cubemeetId, person.id);
+    if (result.ok) await refresh();
+    return result;
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([currentUserId(), fetchOrganizers(cubemeetId), fetchCubemeet(cubemeetId)])
-      .then(async ([me, organizers, cubemeet]) => {
-        const overview = me ? await fetchFriendsOverview(me) : null;
-        return { me, organizers, overview, cubemeet };
-      })
-      .catch(() => null)
-      .then((result) => {
-        if (cancelled) return;
-        if (!result || !result.me || !result.organizers.ok || !result.overview) {
-          setLoad({ kind: "error" });
-          return;
-        }
-        if (!result.cubemeet.ok) {
-          setLoad({ kind: result.cubemeet.notFound ? "denied" : "error" });
-          return;
-        }
-        // The database checks this again when the offer is sent.
-        const { creatorId, status } = result.cubemeet.cubemeet;
-        if (creatorId !== result.me || (status !== "upcoming" && status !== "ongoing")) {
-          setLoad({ kind: "denied" });
-          return;
-        }
-        setLoad({
-          kind: "ready",
-          me: result.me,
-          friends: result.overview.friends,
-          organizerIds: result.organizers.items.map((person) => person.id),
-        });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [cubemeetId, reloadKey]);
-
-  function goBack() {
-    goBackOr({ pathname: "/cubemeet-organizers", params: { id: cubemeetId } });
+  async function takeBack() {
+    setProblem(null);
+    setTakingBack(true);
+    const result = await withdrawOffer(cubemeetId);
+    if (result.ok) await refresh();
+    else setProblem("Couldn\u2019t take it back. Check your connection and try again.");
+    setTakingBack(false);
   }
 
-  function onRetry() {
-    setLoad({ kind: "loading" });
-    setReloadKey((key) => key + 1);
-  }
-
-  const name = offer.target?.name ?? "";
+  const back = () => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } });
+  const name = ask.target?.name ?? "";
+  const mine =
+    state.kind === "ready" && state.role === "creator" && state.cubemeet.status !== "concluded";
+  const asked = mine ? state.offer : null;
 
   return (
-    <Screen title="Transfer ownership" onBack={goBack}>
-      {load.kind === "loading" ? <RowSkeleton label="Loading people" /> : null}
-      {load.kind === "error" ? (
-        <ErrorBlock title={"Couldn\u2019t load people"} onRetry={onRetry} />
+    <Page toolbar={<Toolbar title="Hand over" onBack={back} />} outOfDate={outOfDate} {...pull}>
+      {state.kind === "loading" ? <LoadingRows label="Loading people" /> : null}
+      {state.kind === "error" ? (
+        <ErrorBlock title={"Couldn\u2019t load people"} onRetry={retry} />
       ) : null}
-      {load.kind === "denied" ? (
+      {state.kind === "notFound" ? <NotAvailable onBack={back} /> : null}
+      {state.kind === "ready" && !mine ? (
         <StateBlock
-          icon="lock-closed"
-          title="Only the creator can transfer ownership"
-          line="It is possible until the Cubemeet is concluded."
+          art="search"
+          title="Only the creator can do this"
+          line="And only until the Cubemeet is finished."
         />
       ) : null}
-      {load.kind === "ready" ? (
-        <View className="gap-5">
-          <View className="gap-3">
-            <Text className="px-1 font-body text-base text-muted">
-              Choose the new creator. They must accept first.
-            </Text>
-            <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
-          </View>
+      {asked !== null ? (
+        <View className="gap-4">
+          {problem !== null ? <Note kind="problem" text={problem} /> : null}
+          <ListRow
+            title={asked.to.name}
+            detail="No answer yet"
+            picture={<Avatar name={asked.to.name} path={asked.to.avatarPath} size={44} />}
+            last
+          />
+          <Button
+            label="Take it back"
+            variant="secondary"
+            large
+            loading={takingBack}
+            onPress={() => void takeBack()}
+          />
+        </View>
+      ) : null}
+      {mine && asked === null ? (
+        <View className="gap-2.5">
+          <SearchField value={query} onChangeText={setQuery} placeholder="Name or username" />
           <PeoplePicker
             query={query}
-            friends={load.friends}
-            excludeId={load.me}
+            friends={state.friends}
+            first={state.organizers}
+            excludeId={state.creator.id}
             emptyLine="Search by name to choose anyone."
-            onChoose={offer.ask}
-            tagOf={(person) => (load.organizerIds.includes(person.id) ? "Organizer" : undefined)}
+            onChoose={ask.ask}
+            detailOf={(person) =>
+              state.organizers.some((item) => item.id === person.id) ? "Organizer" : undefined
+            }
           />
         </View>
       ) : null}
 
       <ConfirmDialog
-        {...offer.dialog}
+        {...ask.dialog}
         tone="primary"
-        title={"Transfer ownership to " + name + "?"}
-        message={name + " must accept first. After that, you become an organizer."}
-        confirmLabel="Send offer"
+        title={"Hand over to " + name + "?"}
+        message={
+          firstNames([name], [name])[0] +
+          " becomes the creator after accepting. You stay an organizer."
+        }
+        confirmLabel="Hand over"
       />
-    </Screen>
+    </Page>
   );
 }

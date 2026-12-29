@@ -1,5 +1,7 @@
 import { createElement } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
+
+import { Button } from "@/components/ui/button";
 import { colors } from "@/theme/colors";
 
 function pad(value: number): string {
@@ -57,16 +59,9 @@ export function PickerPanel({
   });
 
   return (
-    <View className="mt-3 rounded-2xl bg-card p-2">
+    <View className="gap-2 pt-3">
       {input}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Done"
-        onPress={onClose}
-        className="mt-2 min-h-[44px] items-center justify-center rounded-lg bg-primary/10 active:bg-primary/20"
-      >
-        <Text className="font-body-medium text-base text-primary">Done</Text>
-      </Pressable>
+      <Button label="Done" variant="secondary" onPress={onClose} />
     </View>
   );
 }

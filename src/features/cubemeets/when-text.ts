@@ -147,3 +147,9 @@ export function dayOf(iso: string): string {
   const local = new Date(iso);
   return shortDay({ y: local.getFullYear(), m: local.getMonth() + 1, d: local.getDate() });
 }
+
+// "9 PM", the time of a moment on this phone.
+export function clockOf(iso: string): string {
+  const local = new Date(iso);
+  return clock({ h: local.getHours(), min: local.getMinutes() });
+}

@@ -103,7 +103,7 @@ export function Sheet({
         <KeyboardAvoidingView
           pointerEvents="box-none"
           behavior="padding"
-          style={{ flex: 1, justifyContent: "flex-end" }}
+          style={{ flex: 1, justifyContent: "flex-end", paddingTop: insets.top + 8 }}
         >
           <SlideUp
             style={{

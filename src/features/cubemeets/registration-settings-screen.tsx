@@ -1,370 +1,339 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useState, type ComponentProps } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { FormError } from "@/components/ui/form-error";
-import { goBackOr, Screen } from "@/components/ui/screen";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { ListRow } from "@/components/ui/list-row";
+import { Note } from "@/components/ui/note";
+import { Page } from "@/components/ui/page";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { goBackOr } from "@/components/ui/screen";
+import { Sheet } from "@/components/ui/sheet";
+import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
-import { useDiscardGuard } from "@/components/ui/use-discard-guard";
-import { colors } from "@/theme/colors";
+import { Toolbar } from "@/components/ui/toolbar";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 
-import { formatDateShort, fromLocalDate } from "./dates-model";
 import { PickerPanel } from "./picker-panel";
-import type { Registration } from "./registration-api";
+import type { ManualOverride, Registration } from "./registration-api";
 import { updateRegistrationSettings } from "./registration-settings-api";
-import { formatFieldTime } from "./time-zones";
 import { useRegistration } from "./use-registration";
+import { clockOf, dayOf } from "./when-text";
 
-const TITLE = "Registration settings";
+type Choices = {
+  capacity: number | null;
+  deadline: Date | null;
+  override: ManualOverride | null;
+};
+// Answers with what went wrong, or null.
+type Save = (change: Partial<Choices>) => Promise<string | null>;
 
-// The time field only needs room for "5:00 PM"; the rest goes to the date.
-const TIME_FIELD_WIDTH = 116;
+function LimitSheet({
+  registration,
+  save,
+  onClose,
+}: {
+  registration: Registration;
+  save: Save;
+  onClose: () => void;
+}) {
+  const { capacity, participantCount } = registration;
+  const [text, setText] = useState(capacity === null ? "" : String(capacity));
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const limit = Number(text);
+  const valid = text !== "" && limit > 0;
 
-type IoniconName = ComponentProps<typeof Ionicons>["name"];
-type Choice = "open" | "closed";
-type PanelKey = "date" | "time";
+  async function onSave() {
+    setSaving(true);
+    const message = await save({ capacity: limit });
+    setSaving(false);
+    if (message === null) onClose();
+    else setProblem(message);
+  }
 
-function goBack(cubemeetId: string) {
-  goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } });
+  return (
+    <Sheet
+      visible
+      title="Limit"
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+      footer={
+        <Button
+          label="Save"
+          large
+          loading={saving}
+          disabled={!valid || limit === capacity}
+          onPress={() => void onSave()}
+        />
+      }
+    >
+      <View className="gap-4">
+        {problem !== null ? <Note kind="problem" text={problem} /> : null}
+        <TextField
+          label="People at most"
+          value={text}
+          onChangeText={(next) => setText(next.replace(/\D/g, ""))}
+          keyboardType="number-pad"
+          maxLength={6}
+          autoFocus
+          editable={!saving}
+          error={text !== "" && limit === 0 ? "At least 1." : null}
+          hint={
+            valid && limit < participantCount
+              ? participantCount + " are going already. They all stay."
+              : null
+          }
+        />
+      </View>
+    </Sheet>
+  );
 }
 
-// Tomorrow at 5:00 PM in the phone's time zone: where the pickers start when there is no deadline.
-function defaultDeadline(nowMs: number): Date {
-  const date = new Date(nowMs);
+// Tomorrow at 5 PM, when nothing was chosen yet.
+function tomorrow(): Date {
+  const date = new Date();
   date.setDate(date.getDate() + 1);
   date.setHours(17, 0, 0, 0);
   return date;
 }
 
-// A tappable field that opens a picker (same look as the fields of the Dates sheet).
-function PickerField({
-  icon,
-  label,
-  text,
-  placeholder,
-  active,
-  wide = false,
-  onPress,
+function DeadlineSheet({
+  registration,
+  save,
+  onClose,
 }: {
-  icon: IoniconName;
-  label: string;
-  text: string | null;
-  placeholder: string;
-  active: boolean;
-  wide?: boolean;
-  onPress: () => void;
+  registration: Registration;
+  save: Save;
+  onClose: () => void;
 }) {
+  const [before] = useState(() =>
+    registration.deadline === null ? null : new Date(registration.deadline),
+  );
+  const [value, setValue] = useState(() => before ?? tomorrow());
+  const [panel, setPanel] = useState<"date" | "time" | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  function pick(mode: "date" | "time", picked: Date) {
+    const day = mode === "date" ? picked : value;
+    const time = mode === "time" ? picked : value;
+    setProblem(null);
+    setValue(
+      new Date(
+        day.getFullYear(),
+        day.getMonth(),
+        day.getDate(),
+        time.getHours(),
+        time.getMinutes(),
+      ),
+    );
+  }
+
+  async function onSave() {
+    if (value.getTime() <= Date.now()) {
+      setProblem("That time has passed. Pick a later one.");
+      return;
+    }
+    setSaving(true);
+    const message = await save({ deadline: value });
+    setSaving(false);
+    if (message === null) onClose();
+    else setProblem(message);
+  }
+
+  const iso = value.toISOString();
+  const open = (next: "date" | "time") => setPanel((current) => (current === next ? null : next));
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label + ", " + (text ?? "not set")}
-      accessibilityState={{ expanded: active }}
-      onPress={onPress}
-      className="active:opacity-70"
-      style={{
-        ...(wide ? { flex: 1 } : { width: TIME_FIELD_WIDTH }),
-        minHeight: 52,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        paddingHorizontal: 12,
-        backgroundColor: colors.tint,
-        borderRadius: 10,
-        borderCurve: "continuous",
-        borderWidth: active ? 2 : 1,
-        borderColor: active ? colors.primary : colors.line,
+    <Sheet
+      visible
+      title="Close by itself"
+      onClose={() => {
+        if (!saving) onClose();
       }}
+      footer={
+        <Button
+          label="Save"
+          large
+          loading={saving}
+          disabled={before !== null && value.getTime() === before.getTime()}
+          onPress={() => void onSave()}
+        />
+      }
     >
-      <Ionicons name={icon} size={20} color={colors.navy} />
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.9}
-        className="flex-1 font-body-medium text-base"
-        style={{ color: text !== null ? colors.ink : colors.muted }}
-      >
-        {text ?? placeholder}
-      </Text>
-    </Pressable>
-  );
-}
-
-function GroupHeading({
-  title,
-  canClear = false,
-  onClear,
-}: {
-  title: string;
-  canClear?: boolean;
-  onClear?: () => void;
-}) {
-  return (
-    <View className="mb-2 min-h-[28px] flex-row items-center justify-between">
-      <Text accessibilityRole="header" className="font-body-semibold text-base text-ink">
-        {title}
-      </Text>
-      {canClear ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={"Clear " + title.toLowerCase()}
-          onPress={onClear}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          className="min-h-[44px] justify-center px-1 active:opacity-70"
-        >
-          <Text className="font-body-medium text-sm text-primary">Clear</Text>
-        </Pressable>
+      {problem !== null ? <Note kind="problem" text={problem} /> : null}
+      <ListRow title="Date" value={dayOf(iso)} disabled={saving} onPress={() => open("date")} />
+      <ListRow
+        title="Time"
+        value={clockOf(iso)}
+        disabled={saving}
+        last
+        onPress={() => open("time")}
+      />
+      {panel !== null ? (
+        <PickerPanel
+          key={panel}
+          mode={panel}
+          value={value}
+          onPick={(picked) => pick(panel, picked)}
+          onClose={() => setPanel(null)}
+        />
       ) : null}
-    </View>
+      {registration.participantCount > 0 ? (
+        <Text className="type-body-small pt-3 text-muted">Everyone going gets a message.</Text>
+      ) : null}
+    </Sheet>
   );
 }
 
-function GroupDivider() {
-  return <View className="my-4 h-px bg-line" />;
-}
+type Part = "open" | "limit" | "deadline";
 
-const CHOICES = [
-  { key: "open", label: "Open" },
-  { key: "closed", label: "Closed" },
-] as const;
-
-// The whole screen once the current settings are loaded. It starts from those settings and the Save
-// button stays off until something changes.
-//
-// The Open and Closed switch is the one place that says whether people can register; the deadline
-// only sets when it closes by itself. What is sent to the database:
-// - Switch not touched: the current manual switch goes back unchanged, so changing only the
-//   deadline never reopens a registration that was closed by hand (PRD 6.3), and a registration
-//   closed by its deadline stays "following the rules".
-// - Switch touched: Closed is closed by hand; Open is "reopened by hand" when the deadline has
-//   already passed and simply "following the rules" otherwise.
-function SettingsForm({
+// Three switches that save at once. The deadline only says when it closes by itself: "Open" is the
+// one place that says whether people can join now.
+function Settings({
   cubemeetId,
   registration,
+  refresh,
 }: {
   cubemeetId: string;
   registration: Registration;
+  refresh: () => Promise<void>;
 }) {
-  const [choice, setChoice] = useState<Choice>(
-    registration.manualOverride === "closed" ? "closed" : "open",
-  );
-  const [touched, setTouched] = useState(false);
-  const [capacityText, setCapacityText] = useState(
-    registration.capacity === null ? "" : String(registration.capacity),
-  );
-  const [deadline, setDeadline] = useState<Date | null>(
-    registration.deadline === null ? null : new Date(registration.deadline),
-  );
-  const [panel, setPanel] = useState<PanelKey | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // Fixed once, so rendering stays pure.
-  const [nowMs] = useState(() => Date.now());
+  // The switch that was just turned and where to, until the page has it.
+  const [turning, setTurning] = useState<{ part: Part; on: boolean } | null>(null);
+  const [sheet, setSheet] = useState<"limit" | "deadline" | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const { state, capacity, deadline, participantCount, manualOverride } = registration;
 
-  const deadlinePast = deadline !== null && deadline.getTime() <= nowMs;
-  // A registration closed only by its deadline reads as Closed while that deadline stands and as
-  // Open as soon as the deadline moves ahead (until the person touches the switch).
-  const autoClosed = !touched && registration.state === "deadline_passed";
-  const shown: Choice = autoClosed ? (deadlinePast ? "closed" : "open") : choice;
-  const initialShown: Choice =
-    registration.state === "closed" || registration.state === "deadline_passed" ? "closed" : "open";
+  // Whatever is not changed goes back as it was, so another deadline never opens a registration that
+  // was closed by hand.
+  const save: Save = async (change) => {
+    const next: Choices = {
+      capacity,
+      deadline: deadline === null ? null : new Date(deadline),
+      override: manualOverride,
+      ...change,
+    };
+    const result = await updateRegistrationSettings(
+      cubemeetId,
+      next.capacity,
+      next.deadline,
+      next.override,
+    );
+    await refresh();
+    return result.ok ? null : result.message;
+  };
 
-  const trimmed = capacityText.trim();
-  const capacityNumber = trimmed === "" ? null : Number(trimmed);
-  const capacityInvalid =
-    capacityNumber !== null && (!Number.isInteger(capacityNumber) || capacityNumber < 1);
-  const deadlineChanged =
-    (deadline === null ? null : deadline.getTime()) !==
-    (registration.deadline === null ? null : Date.parse(registration.deadline));
-  const changed =
-    capacityNumber !== registration.capacity ||
-    deadlineChanged ||
-    (touched && shown !== initialShown);
-  const canSave = changed && !capacityInvalid && !saving;
-  const { leave, dialog } = useDiscardGuard({ changed, busy: saving });
-
-  let caption: string;
-  if (shown === "closed") {
-    caption = "Nobody can register while it is closed.";
-  } else if (deadlinePast) {
-    caption = "Open by hand. The deadline has passed, but people can still register.";
-  } else {
-    caption = "People can register until the limit is reached or the deadline passes.";
-  }
-
-  function chooseSwitch(next: Choice) {
-    setTouched(true);
-    setChoice(next);
-  }
-
-  function pickerValue(): Date {
-    return deadline ?? defaultDeadline(nowMs);
-  }
-
-  function pick(mode: PanelKey, picked: Date) {
-    const base = deadline ?? defaultDeadline(nowMs);
-    if (mode === "date") {
-      setDeadline(
-        new Date(
-          picked.getFullYear(),
-          picked.getMonth(),
-          picked.getDate(),
-          base.getHours(),
-          base.getMinutes(),
-        ),
-      );
-    } else {
-      setDeadline(
-        new Date(
-          base.getFullYear(),
-          base.getMonth(),
-          base.getDate(),
-          picked.getHours(),
-          picked.getMinutes(),
-        ),
-      );
-    }
-  }
-
-  async function save() {
-    if (!canSave) return;
-    setSaving(true);
-    setError(null);
-    let override: "open" | "closed" | null;
-    if (!touched) {
-      override = registration.manualOverride;
-    } else if (choice === "closed") {
-      override = "closed";
-    } else {
-      override = deadline !== null && deadline.getTime() <= Date.now() ? "open" : null;
-    }
-    const result = await updateRegistrationSettings(cubemeetId, capacityNumber, deadline, override);
-    if (result.ok) {
-      leave(() => goBack(cubemeetId));
+  async function turn(part: Part, on: boolean) {
+    setProblem(null);
+    if (on && part !== "open") {
+      setSheet(part);
       return;
     }
-    setError(result.message);
-    setSaving(false);
+    setTurning({ part, on });
+    const change: Partial<Choices> =
+      part === "open"
+        ? { override: on ? "open" : "closed" }
+        : part === "limit"
+          ? { capacity: null }
+          : { deadline: null };
+    setProblem(await save(change));
+    setTurning(null);
   }
 
-  const dateText = deadline ? formatDateShort(fromLocalDate(deadline).date) : null;
-  const timeText = deadline ? formatFieldTime(deadline.getHours(), deadline.getMinutes()) : null;
-  const activePanel = panel;
+  const isOn = (part: Part, now: boolean) => (turning?.part === part ? turning.on : now);
+  const right = (part: Part, label: string, now: boolean) => (
+    <Switch
+      label={label}
+      on={isOn(part, now)}
+      locked={turning !== null}
+      onChange={(on) => void turn(part, on)}
+    />
+  );
+  const isOpen = state === "open" || state === "full";
 
   return (
-    <Screen
-      title={TITLE}
-      onBack={() => goBack(cubemeetId)}
-      footer={
-        <View className="gap-2">
-          {error ? <FormError message={error} /> : null}
-          <Button
-            label="Save"
-            large
-            loading={saving}
-            disabled={!canSave && !saving}
-            onPress={() => void save()}
-          />
+    <>
+      {problem !== null ? (
+        <View className="pb-2">
+          <Note kind="problem" text={problem} />
         </View>
-      }
-    >
-      <Card padded>
-        <GroupHeading title="Status" />
-        <SegmentedControl options={CHOICES} value={shown} onChange={chooseSwitch} />
-        <Text accessibilityLiveRegion="polite" className="mt-2 font-body text-sm text-muted">
-          {caption}
-        </Text>
-
-        <GroupDivider />
-
-        <TextField
-          label="Participant limit"
-          value={capacityText}
-          onChangeText={(text) => setCapacityText(text.replace(/\D/g, ""))}
-          keyboardType="number-pad"
-          maxLength={6}
-          placeholder="No limit"
-          placeholderTextColor={colors.muted}
-          error={capacityInvalid ? "Enter a number of 1 or more." : null}
-          hint="Leave empty for no limit. Lowering it never removes anyone who registered."
-          counter={registration.participantCount + " registered"}
-        />
-
-        <GroupDivider />
-
-        <GroupHeading
-          title="Deadline"
-          canClear={deadline !== null}
-          onClear={() => {
-            setPanel(null);
-            setDeadline(null);
-          }}
-        />
-        <View className="flex-row gap-2">
-          <PickerField
-            icon="calendar-outline"
-            label="Deadline date"
-            text={dateText}
-            placeholder="Select date"
-            active={panel === "date"}
-            wide
-            onPress={() => setPanel((current) => (current === "date" ? null : "date"))}
-          />
-          <PickerField
-            icon="time-outline"
-            label="Deadline time"
-            text={timeText}
-            placeholder="Time"
-            active={panel === "time"}
-            onPress={() => setPanel((current) => (current === "time" ? null : "time"))}
-          />
-        </View>
-        {activePanel !== null ? (
-          <PickerPanel
-            key={activePanel}
-            mode={activePanel}
-            value={pickerValue()}
-            onPick={(picked) => pick(activePanel, picked)}
-            onClose={() => setPanel(null)}
-          />
-        ) : null}
-        <Text className="mt-2 font-body text-sm text-muted">
-          {deadlinePast
-            ? "This time has already passed. Everyone registered is told when the deadline changes."
-            : "Shown in your time zone. Everyone registered is told when the deadline changes."}
-        </Text>
-      </Card>
-
-      {dialog}
-    </Screen>
+      ) : null}
+      <ListRow
+        icon="addperson"
+        title="Open"
+        detail={participantCount + " going" + (state === "full" ? ", full" : "")}
+        on={isOn("open", isOpen)}
+        disabled={turning !== null}
+        onPress={() => void turn("open", !isOpen)}
+      />
+      <ListRow
+        icon="people"
+        title="Limit"
+        detail={
+          capacity === null
+            ? "No limit"
+            : capacity + (capacity === 1 ? " person at most" : " people at most")
+        }
+        onPress={() => setSheet("limit")}
+        right={right("limit", "Limit", capacity !== null)}
+      />
+      <ListRow
+        icon="watch"
+        title="Close by itself"
+        detail={
+          deadline === null
+            ? "No date yet"
+            : (registration.deadlineInPast ? "Was " : "") +
+              dayOf(deadline) +
+              ", " +
+              clockOf(deadline)
+        }
+        onPress={() => setSheet("deadline")}
+        right={right("deadline", "Close by itself", deadline !== null)}
+        last
+      />
+      {sheet === "limit" ? (
+        <LimitSheet registration={registration} save={save} onClose={() => setSheet(null)} />
+      ) : null}
+      {sheet === "deadline" ? (
+        <DeadlineSheet registration={registration} save={save} onClose={() => setSheet(null)} />
+      ) : null}
+    </>
   );
 }
 
-// Registration settings: Open or Closed, the participant limit and the deadline. The creator and
-// the organizers of an Upcoming or Ongoing Cubemeet can open it (the database says so with
-// `canManage`); anyone else sees a short message.
+// Who may join, how many and until when. The creator and the organizers can change it until the
+// Cubemeet is finished (the database says so with `canManage`).
 export function RegistrationSettingsScreen({ cubemeetId }: { cubemeetId: string }) {
-  const { load, retry } = useRegistration(cubemeetId, 0);
+  const { load, refresh, retry } = useRegistration(cubemeetId, 0);
+  const pull = usePullRefresh(refresh);
 
-  if (load.kind === "ready" && load.registration.canManage) {
-    return <SettingsForm cubemeetId={cubemeetId} registration={load.registration} />;
-  }
   return (
-    <Screen title={TITLE} onBack={() => goBack(cubemeetId)}>
+    <Page
+      toolbar={
+        <Toolbar
+          title="Registration"
+          onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
+        />
+      }
+      {...pull}
+    >
       {load.kind === "loading" ? (
-        <LoadingBlock label="Loading the registration settings" />
+        <LoadingRows label="Loading the registration" rows={3} />
       ) : load.kind === "error" ? (
-        <ErrorBlock title={"Couldn\u2019t load the settings"} onRetry={retry} />
+        <ErrorBlock title={"Couldn\u2019t load the registration"} onRetry={retry} />
+      ) : load.registration.canManage ? (
+        <Settings cubemeetId={cubemeetId} registration={load.registration} refresh={refresh} />
       ) : (
         <StateBlock
-          icon="lock-closed"
-          title={"You can\u2019t change these settings"}
-          line="Only the creator and the organizers can, and not after the Cubemeet is concluded."
+          art="search"
+          title={"You can\u2019t change this"}
+          line="Only organizers can, until the Cubemeet is finished."
         />
       )}
-    </Screen>
+    </Page>
   );
 }
