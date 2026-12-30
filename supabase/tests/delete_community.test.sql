@@ -118,7 +118,7 @@ select pg_temp.be('c');
 select is((select community_name from public.list_cubemeets('concluded', null, 20, 0)
   where name = 'Finished'), null, 'the list shows it without a community');
 select isnt_empty(
-  $$select 1 from public.list_concluded_results(pg_temp.id('c'), null)$$,
+  $$select 1 from public.list_profile_results(pg_temp.id('c'))$$,
   'its results still count for the people in it');
 select is((select count(*) from public.list_community_records(current_setting('test.club')::uuid)),
   0::bigint, 'the records of the club are gone');

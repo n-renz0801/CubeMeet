@@ -72,6 +72,7 @@ export function Switch({
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: on, disabled: locked }}
+      aria-checked={on}
       disabled={locked}
       onPress={() => {
         feel.tick();

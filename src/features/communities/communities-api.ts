@@ -7,11 +7,17 @@ import type { Database } from "@/types/database.types";
 export type CommunityListItem =
   Database["public"]["Functions"]["list_communities"]["Returns"][number];
 
-export type MembershipType = "open" | "approval";
+export type MembershipType = "open" | "approval" | "private";
 
-// The column is plain text in the database; anything that is not "approval" is treated as open.
+// The column is plain text in the database; an unknown value is treated as open.
 export function membershipTypeOf(item: Pick<CommunityListItem, "membership_type">): MembershipType {
-  return item.membership_type === "approval" ? "approval" : "open";
+  const type = item.membership_type;
+  return type === "approval" || type === "private" ? type : "open";
+}
+
+// Joining works at once, without a yes from the owner. Whoever sees a private one has its link.
+export function joinsAtOnce(type: MembershipType): boolean {
+  return type !== "approval";
 }
 
 // "48 members".

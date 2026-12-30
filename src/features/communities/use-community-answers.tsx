@@ -5,7 +5,7 @@ import { AccessibilityInfo } from "react-native";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { feel } from "@/lib/feel";
 
-import { membershipTypeOf, type CommunityListItem } from "./communities-api";
+import { joinsAtOnce, membershipTypeOf, type CommunityListItem } from "./communities-api";
 import { respondToCommunityInvitation } from "./community-invitations-api";
 import { joinCommunity, type MembershipResult } from "./community-membership-api";
 
@@ -43,7 +43,7 @@ export function useCommunityAnswers(onChanged: () => Promise<void>) {
   const join = (item: CommunityListItem) =>
     perform(
       { id: item.id, kind: "join" },
-      membershipTypeOf(item) === "open" ? "You\u2019re in " + item.name : "Request sent",
+      joinsAtOnce(membershipTypeOf(item)) ? "You\u2019re in " + item.name : "Request sent",
       () => joinCommunity(item.id),
     );
 

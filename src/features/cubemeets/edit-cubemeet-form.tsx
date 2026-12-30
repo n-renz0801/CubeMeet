@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { goBackOr } from "@/components/ui/go-back";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
@@ -11,10 +12,10 @@ import { feel } from "@/lib/feel";
 
 import { updateCubemeet, type CubemeetRecord } from "./cubemeets-api";
 import { DetailsStep } from "./details-step";
-import { useCubemeetForm } from "./use-cubemeet-form";
+import { isPrivateWith, useCubemeetForm } from "./use-cubemeet-form";
 
 // Changes the details of a Cubemeet that is not finished: the check saves and goes back. Leaving with
-// changes asks first.
+// changes asks first, and so does making a private one public.
 export function EditCubemeetForm({
   cubemeet,
   isCreator,
@@ -26,6 +27,7 @@ export function EditCubemeetForm({
   const form = useCubemeetForm(cubemeet, []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
   const back = () => goBackOr({ pathname: "/cubemeet", params: { id: cubemeet.id } });
 
   const { leave, dialog } = useDiscardGuard({
@@ -34,15 +36,17 @@ export function EditCubemeetForm({
     message: "Your changes are not saved yet.",
   });
 
-  async function save() {
+  function check() {
     if (saving || !form.checkName()) return;
-    if (!form.hasUnsaved) {
-      back();
-      return;
-    }
+    if (!form.hasUnsaved) back();
+    else if (cubemeet.isPrivate && !isPrivateWith(form.values)) setOpening(true);
+    else void save();
+  }
+
+  async function save() {
     setSaving(true);
     setError(null);
-    const { name, kind, description, location, dates, community } = form.values;
+    const { name, kind, description, location, dates, community, ownPrivate } = form.values;
     const result = await updateCubemeet({
       id: cubemeet.id,
       name,
@@ -51,6 +55,7 @@ export function EditCubemeetForm({
       location,
       dates,
       communityId: community?.id ?? null,
+      isPrivate: ownPrivate,
     });
     if (result.ok) {
       feel.done();
@@ -69,13 +74,7 @@ export function EditCubemeetForm({
           title="Edit Cubemeet"
           onClose={back}
           right={
-            <RoundButton
-              icon="check"
-              kind="main"
-              label="Save"
-              loading={saving}
-              onPress={() => void save()}
-            />
+            <RoundButton icon="check" kind="main" label="Save" loading={saving} onPress={check} />
           }
         />
       }
@@ -89,6 +88,18 @@ export function EditCubemeetForm({
         />
       </View>
       {dialog}
+      <ConfirmDialog
+        visible={opening}
+        tone="primary"
+        title="Make this public?"
+        message="Everyone can then see it."
+        confirmLabel="Make public"
+        onCancel={() => setOpening(false)}
+        onConfirm={() => {
+          setOpening(false);
+          void save();
+        }}
+      />
     </Page>
   );
 }

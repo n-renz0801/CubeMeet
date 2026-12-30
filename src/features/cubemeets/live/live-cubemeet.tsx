@@ -506,6 +506,7 @@ export function LiveCubemeet({
         <LiveTitle
           name={cubemeetName(cubemeet)}
           kind={cubemeet.kind}
+          isPrivate={cubemeet.isPrivate}
           location={cubemeet.location}
         />
       ) : (

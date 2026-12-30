@@ -45,7 +45,14 @@ export function FinishedRow({ meet, last }: { meet: FinishedMeet; last: boolean 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[meet.name, KINDS[meet.kind].word, day?.spoken, place, names]
+      accessibilityLabel={[
+        meet.name,
+        KINDS[meet.kind].word,
+        meet.isPrivate ? "private" : null,
+        day?.spoken,
+        place,
+        names,
+      ]
         .filter(Boolean)
         .join(", ")}
       onPress={() => openMeet(meet.id)}
@@ -84,7 +91,11 @@ export function FinishedRow({ meet, last }: { meet: FinishedMeet; last: boolean 
                 {place}
               </Text>
             ) : null}
-            <LabelsAndEvents kind={meet.kind} codes={meet.events.map(({ code }) => code)} />
+            <LabelsAndEvents
+              kind={meet.kind}
+              isPrivate={meet.isPrivate}
+              codes={meet.events.map(({ code }) => code)}
+            />
           </View>
           <Icon name="next" size={17} color={colors.primary} />
           {last ? null : (

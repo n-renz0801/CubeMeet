@@ -48,9 +48,8 @@ Cost and hosting: no paid hosting commitment at the start; prefer Supabase free-
 ## 4. Communities
 
 Membership:
-- Open membership or approval-based membership. The community owner can change the membership type.
-- All communities are discoverable to logged-in users. Membership rules still govern member-only functionality.
-- No separate public/private visibility setting.
+- Open, approval-based or private membership. The community owner can change the membership type.
+- Communities are discoverable to logged-in users, except private ones: only people with the link can see and join those. Membership rules still govern member-only functionality.
 
 Roles:
 - One owner at a time. Ownership belongs exclusively to the owner and can be transferred to another registered user; the recipient must accept.
@@ -149,7 +148,7 @@ Only the creator can permanently delete a Cubemeet, before it starts, while it i
 - The shareable URL and QR code become invalid; the Cubemeet is removed from discovery; participants are notified.
 
 ### 5.13 Discovery and sharing
-- All published Cubemeets are discoverable. No public/private toggle. Community membership is not required for discovery.
+- Published Cubemeets are discoverable, except private ones and those of a private community. A private one opens for its people and for whoever has its link. Community membership is not required to discover the others.
 - Without an account people can look at Cubemeets: name, date and time, place, description, events, whether it is live and whether joining is open. They never see who goes, how many, the organizers, times or the meeting link. Joining asks them to log in or sign up and then returns to the same Cubemeet.
 - The list has three parts: Coming up (live ones first, then by month), Mine, Finished. Search covers name and place.
 - Users can preview Cubemeets before joining.

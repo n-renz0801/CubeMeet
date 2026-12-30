@@ -10,12 +10,12 @@ insert into public.profiles (id, username, display_name, terms_accepted_version)
 -- Permissions (as the test owner)
 select is(
   has_function_privilege('anon',
-    'public.update_cubemeet(uuid,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,text)',
+    'public.update_cubemeet(uuid,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,text,boolean)',
     'execute'),
   false, 'anon cannot execute update_cubemeet');
 select is(
   has_function_privilege('authenticated',
-    'public.update_cubemeet(uuid,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,text)',
+    'public.update_cubemeet(uuid,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,text,boolean)',
     'execute'),
   true, 'authenticated can execute update_cubemeet');
 

@@ -50,7 +50,7 @@ function LiveCard({ item }: { item: ListedCubemeet }) {
             <View className="h-2.5 w-2.5 rounded-[3px] bg-live" />
             <Text className="type-label-control text-on-primary">Live now</Text>
           </View>
-          <MeetLabels kind={item.kind} />
+          <MeetLabels kind={item.kind} isPrivate={item.isPrivate} />
         </View>
         <Text numberOfLines={2} className="type-heading-group text-on-primary">
           {item.name}

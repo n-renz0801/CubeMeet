@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
 import { RoundMark } from "@/components/ui/round-button";
@@ -14,7 +15,7 @@ import type { CommunityDetail } from "./community-detail-api";
 import { updateCommunity } from "./community-form-api";
 
 // Who can join a community, for its owner. A tap saves and closes. Opening it to anyone also lets in
-// everyone who asked, so the row says that first.
+// everyone who asked, so the row says that first. Making a private one public asks first.
 export function WhoCanJoinSheet({
   detail,
   onClose,
@@ -27,14 +28,18 @@ export function WhoCanJoinSheet({
 }) {
   const [saving, setSaving] = useState<MembershipType | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // Chosen for a private one, not saved yet.
+  const [opening, setOpening] = useState<MembershipType | null>(null);
   const { id, name, description, membershipType, requests } = detail;
 
-  async function choose(type: MembershipType) {
+  function choose(type: MembershipType) {
     if (saving !== null) return;
-    if (type === membershipType) {
-      onClose();
-      return;
-    }
+    if (type === membershipType) onClose();
+    else if (membershipType === "private") setOpening(type);
+    else void save(type);
+  }
+
+  async function save(type: MembershipType) {
     setProblem(null);
     setSaving(type);
     const result = await updateCommunity(id, name, description ?? "", type);
@@ -84,17 +89,38 @@ export function WhoCanJoinSheet({
         arrow={false}
         right={right("open")}
         disabled={saving !== null}
-        onPress={() => void choose("open")}
+        onPress={() => choose("open")}
       />
       <ListRow
-        icon="lock"
+        icon="hand"
         title="Ask first"
         detail="You say yes to each person"
         arrow={false}
         right={right("approval")}
         disabled={saving !== null}
-        onPress={() => void choose("approval")}
+        onPress={() => choose("approval")}
+      />
+      <ListRow
+        icon="lock"
+        title="Private"
+        detail="Only people with the link"
+        arrow={false}
+        right={right("private")}
+        disabled={saving !== null}
+        onPress={() => choose("private")}
         last
+      />
+      <ConfirmDialog
+        visible={opening !== null}
+        tone="primary"
+        title="Make this public?"
+        message="Everyone can then see it."
+        confirmLabel="Make public"
+        onCancel={() => setOpening(null)}
+        onConfirm={() => {
+          if (opening !== null) void save(opening);
+          setOpening(null);
+        }}
       />
     </Sheet>
   );

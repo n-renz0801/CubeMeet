@@ -38,10 +38,8 @@ export function toKind(value: string): CubemeetKind {
   return value === "casual" ? "casual" : "competitive";
 }
 
-// The labels of a Cubemeet. On the stage they stand like the other lines there; in a row they are
-// smaller and blue. Nothing else draws them.
-export function MeetLabels({ kind, on = "stage" }: { kind: CubemeetKind; on?: "stage" | "row" }) {
-  const { icon, word } = KINDS[kind];
+// One label. On the stage it stands like the other lines there; in a row it is smaller and blue.
+function Label({ icon, word, on }: { icon: IconName; word: string; on: "stage" | "row" }) {
   const stage = on === "stage";
   return (
     <View className={"flex-row items-center " + (stage ? "gap-2" : "gap-[5px]")}>
@@ -57,13 +55,45 @@ export function MeetLabels({ kind, on = "stage" }: { kind: CubemeetKind; on?: "s
   );
 }
 
+// Private: only people with the link, or everyone in its private community. The lock means nothing else.
+export function PrivateLabel({ on = "stage" }: { on?: "stage" | "row" }) {
+  return <Label icon="lock" word="Private" on={on} />;
+}
+
+// The labels of a Cubemeet on the stage: its kind, and that it is private.
+export function MeetLabels({
+  kind,
+  isPrivate = false,
+}: {
+  kind: CubemeetKind;
+  isPrivate?: boolean;
+}) {
+  const { icon, word } = KINDS[kind];
+  return (
+    <View className="flex-row flex-wrap items-center gap-x-[18px] gap-y-1">
+      <Label icon={icon} word={word} on="stage" />
+      {isPrivate ? <PrivateLabel /> : null}
+    </View>
+  );
+}
+
 const ICON = 18;
 const GAP = 9;
 // "+12"
 const MORE = 24;
 
-// The last line of a row: the labels, then as many event icons as fit, then how many more there are.
-export function LabelsAndEvents({ kind, codes }: { kind: CubemeetKind; codes: string[] }) {
+// The last line of a row: the kind, a lock when it is private, then as many event icons as fit, then how
+// many more there are.
+export function LabelsAndEvents({
+  kind,
+  isPrivate,
+  codes,
+}: {
+  kind: CubemeetKind;
+  isPrivate: boolean;
+  codes: string[];
+}) {
+  const { icon, word } = KINDS[kind];
   // The room beside the labels, known once the row is laid out.
   const [room, setRoom] = useState(0);
   const fit = (width: number) => Math.max(0, Math.floor((width + GAP) / (ICON + GAP)));
@@ -77,7 +107,8 @@ export function LabelsAndEvents({ kind, codes }: { kind: CubemeetKind; codes: st
 
   return (
     <View className="flex-row items-center gap-[9px] pt-1.5">
-      <MeetLabels kind={kind} on="row" />
+      <Label icon={icon} word={word} on="row" />
+      {isPrivate ? <Icon name="lock" size={ICON} color={colors.primary} /> : null}
       <View onLayout={measure} className="flex-1 flex-row items-center gap-[9px]">
         {shown.map((code) => (
           <EventIcon key={code} code={code} size={ICON} color={colors.primary} hidden />

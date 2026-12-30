@@ -275,7 +275,7 @@ export function EntrySheet({
 
   let footer = null;
   if (solves !== null && locked) {
-    footer = <Note icon="lock" text="Only organizers can change a DNS." />;
+    footer = <Note icon="info" text="Only organizers can change a DNS." />;
   } else if (solves !== null) {
     footer = (
       <View className="gap-3">

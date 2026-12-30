@@ -66,6 +66,7 @@ export function spokenMeet(item: ListedCubemeet): string {
     item.name,
     item.status === "ongoing" ? "live now" : null,
     KINDS[item.kind].word,
+    item.isPrivate ? "private" : null,
     listDay(item.dates, online, item.status === "concluded")?.spoken,
     shortPlace(item.location),
     countText(item),
@@ -143,7 +144,11 @@ export function MeetRow({
                 {item.name}
               </Text>
               <MeetLine item={item} />
-              <LabelsAndEvents kind={item.kind} codes={item.eventCodes} />
+              <LabelsAndEvents
+                kind={item.kind}
+                isPrivate={item.isPrivate}
+                codes={item.eventCodes}
+              />
             </View>
             {word || (!isIn && !canJoin) ? (
               <View className="justify-center">

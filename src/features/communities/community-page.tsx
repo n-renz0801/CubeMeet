@@ -15,10 +15,12 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { Faces } from "@/features/cubemeets/faces";
+import { PrivateLabel } from "@/features/cubemeets/kind";
 import { GlassPill, MeetName, PillButton, StageCube } from "@/features/cubemeets/live/live-header";
 import { whoAsks } from "@/features/cubemeets/live/names";
 import { useCubemeetsList } from "@/features/cubemeets/use-cubemeets-list";
 import { useJoin } from "@/features/cubemeets/use-join";
+import { PrivatePage } from "@/features/sharing/private-page";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -83,6 +85,9 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
   );
   const back = () => goBackOr("/communities");
 
+  if (state.kind === "notFound" && state.closed) {
+    return <PrivatePage {...state.closed} onBack={back} onRefresh={refresh} />;
+  }
   if (!found) {
     return (
       <Page toolbar={<Toolbar onBack={back} />}>
@@ -141,6 +146,7 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
         >
           <View className="gap-3 px-5 pb-7 pt-[26px]">
             <MeetName name={name} />
+            {detail.membershipType === "private" ? <PrivateLabel /> : null}
             {line !== null ? (
               <Text className="type-body-small max-w-[200px] text-on-stage">{line}</Text>
             ) : null}
@@ -201,7 +207,9 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
         message={
           detail.membershipType === "open"
             ? "You can join again any time."
-            : "To come back, you ask to join again."
+            : detail.membershipType === "private"
+              ? "To come back, you need the link."
+              : "To come back, you ask to join again."
         }
         confirmLabel="Leave"
         cancelLabel="Stay"

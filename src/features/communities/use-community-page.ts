@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
+import { fetchPrivateCommunity, type PrivatePageInfo } from "@/features/sharing/private-api";
 
 import { loadCommunityDetail, type CommunityDetail } from "./community-detail-api";
 
 export type CommunityPageState =
   | { kind: "loading" }
   | { kind: "error" }
-  | { kind: "notFound" }
+  // `closed`: it is there, but private, and this person has no link to it.
+  | { kind: "notFound"; closed: PrivatePageInfo | null }
   | { kind: "ready"; detail: CommunityDetail };
 
 // One community and what it is to the person. A failed quiet reload keeps what is on screen, marked as out
@@ -22,11 +24,12 @@ export function useCommunityPage(communityId: string, userId: string) {
   const load = useCallback(async () => {
     const call = ++latest.current;
     const result = await loadCommunityDetail(communityId, userId);
+    const closed = result.status === "not_found" ? await fetchPrivateCommunity(communityId) : null;
     if (call !== latest.current) return;
     setOutOfDate(result.status === "error");
     setState((before) => {
       if (result.status === "ok") return { kind: "ready", detail: result.detail };
-      if (result.status === "not_found") return { kind: "notFound" };
+      if (result.status === "not_found") return { kind: "notFound", closed };
       return before.kind === "ready" ? before : { kind: "error" };
     });
   }, [communityId, userId]);

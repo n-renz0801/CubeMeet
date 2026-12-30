@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { goBackOr } from "@/components/ui/go-back";
@@ -28,6 +28,7 @@ import {
 const WHO_CAN_JOIN = [
   { key: "open", label: "Anyone" },
   { key: "approval", label: "Ask first" },
+  { key: "private", label: "Private" },
 ] as const;
 
 // Makes a community, or changes the name and the text of one its owner already has. Who can join is
@@ -154,6 +155,11 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
               onChange={setType}
               disabled={saving}
             />
+            {type === "private" ? (
+              <Text className="type-body-small pt-2.5 text-muted">
+                Only people with the link can see and join it.
+              </Text>
+            ) : null}
           </View>
         )}
       </View>

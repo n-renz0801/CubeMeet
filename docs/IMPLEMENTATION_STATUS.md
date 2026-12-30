@@ -14,22 +14,22 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Phase 12: records and statistics on profiles and community pages.
 - Account deletion (`delete-account` Edge Function).
 - Phase 13: feedback.
-- Tests: 1949 pgTAP tests passing (local), typecheck and lint clean (30 Dec 2026).
+- Tests: 2032 pgTAP tests passing (local), typecheck and lint clean (30 Dec 2026).
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order) and R15 (Competitive and Casual). Every screen is rebuilt; the old parts, sizes and colors are deleted.
-- MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10. Filmed on the web and the Android emulator, also with reduce motion.
-- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), R14 D15 (`20261231100000`), R15 D16 (`20261231110000`), all on local and hosted.
-- Git: branch `redesign/arena` (on GitHub up to R12 and the fixes after it), made from `redesign/scoreboard`; merged into `main` on 30 Dec 2026. `a.out` stays untracked.
+- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual) and R16 (private). Every screen is rebuilt; the old parts, sizes and colors are deleted.
+- MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
+- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), R14 D15 (`20261231100000`), R15 D16 (`20261231110000`), all on local and hosted. R16 D17 (`20261231120000`): LOCAL only.
+- Git: branch `redesign/arena` (on GitHub up to R12 and the fixes after it); merged into `main` on 30 Dec 2026. `a.out` stays untracked.
 - Renz tested the app on their phone in Expo Go (30 Dec 2026).
-- NEXT: R16, private Cubemeets and communities: `handoff-108.md`.
+- NEXT: R17, links, QR code and sharing: `handoff-109.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Motion: how the taps feel and how smooth it is on a real phone (also R8b), everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).
 - R12: seen on the web (every page and sheet at 320 and 360 wide, reduced motion, names on buttons and fields) and the Android emulator (360 wide; the main pages at 1.3x and 2x text, their button names, reduced motion on Home and getting in). Not tried: TalkBack or VoiceOver themselves.
 - R14: seen on the web (320, 360) only; not on Android, nor a round without scrambles.
-- R15: seen on the web (320, 360, 390) only; not on Android, nor in large text.
+- R15, R16: seen on the web (320, 360, 390) only; not on Android, nor in large text. R16 not tried: a live private Cubemeet for a stranger, an organizer outside a private community.
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
 - R1: the real app icon and splash on a device; also that the logo Home opens out of stands exactly on the splash logo (Expo Go shows its own splash).
 - R8a: switching to a saved account from 1.11 (also its badge turn), no connection.

@@ -28,7 +28,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R13 (done, approved 30 Dec 2026) | Figma page "Final 11": kinds, private, links, times in order | page 11 | none |
 | R14 (built 30 Dec 2026) | Times in order | 11.25, 11.26 | D15 |
 | R15 (built 30 Dec 2026) | Competitive and Casual | 11.1, 11.4 to 11.14 | D16 |
-| R16 | Private Cubemeets and communities | 11.1 to 11.8, 11.18, 11.19, 11.22 to 11.24, 11.27 | D17 |
+| R16 (built 30 Dec 2026) | Private Cubemeets and communities | 11.1 to 11.8, 11.18, 11.19, 11.22 to 11.24, 11.27 | D17 |
 | R17 | Links, QR code and sharing | 11.13, 11.15 to 11.17, 11.20, 11.21, 11.24 | D18 |
 | R18 | The web version online (free Expo address), last checks | none | none |
 

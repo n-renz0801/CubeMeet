@@ -17,6 +17,10 @@ import { lastDay, shortWhen } from "../when-text";
 
 const CUBE = require("@/../assets/images/cube.png");
 
+const LOCK_SHADOW = {
+  boxShadow: "0px 1px 2px rgba(10, 26, 92, 0.1), 0px 14px 34px rgba(10, 26, 92, 0.24)",
+};
+
 // How much further to the right the cubes stand on a small phone, and on a very small one.
 function aside(width: number) {
   return Math.min(24, Math.max(0, 390 - width)) + Math.max(0, 360 - width);
@@ -24,21 +28,40 @@ function aside(width: number) {
 
 // The cube right of the name. On a phone it runs a little off the edge of the stage, on a small one
 // a little more, to stay clear of the name. `small`: on Manage, where the sheet covers its foot.
-export function StageCube({ top, small = false }: { top: number; small?: boolean }) {
+export function StageCube({
+  top,
+  small = false,
+  locked = false,
+}: {
+  top: number;
+  small?: boolean;
+  // With a lock on it: this person can't open it.
+  locked?: boolean;
+}) {
   const { width } = useWindowDimensions();
   const size = small ? 176 : 208;
   return (
-    <Image
-      source={CUBE}
-      contentFit="contain"
-      style={{
-        position: "absolute",
-        right: (small ? -8 : -34) - aside(width),
-        top: top + (small ? 38 : 26),
-        width: size,
-        height: size,
-      }}
-    />
+    <>
+      <Image
+        source={CUBE}
+        contentFit="contain"
+        style={{
+          position: "absolute",
+          right: (small ? -8 : -34) - aside(width),
+          top: top + (small ? 38 : 26),
+          width: size,
+          height: size,
+        }}
+      />
+      {locked ? (
+        <View
+          className="absolute h-16 w-16 items-center justify-center rounded-full bg-card"
+          style={[{ right: Math.max(16, 48 - aside(width)), top: top + 102 }, LOCK_SHADOW]}
+        >
+          <Icon name="lock" size={32} color={colors.primary} />
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -203,16 +226,18 @@ export function MeetName({ name }: { name: string }) {
 export function LiveTitle({
   name,
   kind,
+  isPrivate,
   location,
 }: {
   name: string;
   kind: CubemeetKind;
+  isPrivate?: boolean;
   location: LocationValue;
 }) {
   return (
     <View className="gap-3 px-5 pt-[26px]">
       <MeetName name={name} />
-      <MeetLabels kind={kind} />
+      <MeetLabels kind={kind} isPrivate={isPrivate} />
       <View className="max-w-[250px] flex-row items-center gap-2">
         <View className="h-2.5 w-2.5 rounded-[3px] bg-live" />
         <Text numberOfLines={2} className="type-label-control shrink text-on-primary">
@@ -240,7 +265,9 @@ export function MeetTitle({
   onDetails,
 }: {
   name: string;
-  cubemeet: Pick<CubemeetRecord, "kind" | "dates" | "location" | "status">;
+  cubemeet: Pick<CubemeetRecord, "kind" | "dates" | "location" | "status"> & {
+    isPrivate?: boolean;
+  };
   // Something else follows on the stage.
   tight?: boolean;
   onDetails?: () => void;
@@ -268,7 +295,7 @@ export function MeetTitle({
   return (
     <View className={"gap-3 px-5 pt-[26px]" + (tight ? "" : " pb-7")}>
       <MeetName name={name} />
-      <MeetLabels kind={kind} />
+      <MeetLabels kind={kind} isPrivate={cubemeet.isPrivate} />
       {shown.length === 0 ? null : onDetails ? (
         <Pressable
           accessibilityRole="button"

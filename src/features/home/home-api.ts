@@ -139,6 +139,7 @@ async function fetchMeets(): Promise<HomeMeet[] | null> {
         name: row.name,
         status,
         kind: toKind(row.kind),
+        isPrivate: row.is_private,
         dateLabel: null,
         dates: datesOf(row),
         location: locationOf(row),

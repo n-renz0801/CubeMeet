@@ -45,7 +45,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 - Delete account is the last row of Settings and the only red one.
 
 ## 6. Communities (Phase 3, built, Android verified)
-- Names unique ignoring case, 3 to 50 chars, letters in any language, digits, spaces and `. , ' & - _ !`; description up to 300. Membership `open` or `approval`; switching to open makes all pending requests members. The owner also has a `community_members` row; owner identified by `communities.owner_id`.
+- Names unique ignoring case, 3 to 50 chars, letters in any language, digits, spaces and `. , ' & - _ !`; description up to 300. Membership `open`, `approval` or `private` (whoever has the link joins at once); switching to open makes all pending requests members, switching to private keeps them waiting. The owner also has a `community_members` row; owner identified by `communities.owner_id`.
 - Any signed-in user can see members and pending requests (names only; only the owner gets the buttons). All writes via RPC (`create_community`, `update_community`, `join_community`, `respond_to_join_request`, leave, remove, delete). Errors arrive as SQLSTATE P0001 with the code as message (e.g. `not_owner`, `name_taken`, `already_member`, `owner_cannot_leave`): map them in the app. Locks prevent a join slipping in during a switch to open.
 - Communities list ordered by name; member rows open the person's profile.
 
@@ -71,11 +71,11 @@ Conventions for every slice: writes only through `security definer` functions (n
 - Edit: an Upcoming or Ongoing Cubemeet (creator and organizers; an organizer cannot change the community); details only; "Discard changes?" on leaving with edits; others see "Can't edit this Cubemeet".
 - Start (Upcoming to Ongoing; creator and organizers; starts no round), Finish (`conclude_cubemeet`, permanent; creator), Delete (any published status, creator; deletes the row and cascades). Deleting always asks for the name (5.7).
 - Cubemeet page `/cubemeet?id=`: actions are visible, never in a menu; `cubemeet-access.ts` is the only place that decides who sees what. Live, the events, rounds and list are the page (4.1 to 4.9). Before it starts "Count me in" (3.9), for organizers "Start Cubemeet" (5.1) and a small "Count me in" beside Going; finished, the winners (3.17), and a winner opens that event's rounds, read only. The gear opens Manage (`/cubemeet-manage?id=`, 5.3), the pencil there edits. Dates are built from parts in one fixed pattern.
-- Cubemeets list `list_cubemeets(status, search, limit, offset, mine, community)` (caller's rights), Load more 20; a community page lists its own. Order: live, then upcoming soonest first, then finished newest first; undated last. A switch Coming up, Mine, Finished; plain rows with day and month, no month headings; the first live one is a card on the stage. Search is a page of its own over all of them, by name, venue and address. Event icons: `@cubing/icons` font converted to TTF (`CubingIcons`, codes hard-coded in `event-icon.tsx`).
-- Home, "Your cube" (page 2 of SCREENS.md): the stage shows the one Cubemeet that matters now, by a fixed order, and changes only when you come back or pull; the cube carries its people. Dragging turns it, a tap shows a name. Below: People you met, Waiting for you, Also live, Lately, Coming up. "Lately" is written by the app from records, podiums and friends going; no posts, likes or comments (D10).
-- Postponed (owner, 19 Dec): cover image upload.
+- Cubemeets list `list_cubemeets(status, search, limit, offset, mine, community)` (caller's rights), Load more 20; a community page lists its own. Order: live, then upcoming soonest first, then finished newest first; undated last. A switch Coming up, Mine, Finished. Search is a page of its own over all of them, by name, venue and address. Event icons: `@cubing/icons` font converted to TTF (`CubingIcons`, codes hard-coded in `event-icon.tsx`).
+- Home, "Your cube" (page 2 of SCREENS.md): the stage shows the one Cubemeet that matters now, by a fixed order, and changes only when you come back or pull; the cube carries its people. "Lately" is written by the app from records, podiums and friends going; no posts, likes or comments (D10).
 - Kinds: **Competitive** (times count for records) or **Casual** (they don't; still in the history), fixed at the start.
-- **NEW** (owner, 30 Dec; R16 to R18). **Private** (Cubemeet or community): not in lists, search or Home, still named on profiles and records; without the link a page says it is private. Links and QR codes use the free Expo address.
+- **Private** (Cubemeet or community): only for its people and whoever opened its link. Others see its name on profiles, never its place, and nothing in lists, search or Home. A private community makes its Cubemeets private. Without the link: a page with name, date and who to ask (signed out: Not available). Going public asks first. The lock means only private.
+- **NEW** (owner, 30 Dec; R17, R18). Links and QR codes, on the free Expo address.
 
 ### 9.2 Organizers and ownership transfer (screens 15, 16, built)
 - Table `cubemeet_organizers`; the creator also has a row (never removable; Creator tag from `created_by`). Only the creator appoints and removes (any registered user, no acceptance, max 50 incl. creator); only the appointed person is notified (`organizer_appointed`); removal notifies nobody. Organizers may edit, start and manage registration, events, rounds and results; conclude and delete are creator only.
@@ -117,7 +117,7 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 
 ### 9.9 Records and statistics (Phase 12)
 - No post-conclusion corrections for now; approved statistics only; anyone who competed in a community's concluded Cubemeets can hold its record (owner, 23 Dec 2026).
-- Computed on read from concluded Cubemeets; Ao5 and Mo3 both count as average; events means different WCA events; solves means counted successful times; an equal community record stays with the earlier one, ties in one round are shared (Claude's choices).
+- Computed on read from concluded Cubemeets; Ao5 and Mo3 both count as average; events means different WCA events; solves means counted successful times; an equal community record stays with the earlier one, ties in one round are shared.
 - Community records: the app shows them to members only (not a database rule); the page shows three, `/community-records` all, with a switch Single and Average (7.9); a row opens the Cubemeet. Profiles: the same switch, results with the place in every round (`list_profile_results`), finished Cubemeets; no totals.
 
 ### 9.10 Help and feedback (Phase 13, PRD 16.1 and 16.2)

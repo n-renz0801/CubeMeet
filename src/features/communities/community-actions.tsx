@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
 import { feel } from "@/lib/feel";
 
+import { joinsAtOnce } from "./communities-api";
 import type { CommunityDetail } from "./community-detail-api";
 import { respondToCommunityInvitation } from "./community-invitations-api";
 import {
@@ -66,7 +67,7 @@ function actionsFor(detail: CommunityDetail): Action[] {
     ];
   }
   if (relation === "none") {
-    const open = membershipType === "open";
+    const open = joinsAtOnce(membershipType);
     return [
       {
         label: open ? "Join" : "Ask to join",

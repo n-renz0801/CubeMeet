@@ -7,6 +7,7 @@ import { LoadingRows } from "@/components/ui/row-skeleton";
 import { ErrorBlock, NotAvailable } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
+import { PrivatePage } from "@/features/sharing/private-page";
 
 import { LiveCubemeet } from "./live/live-cubemeet";
 import { MeetPage } from "./meet-page";
@@ -50,6 +51,9 @@ export function CubemeetScreen({
       eventCode === null ? "/cubemeets" : { pathname: "/cubemeet", params: { id: cubemeetId } },
     );
 
+  if (state.kind === "notFound" && state.closed) {
+    return <PrivatePage {...state.closed} onBack={back} onRefresh={refresh} />;
+  }
   if (state.kind !== "ready") {
     return (
       <Page toolbar={<Toolbar onBack={back} />}>

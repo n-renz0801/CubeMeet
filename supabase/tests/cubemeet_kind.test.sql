@@ -51,7 +51,7 @@ select lives_ok($$select pg_temp.edit(current_setting('test.k')::uuid, 'competit
 select lives_ok($$select pg_temp.edit(current_setting('test.k')::uuid, null)$$,
   'also by an app that knows no kinds');
 select is(has_function_privilege('anon',
-  'public.update_cubemeet(uuid,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,text)',
+  'public.update_cubemeet(uuid,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,text,boolean)',
   'execute'), false, 'anon cannot execute update_cubemeet');
 
 -- 2. Records. Each Cubemeet has one 3x3 round with one attempt; the Casual one is much faster and

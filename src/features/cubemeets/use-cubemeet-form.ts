@@ -15,8 +15,15 @@ export type CubemeetValues = {
   location: LocationValue;
   dates: DatesValue;
   community: CommunityChoice;
+  // Its own switch, also kept while a private community decides.
+  ownPrivate: boolean;
   events: EventPlan[];
 };
+
+// Whether these values make a private Cubemeet: by its own switch, or because its community is private.
+export function isPrivateWith(values: Pick<CubemeetValues, "ownPrivate" | "community">): boolean {
+  return values.ownPrivate || values.community?.isPrivate === true;
+}
 
 function ymdPart(date: Ymd | null): string {
   return date ? date.y + "-" + date.m + "-" + date.d : "";
@@ -46,6 +53,7 @@ function snapshotOf(values: CubemeetValues): string {
     hmPart(dates.endTime),
     dates.tzId,
     values.community?.id ?? null,
+    values.ownPrivate,
     values.events.map((event) => [event.code, event.rounds]),
   ]);
 }
@@ -60,6 +68,7 @@ export function useCubemeetForm(initial: CubemeetRecord | null, initialEvents: E
     location: initial?.location ?? DEFAULT_LOCATION,
     dates: initial?.dates ?? DEFAULT_DATES,
     community: initial?.community ?? DEFAULT_COMMUNITY,
+    ownPrivate: initial?.ownPrivate ?? false,
     events: initialEvents,
   }));
   const [values, setValues] = useState(start);

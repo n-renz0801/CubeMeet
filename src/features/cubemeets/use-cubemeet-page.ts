@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { fetchPrivateCubemeet, type PrivatePageInfo } from "@/features/sharing/private-api";
+
 import type { CubemeetRole } from "./cubemeet-access";
 import {
   currentUserId,
@@ -40,11 +42,12 @@ export type CubemeetPage = {
 export type CubemeetPageState =
   | { kind: "loading" }
   | { kind: "error" }
-  | { kind: "notFound" }
+  // `closed`: it is there, but private, and this person has no link to it.
+  | { kind: "notFound"; closed: PrivatePageInfo | null }
   | ({ kind: "ready" } & CubemeetPage);
 
 async function loadPage(id: string, manages: boolean): Promise<CubemeetPageState> {
-  if (id === "") return { kind: "notFound" };
+  if (id === "") return { kind: "notFound", closed: null };
   const [record, viewerId, people, registration, events, rounds, mine, faces] = await Promise.all([
     fetchCubemeet(id),
     currentUserId().catch(() => null),
@@ -55,9 +58,12 @@ async function loadPage(id: string, manages: boolean): Promise<CubemeetPageState
     fetchMyEventCodes(id),
     fetchParticipantsPage(id, "", 0, 5),
   ]);
-  if (!record.ok) return { kind: record.notFound ? "notFound" : "error" };
+  if (!record.ok) {
+    if (!record.notFound) return { kind: "error" };
+    return { kind: "notFound", closed: await fetchPrivateCubemeet(id) };
+  }
   // A draft has no page: it opens in the create flow.
-  if (record.cubemeet.status === "draft") return { kind: "notFound" };
+  if (record.cubemeet.status === "draft") return { kind: "notFound", closed: null };
 
   let role: CubemeetRole = "visitor";
   if (viewerId !== null && viewerId === record.cubemeet.creatorId) role = "creator";

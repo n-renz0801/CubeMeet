@@ -82,6 +82,8 @@ export type SaveInput = {
   location: LocationValue;
   dates: DatesValue;
   communityId: string | null;
+  // Its own switch. In a private community it is private either way.
+  isPrivate: boolean;
   events: EventPlan[];
 };
 
@@ -134,6 +136,7 @@ export async function saveCubemeet(input: SaveInput): Promise<SaveCubemeetResult
     p_time_zone: dates.tzId,
     p_community_id: input.communityId,
     p_kind: input.kind,
+    p_private: input.isPrivate,
     p_events: input.events.map((event) => ({
       code: event.code,
       formats: event.rounds.map((round) => round.format),
@@ -185,6 +188,7 @@ export async function updateCubemeet(input: UpdateInput): Promise<SaveCubemeetRe
     p_time_zone: dates.tzId,
     p_community_id: input.communityId,
     p_kind: input.kind,
+    p_private: input.isPrivate,
   };
 
   try {
@@ -288,6 +292,9 @@ export async function fetchStatus(id: string): Promise<CubemeetStatus | null> {
   }
 }
 
+// The community a Cubemeet belongs to.
+export type CubemeetCommunity = { id: string; name: string; isPrivate: boolean };
+
 export type CubemeetRecord = {
   id: string;
   creatorId: string;
@@ -297,7 +304,10 @@ export type CubemeetRecord = {
   description: string;
   location: LocationValue;
   dates: DatesValue;
-  community: { id: string; name: string } | null;
+  community: CubemeetCommunity | null;
+  // Its own switch, and whether it is private at all: everything in a private community is.
+  ownPrivate: boolean;
+  isPrivate: boolean;
   // The creator (the first organizer). Null when the profile cannot be read.
   creator: { id: string; name: string; avatarPath: string | null } | null;
   draftStep: number;
@@ -314,16 +324,21 @@ export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
     const { data: row, error } = await supabase
       .from("cubemeets")
       .select(
-        "id, creator_id, status, kind, name, description, location_type, venue, address, instructions, platform, link, start_date, start_time, end_date, end_time, time_zone, community_id, draft_step, updated_at, communities(id, name), profiles!cubemeets_creator_id_fkey(id, display_name, avatar_path)",
+        "id, creator_id, status, kind, is_private, name, description, location_type, venue, address, instructions, platform, link, start_date, start_time, end_date, end_time, time_zone, community_id, draft_step, updated_at, communities(id, name, membership_type), profiles!cubemeets_creator_id_fkey(id, display_name, avatar_path)",
       )
       .eq("id", id)
       .maybeSingle();
     if (error) return { ok: false, notFound: false };
     if (!row) return { ok: false, notFound: true };
 
-    const community = row.communities
-      ? { id: row.communities.id, name: row.communities.name }
-      : null;
+    let community: CubemeetCommunity | null = null;
+    if (row.communities) {
+      const { id: communityId, name, membership_type } = row.communities;
+      community = { id: communityId, name, isPrivate: membership_type === "private" };
+    } else if (row.community_id !== null) {
+      // The database hides a private one from people outside it, for example an organizer.
+      community = { id: row.community_id, name: "Private community", isPrivate: true };
+    }
 
     return {
       ok: true,
@@ -352,6 +367,8 @@ export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
           tzId: row.time_zone,
         },
         community,
+        ownPrivate: row.is_private,
+        isPrivate: row.is_private || community?.isPrivate === true,
         creator: row.profiles
           ? {
               id: row.profiles.id,
@@ -370,7 +387,7 @@ export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
 
 // ---- Communities the person may attach a Cubemeet to ----
 
-export type OwnedCommunity = { id: string; name: string; memberCount: number };
+export type OwnedCommunity = CubemeetCommunity & { memberCount: number };
 
 export type OwnedCommunitiesResult = { ok: true; items: OwnedCommunity[] } | { ok: false };
 
@@ -398,7 +415,7 @@ export async function fetchOwnedCommunities(): Promise<OwnedCommunitiesResult> {
 
     const { data, error } = await supabase
       .from("communities")
-      .select("id, name, community_members(count)")
+      .select("id, name, membership_type, community_members(count)")
       .eq("owner_id", userId)
       .eq("community_members.status", "member")
       .order("name");
@@ -409,6 +426,7 @@ export async function fetchOwnedCommunities(): Promise<OwnedCommunitiesResult> {
       items: data.map((row) => ({
         id: row.id,
         name: row.name,
+        isPrivate: row.membership_type === "private",
         memberCount: row.community_members[0]?.count ?? 1,
       })),
     };

@@ -8,11 +8,11 @@ import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { CommunitySquare } from "@/features/communities/community-square";
 
-import type { OwnedCommunity } from "./cubemeets-api";
+import type { CubemeetCommunity, OwnedCommunity } from "./cubemeets-api";
 
 // The choice: null means no community (the default), otherwise one the person owns. Only the owner of
 // a community may attach a Cubemeet to it (decisions section 9).
-export type CommunityChoice = { id: string; name: string } | null;
+export type CommunityChoice = CubemeetCommunity | null;
 export const DEFAULT_COMMUNITY: CommunityChoice = null;
 
 // How loading the person's communities went.
@@ -47,7 +47,7 @@ export function CommunitySheet({
       ) : null}
       {state === "ready" ? (
         <Arrive>
-          {communities.map(({ id, name, memberCount }) => (
+          {communities.map(({ id, name, isPrivate, memberCount }) => (
             <ListRow
               key={id}
               picture={<CommunitySquare name={name} />}
@@ -55,7 +55,7 @@ export function CommunitySheet({
               detail={memberCount === 1 ? "1 member" : memberCount + " members"}
               arrow={false}
               right={chosen?.id === id ? mark : undefined}
-              onPress={() => onChoose({ id, name })}
+              onPress={() => onChoose({ id, name, isPrivate })}
             />
           ))}
         </Arrive>

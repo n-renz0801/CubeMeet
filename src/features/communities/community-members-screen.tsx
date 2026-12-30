@@ -234,7 +234,9 @@ export function CommunityMembersScreen({
             ? leaving.person.name + " can no longer accept it."
             : state.membershipType === "open"
               ? "They can join again any time."
-              : "To come back, they ask to join again."
+              : state.membershipType === "private"
+                ? "To come back, they need the link."
+                : "To come back, they ask to join again."
         }
         confirmLabel={leaving?.invited ? "Withdraw" : "Remove"}
       />

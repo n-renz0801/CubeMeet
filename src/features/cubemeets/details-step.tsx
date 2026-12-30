@@ -8,13 +8,13 @@ import { CommunitySheet } from "./community-sheet";
 import { DatesSheet } from "./dates-sheet";
 import { KindTiles } from "./kind-tiles";
 import { formatLocation, LocationSheet } from "./location-sheet";
-import { useOwnedCommunities, type CubemeetForm } from "./use-cubemeet-form";
+import { isPrivateWith, useOwnedCommunities, type CubemeetForm } from "./use-cubemeet-form";
 import { shortWhen } from "./when-text";
 
 const NAME_MAX = 100;
 const TEXT_MAX = 500;
 
-// What a Cubemeet is: name, kind, about, date, place and community. The first step of making one, and the
+// What a Cubemeet is: name, kind, about, date, place, community and who can see it. The first step of making one, and the
 // whole of editing one.
 export function DetailsStep({
   form,
@@ -32,6 +32,8 @@ export function DetailsStep({
   const [open, setOpen] = useState<"location" | "dates" | "community" | null>(null);
   const aboutRef = useRef<TextInput>(null);
   const close = () => setOpen(null);
+  // Then the community decides, and the switch is on and fixed.
+  const inPrivate = values.community?.isPrivate === true;
 
   return (
     <>
@@ -73,6 +75,14 @@ export function DetailsStep({
           value={values.community?.name ?? "None"}
           detail={canChangeCommunity ? undefined : "Only the creator can change this"}
           onPress={canChangeCommunity ? () => setOpen("community") : undefined}
+        />
+        <ListRow
+          icon="lock"
+          title="Private"
+          detail={inPrivate ? "Everyone in the community" : "Only people with the link"}
+          on={isPrivateWith(values)}
+          disabled={inPrivate}
+          onPress={() => set({ ownPrivate: !values.ownPrivate })}
           last
         />
       </View>

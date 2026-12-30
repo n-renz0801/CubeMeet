@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { goBackOr } from "@/components/ui/go-back";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { Page } from "@/components/ui/page";
 import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
@@ -23,6 +23,7 @@ import { whoAsks } from "@/features/cubemeets/live/names";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
+import type { MembershipType } from "./communities-api";
 import { deleteCommunity } from "./community-delete-api";
 import type { CommunityDetail } from "./community-detail-api";
 import { useCommunityPage } from "./use-community-page";
@@ -62,8 +63,14 @@ function MembersTile({
   );
 }
 
-function JoiningTile({ open, onPress }: { open: boolean; onPress: () => void }) {
-  const line = open ? "Anyone" : "Ask first";
+const JOINING: Record<MembershipType, { icon: IconName; line: string }> = {
+  open: { icon: "people", line: "Anyone" },
+  approval: { icon: "hand", line: "Ask first" },
+  private: { icon: "lock", line: "Private" },
+};
+
+function JoiningTile({ type, onPress }: { type: MembershipType; onPress: () => void }) {
+  const { icon, line } = JOINING[type];
   return (
     <Tile
       label={"Who can join, " + line}
@@ -71,7 +78,7 @@ function JoiningTile({ open, onPress }: { open: boolean; onPress: () => void }) 
       onPress={onPress}
     >
       <View pointerEvents="none" className="h-11 flex-row items-center justify-between">
-        <Icon name={open ? "people" : "lock"} size={26} color={colors.primary} />
+        <Icon name={icon} size={26} color={colors.primary} />
         <Icon name="next" size={18} color={colors.primary} />
       </View>
       <View pointerEvents="none" className="gap-0.5">
@@ -146,7 +153,10 @@ export function CommunityManageScreen({
   }
 
   const { detail } = state;
-  const open = detail.membershipType === "open";
+  // Nobody has to ask in an open community. In a private one only those who asked before are left.
+  const asks =
+    detail.membershipType === "approval" ||
+    (detail.membershipType === "private" && detail.requests.length > 0);
   const openMembers = () => router.push({ pathname: "/community-members", params });
 
   return (
@@ -192,9 +202,8 @@ export function CommunityManageScreen({
           }
         />
         <View className="flex-row gap-3">
-          <JoiningTile open={open} onPress={() => setChoosing(true)} />
-          {/* Nobody has to ask in an open community. */}
-          {open ? null : <RequestsTile names={detail.requests} onPress={openMembers} />}
+          <JoiningTile type={detail.membershipType} onPress={() => setChoosing(true)} />
+          {asks ? <RequestsTile names={detail.requests} onPress={openMembers} /> : null}
         </View>
         <View className="overflow-hidden rounded-card bg-tint">
           <TileRow

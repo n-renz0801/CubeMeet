@@ -10,7 +10,10 @@ import { listDay } from "@/features/cubemeets/when-text";
 import { fetchProfileRecords, type ProfileRecordsData } from "@/features/records/records-api";
 
 // A finished Cubemeet the person joined.
-export type FinishedMeet = Pick<ListedCubemeet, "id" | "name" | "kind" | "dates" | "location"> & {
+export type FinishedMeet = Pick<
+  ListedCubemeet,
+  "id" | "name" | "kind" | "isPrivate" | "dates" | "location"
+> & {
   year: number;
   // What the person joined there, in catalog order.
   events: { code: string; name: string }[];
@@ -79,46 +82,33 @@ async function fetchResults(profileId: string): Promise<EventResults[] | null> {
   return events;
 }
 
-const MEET_COLUMNS =
-  "id, name, status, kind, location_type, venue, address, start_date, start_time, end_date, end_time, time_zone, finished_at, updated_at";
-
 async function fetchFinishedMeets(profileId: string): Promise<FinishedMeet[] | null> {
-  const [joined, chosen, catalog] = await Promise.all([
-    supabase
-      .from("cubemeet_participants")
-      .select("cubemeet:cubemeets!inner(" + MEET_COLUMNS + ")")
-      .eq("profile_id", profileId)
-      .eq("cubemeet.status", "concluded")
-      .overrideTypes<{ cubemeet: MeetRow }[], { merge: false }>(),
-    supabase
-      .from("cubemeet_event_registrations")
-      .select("cubemeet_id, event_code")
-      .eq("profile_id", profileId),
+  const [joined, catalog] = await Promise.all([
+    supabase.rpc("list_profile_cubemeets", { p_profile_id: profileId }),
     supabase.from("event_catalog").select("code, name").order("sort_order"),
   ]);
-  if (joined.error || chosen.error || catalog.error) return null;
+  if (joined.error || catalog.error) return null;
 
-  const codes = new Map<string, Set<string>>();
-  for (const { cubemeet_id, event_code } of chosen.data) {
-    codes.set(cubemeet_id, (codes.get(cubemeet_id) ?? new Set()).add(event_code));
-  }
   return joined.data
-    .map(({ cubemeet }) => {
-      const dates = datesOf(cubemeet);
-      const location = locationOf(cubemeet);
+    .map((row) => {
+      const dates = datesOf(row);
+      // Null when this person can't open it: a private one is named here, its place is not.
+      const location = locationOf(row);
       // Without a date it stands on the day it was finished.
-      const ended = (cubemeet.finished_at ?? cubemeet.updated_at).slice(0, 10);
+      const ended = row.finished_at.slice(0, 10);
       const day = listDay(dates, location.type === "online", true);
       return {
-        order: cubemeet.end_date ?? cubemeet.start_date ?? ended,
+        // The generated types leave out what can be null.
+        order: (row.end_date as string | null) ?? (row.start_date as string | null) ?? ended,
         meet: {
-          id: cubemeet.id,
-          name: cubemeet.name,
-          kind: toKind(cubemeet.kind),
+          id: row.id,
+          name: row.name,
+          kind: toKind(row.kind),
+          isPrivate: row.is_private,
           dates,
           location,
           year: day?.fullYear ?? Number(ended.slice(0, 4)),
-          events: catalog.data.filter(({ code }) => codes.get(cubemeet.id)?.has(code)),
+          events: catalog.data.filter(({ code }) => row.event_codes.includes(code)),
         },
       };
     })
@@ -130,22 +120,6 @@ async function fetchFinishedMeets(profileId: string): Promise<FinishedMeet[] | n
     )
     .map(({ meet }) => meet);
 }
-
-type MeetRow = {
-  id: string;
-  name: string;
-  kind: string;
-  location_type: string;
-  venue: string | null;
-  address: string | null;
-  start_date: string | null;
-  start_time: string | null;
-  end_date: string | null;
-  end_time: string | null;
-  time_zone: string;
-  finished_at: string | null;
-  updated_at: string;
-};
 
 // The three parts of a profile. They count finished Cubemeets only.
 export async function fetchProfileTimes(profileId: string): Promise<PageLoad<ProfileTimes>> {

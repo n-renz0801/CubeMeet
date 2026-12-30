@@ -41,6 +41,9 @@ supabase/           migrations, functions, tests
 docs/
 ```
 
+## Private Cubemeets and communities
+`cubemeets.is_private` or a community with `membership_type` `private` hides a row in the read policies and lists. `link_access` holds who opened a link, `share_links` the codes; the app reads neither directly. `get_private_cubemeet` and `get_private_community` give a signed-in stranger only the name, date and owner.
+
 ## Known risks
 - `security definer` functions bypass RLS: every one needs explicit permission checks and SQL tests
 - Hidden-scramble protection must be enforced in the database

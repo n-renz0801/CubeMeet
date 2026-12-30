@@ -304,7 +304,8 @@ export function MeetPage({
               picture={<CommunitySquare name={community.name} />}
               title={community.name}
               detail={
-                page.memberCount === null
+                // Someone outside a private community can't count its members.
+                !page.memberCount
                   ? "Community"
                   : page.memberCount + (page.memberCount === 1 ? " member" : " members")
               }

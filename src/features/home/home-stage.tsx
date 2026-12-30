@@ -172,7 +172,7 @@ function LiveStage({
           </Rise>
           <Rise part="lines">
             <View className="gap-3">
-              <MeetLabels kind={meet.kind} />
+              <MeetLabels kind={meet.kind} isPrivate={meet.isPrivate} />
               <LiveLine text={liveLine(meet.location)} />
             </View>
           </Rise>
@@ -288,7 +288,7 @@ export function HomeStage({
         below={<MeetTicket meet={meet} torn={joinedId === meet.id} actions={actions} />}
       >
         <View className="items-center gap-2">
-          <MeetLabels kind={meet.kind} />
+          <MeetLabels kind={meet.kind} isPrivate={meet.isPrivate} />
           <MeetLines meet={meet} />
         </View>
       </Centered>

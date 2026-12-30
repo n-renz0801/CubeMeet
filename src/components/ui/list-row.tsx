@@ -133,6 +133,7 @@ export function ListRow({
           accessibilityRole={isSwitch ? "switch" : "button"}
           accessibilityLabel={accessibilityLabel}
           accessibilityState={isSwitch ? { checked: on, disabled } : { disabled }}
+          aria-checked={isSwitch ? on : undefined}
           disabled={disabled}
           onPress={() => {
             if (isSwitch) feel.tick();

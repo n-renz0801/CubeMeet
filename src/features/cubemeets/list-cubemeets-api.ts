@@ -18,6 +18,8 @@ export type ListedCubemeet = {
   name: string;
   status: ListedStatus;
   kind: CubemeetKind;
+  // By its own switch or because its community is.
+  isPrivate: boolean;
   // The Cubemeet's own time, no zone shown. Null when there is no start date.
   dateLabel: string | null;
   dates: DatesValue;
@@ -72,6 +74,7 @@ type Row = {
   event_codes: string[];
   event_names: string[];
   // Only with an account.
+  is_private?: boolean;
   going_count?: number;
   capacity?: number | null;
   is_registered?: boolean;
@@ -98,7 +101,11 @@ export function datesOf(
   };
 }
 
-export function locationOf(row: Pick<Row, "location_type" | "venue" | "address">): LocationValue {
+export function locationOf(row: {
+  location_type: string | null;
+  venue: string | null;
+  address: string | null;
+}): LocationValue {
   const type = row.location_type;
   return {
     ...DEFAULT_LOCATION,
@@ -116,6 +123,7 @@ function toItem(row: Row, thisYear: number): ListedCubemeet | null {
     name: row.name,
     status,
     kind: toKind(row.kind),
+    isPrivate: row.is_private === true,
     dateLabel: buildDateLabel(row, thisYear),
     dates: datesOf(row),
     location: locationOf(row),

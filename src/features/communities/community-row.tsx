@@ -1,9 +1,15 @@
-import { View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
+import { PrivateLabel } from "@/features/cubemeets/kind";
 
-import { membershipTypeOf, membersText, type CommunityListItem } from "./communities-api";
+import {
+  joinsAtOnce,
+  membershipTypeOf,
+  membersText,
+  type CommunityListItem,
+} from "./communities-api";
 import { CommunitySquare } from "./community-square";
 
 // What the community is to the person, which decides the right end of the row.
@@ -26,14 +32,27 @@ export function CommunityRow({
   onJoin: () => void;
 }) {
   const word = standing === "owner" ? "Owner" : standing === "asked" ? "Asked" : undefined;
-  const action =
-    standing === "invited" || membershipTypeOf(item) === "open" ? "Join" : "Ask to join";
+  const type = membershipTypeOf(item);
+  const isPrivate = type === "private";
+  const members = membersText(item.member_count);
+  const action = standing === "invited" || joinsAtOnce(type) ? "Join" : "Ask to join";
   return (
     <View className="px-5">
       <ListRow
         picture={<CommunitySquare name={item.name} />}
         title={item.name}
-        detail={membersText(item.member_count)}
+        detail={isPrivate ? undefined : members}
+        below={
+          isPrivate ? (
+            <View className="flex-row flex-wrap items-center gap-x-2.5">
+              <PrivateLabel on="row" />
+              <Text className="type-body-small text-muted">{members}</Text>
+            </View>
+          ) : undefined
+        }
+        accessibilityLabel={[item.name, isPrivate ? "private" : null, members, word]
+          .filter(Boolean)
+          .join(", ")}
         value={word}
         arrow={word === undefined}
         onPress={onOpen}

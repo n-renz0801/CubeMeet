@@ -84,6 +84,7 @@ export function CreateCubemeetForm({
       location: values.location,
       dates: values.dates,
       communityId: values.community?.id ?? null,
+      isPrivate: values.ownPrivate,
       events: values.events,
     });
     if (result.ok) {
