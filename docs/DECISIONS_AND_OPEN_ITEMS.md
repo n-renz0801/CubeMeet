@@ -139,6 +139,6 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 Discussion boards; participant chat; activity feeds with posts, likes or comments (the small "Lately" list on Home is in); push notifications; Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
-- Delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, `unconf_test`; ask first about `djfhsjkfhs`, `unconf_test1`): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
+- Delete the last hosted test accounts (`testcuber0801`, `renz0801`; the four empty ones went on 30 Dec 2026): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
 - Resolve open items 13 and 15, the anti-spam gap, deferred security emails.
 - Free hosted Supabase pauses after about a week idle; emulator "Bluetooth keeps stopping" is not the app; 6 npm audit warnings come from the template.

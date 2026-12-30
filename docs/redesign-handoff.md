@@ -4,7 +4,7 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 ## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena`, made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) R8 (getting in, intro and outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications), R12 (checks on web and the Android emulator) are done: every screen is rebuilt.
+- Code: branch `redesign/arena`, made from `redesign/scoreboard`; merged into `main` on 30 Dec 2026. Steps R1 (look), R2 (shared parts), R3a and R3b (database) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) R8 (getting in, intro and outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications), R12 (checks on web and the Android emulator) are done: every screen is rebuilt.
 - Next: iOS, a real phone; see the newest handoff.
 
 ## Building one screen
