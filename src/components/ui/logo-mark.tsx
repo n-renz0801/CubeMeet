@@ -10,14 +10,16 @@ type LogoMarkProps = {
   size?: number;
   // What it stands on: white (or a pale color), or the blue stage.
   on?: "white" | "blue";
+  // Always the full drawing, for a small mark that grows into a large one.
+  full?: boolean;
 };
 
 // The CubeMeet mark, "Hand in hand": a cube whose two arms make the M. The shapes and colors are in
 // logo-drawings.json, taken from Figma; scripts/build-icons.py draws the app icon and splash from the
 // same file. Up to 48 high it uses the small drawing, which has fewer and larger pieces.
 // Decorative: the name always stands next to it.
-export function LogoMark({ size = 32, on = "white" }: LogoMarkProps) {
-  const { width, height, pieces } = size <= 48 ? drawings.small : drawings.full;
+export function LogoMark({ size = 32, on = "white", full = false }: LogoMarkProps) {
+  const { width, height, pieces } = size <= 48 && !full ? drawings.small : drawings.full;
   const colors = on === "blue" ? drawings.colors.onBlue : drawings.colors.onWhite;
   // Two marks on one web page share the document, so every gradient needs its own name.
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");

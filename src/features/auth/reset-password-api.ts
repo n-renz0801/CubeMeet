@@ -16,11 +16,6 @@ export type SendCodeFailure = "rate_limited" | "network";
 
 export type SendCodeResult = { ok: true } | { ok: false; reason: SendCodeFailure };
 
-export const SEND_CODE_FAILURE_MESSAGES: Record<SendCodeFailure, string> = {
-  rate_limited: "Too many attempts. Wait a few minutes and try again.",
-  network: "Can't reach CubeMeet. Check your connection and try again.",
-};
-
 // Asks Auth to email a recovery code. The screen shows the same next step whether or not an
 // account uses the address, so only two failures are ever reported: too many requests and a
 // lost connection. Any other error is treated as success on purpose, because a failure that
@@ -45,16 +40,6 @@ export type ResetFailure =
 
 export type VerifyRecoveryResult = { ok: true } | { ok: false; reason: ResetFailure };
 export type SetPasswordResult = { ok: true } | { ok: false; reason: ResetFailure };
-
-export const RESET_FAILURE_MESSAGES: Record<ResetFailure, string> = {
-  invalid_code: "That code is wrong or has expired. Check it or resend a new code.",
-  weak_password:
-    "Choose a stronger password: at least 8 characters, with an uppercase letter, a lowercase letter and a number.",
-  same_password: "Choose a password different from your current one.",
-  rate_limited: "Too many attempts. Wait a few minutes and try again.",
-  network: "Can't reach CubeMeet. Check your connection and try again.",
-  server: "We couldn't reset your password. Try again in a moment.",
-};
 
 function failureFromError(error: AuthFailureShape): ResetFailure {
   if (isRateLimited(error)) return "rate_limited";

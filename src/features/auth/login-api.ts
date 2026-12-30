@@ -7,15 +7,6 @@ export type LoginFailure =
 
 export type LoginResult = { ok: true } | { ok: false; reason: LoginFailure; email?: string };
 
-export const LOGIN_FAILURE_MESSAGES: Record<LoginFailure, string> = {
-  invalid_credentials: "Wrong username, email or password. Check them and try again.",
-  email_not_confirmed:
-    "Your email isn't confirmed yet. Check your inbox for the 6-digit code we sent you.",
-  rate_limited: "Too many attempts. Wait a few minutes and try again.",
-  network: "Can't reach CubeMeet. Check your connection and try again.",
-  server: "Something went wrong on our side. Try again in a moment.",
-};
-
 type LoginBody = { session?: { access_token?: unknown; refresh_token?: unknown } } | null;
 
 // The login Edge Function answers 401 invalid_credentials, 403 email_not_confirmed and

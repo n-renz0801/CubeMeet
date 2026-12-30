@@ -48,7 +48,7 @@ A latecomer in step 5 or 6 joins Round 1 by themselves; a finished Round 1 opens
 
 ## Navigation
 - Four tabs in a floating pill, icons only: **Home, Cubemeets, Communities, Profile**. Icons are our own solid SVGs. Every icon-only button needs an `accessibilityLabel`.
-- Home is `/`. The Cubemeets list moves from `/` to its own tab route, `/cubemeets`. Places that send people to `/` today and must be checked: `login`, `sign-up`, `verify-email`, `reset-password`, `edit-profile`, `create-cubemeet-form.tsx`, and "Find a Cubemeet" or "Back to Cubemeets" buttons.
+- Home is `/`. The Cubemeets list moves from `/` to its own tab route, `/cubemeets`. Places that send people to `/` today and must be checked: `edit-profile`, `create-cubemeet-form.tsx`, and "Find a Cubemeet" or "Back to Cubemeets" buttons.
 - The bell (notifications) is on the stage of Home; the gear (settings) is on your own Profile.
 - Without an account: 1.1 opens after the intro. "Look around" goes to Home (2.11). Home, the Cubemeets list and a Cubemeet page can be read; everything else asks to log in (7.3, 8.7).
 - The pill hides on pushed pages, sheets, the timer and all of page 1.
@@ -56,7 +56,8 @@ A latecomer in step 5 or 6 joins Round 1 by themselves; a finished Round 1 opens
 | Route today | Becomes |
 |---|---|
 | `/` (Cubemeets list) | Home; the list moves to `/cubemeets` |
-| `/forgot-password`, `/forgot-username` | One screen with a switch (1.9) |
+| `/forgot-password`, `/forgot-username`, `/reset-password`, `/verify-email` | Gone. Steps of `/login` and `/sign-up` |
+| none | `/welcome`, the first screen (1.1) |
 | `/cubemeet-events` | Gone. The events row, the Rounds sheet and the Events sheet on the Cubemeet page (4.42 to 4.52) |
 | `/cubemeet-round` | Gone. The round is on the Cubemeet page (4.1 to 4.9) |
 | `/edit-profile` | A sheet on Profile (8.8, 8.9) |
@@ -65,20 +66,20 @@ A latecomer in step 5 or 6 joins Round 1 by themselves; a finished Round 1 opens
 | all others | Stay, with the new look |
 
 ## 1 Getting in
-Everything happens on one name badge that turns over. Sign up asks the same things as today, one at a time.
+Everything happens on one name badge that turns over. Sign up asks one thing at a time. Code: `src/features/auth/getting-in` (`getting-in.tsx` knows the steps; `/welcome`, `/sign-up` and `/login` only say where it starts). Still to build: the intro and 1.6 (R8b).
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 1.1 | First screen | The intro plays first, only for people who are not logged in. Create account, Log in, Look around | new |
-| 1.2 | Display name | Any name, up to 40 characters, can be changed later | `(auth)/sign-up` |
-| 1.3 | Username | Empty field, checked while typing. Never filled in from the display name | `sign-up-api.ts` |
-| 1.4 | Private side | Email, password rules, Terms and Privacy tick | `sign-up`, `rule-checklist` |
-| 1.5 | Check your email | Six-digit code. Same words whether or not the email is known | `(auth)/verify-email` |
+| 1.1 | First screen | The intro plays first, only for people who are not logged in. Create account, Log in, Look around | `first-screen.tsx` |
+| 1.2 | Display name | Any name, up to 40 characters, can be changed later | `sign-up-front.tsx` |
+| 1.3 | Username | Empty field, checked while typing. Never filled in from the display name | `sign-up-front.tsx` |
+| 1.4 | Private side | Email, password rules, Terms and Privacy tick | `private-sides.tsx` |
+| 1.5 | Check your email | Six-digit code. Same words whether or not the email is known | `code-step.tsx` |
 | 1.6 | Nice to meet you | The badge opens into Home | new |
-| 1.7, 1.8 | Log in, no match | Username or email. One answer for every wrong combination | `(auth)/login` |
-| 1.9 | Can't log in | Switch: forgot password or forgot username | `forgot-password`, `forgot-username` |
-| 1.10 | New password | Code and new password together, then logs in | `reset-password` |
-| 1.11 | Accounts on this phone | Only when the phone has saved accounts | `accounts-sheet.tsx` |
+| 1.7, 1.8 | Log in, no match | Username or email. One answer for every wrong combination | `log-in-fronts.tsx` |
+| 1.9 | Can't log in | Switch: forgot password or forgot username | `log-in-fronts.tsx` |
+| 1.10 | New password | Code and new password together, then logs in | `private-sides.tsx` |
+| 1.11 | Accounts on this phone | Only when the phone has saved accounts | `log-in-fronts.tsx` |
 | 1.12 to 1.15 | Something is off | No name yet, username taken, terms not ticked, wrong code | same files |
 
 ## 2 Home

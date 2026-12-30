@@ -9,15 +9,6 @@ export type VerifyFailure = "invalid_code" | "rate_limited" | "network" | "serve
 
 export type VerifyResult = { ok: true } | { ok: false; reason: VerifyFailure };
 
-export const VERIFY_FAILURE_MESSAGES: Record<VerifyFailure, string> = {
-  invalid_code: "That code is wrong or has expired. Check it or resend a new code.",
-  rate_limited: "Too many attempts. Wait a few minutes and try again.",
-  network: "Can't reach CubeMeet. Check your connection and try again.",
-  server: "We couldn't verify your code. Try again in a moment.",
-};
-
-export const CODE_INCOMPLETE_MESSAGE = `Enter the ${OTP_LENGTH}-digit code.`;
-
 // Keeps digits only, so a pasted "482 913" works, and cuts the value to the code length.
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, "").slice(0, OTP_LENGTH);

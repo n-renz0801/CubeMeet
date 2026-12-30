@@ -5,34 +5,20 @@ import { supabase } from "@/lib/supabase";
 export const TERMS_VERSION = LEGAL_VERSION;
 
 // These rules mirror the database (profiles migration), so the device catches mistakes first.
-const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DISPLAY_NAME_MAX = 40;
 
-export const USERNAME_HINT = "3 to 20 characters: lowercase letters, numbers and underscores.";
-
-// One list of rules: the checklist on the sign-up screen and the sign-up check both use it.
-// They mirror the hosted password settings. Labels are short because they sit in two columns.
+// One list of rules: the row under the password and the check of the form both use it. They mirror the
+// hosted password settings. A screen reader says the labels.
 export const PASSWORD_RULES: { id: string; label: string; test: (value: string) => boolean }[] = [
   { id: "length", label: "8+ characters", test: (value) => value.length >= 8 },
   { id: "upper", label: "Uppercase letter", test: (value) => /[A-Z]/.test(value) },
   { id: "lower", label: "Lowercase letter", test: (value) => /[a-z]/.test(value) },
   { id: "number", label: "Number", test: (value) => /[0-9]/.test(value) },
 ];
-export const USERNAME_TAKEN_MESSAGE = "That username is taken. Try another.";
-export const TERMS_REQUIRED_MESSAGE = "Accept the Terms and Privacy Policy to continue.";
 
 export function normalizeUsername(raw: string): string {
   return raw.trim().toLowerCase();
-}
-
-export function validateUsername(raw: string): string | null {
-  const value = normalizeUsername(raw);
-  if (!value) return "Enter a username.";
-  if (!USERNAME_PATTERN.test(value)) {
-    return "Use 3 to 20 lowercase letters, numbers or underscores.";
-  }
-  return null;
 }
 
 export function validateDisplayName(raw: string): string | null {
@@ -46,13 +32,6 @@ export function validateEmail(raw: string): string | null {
   const value = raw.trim();
   if (!value) return "Enter your email.";
   if (!EMAIL_PATTERN.test(value)) return "Enter a valid email address.";
-  return null;
-}
-
-// Only the empty case gets a sentence. A weak password is shown by the checklist, so the
-// screen checks passwordMeetsRules for that instead of printing a long message.
-export function validatePassword(value: string): string | null {
-  if (!value) return "Enter a password.";
   return null;
 }
 
@@ -77,15 +56,6 @@ export async function checkUsernameAvailable(candidate: string): Promise<Usernam
 export type SignUpFailure = "email_taken" | "weak_password" | "rate_limited" | "network" | "server";
 
 export type SignUpResult = { ok: true; signedIn: boolean } | { ok: false; reason: SignUpFailure };
-
-export const SIGN_UP_FAILURE_MESSAGES: Record<SignUpFailure, string> = {
-  email_taken: "An account with this email already exists. Log in instead.",
-  weak_password:
-    "Choose a stronger password: at least 8 characters, with an uppercase letter, a lowercase letter and a number.",
-  rate_limited: "Too many attempts. Wait a few minutes and try again.",
-  network: "Can't reach CubeMeet. Check your connection and try again.",
-  server: "We couldn't create your account. Check your username and try again in a moment.",
-};
 
 type AuthFailureShape = { name?: string; status?: number; code?: string };
 

@@ -5,7 +5,7 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 ## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
 - Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) and R7b (four tabs, Home) are done; the other screens keep the Scoreboard layout.
-- Next: step R8 of the roadmap.
+- Next: step R8b of the roadmap.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -52,13 +52,13 @@ Restyled:
 - `ConfirmDialog`: Cancel left, action right, one word each where it can be. Long labels stack by themselves. No icon.
 - `StateBlock`: `art` is `first` (nothing yet), `out` (did not load) or `search` (not found, not available), plus one `action`. `icon` is only for old screens.
 - `SectionHeading`: `onPress` adds the arrow, `detail` a line. `icon` is only for old screens.
-- `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `CheckboxField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check), `SettingsGroup`.
+- `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check), `SettingsGroup`.
 
 To delete with the last old screen: `Screen`, `AppHeader`, `RowSkeleton`, `AnyIcon` (it turns old icon names into ours) and the `icon` options above.
 
 The cube is one picture, `assets/images/cube.png`, exported from Figma with the owner's yes.
 
-Built with the first screen that needs them: dropdown, big choices, status badge, square community picture, loading shape of a result. `RuleChecklist` keeps its old look until 1.4.
+Built with the first screen that needs them: dropdown, big choices, status badge, square community picture, loading shape of a result.
 
 Android cut the last word of a button label ("Add an event" became "Add an"). `Button` prevents it with `textBreakStrategy="simple"` and 2 px of side padding; do the same for other short labels in Red Hat Display.
 
