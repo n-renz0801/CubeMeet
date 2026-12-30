@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { feel } from "@/lib/feel";
 
 import { EventTile, EventTiles } from "./event-tile";
 import type { CubemeetEvent } from "./events-api";
@@ -77,8 +78,10 @@ export function EventPickerSheet({
     setBusy(true);
     const message = await send();
     setBusy(false);
-    if (message === null) onClose();
-    else setProblem(message);
+    if (message === null) {
+      feel.done();
+      onClose();
+    } else setProblem(message);
   }
 
   const drop = useConfirmAction<true>(async () => {

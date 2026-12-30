@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
-import { EventIcon } from "@/features/cubemeets/event-icon";
+import { EventChip } from "@/features/cubemeets/event-chip";
 import { ordinal } from "@/features/cubemeets/live/names";
 import { Mark, markWords, SolveTile } from "@/features/cubemeets/live/standing-row";
 import {
@@ -36,39 +36,15 @@ export function EventTiles({
       className="-mx-5"
       contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 10 }}
     >
-      {events.map(({ code, name }) => {
-        const open = code === selected;
-        return (
-          <Pressable
-            key={code}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: open }}
-            accessibilityLabel={name}
-            onPress={() => onSelect(code)}
-            className={
-              "h-[46px] min-w-[46px] flex-row items-center justify-center gap-2 rounded-chip " +
-              (open ? "bg-primary pl-[11px] pr-[13px]" : "bg-bone active:bg-line")
-            }
-          >
-            <EventIcon
-              code={code}
-              size={24}
-              color={open ? colors.onPrimary : colors.primary}
-              hidden
-            />
-            {open ? (
-              <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.3}
-                textBreakStrategy="simple"
-                className="type-heading-group px-0.5 text-on-primary"
-              >
-                {name}
-              </Text>
-            ) : null}
-          </Pressable>
-        );
-      })}
+      {events.map(({ code, name }) => (
+        <EventChip
+          key={code}
+          code={code}
+          name={name}
+          open={code === selected}
+          onPress={() => onSelect(code)}
+        />
+      ))}
     </ScrollView>
   );
 }

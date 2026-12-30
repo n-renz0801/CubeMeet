@@ -1,14 +1,17 @@
-import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Modal, Pressable, Text, Vibration, View } from "react-native";
+import { AccessibilityInfo, Pressable, Text, Vibration, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Overlay } from "@/components/ui/overlay";
 import { RoundButton } from "@/components/ui/round-button";
 import { Spinner } from "@/components/ui/spinner";
 import { StageLight } from "@/components/ui/stage";
+import { usePressed } from "@/components/ui/use-pressed";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -42,29 +45,32 @@ function GlassPill({
   grow?: boolean;
   onPress: () => void;
 }) {
+  const { style, touch } = usePressed();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      accessibilityState={{ selected: picked }}
-      onPress={onPress}
-      className={
-        "min-h-[56px] flex-row items-center justify-center gap-2.5 rounded-full px-4 py-2 " +
-        (grow ? "flex-1 " : "") +
-        (picked
-          ? "border-2 border-on-primary bg-on-primary/25 active:bg-on-primary/40"
-          : "bg-on-primary/15 active:bg-on-primary/30")
-      }
-    >
-      {picked ? <Icon name="check" size={18} color={colors.onPrimary} /> : null}
-      <Text
-        maxFontSizeMultiplier={1.4}
-        textBreakStrategy="simple"
-        className="type-button-large px-0.5 text-center text-on-primary"
+    <Animated.View style={[grow ? { flex: 1 } : undefined, style]}>
+      <Pressable
+        {...touch}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        accessibilityState={{ selected: picked }}
+        onPress={onPress}
+        className={
+          "min-h-[56px] flex-row items-center justify-center gap-2.5 rounded-full px-4 py-2 " +
+          (picked
+            ? "border-2 border-on-primary bg-on-primary/25 active:bg-on-primary/40"
+            : "bg-on-primary/15 active:bg-on-primary/30")
+        }
       >
-        {label}
-      </Text>
-    </Pressable>
+        {picked ? <Icon name="check" size={18} color={colors.onPrimary} /> : null}
+        <Text
+          maxFontSizeMultiplier={1.4}
+          textBreakStrategy="simple"
+          className="type-button-large px-0.5 text-center text-on-primary"
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -121,6 +127,7 @@ export function SolveTimer({
         go("saved");
         return;
       }
+      feel.failed();
       setProblem(
         answer.offline
           ? "Not saved, no connection"
@@ -185,13 +192,14 @@ export function SolveTimer({
       // Hundredths are cut off, never rounded up (WCA).
       const cs = Math.max(1, Math.floor((performance.now() - startedAt.current) / 10));
       register({ attempt, kind: "time", cs, plus2: late });
+      feel.hit();
     } else if (phaseNow.current === "inspecting") {
       clearTimeout(holder.current);
       holder.current = setTimeout(() => {
         armedNow.current = true;
         setArmed(true);
-        // The hand covers the screen, so the green is felt too. A phone that can't do it stays quiet.
-        void impactAsync(ImpactFeedbackStyle.Heavy).catch(() => {});
+        // The hand covers the screen, so the green is felt too.
+        feel.hit();
       }, HOLD_MS);
     }
   }
@@ -207,6 +215,7 @@ export function SolveTimer({
   // +2 and DNF exclude each other, and a second tap takes one back. Each tap saves again.
   function choose(kind: "plus2" | "dnf") {
     if (phaseNow.current !== "saved" || clock === null || result === null || !settled()) return;
+    feel.tick();
     if (kind === "dnf" && result.kind === "time") {
       send({ attempt, kind: "dnf", cs: null, plus2: false });
     } else {
@@ -245,7 +254,7 @@ export function SolveTimer({
     phase === "running" ? "Tap anywhere to stop" : armed ? "Release to start" : "Hold to start";
 
   return (
-    <Modal visible animationType="fade" statusBarTranslucent onRequestClose={requestClose}>
+    <Overlay kind="full" visible onAway={requestClose} panel={{ flex: 1 }}>
       <View className={"flex-1 " + (armed ? "bg-success" : "bg-primary")}>
         {armed ? null : <StageLight />}
         <View
@@ -385,6 +394,6 @@ export function SolveTimer({
           </View>
         ) : null}
       </View>
-    </Modal>
+    </Overlay>
   );
 }

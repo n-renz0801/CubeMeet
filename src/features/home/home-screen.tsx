@@ -7,6 +7,7 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -149,9 +150,12 @@ export function HomeScreen() {
           }
         >
           {data === null ? (
-            <View className="items-center pb-7 pt-[17px]">
-              <PeopleCube height={200} people={[]} middle="person" />
-            </View>
+            // The logo stands over it, so drawing this would only keep Home waiting.
+            waits ? null : (
+              <View className="items-center pb-7 pt-[17px]">
+                <PeopleCube height={200} people={[]} middle="person" />
+              </View>
+            )
           ) : (
             <HomeStage
               data={data}
@@ -175,7 +179,7 @@ export function HomeScreen() {
       {...pull}
     >
       {data !== null ? (
-        <View className="gap-8">
+        <Arrive style={{ gap: 32 }}>
           {data.met.length > 0 ? (
             <View>
               <SectionHeading title="People you met" />
@@ -248,10 +252,10 @@ export function HomeScreen() {
               </View>
             </View>
           ) : null}
-        </View>
+        </Arrive>
       ) : failed ? (
         <ErrorBlock title={"Couldn\u2019t load Home"} onRetry={() => void refresh()} />
-      ) : (
+      ) : waits ? null : (
         <LoadingRows label="Loading Home" />
       )}
       {join.overlays}

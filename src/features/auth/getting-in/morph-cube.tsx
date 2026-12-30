@@ -22,8 +22,12 @@ import { ARM, CUBE_CUT, CUBE_PLASTIC, CUBE_STICKER, type CubeSide } from "./draw
 import {
   BOX,
   MORPH,
+  NORMALS,
+  NO_SHAPE,
   SOLVED,
   armShapes,
+  cornersOf,
+  faceAt,
   headShape,
   isCovered,
   jolt,
@@ -36,6 +40,7 @@ import {
   turned,
   waveAt,
   type Axis,
+  type Face,
   type Point,
   type Sticker,
   type Vector,
@@ -55,6 +60,9 @@ function asMatrix(matrix: number[]): Record<string, unknown> {
   "worklet";
   return Platform.OS === "web" ? { transform: `matrix(${matrix.join(" ")})` } : { matrix };
 }
+// Always the same object, so what does not move is not drawn again for every frame.
+const AT_REST = asMatrix([1, 0, 0, 1, 0, 0]);
+const NOT_SEEN = { d: NO_SHAPE, fillOpacity: 1, ...AT_REST };
 
 function Shades({ id }: { id: string }) {
   return (
@@ -80,55 +88,23 @@ function Shades({ id }: { id: string }) {
   );
 }
 
-function Stickers({
-  stickers,
-  id,
-  paint,
-}: {
-  stickers: Sticker[];
-  id: string;
-  // The colors of another side, for a side that is about to turn there.
-  paint?: CubeSide;
-}) {
+function Stickers({ stickers, id }: { stickers: Sticker[]; id: string }) {
   return stickers.map((sticker, index) => {
     const side = sideOf(sticker.normal);
     if (side === null) return null;
     const [x, y] = offsetOf(side, sticker.middle);
-    const { from, to } = CUBE_STICKER[side];
-    const name = `${id}${index}`;
-    if (paint === undefined || paint === side) {
-      return (
-        <Path
-          key={index}
-          d={CUBE_STICKER[side].d}
-          transform={`translate(${x} ${y})`}
-          fill={`url(#${id}${side}${sticker.white ? 1 : 0})`}
-        />
-      );
-    }
-    const pair = sticker.white ? CUBE_STICKER[paint].white : CUBE_STICKER[paint].fill;
     return (
-      <G key={index}>
-        <Defs>
-          <LinearGradient
-            id={name}
-            gradientUnits="userSpaceOnUse"
-            x1={from[0]}
-            y1={from[1]}
-            x2={to[0]}
-            y2={to[1]}
-          >
-            <Stop offset={0} stopColor={pair[0]} />
-            <Stop offset={1} stopColor={pair[1]} />
-          </LinearGradient>
-        </Defs>
-        <Path d={CUBE_STICKER[side].d} transform={`translate(${x} ${y})`} fill={`url(#${name})`} />
-      </G>
+      <Path
+        key={index}
+        d={CUBE_STICKER[side].d}
+        transform={`translate(${x} ${y})`}
+        fill={`url(#${id}${side}${sticker.white ? 1 : 0})`}
+      />
     );
   });
 }
 
-// One plane of the dark plastic. `low` and `high` are two corners of the part of the cube it belongs to.
+// One plane of the dark plastic. `high` is the front corner of the part of the cube it belongs to.
 function plasticOf(side: CubeSide, low: Vector, high: Vector): string {
   const own = side === "top" ? 2 : side === "left" ? 1 : 0;
   const [a, b] = AXES[side];
@@ -150,25 +126,21 @@ const HIGH: Vector = [1.5, 1.5, 1.5];
 
 function Plastic({
   side,
-  low = LOW,
   high = HIGH,
   cut = false,
-  paint = side,
   id,
 }: {
   side: CubeSide;
-  low?: Vector;
   high?: Vector;
   // The inside, seen while a layer turns.
   cut?: boolean;
-  paint?: CubeSide;
   id: string;
 }) {
-  const corners = [low, high, [low[0], high[1], high[2]], [high[0], low[1], high[2]]] as Vector[];
+  const corners = [LOW, high, [LOW[0], high[1], high[2]], [high[0], LOW[1], high[2]]] as Vector[];
   const points = corners.map(seen);
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
-  const pair = cut ? CUBE_CUT : CUBE_PLASTIC[paint];
+  const pair = cut ? CUBE_CUT : CUBE_PLASTIC[side];
   return (
     <G>
       <Defs>
@@ -184,7 +156,7 @@ function Plastic({
           <Stop offset={1} stopColor={pair[1]} />
         </LinearGradient>
       </Defs>
-      <Path d={plasticOf(side, low, high)} fill={`url(#${id})`} />
+      <Path d={plasticOf(side, LOW, high)} fill={`url(#${id})`} />
     </G>
   );
 }
@@ -199,99 +171,150 @@ function Drawing({ size, children }: { size: number; children: ReactNode }) {
 
 // ---- A cube of which one layer turns ----
 
-const onAxis = (axis: Axis, vector: Vector) => vector[axis === "x" ? 0 : 2];
-
-// How a plane that was drawn at the angle `drawn` lies at another angle, as turn, stretch, turn: every
-// phone can do those, a slant not.
-function lay(axis: Axis, normal: Vector, angle: number, drawn: number) {
-  "worklet";
-  const own = normal[0] !== 0 ? 0 : normal[1] !== 0 ? 1 : 2;
-  const first: Vector = own === 0 ? [0, 1, 0] : [1, 0, 0];
-  const second: Vector = own === 2 ? [0, 1, 0] : [0, 0, 1];
-  const [ax, ay] = seen(turned(first, axis, drawn));
-  const [bx, by] = seen(turned(second, axis, drawn));
-  const [cx, cy] = seen(turned(first, axis, angle));
-  const [dx, dy] = seen(turned(second, axis, angle));
-  const size = ax * by - ay * bx;
-  // The way from the one to the other, row by row.
-  const m = [
-    (cx * by - dx * ay) / size,
-    (dx * ax - cx * bx) / size,
-    (cy * by - dy * ay) / size,
-    (dy * ax - cy * bx) / size,
-  ];
-  const e = (m[0] + m[3]) / 2;
-  const f = (m[0] - m[3]) / 2;
-  const g = (m[2] + m[1]) / 2;
-  const h = (m[2] - m[1]) / 2;
-  const q = Math.hypot(e, h);
-  const r = Math.hypot(f, g);
-  const one = Math.atan2(g, f);
-  const two = Math.atan2(h, e);
-  const out: Vector = [normal[0] * 1.5, normal[1] * 1.5, normal[2] * 1.5];
-  const [fromX, fromY] = seen(turned(out, axis, drawn));
-  const [toX, toY] = seen(turned(out, axis, angle));
-  const [nx, ny, nz] = turned(normal, axis, angle);
+type Shade = { from: Point; to: Point; fill: [string, string] };
+// Across the box around these corners.
+function shadeOf(points: Point[], fill: [string, string]): Shade {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
   return {
-    shown: nx + ny + nz > 0.03,
-    x: toX - (m[0] * fromX + m[1] * fromY),
-    y: toY - (m[2] * fromX + m[3] * fromY),
-    last: (two + one) / 2,
-    first: (two - one) / 2,
-    scaleX: q + r,
-    scaleY: q - r,
-    // How much it looks like each side of the drawing.
-    toward: [nz * nz, ny * ny, nx * nx],
+    from: [Math.min(...xs), Math.min(...ys)],
+    to: [Math.max(...xs), Math.max(...ys)],
+    fill,
   };
 }
 
-function TurningPiece({
+function ShadeDef({ id, from, to, fill }: Shade & { id: string }) {
+  return (
+    <LinearGradient
+      id={id}
+      gradientUnits="userSpaceOnUse"
+      x1={from[0]}
+      y1={from[1]}
+      x2={to[0]}
+      y2={to[1]}
+    >
+      <Stop offset={0} stopColor={fill[0]} />
+      <Stop offset={1} stopColor={fill[1]} />
+    </LinearGradient>
+  );
+}
+
+function TurningSticker({
   axis,
-  normal,
-  drawn,
+  middle,
   angle,
-  size,
-  other,
-  children,
-  painted,
+  face,
+  fill,
+  tint,
 }: {
   axis: Axis;
-  // At rest.
-  normal: Vector;
-  drawn: number;
+  middle: Vector;
   angle: SharedValue<number>;
-  size: number;
-  // The side whose light it takes on the way.
-  other: CubeSide | null;
-  children: ReactNode;
-  painted: ReactNode;
+  face: SharedValue<Face>;
+  fill: string;
+  tint: string;
 }) {
-  const scale = size / BOX;
-  const outer = useAnimatedStyle(() => {
-    const place = lay(axis, normal, angle.get(), drawn);
-    return {
-      opacity: place.shown ? 1 : 0,
-      transform: [
-        { translateX: place.x * scale },
-        { translateY: place.y * scale },
-        { rotate: place.last + "rad" },
-        { scaleX: place.scaleX },
-        { scaleY: place.scaleY },
-        { rotate: place.first + "rad" },
-      ],
-    };
+  // All stickers of a side have the same outline, each in its own place.
+  const base = useAnimatedProps(() => {
+    const { shown, sticker } = face.get();
+    if (!shown) return NOT_SEEN;
+    const [x, y] = seen(turned(middle, axis, angle.get()));
+    return { d: sticker, fillOpacity: 1, ...asMatrix([1, 0, 0, 1, x, y]) };
   });
-  const light = useAnimatedStyle(() => {
-    const { toward } = lay(axis, normal, angle.get(), drawn);
-    return { opacity: other === null ? 0 : toward[other === "top" ? 0 : other === "left" ? 1 : 2] };
+  const over = useAnimatedProps(() => {
+    const { shown, sticker, tint: share } = face.get();
+    if (!shown) return NOT_SEEN;
+    const [x, y] = seen(turned(middle, axis, angle.get()));
+    return { d: sticker, fillOpacity: share, ...asMatrix([1, 0, 0, 1, x, y]) };
   });
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, outer]}>
-      {children}
-      {painted ? (
-        <Animated.View style={[StyleSheet.absoluteFill, light]}>{painted}</Animated.View>
-      ) : null}
-    </Animated.View>
+    <>
+      <AnimatedPath d={NO_SHAPE} animatedProps={base} fill={fill} />
+      <AnimatedPath d={NO_SHAPE} animatedProps={over} fill={tint} />
+    </>
+  );
+}
+
+// One side of the layer that turns. Its outline and those of its stickers are worked out anew for every
+// frame, as in the approved preview: a drawing that is only squeezed gets crooked corners. The light of
+// the side it comes from, or passes, lies over that of the side it ends on (`tint`).
+function TurningSide({
+  axis,
+  normal,
+  stickers,
+  angle,
+  id,
+}: {
+  axis: Axis;
+  // At the end of the turn, like the stickers.
+  normal: Vector;
+  stickers: Sticker[];
+  angle: SharedValue<number>;
+  id: string;
+}) {
+  const own = axis === "x" ? 0 : 2;
+  const cap = normal[own] === 1;
+  const last = sideOf(normal);
+  const first = sideOf(turned(normal, axis, -QUARTER));
+  // At least one of the two is seen, see TurningLayer.
+  const side = (last ?? first)!;
+  const other =
+    last && first
+      ? first
+      : SIDES.find((one) => one !== side && one !== (axis === "x" ? "right" : "top"))!;
+  const lightOf = other === "top" ? 2 : other === "left" ? 1 : 0;
+
+  const face = useDerivedValue(() => {
+    const now = angle.get();
+    const share = cap
+      ? Math.pow(Math.sin(now), 2)
+      : Math.pow(turned(normal, axis, now)[lightOf], 2);
+    return faceAt(axis, normal, now, share);
+  });
+  const plastic = useAnimatedProps(() => ({ d: face.get().plastic }));
+  const plasticTint = useAnimatedProps(() => ({
+    d: face.get().plastic,
+    fillOpacity: face.get().tint,
+  }));
+
+  // The colors as they lie at the end, and as they lay at the start.
+  const paint = (paintSide: CubeSide, at: number) => {
+    const { sticker, plastic: corners } = cornersOf(axis, normal, at);
+    const { fill, white } = CUBE_STICKER[paintSide];
+    return {
+      Blue: shadeOf(sticker, fill),
+      White: shadeOf(sticker, white),
+      Plastic: shadeOf(corners, CUBE_PLASTIC[paintSide]),
+    };
+  };
+  const shades = {
+    Base: paint(side, last ? 0 : -QUARTER),
+    Tint: paint(other, first ? -QUARTER : 0),
+  };
+  const url = (layer: keyof typeof shades, kind: string) => `url(#${id}${layer}${kind})`;
+  return (
+    <>
+      <Defs>
+        {Object.entries(shades).flatMap(([layer, kinds]) =>
+          Object.entries(kinds).map(([kind, shade]) => (
+            <ShadeDef key={layer + kind} id={id + layer + kind} {...shade} />
+          )),
+        )}
+      </Defs>
+      <AnimatedPath d={NO_SHAPE} animatedProps={plastic} fill={url("Base", "Plastic")} />
+      <AnimatedPath d={NO_SHAPE} animatedProps={plasticTint} fill={url("Tint", "Plastic")} />
+      {stickers.map(({ middle, white }, index) => (
+        <TurningSticker
+          key={index}
+          axis={axis}
+          middle={middle}
+          angle={angle}
+          face={face}
+          fill={url("Base", white ? "White" : "Blue")}
+          tint={url("Tint", white ? "White" : "Blue")}
+        />
+      ))}
+    </>
   );
 }
 
@@ -310,22 +333,16 @@ const TurningLayer = memo(function TurningLayer({
   id: string;
 }) {
   const own = axis === "x" ? 0 : 2;
-  const turns = (sticker: Sticker) => onAxis(axis, sticker.middle) > 0.6;
-  const rest = stickers.filter((sticker) => !turns(sticker));
+  const turns = (sticker: Sticker) => sticker.middle[own] > 0.6;
   const cutHigh: Vector = [...HIGH];
   cutHigh[own] = 0.5;
-  const cutLow: Vector = [...LOW];
-  cutLow[own] = 0.5;
   const capSide: CubeSide = axis === "x" ? "right" : "top";
-
-  const planes = [
-    [1, 0, 0],
-    [-1, 0, 0],
-    [0, 1, 0],
-    [0, -1, 0],
-    [0, 0, 1],
-    [0, 0, -1],
-  ].filter((normal) => normal[own] !== -1) as Vector[];
+  // The others look away the whole time.
+  const normals = NORMALS.filter(
+    (normal) =>
+      normal[own] !== -1 &&
+      (sideOf(normal) !== null || sideOf(turned(normal, axis, -QUARTER)) !== null),
+  );
 
   return (
     <>
@@ -341,53 +358,25 @@ const TurningLayer = memo(function TurningLayer({
               id={id + "Rest" + side}
             />
           ))}
-          <Stickers stickers={rest} id={id} />
+          <Stickers stickers={stickers.filter((sticker) => !turns(sticker))} id={id} />
         </Drawing>
       </View>
-      {planes.map((normal, index) => {
-        const cap = normal[own] === 1;
-        const start = turned(normal, axis, -QUARTER);
-        const drawn = sideOf(normal) !== null ? 0 : -QUARTER;
-        const side = sideOf(drawn === 0 ? normal : start);
-        // Looks away the whole time.
-        if (side === null) return null;
-        const last = sideOf(drawn === 0 ? start : normal);
-        // It passes the side it does not end on.
-        const other = cap ? null : (last ?? SIDES.find((one) => one !== side && one !== capSide)!);
-        const mine = stickers
-          .filter((sticker) => turns(sticker) && sticker.normal.every((n, i) => n === normal[i]))
-          .map((sticker) =>
-            drawn === 0
-              ? sticker
-              : {
-                  ...sticker,
-                  normal: turned(sticker.normal, axis, drawn),
-                  middle: turned(sticker.middle, axis, drawn),
-                },
-          );
-        const name = id + "Turn" + index;
-        const draw = (paint: CubeSide) => (
-          <Drawing size={size}>
-            <Shades id={name + paint} />
-            <Plastic side={side} low={cutLow} paint={paint} id={name + paint + "Plastic"} />
-            <Stickers stickers={mine} id={name + paint} paint={paint} />
-          </Drawing>
-        );
-        return (
-          <TurningPiece
-            key={index}
-            axis={axis}
-            normal={normal}
-            drawn={drawn}
-            angle={angle}
-            size={size}
-            other={other}
-            painted={other ? draw(other) : null}
-          >
-            {draw(side)}
-          </TurningPiece>
-        );
-      })}
+      <View style={StyleSheet.absoluteFill}>
+        <Drawing size={size}>
+          {normals.map((normal, index) => (
+            <TurningSide
+              key={index}
+              axis={axis}
+              normal={normal}
+              stickers={stickers.filter(
+                (sticker) => turns(sticker) && sticker.normal.every((n, i) => n === normal[i]),
+              )}
+              angle={angle}
+              id={id + "Turn" + index}
+            />
+          ))}
+        </Drawing>
+      </View>
     </>
   );
 });
@@ -499,6 +488,7 @@ function Half({
 }) {
   const props = useAnimatedProps(() => {
     const down = calm ? 0 : jolt(time.get(), MORPH.clasp + 0.03, 3.4);
+    if (down === 0) return AT_REST;
     const slant = (-half * down) / 86.6;
     // Between the halves it only moves.
     const matrix = [1, slant, 0, 1, 0, half === 0 ? down * 0.83 : down];
@@ -539,6 +529,7 @@ function during(time: number): number {
 function bent(time: number, half: number, calm: boolean) {
   "worklet";
   const down = calm ? 0 : jolt(time, MORPH.clasp + 0.03, 3.4);
+  if (down === 0) return AT_REST;
   return asMatrix([1, (-half * down) / 86.6, 0, 1, 0, down]);
 }
 
@@ -716,7 +707,8 @@ export const MorphCube = memo(function MorphCube({
         </Svg>
       </Animated.View>
 
-      <Animated.View style={[StyleSheet.absoluteFill, cube]}>
+      {/* Android would fade every layer by itself, and then they shine through each other. */}
+      <Animated.View needsOffscreenAlphaCompositing style={[StyleSheet.absoluteFill, cube]}>
         {scramble ? (
           <>
             <Animated.View style={[StyleSheet.absoluteFill, first]}>

@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Keyboard, Text, View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
@@ -91,58 +92,62 @@ export function DeleteAccountScreen({ userId }: { userId: string }) {
           <ErrorBlock onRetry={retry} />
         )
       ) : blocked ? (
-        <View>
-          <Text className="type-body-regular mb-2 text-neutral">Finish these first.</Text>
-          {ready.communities.map(({ id, name }, index) => (
-            <ListRow
-              key={id}
-              icon="people"
-              title={name}
-              detail="Hand it over or delete it"
-              onPress={() => router.push({ pathname: "/community-manage", params: { id } })}
-              last={ready.cubemeets.length === 0 && index === ready.communities.length - 1}
-            />
-          ))}
-          {ready.cubemeets.map(({ id, name }, index) => (
-            <ListRow
-              key={id}
-              icon="meets"
-              title={name}
-              detail="Hand it over or delete it"
-              onPress={() => router.push({ pathname: "/cubemeet-manage", params: { id } })}
-              last={index === ready.cubemeets.length - 1}
-            />
-          ))}
-        </View>
+        <Arrive>
+          <View>
+            <Text className="type-body-regular mb-2 text-neutral">Finish these first.</Text>
+            {ready.communities.map(({ id, name }, index) => (
+              <ListRow
+                key={id}
+                icon="people"
+                title={name}
+                detail="Hand it over or delete it"
+                onPress={() => router.push({ pathname: "/community-manage", params: { id } })}
+                last={ready.cubemeets.length === 0 && index === ready.communities.length - 1}
+              />
+            ))}
+            {ready.cubemeets.map(({ id, name }, index) => (
+              <ListRow
+                key={id}
+                icon="meets"
+                title={name}
+                detail="Hand it over or delete it"
+                onPress={() => router.push({ pathname: "/cubemeet-manage", params: { id } })}
+                last={index === ready.cubemeets.length - 1}
+              />
+            ))}
+          </View>
+        </Arrive>
       ) : (
-        <View className="gap-7">
-          <Part
-            title="Goes away"
-            text="Your profile, friends, community memberships and drafts, and your times in Cubemeets that are not finished."
-          />
-          <Part
-            title="Stays"
-            text={"Results from finished Cubemeets. They show \u201cDeleted User\u201d."}
-          />
-          <TextField
-            label="Password"
-            isPassword
-            value={password}
-            onChangeText={(value) => {
-              setPassword(value);
-              setFailure(null);
-            }}
-            error={
-              failure === "wrong_password" ? DELETE_ACCOUNT_FAILURE_MESSAGES.wrong_password : null
-            }
-            autoCapitalize="none"
-            autoComplete="current-password"
-            textContentType="password"
-            autoCorrect={false}
-            maxLength={72}
-            editable={!busy}
-          />
-        </View>
+        <Arrive>
+          <View className="gap-7">
+            <Part
+              title="Goes away"
+              text="Your profile, friends, community memberships and drafts, and your times in Cubemeets that are not finished."
+            />
+            <Part
+              title="Stays"
+              text={"Results from finished Cubemeets. They show \u201cDeleted User\u201d."}
+            />
+            <TextField
+              label="Password"
+              isPassword
+              value={password}
+              onChangeText={(value) => {
+                setPassword(value);
+                setFailure(null);
+              }}
+              error={
+                failure === "wrong_password" ? DELETE_ACCOUNT_FAILURE_MESSAGES.wrong_password : null
+              }
+              autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
+              autoCorrect={false}
+              maxLength={72}
+              editable={!busy}
+            />
+          </View>
+        </Arrive>
       )}
       <ConfirmDialog
         visible={asking}

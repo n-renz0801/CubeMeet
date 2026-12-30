@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Button } from "@/components/ui/button";
 import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
@@ -112,68 +113,70 @@ export function ScramblesScreen({ cubemeetId }: { cubemeetId: string }) {
         <StateBlock art="first" title="No rounds yet" line="Add an event first." />
       ) : null}
       {shown !== null && events !== undefined && events.length > 0 ? (
-        <View className="gap-6">
-          {shown.rounds.some((round) => round.status === "upcoming") ? (
-            <Text className="type-body-regular text-muted">
-              Nobody sees these until the round starts.
-            </Text>
-          ) : null}
-          {problem !== null ? <Note kind="problem" text={problem} /> : null}
-          {events.map((event) => {
-            const own = roundsOf(shown.rounds, event.code);
-            return (
-              <View key={event.code} className="gap-2.5">
-                <Text accessibilityRole="header" className="type-heading-section text-ink">
-                  {event.name}
-                </Text>
-                <View>
-                  {own.map((round, index) => {
-                    const count = shown.counts.get(round.id);
-                    const none = count === undefined || count.total === 0;
-                    const name = roundName(round, own);
-                    const canMake =
-                      none &&
-                      !event.isEnded &&
-                      round.status !== "completed" &&
-                      shown.cubemeet.status !== "concluded";
-                    return (
-                      <ListRow
-                        key={round.id}
-                        symbol={
-                          <EventIcon code={event.code} size={24} color={colors.primary} hidden />
-                        }
-                        title={name}
-                        detail={none ? (canMake ? "None yet" : "None") : countText(count, round)}
-                        last={index === own.length - 1}
-                        onPress={() => openRound(round)}
-                        right={
-                          canMake ? (
-                            <Button
-                              label="Make"
-                              variant="secondary"
-                              small
-                              loading={making?.id === round.id}
-                              disabled={making !== null && making.id !== round.id}
-                              accessibilityLabel={
-                                "Make the scrambles of " + event.name + ", " + name
-                              }
-                              onPress={() => {
-                                setProblem(null);
-                                // The web build cannot make them; the page of the round can add them.
-                                if (Platform.OS === "web") openRound(round);
-                                else setMaking(round);
-                              }}
-                            />
-                          ) : undefined
-                        }
-                      />
-                    );
-                  })}
+        <Arrive>
+          <View className="gap-6">
+            {shown.rounds.some((round) => round.status === "upcoming") ? (
+              <Text className="type-body-regular text-muted">
+                Nobody sees these until the round starts.
+              </Text>
+            ) : null}
+            {problem !== null ? <Note kind="problem" text={problem} /> : null}
+            {events.map((event) => {
+              const own = roundsOf(shown.rounds, event.code);
+              return (
+                <View key={event.code} className="gap-2.5">
+                  <Text accessibilityRole="header" className="type-heading-section text-ink">
+                    {event.name}
+                  </Text>
+                  <View>
+                    {own.map((round, index) => {
+                      const count = shown.counts.get(round.id);
+                      const none = count === undefined || count.total === 0;
+                      const name = roundName(round, own);
+                      const canMake =
+                        none &&
+                        !event.isEnded &&
+                        round.status !== "completed" &&
+                        shown.cubemeet.status !== "concluded";
+                      return (
+                        <ListRow
+                          key={round.id}
+                          symbol={
+                            <EventIcon code={event.code} size={24} color={colors.primary} hidden />
+                          }
+                          title={name}
+                          detail={none ? (canMake ? "None yet" : "None") : countText(count, round)}
+                          last={index === own.length - 1}
+                          onPress={() => openRound(round)}
+                          right={
+                            canMake ? (
+                              <Button
+                                label="Make"
+                                variant="secondary"
+                                small
+                                loading={making?.id === round.id}
+                                disabled={making !== null && making.id !== round.id}
+                                accessibilityLabel={
+                                  "Make the scrambles of " + event.name + ", " + name
+                                }
+                                onPress={() => {
+                                  setProblem(null);
+                                  // The web build cannot make them; the page of the round can add them.
+                                  if (Platform.OS === "web") openRound(round);
+                                  else setMaking(round);
+                                }}
+                              />
+                            ) : undefined
+                          }
+                        />
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
-        </View>
+              );
+            })}
+          </View>
+        </Arrive>
       ) : null}
       {making !== null && !saving && shown !== null ? (
         <ScrambleGenerator

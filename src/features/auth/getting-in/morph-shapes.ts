@@ -319,7 +319,7 @@ export function headShape(time: number, side: "left" | "right", calm: boolean): 
 export type Vector = [number, number, number];
 export type Sticker = { normal: Vector; middle: Vector; white: boolean };
 
-const NORMALS: Vector[] = [
+export const NORMALS: Vector[] = [
   [1, 0, 0],
   [-1, 0, 0],
   [0, 1, 0],
@@ -362,6 +362,56 @@ export function turned([x, y, z]: Vector, axis: Axis, angle: number): Vector {
 export function seen([x, y, z]: Vector): Point {
   "worklet";
   return [((x - y) / 3) * HALF, ((x + y) / 6 - z / 3) * 100];
+}
+
+// A side of the layer that turns: nothing of it is seen while it looks away.
+export type Face = { shown: boolean; plastic: string; sticker: string; tint: number };
+export const NO_SHAPE = "M0 0Z";
+// Half a sticker, in cells.
+const STICKER_HALF = 0.423;
+
+// The corners on the screen of such a side and, around their own middle, those of each of its stickers.
+// `normal`: where it looks at the end of the turn, `angle`: what is left of it.
+export function cornersOf(axis: Axis, normal: Vector, angle: number) {
+  "worklet";
+  const own = normal[0] !== 0 ? 0 : normal[1] !== 0 ? 1 : 2;
+  const layer = axis === "x" ? 0 : 2;
+  const a = own === 0 ? 1 : 0;
+  const b = own === 2 ? 1 : 2;
+  const plastic: Point[] = [];
+  const sticker: Point[] = [];
+  for (const [one, two] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    const corner: Vector = [0, 0, 0];
+    corner[own] = 1.5 * normal[own];
+    corner[a] = 1.5 * one;
+    corner[b] = 1.5 * two;
+    // Only the outer third turns.
+    if (own !== layer) corner[layer] = Math.max(0.5, corner[layer]);
+    plastic.push(seen(turned(corner, axis, angle)));
+    const small: Vector = [0, 0, 0];
+    small[a] = STICKER_HALF * one;
+    small[b] = STICKER_HALF * two;
+    sticker.push(seen(turned(small, axis, angle)));
+  }
+  return { plastic, sticker };
+}
+
+export function faceAt(axis: Axis, normal: Vector, angle: number, tint: number): Face {
+  "worklet";
+  const [x, y, z] = turned(normal, axis, angle);
+  if (x + y + z <= 0.03) return { shown: false, plastic: NO_SHAPE, sticker: NO_SHAPE, tint: 0 };
+  const { plastic, sticker } = cornersOf(axis, normal, angle);
+  return {
+    shown: true,
+    plastic: rounded(plastic, [6, 6, 6, 6]),
+    sticker: rounded(sticker, [5.8, 5.8, 5.8, 5.8]),
+    tint,
+  };
 }
 
 // Which side of the drawing a direction is, when it is one that can be seen.

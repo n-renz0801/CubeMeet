@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Button } from "@/components/ui/button";
 import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
@@ -295,12 +297,16 @@ function Settings({
         right={right("deadline", "Close by itself", deadline !== null)}
         last
       />
-      {sheet === "limit" ? (
-        <LimitSheet registration={registration} save={save} onClose={() => setSheet(null)} />
-      ) : null}
-      {sheet === "deadline" ? (
-        <DeadlineSheet registration={registration} save={save} onClose={() => setSheet(null)} />
-      ) : null}
+      <Presence>
+        {sheet === "limit" ? (
+          <LimitSheet registration={registration} save={save} onClose={() => setSheet(null)} />
+        ) : null}
+      </Presence>
+      <Presence>
+        {sheet === "deadline" ? (
+          <DeadlineSheet registration={registration} save={save} onClose={() => setSheet(null)} />
+        ) : null}
+      </Presence>
     </>
   );
 }
@@ -326,7 +332,9 @@ export function RegistrationSettingsScreen({ cubemeetId }: { cubemeetId: string 
       ) : load.kind === "error" ? (
         <ErrorBlock title={"Couldn\u2019t load the registration"} onRetry={retry} />
       ) : load.registration.canManage ? (
-        <Settings cubemeetId={cubemeetId} registration={load.registration} refresh={refresh} />
+        <Arrive>
+          <Settings cubemeetId={cubemeetId} registration={load.registration} refresh={refresh} />
+        </Arrive>
       ) : (
         <StateBlock
           art="search"

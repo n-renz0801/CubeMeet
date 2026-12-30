@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -100,6 +101,7 @@ export function AdvanceSheet({
     setWorking(null);
     setAsking(false);
     if (result.ok || result.startedByOther) {
+      feel.done();
       onStarted();
       return;
     }
@@ -181,7 +183,10 @@ export function AdvanceSheet({
                 .filter(Boolean)
                 .join(", ")}
               disabled={closed || working !== null}
-              onPress={() => setTaps((old) => new Map(old).set(person.profileId, !on))}
+              onPress={() => {
+                feel.tick();
+                setTaps((old) => new Map(old).set(person.profileId, !on));
+              }}
               className="-mx-2 min-h-[56px] flex-row items-center rounded-chip px-2 active:bg-tint"
             >
               <View

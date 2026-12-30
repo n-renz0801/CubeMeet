@@ -105,6 +105,7 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
 
   return (
     <Page
+      arrives="afterLoading"
       stage={
         <Stage
           toolbar={

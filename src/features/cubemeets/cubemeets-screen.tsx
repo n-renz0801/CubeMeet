@@ -178,6 +178,7 @@ export function CubemeetsScreen() {
       list={{
         items: rows,
         keyOf: (item) => item.id,
+        set: part,
         row: (item, index) => (
           <MeetRow
             item={item}

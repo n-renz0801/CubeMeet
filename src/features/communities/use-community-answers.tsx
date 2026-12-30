@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { feel } from "@/lib/feel";
 
 import { membershipTypeOf, type CommunityListItem } from "./communities-api";
 import { respondToCommunityInvitation } from "./community-invitations-api";
@@ -31,6 +32,7 @@ export function useCommunityAnswers(onChanged: () => Promise<void>) {
     setBusy(next);
     const result = await run();
     if (result.ok) {
+      feel.done();
       AccessibilityInfo.announceForAccessibility(spoken);
       await onChanged();
     }

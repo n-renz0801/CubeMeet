@@ -29,11 +29,18 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
+import {
+  arriving,
+  ArrivingRow,
+  ComingContext,
+  isLoading,
+  useGliding,
+} from "@/components/ui/arrive";
 import { OutOfDateNote } from "@/components/ui/out-of-date-note";
 import { SHEET_OVERLAP, StageCorners, StageLight } from "@/components/ui/stage";
 import { TAB_ROOM } from "@/components/ui/tab-pill";
 import { colors } from "@/theme/colors";
-import { curves } from "@/theme/motion";
+import { curves, times } from "@/theme/motion";
 
 // The same colors as card and stageEdge, see-through: where a fade ends.
 const CLEAR_WHITE = "rgba(255, 255, 255, 0)";
@@ -46,6 +53,14 @@ const FADE = 36;
 const DOCK_FADE = ["rgba(255, 255, 255, 0)", "rgba(255, 255, 255, 0.92)", colors.card] as const;
 // A row counts as in view when all of it is.
 const WHOLE_ROW = { itemVisiblePercentThreshold: 100 };
+const IN_FRONT = { zIndex: 1 };
+const ROW = { width: "100%", maxWidth: 640, alignSelf: "center" } as const;
+const stageComes = FadeIn.duration(times.arrive).easing(curves.fade);
+// Longer than anything here takes to come in. What is drawn after it is simply there.
+const MOMENT_MS = 500;
+// The web has no transition between pages, so there the content of a page comes in by itself. Not of the
+// first one: that is there with the site.
+let opened = false;
 
 // How a shrinking stage stands: `shift` is how far it has moved up, `share` the same from 0 to 1.
 export type Shrink = { shift: SharedValue<number>; share: SharedValue<number> };
@@ -57,6 +72,12 @@ export type PageList<T> = {
   row: (item: T, index: number) => ReactElement;
   // Under the last row (Load more).
   end?: ReactNode;
+  // Rows move to their new places when the order changes.
+  glides?: boolean;
+  // The key of the row that passes in front of the others on its way.
+  front?: string;
+  // Which rows these are (the part of a profile, the round). Another set comes in anew.
+  set?: string;
 };
 
 type PageProps<T> = {
@@ -81,10 +102,14 @@ type PageProps<T> = {
   onRefresh?: () => void;
   // The last refresh failed: one line says so, the old content stays.
   outOfDate?: boolean;
-  // The content starts at the top again when this changes (the step of a form).
+  // The stage and the content fade in when the page is made: this one takes the place of another in the
+  // same screen. afterLoading: only when that was its loading page.
+  arrives?: "always" | "afterLoading";
+  // The content starts at the top again when this changes, and comes in (the step of a form).
   scrollKey?: string;
   // A long list under the content: only the rows near the screen are drawn. Rows run from edge to edge
-  // of the column and bring their own padding.
+  // of the column and bring their own padding. Give it without rows while they load: a page that gets
+  // its list later is drawn anew.
   list?: PageList<T>;
   // A row of the list that stays at the bottom while its own place is out of view (your own result).
   dock?: { key: string; row: ReactElement };
@@ -104,6 +129,7 @@ export function Page<T>({
   refreshing = false,
   onRefresh,
   outOfDate = false,
+  arrives,
   scrollKey,
   list,
   dock,
@@ -114,6 +140,7 @@ export function Page<T>({
   const onStage = stage !== undefined || shrinking !== undefined;
   // The white sheet has reached the clock, so the clock turns dark.
   const [past, setPast] = useState(false);
+  const gliding = useGliding();
   const scrollY = useSharedValue(0);
   const stageHeight = useSharedValue(0);
   const top = insets.top;
@@ -197,6 +224,39 @@ export function Page<T>({
     scroller.current?.scrollTo({ y: offset, animated: false });
   }, [part, most, scrollY]);
 
+  const [content, setContent] = useState(() => {
+    const replaces = arrives === "always" || (arrives === "afterLoading" && isLoading());
+    return {
+      key: scrollKey,
+      stage: replaces,
+      comes: replaces || (Platform.OS === "web" && opened && !tab),
+    };
+  });
+  if (content.key !== scrollKey) setContent({ key: scrollKey, stage: false, comes: true });
+  useEffect(() => {
+    opened = true;
+    if (!content.comes) return;
+    const timer = setTimeout(
+      () => setContent((old) => ({ ...old, stage: false, comes: false })),
+      MOMENT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [content]);
+
+  // The first rows come in where they take the place of a loading state or of another set. Rows that
+  // come up while the page scrolls are simply there.
+  const filled = list !== undefined && list.items.length > 0;
+  const set = list?.set ?? "";
+  const [rows, setRows] = useState({ filled, set, come: filled && content.comes });
+  if (rows.filled !== filled || rows.set !== set) {
+    setRows((old) => ({ filled, set, come: filled && (old.set !== set || isLoading()) }));
+  }
+  useEffect(() => {
+    if (!rows.come) return;
+    const timer = setTimeout(() => setRows((old) => ({ ...old, come: false })), MOMENT_MS);
+    return () => clearTimeout(timer);
+  }, [rows]);
+
   const { height: windowHeight } = useWindowDimensions();
   const share = coming?.share;
   const sheet = useAnimatedStyle(() => ({
@@ -231,12 +291,20 @@ export function Page<T>({
   // At the end of a long list the docked row would cover the last rows.
   const dockPlace =
     dock && list ? list.items.findIndex((item) => list.keyOf(item) === dock.key) : -1;
-  const docked = dockPlace >= 0 && list && !inView.includes(dock!.key);
+  // Until the list has said which rows are in view, it would show for a moment beside its own place.
+  const knows = !rows.come || inView.some((key) => key.startsWith(set));
+  const docked = dockPlace >= 0 && list && knows && !inView.includes(set + dock!.key);
   const dockRoom = dockPlace >= 0 && list && dockPlace < list.items.length - 5 ? 142 : 0;
   const bottomRoom =
     dockRoom + (tab ? insets.bottom + TAB_ROOM : footer ? FADE + 12 : insets.bottom + 32);
 
-  const column = <View className="w-full max-w-[640px] self-center px-5">{children}</View>;
+  const column = (
+    <Animated.View entering={content.comes ? arriving : undefined}>
+      <View className="w-full max-w-[640px] self-center px-5">
+        <ComingContext value={content.comes}>{children}</ComingContext>
+      </View>
+    </Animated.View>
+  );
   const head = shrinking ? (
     <View className="bg-card" style={{ paddingTop: high + SHEET_OVERLAP }}>
       {outOfDate ? <OutOfDateNote /> : null}
@@ -252,7 +320,13 @@ export function Page<T>({
       <View
         onLayout={(event: LayoutChangeEvent) => stageHeight.set(event.nativeEvent.layout.height)}
       >
-        {stage}
+        <Animated.View
+          entering={content.stage ? stageComes : undefined}
+          // Else Android would fade the light and the words one by one.
+          needsOffscreenAlphaCompositing={content.stage}
+        >
+          {stage}
+        </Animated.View>
       </View>
       <Animated.View style={[{ marginTop: -SHEET_OVERLAP }, sheet]}>
         <View
@@ -325,10 +399,16 @@ export function Page<T>({
             {...scrolling}
             {...resting}
             data={list.items}
-            keyExtractor={list.keyOf}
+            keyExtractor={(item) => set + list.keyOf(item)}
             renderItem={({ item, index }) => (
-              <View className="w-full max-w-[640px] self-center">{list.row(item, index)}</View>
+              <ArrivingRow comes={rows.come} style={ROW}>
+                {list.row(item, index)}
+              </ArrivingRow>
             )}
+            itemLayoutAnimation={list.glides ? gliding : undefined}
+            CellRendererComponentStyle={({ item }) =>
+              list.keyOf(item) === list.front ? IN_FRONT : undefined
+            }
             initialNumToRender={12}
             onViewableItemsChanged={onViewableItemsChanged}
             viewabilityConfig={WHOLE_ROW}

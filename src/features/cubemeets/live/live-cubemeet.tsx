@@ -3,11 +3,13 @@ import { useCallback, useState, type ReactElement, type ReactNode } from "react"
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Stage } from "@/components/ui/stage";
@@ -15,6 +17,7 @@ import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
 import { AddPeopleSheet } from "../add-people-sheet";
@@ -53,6 +56,9 @@ import { RoundsSheet } from "./rounds-sheet";
 import { RoundsSwitch } from "./rounds-switch";
 import { CutLine, StandingRow } from "./standing-row";
 import { hasFirstScramble, useFirstScramble } from "./use-first-scramble";
+
+// While a round loads: the stage stays as it is, so the event and the round can move to their new place.
+const NO_ROWS = { items: [], keyOf: (row: ResultRow) => row.profileId, row: () => <></> };
 
 type SheetKind = "details" | "advance" | "rounds" | "events" | "people" | "scrambles";
 
@@ -252,6 +258,7 @@ export function LiveCubemeet({
     setScrambleAnswer(null);
     setAskingScramble(false);
     if (text !== null) setProblem({ roundId: round.id, text });
+    else feel.done();
     reload();
   }
 
@@ -326,102 +333,116 @@ export function LiveCubemeet({
     <>
       {data !== null && round !== null ? (
         <>
-          {isOpen("advance") && next !== null && data.advancement !== null ? (
-            <AdvanceSheet
-              round={round}
-              nextName={nextName}
-              people={rows}
-              rows={data.advancement}
-              askScramble={next.startUndone}
-              replaceScramble={() => firstScramble.replace(next)}
-              onClose={closeSheet}
-              onStarted={() => {
-                closeSheet();
-                // Straight to the round that has just started.
-                if (event) setPicked((old) => ({ ...old, [event.code]: next.id }));
-                reload();
-              }}
-              onStale={reload}
-            />
-          ) : null}
-          {isOpen("rounds") && event !== null ? (
-            <RoundsSheet
-              cubemeetId={cubemeet.id}
-              event={event}
-              rounds={own}
-              roundId={round.id}
-              onClose={closeSheet}
-              onChanged={reload}
-              onSaved={() => {
-                closeSheet();
-                reload();
-              }}
-            />
-          ) : null}
-          {isOpen("people") ? (
-            <AddPeopleSheet
-              cubemeetId={cubemeet.id}
-              roundId={round.id}
-              eventCode={round.eventCode}
-              onClose={closeSheet}
-              onChanged={load}
-            />
-          ) : null}
-          {isOpen("scrambles") && data.myId !== null ? (
-            <MyScramblesSheet
-              finished={round.status === "completed"}
-              roundId={round.id}
-              profileId={data.myId}
-              done={
-                new Set(
-                  (rows.find((row) => row.profileId === data.myId)?.attempts ?? []).map(
-                    (item) => item.attempt,
-                  ),
-                )
-              }
-              onClose={closeSheet}
-            />
-          ) : null}
-          {entry !== null && entry.roundId === round.id ? (
-            <EntrySheet
-              key={entry.row.profileId}
-              roundId={round.id}
-              eventCode={round.eventCode}
-              profileId={entry.row.profileId}
-              name={entry.row.name}
-              required={entry.row.required}
-              organizer={data.organizer}
-              roundName={name}
-              onClose={() => setEntry(null)}
-              onChanged={reload}
-            />
-          ) : null}
+          <Presence>
+            {isOpen("advance") && next !== null && data.advancement !== null ? (
+              <AdvanceSheet
+                round={round}
+                nextName={nextName}
+                people={rows}
+                rows={data.advancement}
+                askScramble={next.startUndone}
+                replaceScramble={() => firstScramble.replace(next)}
+                onClose={closeSheet}
+                onStarted={() => {
+                  closeSheet();
+                  // Straight to the round that has just started.
+                  if (event) setPicked((old) => ({ ...old, [event.code]: next.id }));
+                  reload();
+                }}
+                onStale={reload}
+              />
+            ) : null}
+          </Presence>
+          <Presence>
+            {isOpen("rounds") && event !== null ? (
+              <RoundsSheet
+                cubemeetId={cubemeet.id}
+                event={event}
+                rounds={own}
+                roundId={round.id}
+                onClose={closeSheet}
+                onChanged={reload}
+                onSaved={() => {
+                  closeSheet();
+                  reload();
+                }}
+              />
+            ) : null}
+          </Presence>
+          <Presence>
+            {isOpen("people") ? (
+              <AddPeopleSheet
+                cubemeetId={cubemeet.id}
+                roundId={round.id}
+                eventCode={round.eventCode}
+                onClose={closeSheet}
+                onChanged={load}
+              />
+            ) : null}
+          </Presence>
+          <Presence>
+            {isOpen("scrambles") && data.myId !== null ? (
+              <MyScramblesSheet
+                finished={round.status === "completed"}
+                roundId={round.id}
+                profileId={data.myId}
+                done={
+                  new Set(
+                    (rows.find((row) => row.profileId === data.myId)?.attempts ?? []).map(
+                      (item) => item.attempt,
+                    ),
+                  )
+                }
+                onClose={closeSheet}
+              />
+            ) : null}
+          </Presence>
+          <Presence>
+            {entry !== null && entry.roundId === round.id ? (
+              <EntrySheet
+                key={entry.row.profileId}
+                roundId={round.id}
+                eventCode={round.eventCode}
+                profileId={entry.row.profileId}
+                name={entry.row.name}
+                required={entry.row.required}
+                organizer={data.organizer}
+                roundName={name}
+                onClose={() => setEntry(null)}
+                onChanged={reload}
+              />
+            ) : null}
+          </Presence>
         </>
       ) : null}
-      {sheet?.kind === "details" ? (
-        <DetailsSheet page={{ ...page, events }} onClose={closeSheet} onChanged={refreshAll} />
-      ) : null}
-      {isOpen("events") && event !== null ? (
-        <EventsSheet
-          events={events}
-          rounds={rounds}
-          selected={event.code}
-          waits={waits}
-          onSelect={(code) => {
-            closeSheet();
-            setChosen(code);
-          }}
-          onAdd={
-            runs
-              ? () => {
-                  closeSheet();
-                  eventActions.addEvents();
-                }
-              : undefined
-          }
-          onClose={closeSheet}
-        />
-      ) : null}
+      <Presence>
+        {sheet?.kind === "details" ? (
+          <DetailsSheet page={{ ...page, events }} onClose={closeSheet} onChanged={refreshAll} />
+        ) : null}
+      </Presence>
+      <Presence>
+        {isOpen("events") && event !== null ? (
+          <EventsSheet
+            events={events}
+            rounds={rounds}
+            selected={event.code}
+            waits={waits}
+            onSelect={(code) => {
+              closeSheet();
+              setChosen(code);
+            }}
+            onAdd={
+              runs
+                ? () => {
+                    closeSheet();
+                    eventActions.addEvents();
+                  }
+                : undefined
+            }
+            onClose={closeSheet}
+          />
+        ) : null}
+      </Presence>
       <ScrambleQuestion
         visible={askingScramble}
         working={scrambleAnswer}
@@ -588,73 +609,75 @@ export function LiveCubemeet({
     );
 
     body = (
-      // The list runs wider than the text of a page.
-      <View className="-mx-5 -mt-1.5">
-        {/* With large text the buttons go below the heading. */}
-        <View className="min-h-[48px] flex-row flex-wrap items-center gap-2 px-5 pb-3">
-          <View accessible accessibilityRole="header" className="grow gap-0.5">
-            <Text className="type-heading-section text-ink">
-              {started ? "Standings" : "Up next"}
-            </Text>
-            <Text className="type-body-small text-muted">{formatName(round.format)}</Text>
+      <Arrive key={round.id} always>
+        {/* The list runs wider than the text of a page. */}
+        <View className="-mx-5 -mt-1.5">
+          {/* With large text the buttons go below the heading. */}
+          <View className="min-h-[48px] flex-row flex-wrap items-center gap-2 px-5 pb-3">
+            <View accessible accessibilityRole="header" className="grow gap-0.5">
+              <Text className="type-heading-section text-ink">
+                {started ? "Standings" : "Up next"}
+              </Text>
+              <Text className="type-body-small text-muted">{formatName(round.format)}</Text>
+            </View>
+            <View className="flex-row items-center gap-2">
+              {scrambles ? (
+                <Button
+                  label="Scrambles"
+                  icon="shuffle"
+                  variant="secondary"
+                  onPress={() =>
+                    data.scrambles === null
+                      ? open("scrambles")
+                      : router.push({
+                          pathname: "/cubemeet-round-scrambles",
+                          params: { id: cubemeet.id, round: round.id },
+                        })
+                  }
+                />
+              ) : null}
+              {/* Who is in a later round comes out of the one before it. */}
+              {organizer && (round.number === 1 || started) ? (
+                <RoundButton
+                  icon="addperson"
+                  label={"Add people to " + inWords(name)}
+                  onPress={() => open("people")}
+                />
+              ) : null}
+            </View>
           </View>
-          <View className="flex-row items-center gap-2">
-            {scrambles ? (
-              <Button
-                label="Scrambles"
-                icon="shuffle"
-                variant="secondary"
-                onPress={() =>
-                  data.scrambles === null
-                    ? open("scrambles")
-                    : router.push({
-                        pathname: "/cubemeet-round-scrambles",
-                        params: { id: cubemeet.id, round: round.id },
-                      })
-                }
-              />
-            ) : null}
-            {/* Who is in a later round comes out of the one before it. */}
-            {organizer && (round.number === 1 || started) ? (
-              <RoundButton
-                icon="addperson"
-                label={"Add people to " + inWords(name)}
-                onPress={() => open("people")}
-              />
-            ) : null}
-          </View>
-        </View>
-        {problem !== null && problem.roundId === round.id ? (
-          <View className="px-5 pb-3">
-            <Note kind="problem" text={problem.text} />
-          </View>
-        ) : null}
-        {data.lock !== null ? (
-          <View className="px-5 pb-3">
-            <Note icon="lock" text={data.lock} />
-          </View>
-        ) : null}
-        {data.changes.length > 0 && data.advancement !== null && next !== null ? (
-          <ChangeCard
-            roundId={round.id}
-            nextName={nextName}
-            changes={data.changes}
-            advancement={data.advancement}
-            people={rows}
-            onChanged={reload}
-          />
-        ) : null}
-        {rows.length === 0 ? (
-          <View className="px-5">
-            <StateBlock
-              art="first"
-              title={round.number === 1 ? "No one is in this event yet" : "Not decided yet"}
-              line={round.number === 1 ? undefined : "Who is in shows up when the round starts."}
+          {problem !== null && problem.roundId === round.id ? (
+            <View className="px-5 pb-3">
+              <Note kind="problem" text={problem.text} />
+            </View>
+          ) : null}
+          {data.lock !== null ? (
+            <View className="px-5 pb-3">
+              <Note icon="lock" text={data.lock} />
+            </View>
+          ) : null}
+          {data.changes.length > 0 && data.advancement !== null && next !== null ? (
+            <ChangeCard
+              roundId={round.id}
+              nextName={nextName}
+              changes={data.changes}
+              advancement={data.advancement}
+              people={rows}
+              onChanged={reload}
             />
-            {end}
-          </View>
-        ) : null}
-      </View>
+          ) : null}
+          {rows.length === 0 ? (
+            <View className="px-5">
+              <StateBlock
+                art="first"
+                title={round.number === 1 ? "No one is in this event yet" : "Not decided yet"}
+                line={round.number === 1 ? undefined : "Who is in shows up when the round starts."}
+              />
+              {end}
+            </View>
+          ) : null}
+        </View>
+      </Arrive>
     );
 
     if (rows.length > 0) {
@@ -667,6 +690,9 @@ export function LiveCubemeet({
       list = {
         items: rows,
         keyOf: (row) => row.profileId,
+        set: round.id,
+        glides: true,
+        front: data.myId ?? undefined,
         row: (row, index) => (
           <>
             {rowOf(row)}
@@ -685,10 +711,11 @@ export function LiveCubemeet({
 
   return (
     <Page
+      arrives="afterLoading"
       stage={stage}
       footer={footer}
       outOfDate={outOfDate || (failed && data !== null)}
-      list={list}
+      list={list ?? NO_ROWS}
       dock={dock}
       {...pull}
     >

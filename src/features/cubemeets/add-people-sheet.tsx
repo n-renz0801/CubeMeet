@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Avatar } from "@/components/ui/avatar";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
@@ -8,6 +9,7 @@ import { RoundButton, RoundMark } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { feel } from "@/lib/feel";
 
 import { addRoundEntry, fetchAddable, type Addable } from "./round-entries-api";
 
@@ -53,6 +55,7 @@ export function AddPeopleSheet({
     void addRoundEntry(roundId, person.id).then((result) => {
       setBusyId(null);
       if (result.ok) {
+        feel.done();
         setAdded((old) => new Set(old).add(person.id));
         onChanged();
         return;
@@ -78,28 +81,30 @@ export function AddPeopleSheet({
       ) : people.length === 0 ? (
         <StateBlock title="Everyone is in" line="Nobody else registered for this event." />
       ) : (
-        people.map((person, index) => (
-          <ListRow
-            key={person.id}
-            title={person.name}
-            detail={person.username === "" ? undefined : "@" + person.username}
-            picture={<Avatar name={person.name} path={person.avatarPath} size={44} />}
-            last={index === people.length - 1}
-            right={
-              added.has(person.id) ? (
-                <RoundMark label="Added" />
-              ) : (
-                <RoundButton
-                  icon="plus"
-                  size={44}
-                  label={"Add " + person.name}
-                  loading={busyId === person.id}
-                  onPress={() => add(person)}
-                />
-              )
-            }
-          />
-        ))
+        <Arrive>
+          {people.map((person, index) => (
+            <ListRow
+              key={person.id}
+              title={person.name}
+              detail={person.username === "" ? undefined : "@" + person.username}
+              picture={<Avatar name={person.name} path={person.avatarPath} size={44} />}
+              last={index === people.length - 1}
+              right={
+                added.has(person.id) ? (
+                  <RoundMark label="Added" />
+                ) : (
+                  <RoundButton
+                    icon="plus"
+                    size={44}
+                    label={"Add " + person.name}
+                    loading={busyId === person.id}
+                    onPress={() => add(person)}
+                  />
+                )
+              }
+            />
+          ))}
+        </Arrive>
       )}
     </Sheet>
   );

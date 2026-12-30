@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Note } from "@/components/ui/note";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { Sheet } from "@/components/ui/sheet";
+import { useThumb } from "@/components/ui/use-thumb";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
 import { AddRoundSheet } from "../add-round-sheet";
@@ -80,6 +84,7 @@ function RoundTabs({
   // Equal parts would cut a name on a very small phone or in large text.
   const { width, fontScale } = useWindowDimensions();
   const even = !short && width >= 350 && fontScale <= 1.15;
+  const thumb = useThumb(selected);
   return (
     <View
       accessibilityRole="tablist"
@@ -91,6 +96,14 @@ function RoundTabs({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1 }}
       >
+        {thumb.place ? (
+          <Animated.View
+            style={[
+              { borderRadius: 20, backgroundColor: colors.primary, pointerEvents: "none" },
+              thumb.style,
+            ]}
+          />
+        ) : null}
         {rounds.map((round) => {
           const on = round.id === selected;
           const name = roundName(round, rounds);
@@ -102,12 +115,19 @@ function RoundTabs({
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={name + (done ? ", finished" : "")}
-              onPress={() => onSelect(round.id)}
+              onPress={() => {
+                if (!on) feel.tick();
+                onSelect(round.id);
+              }}
+              onLayout={thumb.measure(round.id)}
               hitSlop={{ top: 3, bottom: 3 }}
-              style={even ? { flex: 1 } : { flexGrow: 1, minWidth: 44 }}
+              style={[
+                even ? { flex: 1 } : { flexGrow: 1, minWidth: 44 },
+                on && !thumb.ready && { backgroundColor: colors.primary },
+              ]}
               className={
                 "h-10 flex-row items-center justify-center gap-[5px] rounded-full px-1 " +
-                (on ? "bg-primary" : "active:bg-line")
+                (on ? "" : "active:bg-line")
               }
             >
               <Text
@@ -229,19 +249,20 @@ export function RoundsSheet({
     return { ok: true, message: "" };
   }
 
+  async function act({ kind, round: target }: Question) {
+    if (kind === "format") return save();
+    const result =
+      kind === "reset"
+        ? await resetRoundSolves(target.id)
+        : kind === "round"
+          ? await removeRound(target.id)
+          : await removeEvent(cubemeetId, event.code);
+    if (!result.ok && result.stale) onChanged();
+    return result;
+  }
+
   const ask = useConfirmAction<Question>(
-    async ({ kind, round: target }) => {
-      if (kind === "discard") return { ok: true };
-      if (kind === "format") return save();
-      const result =
-        kind === "reset"
-          ? await resetRoundSolves(target.id)
-          : kind === "round"
-            ? await removeRound(target.id)
-            : await removeEvent(cubemeetId, event.code);
-      if (!result.ok && result.stale) onChanged();
-      return result;
-    },
+    (question) => (question.kind === "discard" ? { ok: true } : act(question)),
     ({ kind, round: target }) => {
       if (kind === "discard") onClose();
       else if (kind === "reset") {
@@ -272,7 +293,12 @@ export function RoundsSheet({
         (counts[item.id]?.solves ?? 1) > 0,
     );
     if (risky) ask.ask({ kind: "format", round: risky });
-    else void save().then((result) => (result.ok ? onSaved() : undefined));
+    else
+      void save().then((result) => {
+        if (!result.ok) return;
+        feel.done();
+        onSaved();
+      });
   }
 
   const target = ask.target?.round ?? round;
@@ -376,19 +402,21 @@ export function RoundsSheet({
           />
         </View>
       </View>
-      {adding ? (
-        <AddRoundSheet
-          cubemeetId={cubemeetId}
-          eventCode={event.code}
-          nextNumber={rounds[rounds.length - 1].number + 1}
-          onClose={() => setAdding(false)}
-          onAdded={(id) => {
-            setChosen(id);
-            onChanged();
-          }}
-          onStale={onChanged}
-        />
-      ) : null}
+      <Presence>
+        {adding ? (
+          <AddRoundSheet
+            cubemeetId={cubemeetId}
+            eventCode={event.code}
+            nextNumber={rounds[rounds.length - 1].number + 1}
+            onClose={() => setAdding(false)}
+            onAdded={(id) => {
+              setChosen(id);
+              onChanged();
+            }}
+            onStale={onChanged}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...ask.dialog}
         tone={kind === "format" ? "primary" : "danger"}

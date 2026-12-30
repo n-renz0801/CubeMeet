@@ -3,6 +3,7 @@ import { AccessibilityInfo, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
+import { feel } from "@/lib/feel";
 
 import type { CommunityDetail } from "./community-detail-api";
 import { respondToCommunityInvitation } from "./community-invitations-api";
@@ -98,6 +99,7 @@ export function CommunityActions({
     setRunning(label);
     const result = await run();
     if (result.ok) {
+      feel.done();
       AccessibilityInfo.announceForAccessibility(done);
       await onChanged();
     } else setProblem(result.message);

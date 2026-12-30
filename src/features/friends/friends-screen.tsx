@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 import { goBackOr } from "@/components/ui/go-back";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -95,6 +96,7 @@ export function FriendsScreen({ userId, find }: { userId: string; find: boolean 
 
   return (
     <Page
+      arrives="afterLoading"
       toolbar={
         <Toolbar
           title="Friends"
@@ -166,14 +168,16 @@ export function FriendsScreen({ userId, find }: { userId: string; find: boolean 
           action={{ label: "Find people", onPress: () => setFinding(true) }}
         />
       ) : null}
-      {finding ? (
-        <FindPeopleSheet
-          overview={state}
-          actions={actions}
-          onOpen={open}
-          onClose={() => setFinding(false)}
-        />
-      ) : null}
+      <Presence>
+        {finding ? (
+          <FindPeopleSheet
+            overview={state}
+            actions={actions}
+            onOpen={open}
+            onClose={() => setFinding(false)}
+          />
+        ) : null}
+      </Presence>
     </Page>
   );
 }

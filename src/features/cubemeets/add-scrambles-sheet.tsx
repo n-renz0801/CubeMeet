@@ -8,6 +8,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { feel } from "@/lib/feel";
 
 import { ScrambleGenerator } from "./scramble-generator";
 import { padKeys, ScramblePad } from "./scramble-pad";
@@ -54,7 +55,7 @@ export function AddScramblesSheet({
   const keys = padKeys(eventCode);
   const busy = generating || saving;
   const typed = text.trim() !== "";
-  const discard = useConfirmAction<true>(async () => ({ ok: true }), onClose);
+  const discard = useConfirmAction<true>(() => ({ ok: true }), onClose);
 
   function save(lines: string) {
     setSaving(true);
@@ -63,6 +64,7 @@ export function AddScramblesSheet({
       setSaving(false);
       setGenerating(false);
       if (result.ok) {
+        feel.done();
         onChanged();
         onClose();
         return;

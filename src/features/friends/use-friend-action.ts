@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
+import { feel } from "@/lib/feel";
 
 import { runFriendAction, type FriendAction } from "./people-api";
 
@@ -24,7 +25,8 @@ export function useFriendAction(refresh: () => Promise<unknown>): FriendActions 
     setProblem(null);
     setBusy({ id: personId, action });
     const result = await runFriendAction(action, personId);
-    if (!result.ok) setProblem(result.message);
+    if (result.ok) feel.done();
+    else setProblem(result.message);
     refreshBell();
     await refresh();
     setBusy(null);

@@ -9,6 +9,7 @@ import {
   verifySignupCode,
   type VerifyFailure,
 } from "@/features/auth/verify-email-api";
+import { feel } from "@/lib/feel";
 
 const FAILURES: Record<VerifyFailure, string> = {
   invalid_code: "That code is wrong or has expired.",
@@ -49,9 +50,11 @@ export function useEmailCode(onDone: () => void) {
     const result = await verifySignupCode(email, digits);
     setChecking(false);
     if (result.ok) {
+      feel.done();
       onDone();
       return;
     }
+    feel.failed();
     setProblem(FAILURES[result.reason]);
     AccessibilityInfo.announceForAccessibility(FAILURES[result.reason]);
   }

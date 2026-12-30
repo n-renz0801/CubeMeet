@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useCallback, useState, type ReactElement, type ReactNode } from "react";
 
+import { Arrive } from "@/components/ui/arrive";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import type { PageList } from "@/components/ui/page";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
@@ -101,6 +102,16 @@ export function useProfileParts(profileId: string, own: boolean) {
     content = <EventTiles events={state.results} selected={open.code} onSelect={setEvent} />;
     list = rowsOf(resultRows(state, open.code));
   }
+
+  // Another part takes the place of the one before it, and so do the results of another event.
+  if (state.kind === "ready" && content !== null) {
+    content = (
+      <Arrive key={part} always>
+        {content}
+      </Arrive>
+    );
+  }
+  if (list) list = { ...list, set: part + (event ?? "") };
 
   return { part, setPart, content, list, outOfDate, refresh };
 }

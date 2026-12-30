@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { Button } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Title } from "@/components/ui/title";
+import { usePressed } from "@/components/ui/use-pressed";
 import { liveLine, placeLine } from "@/features/cubemeets/live/live-header";
 import { shortWhen } from "@/features/cubemeets/when-text";
 import { colors } from "@/theme/colors";
@@ -317,20 +319,24 @@ export function HomeStage({
 }
 
 function FindCubers({ onPress }: { onPress: () => void }) {
+  const { style, touch } = usePressed();
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="min-h-[56px] flex-row items-center justify-center gap-2.5 rounded-full border border-on-primary/20 bg-on-primary/15 px-7 py-2 active:bg-on-primary/30"
-    >
-      <Icon name="addperson" size={21} color={colors.onPrimary} />
-      <Text
-        maxFontSizeMultiplier={1.4}
-        textBreakStrategy="simple"
-        className="type-button-large px-0.5 text-on-primary"
+    <Animated.View style={style}>
+      <Pressable
+        {...touch}
+        accessibilityRole="button"
+        onPress={onPress}
+        className="min-h-[56px] flex-row items-center justify-center gap-2.5 rounded-full border border-on-primary/20 bg-on-primary/15 px-7 py-2 active:bg-on-primary/30"
       >
-        Find cubers
-      </Text>
-    </Pressable>
+        <Icon name="addperson" size={21} color={colors.onPrimary} />
+        <Text
+          maxFontSizeMultiplier={1.4}
+          textBreakStrategy="simple"
+          className="type-button-large px-0.5 text-on-primary"
+        >
+          Find cubers
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }

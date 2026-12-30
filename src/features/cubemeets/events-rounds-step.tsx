@@ -9,6 +9,7 @@ import { EventIcon } from "./event-icon";
 import { newRound, roundCount, type EventPlan } from "./event-plan";
 import type { CatalogEvent } from "./events-api";
 import { PlannedRoundsSheet } from "./planned-rounds-sheet";
+import { Presence } from "@/components/ui/presence";
 import { colors } from "@/theme/colors";
 
 // Step 2 of making a Cubemeet. Nothing is saved here: the form holds the list until Save draft or
@@ -55,23 +56,27 @@ export function EventsRoundsStep({
         onPress={() => setAdding(true)}
       />
 
-      {adding ? (
-        <AddEventsSheet
-          existingCodes={events.map((event) => event.code)}
-          onClose={() => setAdding(false)}
-          onPick={changePicked}
-        />
-      ) : null}
-      {opened ? (
-        <PlannedRoundsSheet
-          event={opened}
-          onClose={() => setOpenCode(null)}
-          onChange={(rounds) =>
-            onChange(events.map((event) => (event === opened ? { ...event, rounds } : event)))
-          }
-          onRemove={() => onChange(events.filter((event) => event !== opened))}
-        />
-      ) : null}
+      <Presence>
+        {adding ? (
+          <AddEventsSheet
+            existingCodes={events.map((event) => event.code)}
+            onClose={() => setAdding(false)}
+            onPick={changePicked}
+          />
+        ) : null}
+      </Presence>
+      <Presence>
+        {opened ? (
+          <PlannedRoundsSheet
+            event={opened}
+            onClose={() => setOpenCode(null)}
+            onChange={(rounds) =>
+              onChange(events.map((event) => (event === opened ? { ...event, rounds } : event)))
+            }
+            onRemove={() => onChange(events.filter((event) => event !== opened))}
+          />
+        ) : null}
+      </Presence>
     </View>
   );
 }

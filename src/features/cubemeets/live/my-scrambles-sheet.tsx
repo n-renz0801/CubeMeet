@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { StateBlock } from "@/components/ui/state-block";
@@ -45,18 +46,23 @@ export function MyScramblesSheet({
           line={finished ? undefined : "Your next one shows up here."}
         />
       ) : (
-        <View className="pb-2">
-          {items.map(([attempt, body], index) => (
-            <View key={attempt} className={"py-3.5" + (index === 0 ? "" : " border-t border-bone")}>
-              <Text className="type-label-control pb-1 text-muted">
-                {"Attempt " + attempt + (done.has(attempt) ? "" : ", next")}
-              </Text>
-              <Text selectable className="type-scramble-short text-ink">
-                {body}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <Arrive>
+          <View className="pb-2">
+            {items.map(([attempt, body], index) => (
+              <View
+                key={attempt}
+                className={"py-3.5" + (index === 0 ? "" : " border-t border-bone")}
+              >
+                <Text className="type-label-control pb-1 text-muted">
+                  {"Attempt " + attempt + (done.has(attempt) ? "" : ", next")}
+                </Text>
+                <Text selectable className="type-scramble-short text-ink">
+                  {body}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </Arrive>
       )}
     </Sheet>
   );

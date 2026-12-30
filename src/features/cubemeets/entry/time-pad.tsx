@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 
+import { Fill } from "@/components/ui/fill";
 import { Icon } from "@/components/ui/icon";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -76,12 +78,15 @@ export function TimePad({
           accessibilityLabel="Plus 2 seconds"
           accessibilityState={{ selected: plus2, disabled }}
           disabled={disabled}
-          onPress={onPlus2}
+          onPress={() => {
+            feel.tick();
+            onPlus2();
+          }}
           className={
-            "h-[76px] w-[76px] items-center justify-center rounded-card " +
-            (plus2 ? "bg-primary active:bg-primary-pressed" : "bg-bone active:bg-line")
+            "h-[76px] w-[76px] items-center justify-center rounded-card bg-bone active:bg-line"
           }
         >
+          <Fill on={plus2} color={colors.primary} radius={24} />
           <Text
             maxFontSizeMultiplier={1.3}
             className={"type-heading-section " + (plus2 ? "text-on-primary" : "text-primary")}

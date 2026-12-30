@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -8,6 +9,7 @@ import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { feel } from "@/lib/feel";
 import type { RowPerson } from "@/types/person";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SearchField } from "@/components/ui/search-field";
@@ -64,8 +66,10 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
     setProblem(null);
     setTakingBack(true);
     const result = await withdrawOffer(cubemeetId);
-    if (result.ok) await refresh();
-    else setProblem("Couldn\u2019t take it back. Check your connection and try again.");
+    if (result.ok) {
+      feel.done();
+      await refresh();
+    } else setProblem("Couldn\u2019t take it back. Check your connection and try again.");
     setTakingBack(false);
   }
 
@@ -90,38 +94,42 @@ export function TransferPickerScreen({ cubemeetId }: { cubemeetId: string }) {
         />
       ) : null}
       {asked !== null ? (
-        <View className="gap-4">
-          {problem !== null ? <Note kind="problem" text={problem} /> : null}
-          <ListRow
-            title={asked.to.name}
-            detail="No answer yet"
-            picture={<Avatar name={asked.to.name} path={asked.to.avatarPath} size={44} />}
-            last
-          />
-          <Button
-            label="Take it back"
-            variant="secondary"
-            large
-            loading={takingBack}
-            onPress={() => void takeBack()}
-          />
-        </View>
+        <Arrive>
+          <View className="gap-4">
+            {problem !== null ? <Note kind="problem" text={problem} /> : null}
+            <ListRow
+              title={asked.to.name}
+              detail="No answer yet"
+              picture={<Avatar name={asked.to.name} path={asked.to.avatarPath} size={44} />}
+              last
+            />
+            <Button
+              label="Take it back"
+              variant="secondary"
+              large
+              loading={takingBack}
+              onPress={() => void takeBack()}
+            />
+          </View>
+        </Arrive>
       ) : null}
       {mine && asked === null ? (
-        <View className="gap-2.5">
-          <SearchField value={query} onChangeText={setQuery} placeholder="Name or username" />
-          <PeoplePicker
-            query={query}
-            friends={state.friends}
-            first={state.organizers}
-            excludeId={state.creator.id}
-            emptyLine="Search by name to choose anyone."
-            onChoose={ask.ask}
-            detailOf={(person) =>
-              state.organizers.some((item) => item.id === person.id) ? "Organizer" : undefined
-            }
-          />
-        </View>
+        <Arrive>
+          <View className="gap-2.5">
+            <SearchField value={query} onChangeText={setQuery} placeholder="Name or username" />
+            <PeoplePicker
+              query={query}
+              friends={state.friends}
+              first={state.organizers}
+              excludeId={state.creator.id}
+              emptyLine="Search by name to choose anyone."
+              onChoose={ask.ask}
+              detailOf={(person) =>
+                state.organizers.some((item) => item.id === person.id) ? "Organizer" : undefined
+              }
+            />
+          </View>
+        </Arrive>
       ) : null}
 
       <ConfirmDialog

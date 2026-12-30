@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
+import { feel } from "@/lib/feel";
 
 import { AdvanceChoice, FormatChoice } from "./live/round-choices";
 import {
@@ -65,6 +66,7 @@ export function AddRoundSheet({
         return;
       }
     }
+    feel.done();
     onAdded(result.roundId);
     onClose();
   }

@@ -12,6 +12,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useDiscardGuard } from "@/components/ui/use-discard-guard";
+import { feel } from "@/lib/feel";
 
 import type { MembershipType } from "./communities-api";
 import type { CommunityDetail } from "./community-detail-api";
@@ -86,6 +87,7 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
       setSaving(false);
       return;
     }
+    feel.done();
     if (community) leave(back);
     // Replace, so Back from the new community returns to the list and not to this form.
     else {
@@ -95,6 +97,7 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
 
   return (
     <Page
+      arrives="afterLoading"
       toolbar={
         <Toolbar
           title={community ? "Edit community" : "New community"}

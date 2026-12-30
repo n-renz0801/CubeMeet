@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { SwitchTrack } from "@/components/ui/switch";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
 type ListRowProps = {
@@ -133,7 +134,10 @@ export function ListRow({
           accessibilityLabel={accessibilityLabel}
           accessibilityState={isSwitch ? { checked: on, disabled } : { disabled }}
           disabled={disabled}
-          onPress={onPress}
+          onPress={() => {
+            if (isSwitch) feel.tick();
+            onPress();
+          }}
           className="flex-1"
         >
           {({ pressed }) => (

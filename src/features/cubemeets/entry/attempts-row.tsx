@@ -1,5 +1,8 @@
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
+import { Fill } from "@/components/ui/fill";
+import { feel } from "@/lib/feel";
+import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 import { webFit } from "@/theme/web-fit";
 
@@ -40,16 +43,16 @@ export function AttemptsRow({
             accessibilityLabel={"Attempt " + number + ", " + (text ?? "no time yet")}
             accessibilityState={{ selected: on, disabled }}
             disabled={disabled}
-            onPress={() => onSelect(number)}
+            onPress={() => {
+              if (!on) feel.tick();
+              onSelect(number);
+            }}
             className={
               "h-[60px] max-w-[112px] flex-1 items-center justify-center gap-1 rounded-tile px-0.5 " +
-              (on
-                ? "bg-primary active:bg-primary-pressed"
-                : solve
-                  ? "bg-tint active:bg-line"
-                  : "border-[1.5px] border-line active:bg-tint")
+              (solve ? "bg-tint active:bg-line" : "border-[1.5px] border-line active:bg-tint")
             }
           >
+            <Fill on={on} color={colors.primary} radius={18} edge={solve ? 0 : 1.5} />
             <Text
               maxFontSizeMultiplier={1.2}
               className={

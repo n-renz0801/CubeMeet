@@ -1,11 +1,13 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { ErrorBlock, NotAvailable } from "@/components/ui/state-block";
@@ -62,42 +64,48 @@ export function OrganizersScreen({ cubemeetId }: { cubemeetId: string }) {
         <ErrorBlock title={"Couldn\u2019t load the organizers"} onRetry={retry} />
       ) : null}
       {state.kind === "notFound" ? <NotAvailable onBack={back} /> : null}
-      {people.map((person, index) => (
-        <ListRow
-          key={person.id}
-          title={person.name}
-          detail={person.username ? "@" + person.username : undefined}
-          picture={<Avatar name={person.name} path={person.avatarPath} size={44} />}
-          value={index === 0 ? "Creator" : undefined}
-          last={index === people.length - 1}
-          arrow={false}
-          onPress={
-            person.username
-              ? () => router.push({ pathname: "/users/[id]", params: { id: person.id } })
-              : undefined
-          }
-          right={
-            canEdit && index > 0 ? (
-              <RoundButton
-                icon="minus"
-                size={44}
-                label={"Remove " + person.name}
-                onPress={() => remove.ask(person)}
-              />
-            ) : undefined
-          }
-        />
-      ))}
-
-      {adding && canEdit ? (
-        <AddOrganizerSheet
-          cubemeetId={cubemeetId}
-          myId={state.creator.id}
-          organizerIds={state.organizers.map((person) => person.id)}
-          onClose={() => setAdding(false)}
-          onAdd={() => void refresh()}
-        />
+      {people.length > 0 ? (
+        <Arrive>
+          {people.map((person, index) => (
+            <ListRow
+              key={person.id}
+              title={person.name}
+              detail={person.username ? "@" + person.username : undefined}
+              picture={<Avatar name={person.name} path={person.avatarPath} size={44} />}
+              value={index === 0 ? "Creator" : undefined}
+              last={index === people.length - 1}
+              arrow={false}
+              onPress={
+                person.username
+                  ? () => router.push({ pathname: "/users/[id]", params: { id: person.id } })
+                  : undefined
+              }
+              right={
+                canEdit && index > 0 ? (
+                  <RoundButton
+                    icon="minus"
+                    size={44}
+                    label={"Remove " + person.name}
+                    onPress={() => remove.ask(person)}
+                  />
+                ) : undefined
+              }
+            />
+          ))}
+        </Arrive>
       ) : null}
+
+      <Presence>
+        {adding && canEdit ? (
+          <AddOrganizerSheet
+            cubemeetId={cubemeetId}
+            myId={state.creator.id}
+            organizerIds={state.organizers.map((person) => person.id)}
+            onClose={() => setAdding(false)}
+            onAdd={() => void refresh()}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...remove.dialog}
         title={"Remove " + leaving + "?"}

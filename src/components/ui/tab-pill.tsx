@@ -1,18 +1,20 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
   type DerivedValue,
+  type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/ui/icon";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
-import { curves } from "@/theme/motion";
+import { curves, times } from "@/theme/motion";
 
 export type TabName = "home" | "cubemeets" | "communities" | "profile";
 
@@ -31,6 +33,22 @@ const CELL = (WIDTH - INSET * 2) / TABS.length;
 // What a tab page keeps free at its bottom, above the safe area.
 export const TAB_ROOM = 108;
 const CLEAR_WHITE = "rgba(255, 255, 255, 0)";
+
+// The icon turns blue as the round under it arrives.
+function TabIcon({ tab, x }: { tab: (typeof TABS)[number]; x: SharedValue<number> }) {
+  const place = TABS.indexOf(tab) * CELL;
+  const blue = useAnimatedStyle(() => ({
+    opacity: Math.max(0, 1 - Math.abs(x.get() - place) / CELL),
+  }));
+  return (
+    <View>
+      <Icon name={tab.icon} size={tab.size} color={colors.navy} />
+      <Animated.View style={[StyleSheet.absoluteFill, blue]}>
+        <Icon name={tab.icon} size={tab.size} color={colors.primary} />
+      </Animated.View>
+    </View>
+  );
+}
 
 // The four tabs in a floating pill, icons only. It lies over the page, so the page keeps room for it
 // (`tab` on Page). It does not know the routes: the tab layout tells it which one is chosen.
@@ -55,7 +73,7 @@ export function TabPill({
   useEffect(() => {
     x.set(
       withTiming(index * CELL, {
-        duration: 280,
+        duration: times.slide,
         easing: curves.move,
         reduceMotion: ReduceMotion.System,
       }),
@@ -132,14 +150,13 @@ export function TabPill({
               accessibilityLabel={tab.label}
               accessibilityState={{ selected }}
               aria-selected={selected}
-              onPress={() => onSelect(tab.name)}
+              onPress={() => {
+                if (!selected) feel.tick();
+                onSelect(tab.name);
+              }}
               className="flex-1 items-center justify-center rounded-full active:opacity-60"
             >
-              <Icon
-                name={tab.icon}
-                size={tab.size}
-                color={selected ? colors.primary : colors.navy}
-              />
+              <TabIcon tab={tab} x={x} />
             </Pressable>
           );
         })}

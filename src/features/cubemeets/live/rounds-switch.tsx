@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { RoundButton } from "@/components/ui/round-button";
+import { useThumb } from "@/components/ui/use-thumb";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
-import { curves } from "@/theme/motion";
 
 import { roundName, type Round } from "../rounds-api";
 
@@ -13,8 +14,6 @@ import { roundName, type Round } from "../rounds-api";
 const NAMES = 3;
 // Up to this many fit without sliding.
 const FIT = 5;
-
-type Place = { x: number; width: number };
 
 // The rounds of the open event, on the stage. A check is finished, a lock has to wait. From four
 // rounds only the open one and the Final keep their names; from six the switch slides.
@@ -33,25 +32,16 @@ export function RoundsSwitch({
   // Organizers: the Rounds sheet.
   onEdit?: () => void;
 }) {
-  const [places, setPlaces] = useState<Record<string, Place>>({});
-  const place = places[selected];
+  const { place, ready, style: thumb, measure } = useThumb(selected);
   const slider = useRef<ScrollView>(null);
-  const x = useSharedValue(0);
-  const width = useSharedValue(0);
 
+  const left = place?.x;
+  const moves = useRef(false);
   useEffect(() => {
-    if (!place) return;
-    // The first time it is simply there.
-    const duration = width.get() === 0 ? 0 : 260;
-    x.set(withTiming(place.x, { duration, easing: curves.move }));
-    width.set(withTiming(place.width, { duration, easing: curves.move }));
-    slider.current?.scrollTo({ x: Math.max(0, place.x - 60), animated: duration > 0 });
-  }, [place, x, width]);
-
-  const thumb = useAnimatedStyle(() => ({
-    width: width.get(),
-    transform: [{ translateX: x.get() }],
-  }));
+    if (left === undefined) return;
+    slider.current?.scrollTo({ x: Math.max(0, left - 60), animated: moves.current });
+    moves.current = true;
+  }, [left]);
 
   const short = rounds.length > NAMES;
   const slides = rounds.length > FIT;
@@ -63,17 +53,7 @@ export function RoundsSwitch({
     <View className="flex-row" style={{ gap: short ? 1 : 0, flexGrow: 1 }}>
       <Animated.View
         pointerEvents="none"
-        style={[
-          {
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            borderRadius: 20,
-            backgroundColor: colors.accent,
-          },
-          thumb,
-        ]}
+        style={[{ borderRadius: 20, backgroundColor: colors.accent }, thumb]}
       />
       {rounds.map((round) => {
         const on = round.id === selected;
@@ -91,13 +71,16 @@ export function RoundsSwitch({
             accessibilityLabel={
               name + (lock ? ", not open yet" : done ? ", finished" : on ? "" : ", open")
             }
-            onPress={() => onSelect(round.id)}
-            hitSlop={{ top: 3, bottom: 3 }}
-            onLayout={({ nativeEvent }) => {
-              const { x: left, width: wide } = nativeEvent.layout;
-              setPlaces((old) => ({ ...old, [round.id]: { x: left, width: wide } }));
+            onPress={() => {
+              if (!on) feel.tick();
+              onSelect(round.id);
             }}
-            style={even ? { flex: 1 } : { flexGrow: 1, flexShrink: short ? 0 : 1, minWidth: 44 }}
+            hitSlop={{ top: 3, bottom: 3 }}
+            onLayout={measure(round.id)}
+            style={[
+              even ? { flex: 1 } : { flexGrow: 1, flexShrink: short ? 0 : 1, minWidth: 44 },
+              on && !ready && { backgroundColor: colors.accent },
+            ]}
             className={
               "h-10 flex-row items-center justify-center gap-[5px] rounded-full " +
               (short ? "px-2.5" : "px-1")

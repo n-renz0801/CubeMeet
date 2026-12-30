@@ -270,7 +270,15 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 - Intro 4.5 s: the cube is solved ("From cube"), the hands meet ("to community."). Badge turns 1.7 s. Outro 6.2 s, into Home.
 - Home comes up in 3 s after the outro and after "Look around" (`features/home/coming-up.ts`). When the app opens for someone logged in it takes 1.7 s, out of the splash logo (not in a browser). After a log-in from the badge it turns to the name in 1.9 s, then Home comes up; if another page asked for the log-in, back to that page at once. "Count me in" takes 1.7 s: the stub tears off, the check lands, your own face joins.
 - Nothing can be skipped, and taps do nothing while something moves. With the phone's reduce-motion setting everything is a short fade.
-- Vibration when the timer turns green, and at 8 and 12 seconds of inspection.
+- In the app itself nothing takes longer than 0.32 s, what leaves is quicker than what comes, and only what helps to follow a change moves:
+  - A button gives way under the finger. A row that fills the width only gets darker.
+  - The thumb of a switch slides to the chosen part. The chosen event grows to show its name. A picked tile fills with color.
+  - What was loading fades in, coming up a little. What scrolls into view is simply there.
+  - A sheet slides up and down, a question comes up a little, the page behind them dims. The timer fades in over everything.
+  - A tab fades over the one before it. A page comes from the right, a form from below, a search fades in.
+  - In the standings a row glides to its new place, yours in front of the others. With reduce motion it is there at once.
+- Taps the phone gives (haptics), one for each thing you do, never for something that happens by itself: a light tick when a choice changes, one tap when something worked and another kind when it did not, a firm one when the timer is ready and when it stops. The words or colors always say the same. The phone's own setting for touch feedback turns them off.
+- Vibration at 8 and 12 seconds of inspection.
 - 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.
 
 ## Look

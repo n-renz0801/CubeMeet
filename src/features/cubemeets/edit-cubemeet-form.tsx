@@ -7,6 +7,7 @@ import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useDiscardGuard } from "@/components/ui/use-discard-guard";
+import { feel } from "@/lib/feel";
 
 import { updateCubemeet, type CubemeetRecord } from "./cubemeets-api";
 import { DetailsStep } from "./details-step";
@@ -51,6 +52,7 @@ export function EditCubemeetForm({
       communityId: community?.id ?? null,
     });
     if (result.ok) {
+      feel.done();
       leave(back);
       return;
     }
@@ -60,6 +62,7 @@ export function EditCubemeetForm({
 
   return (
     <Page
+      arrives="afterLoading"
       toolbar={
         <Toolbar
           title="Edit Cubemeet"

@@ -18,13 +18,16 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications), R12 (checks, except iOS). Both late motions (Home when the app opens, the badge after a log-in) are built. Every screen is rebuilt; the old parts, sizes and colors are deleted.
+- CODE: R1 to R12 are done (R12 except iOS). Every screen is rebuilt; the old parts, sizes and colors are deleted.
+- MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10. Filmed on the web and the Android emulator, also with reduce motion.
 - DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), all on local and, since 30 Dec 2026, on hosted.
 - Git: branch `redesign/arena` (on GitHub up to R12 and the fixes after it), made from `redesign/scoreboard`; merged into `main` on 30 Dec 2026. `a.out` stays untracked.
 - Renz tested the app on their phone in Expo Go (30 Dec 2026).
+- The intro, logging in and Home coming up were compared with the approved previews on the Android emulator and corrected (30 Dec 2026).
 - NEXT: going live: see `handoff-105.md`.
 
 ## Not verified (one list; do not repeat per session)
+- Motion: how the taps feel and how smooth it is on a real phone, everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).
 - R12: seen on the web (every page and sheet at 320 and 360 wide, reduced motion, names on buttons and fields) and the Android emulator (360 wide; the main pages at 1.3x and 2x text, their button names, reduced motion on Home and getting in). Not tried: TalkBack or VoiceOver themselves.
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
 - R1: the real app icon and splash on a device; also that the logo Home opens out of stands exactly on the splash logo (Expo Go shows its own splash).
@@ -46,7 +49,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Account deletion: switching to another saved account afterwards.
 - Feedback: failed send, upload retry, daily limit.
 - Scrambles: iOS (the bundled cubing.js there); web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
-- iOS (everything, also swipe back and its keyboard), how the timer vibrations feel, a second device for live updates, screen readers.
+- iOS (everything, also swipe back and its keyboard), a second device for live updates, screen readers.
 - Edge cases: 100+ friends, more than 20 Cubemeets (Load more), a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
 
 ## Known issues

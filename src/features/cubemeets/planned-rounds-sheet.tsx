@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ListRow } from "@/components/ui/list-row";
+import { Presence } from "@/components/ui/presence";
 import { Sheet } from "@/components/ui/sheet";
 import { Stepper } from "@/components/ui/stepper";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
@@ -73,7 +74,7 @@ export function PlannedRoundsSheet({
 }) {
   const [rounds, setRounds] = useState(event.rounds);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const remove = useConfirmAction<true>(async () => ({ ok: true }), onRemove);
+  const remove = useConfirmAction<true>(() => ({ ok: true }), onRemove);
   const count = rounds.length;
   const nameOf = (index: number) => (index === count - 1 ? "Final" : "Round " + (index + 1));
 
@@ -121,18 +122,20 @@ export function PlannedRoundsSheet({
         />
       </View>
 
-      {openIndex !== null ? (
-        <PlannedRoundSheet
-          name={nameOf(openIndex)}
-          round={rounds[openIndex]}
-          isLast={openIndex === count - 1}
-          onClose={() => setOpenIndex(null)}
-          onDone={(round) => {
-            setRounds((old) => old.map((item, index) => (index === openIndex ? round : item)));
-            setOpenIndex(null);
-          }}
-        />
-      ) : null}
+      <Presence>
+        {openIndex !== null ? (
+          <PlannedRoundSheet
+            name={nameOf(openIndex)}
+            round={rounds[openIndex]}
+            isLast={openIndex === count - 1}
+            onClose={() => setOpenIndex(null)}
+            onDone={(round) => {
+              setRounds((old) => old.map((item, index) => (index === openIndex ? round : item)));
+              setOpenIndex(null);
+            }}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...remove.dialog}
         title={"Remove " + event.name + "?"}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Note } from "@/components/ui/note";
+import { feel } from "@/lib/feel";
 import type { RowPerson } from "@/types/person";
 import { RoundButton } from "@/components/ui/round-button";
 import { SearchField } from "@/components/ui/search-field";
@@ -56,8 +57,10 @@ export function InvitePeopleSheet({
     const result = asked
       ? await respondToJoinRequest(communityId, person.id, true)
       : await inviteToCommunity(communityId, person.id);
-    if (result.ok) await onChanged();
-    else {
+    if (result.ok) {
+      feel.done();
+      await onChanged();
+    } else {
       setProblem(result.message);
       void onChanged();
     }

@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { goBackOr } from "@/components/ui/go-back";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { Sheet } from "@/components/ui/sheet";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useLeaveGuard } from "@/components/ui/use-leave-guard";
+import { feel } from "@/lib/feel";
 
 import { CREATE_STEPS, CreateStepIndicator } from "./create-step-indicator";
 import { saveCubemeet, type CubemeetRecord } from "./cubemeets-api";
@@ -38,6 +40,8 @@ export function CreateCubemeetForm({
   const [step, setStep] = useState(() =>
     draft ? Math.min(Math.max(Math.trunc(draft.draftStep), 0), LAST_STEP) : 0,
   );
+  // Another step comes in; the first one is there with the page.
+  const [moved, setMoved] = useState(false);
   const [busy, setBusy] = useState<"creating" | "saving" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -46,6 +50,7 @@ export function CreateCubemeetForm({
 
   function goTo(next: number) {
     setStep(next);
+    setMoved(true);
     setError(null);
   }
 
@@ -80,7 +85,10 @@ export function CreateCubemeetForm({
       communityId: values.community?.id ?? null,
       events: values.events,
     });
-    if (result.ok) return result.id;
+    if (result.ok) {
+      feel.done();
+      return result.id;
+    }
     setBusy(null);
     setError(result.message);
     return null;
@@ -115,6 +123,7 @@ export function CreateCubemeetForm({
       {step === LAST_STEP ? (
         <Page
           key="review"
+          arrives={moved ? "always" : "afterLoading"}
           stage={
             <ReviewStage
               values={values}
@@ -154,6 +163,7 @@ export function CreateCubemeetForm({
       ) : (
         <Page
           key="form"
+          arrives={moved ? "always" : "afterLoading"}
           scrollKey={String(step)}
           toolbar={
             step === 0 ? (
@@ -178,13 +188,15 @@ export function CreateCubemeetForm({
         </Page>
       )}
 
-      {generatingFor ? (
-        <GenerateScramblesModal
-          cubemeetId={generatingFor}
-          events={values.events}
-          onFinished={() => openCreated(generatingFor)}
-        />
-      ) : null}
+      <Presence>
+        {generatingFor ? (
+          <GenerateScramblesModal
+            cubemeetId={generatingFor}
+            events={values.events}
+            onFinished={() => openCreated(generatingFor)}
+          />
+        ) : null}
+      </Presence>
 
       <Sheet
         visible={asking}

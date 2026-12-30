@@ -10,6 +10,7 @@ import {
 } from "@/features/auth/reset-password-api";
 import { passwordMeetsRules, validateEmail } from "@/features/auth/sign-up-api";
 import { OTP_LENGTH, digitsOnly } from "@/features/auth/verify-email-api";
+import { feel } from "@/lib/feel";
 
 const FAILURES: Record<ResetFailure, string> = {
   invalid_code: "Code wrong or expired",
@@ -107,6 +108,7 @@ export function useRecovery() {
       const checked = await verifyRecoveryCode(email.trim(), code);
       if (!checked.ok) {
         setLoading(false);
+        feel.failed();
         setProblem(FAILURES[checked.reason]);
         return false;
       }
@@ -114,7 +116,11 @@ export function useRecovery() {
     }
     const saved = await setNewPassword(password);
     setLoading(false);
-    if (!saved.ok) setProblem(FAILURES[saved.reason]);
+    if (saved.ok) feel.done();
+    else {
+      feel.failed();
+      setProblem(FAILURES[saved.reason]);
+    }
     return saved.ok;
   }
 

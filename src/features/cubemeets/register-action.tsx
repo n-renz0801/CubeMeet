@@ -3,6 +3,8 @@ import { AccessibilityInfo, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
+import { Presence } from "@/components/ui/presence";
+import { feel } from "@/lib/feel";
 
 import { EventPickerSheet } from "./event-picker-sheet";
 import { registerForCubemeet } from "./registration-api";
@@ -44,7 +46,10 @@ export function RegisterAction({
     } else {
       setBusy(true);
       const result = await registerForCubemeet(cubemeet.id);
-      if (result.ok) AccessibilityInfo.announceForAccessibility("You\u2019re in");
+      if (result.ok) {
+        feel.done();
+        AccessibilityInfo.announceForAccessibility("You\u2019re in");
+      }
       if (result.ok || result.stale) await onChanged();
       setBusy(false);
       if (!result.ok) setProblem(result.message);
@@ -60,17 +65,19 @@ export function RegisterAction({
         loading={busy}
         onPress={() => void onPress()}
       />
-      {picking && events ? (
-        <EventPickerSheet
-          cubemeetId={cubemeet.id}
-          registration={registration}
-          events={events}
-          myCodes={[]}
-          live={cubemeet.status === "ongoing"}
-          onClose={() => setPicking(false)}
-          onChanged={onChanged}
-        />
-      ) : null}
+      <Presence>
+        {picking && events ? (
+          <EventPickerSheet
+            cubemeetId={cubemeet.id}
+            registration={registration}
+            events={events}
+            myCodes={[]}
+            live={cubemeet.status === "ongoing"}
+            onClose={() => setPicking(false)}
+            onChanged={onChanged}
+          />
+        ) : null}
+      </Presence>
     </View>
   );
 }

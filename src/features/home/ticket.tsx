@@ -11,6 +11,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
+import { usePressed } from "@/components/ui/use-pressed";
 import { colors } from "@/theme/colors";
 import { curves } from "@/theme/motion";
 
@@ -104,6 +105,7 @@ export function Ticket({
   const window = useWindowDimensions().width;
   const [size, setSize] = useState({ width: Math.min(window, 640) - 40, height: LOW });
   const calm = useReducedMotion();
+  const pressed = usePressed(0.98);
   const torn = look === "torn";
   const glass = look === "glass";
   const off = useSharedValue(0);
@@ -134,48 +136,53 @@ export function Ticket({
   );
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={line ? title + ", " + line : title}
-      accessibilityState={{ busy, disabled: busy }}
-      disabled={busy}
-      onPress={onPress}
-      onLayout={({ nativeEvent }) => {
-        const { width, height } = nativeEvent.layout;
-        setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
-      }}
-      className="min-h-[108px] flex-row active:opacity-90"
-    >
-      {glass ? null : (
-        <View
-          pointerEvents="none"
-          className="absolute bottom-0 left-0 top-0 rounded-card"
-          style={{ right: torn ? STUB : 0, boxShadow: "0px 10px 44px rgba(6, 14, 62, 0.26)" }}
-        />
-      )}
-      <Shape part={torn ? "body" : "all"} glass={glass} {...size} />
-      <View className="flex-1 justify-center gap-1 py-5 pl-6 pr-5">
-        <Text
-          maxFontSizeMultiplier={1.3}
-          textBreakStrategy="simple"
-          className={"type-heading-dialog " + (glass ? "text-on-primary" : "text-primary")}
-        >
-          {title}
-        </Text>
-        {line ? (
-          <Text className={"type-body-small " + (glass ? "text-on-stage" : "text-neutral")}>
-            {line}
+    <Animated.View style={pressed.style}>
+      <Pressable
+        {...pressed.touch}
+        accessibilityRole="button"
+        accessibilityLabel={line ? title + ", " + line : title}
+        accessibilityState={{ busy, disabled: busy }}
+        disabled={busy}
+        onPress={onPress}
+        onLayout={({ nativeEvent }) => {
+          const { width, height } = nativeEvent.layout;
+          setSize((old) =>
+            old.width === width && old.height === height ? old : { width, height },
+          );
+        }}
+        className="min-h-[108px] flex-row active:opacity-90"
+      >
+        {glass ? null : (
+          <View
+            pointerEvents="none"
+            className="absolute bottom-0 left-0 top-0 rounded-card"
+            style={{ right: torn ? STUB : 0, boxShadow: "0px 10px 44px rgba(6, 14, 62, 0.26)" }}
+          />
+        )}
+        <Shape part={torn ? "body" : "all"} glass={glass} {...size} />
+        <View className="flex-1 justify-center gap-1 py-5 pl-6 pr-5">
+          <Text
+            maxFontSizeMultiplier={1.3}
+            textBreakStrategy="simple"
+            className={"type-heading-dialog " + (glass ? "text-on-primary" : "text-primary")}
+          >
+            {title}
           </Text>
-        ) : null}
-      </View>
-      <Animated.View style={[{ width: STUB }, stub]}>
-        {torn ? (
-          <View style={{ position: "absolute", top: 0, right: 0, ...size }}>
-            <Shape part="stub" glass={false} {...size} />
-          </View>
-        ) : null}
-        <View className="flex-1 items-center justify-center">{circle}</View>
-      </Animated.View>
-    </Pressable>
+          {line ? (
+            <Text className={"type-body-small " + (glass ? "text-on-stage" : "text-neutral")}>
+              {line}
+            </Text>
+          ) : null}
+        </View>
+        <Animated.View style={[{ width: STUB }, stub]}>
+          {torn ? (
+            <View style={{ position: "absolute", top: 0, right: 0, ...size }}>
+              <Shape part="stub" glass={false} {...size} />
+            </View>
+          ) : null}
+          <View className="flex-1 items-center justify-center">{circle}</View>
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
   );
 }

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock, LoadingBlock, StateBlock } from "@/components/ui/state-block";
+import { feel } from "@/lib/feel";
 
 import { EventTile, EventTiles } from "./event-tile";
 import { addEvents, fetchCatalog, type CatalogEvent } from "./events-api";
@@ -86,6 +88,7 @@ export function AddEventsSheet({
       setProblem(result.message);
       return;
     }
+    feel.done();
     onAdded();
     onClose();
   }
@@ -123,17 +126,21 @@ export function AddEventsSheet({
       {catalog.kind === "ready" && shown.length === 0 ? (
         <StateBlock line="Every event is already added." />
       ) : null}
-      <EventTiles>
-        {shown.map((item) => (
-          <EventTile
-            key={item.code}
-            event={item}
-            picks
-            on={selected.includes(item.code)}
-            onPress={() => toggle(item.code)}
-          />
-        ))}
-      </EventTiles>
+      {shown.length > 0 ? (
+        <Arrive>
+          <EventTiles>
+            {shown.map((item) => (
+              <EventTile
+                key={item.code}
+                event={item}
+                picks
+                on={selected.includes(item.code)}
+                onPress={() => toggle(item.code)}
+              />
+            ))}
+          </EventTiles>
+        </Arrive>
+      ) : null}
     </Sheet>
   );
 }

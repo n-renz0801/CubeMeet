@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 
 import { avatarUrl } from "@/features/auth/avatar-api";
+import { times } from "@/theme/motion";
 
 // The first letters of the first and the last word, upper-cased. Array.from keeps an emoji or an
 // accented letter in one piece. An empty name shows a question mark.
@@ -45,7 +46,12 @@ export function Avatar({ name, path, size = 96 }: AvatarProps) {
         {initials(name)}
       </Text>
       {path ? (
-        <Image source={avatarUrl(path)} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image
+          source={avatarUrl(path)}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={times.fade}
+        />
       ) : null}
     </View>
   );

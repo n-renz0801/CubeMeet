@@ -9,6 +9,7 @@ import {
   type SignUpFailure,
   type UsernameAvailability,
 } from "@/features/auth/sign-up-api";
+import { feel } from "@/lib/feel";
 
 const NAME_MAX = 40;
 const USERNAME_MAX = 20;
@@ -129,6 +130,7 @@ export function useSignUp() {
   }
 
   function toggleAgreed() {
+    feel.tick();
     setAgreed(!agreed);
     setAgreeMissed(false);
   }
@@ -150,7 +152,11 @@ export function useSignUp() {
       password,
     });
     setLoading(false);
-    if (result.ok) return result.signedIn ? "in" : "code";
+    if (result.ok) {
+      feel.done();
+      return result.signedIn ? "in" : "code";
+    }
+    feel.failed();
     setProblem(FAILURES[result.reason]);
     return "stay";
   }

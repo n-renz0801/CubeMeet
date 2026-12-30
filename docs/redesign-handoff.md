@@ -32,6 +32,8 @@ Classes do not reach an `Animated.View` on the web: put `className` on a `View` 
 
 A shared value read inside a helper worklet is not seen by Reanimated: call `time.get()` in the `useAnimatedStyle` or `useAnimatedProps` itself, or the part stands still. A worklet never names a constant in a default value (`tilt = TILT`): on a phone that closes the whole app, on the web it works. Write `tilted ?? TILT` in the body. Something that fades in on a tap: set its value to 0 in the gesture itself, not in an effect, or it flashes first. Something placed by its own measured width: ignore a change under 1, or it shakes. `GestureHandlerRootView` fills its parent on Android: give it a width and height.
 
+Android draws moving things differently from the web. A view cannot lean (`skew`, or a `matrix` with one): Android keeps one turn and one size and drops the rest, so nest two views (`Flat` in `turning-cube.tsx`) or draw the outline for every frame (`faceAt` in `morph-shapes.ts`). A view that fades fades each layer inside it by itself, and they shine through each other: `needsOffscreenAlphaCompositing` makes it one picture, but cuts off what is drawn outside the box of that view. Judge motion in a recording of `npx expo start --no-dev --minify`, not in development mode, which is much slower. `synchronouslyUpdateUIProps failed` in the log comes from a setting of Expo Go only.
+
 `Sheet` slides with a transform on purpose. A Reanimated layout animation (`SlideInDown`) made sheets stop about 50 px above the bottom.
 
 ## The parts (R2)
@@ -58,6 +60,17 @@ Restyled:
 - `StateBlock`: `art` is `first` (nothing yet), `out` (did not load) or `search` (not found, not available), plus one `action`.
 - `SectionHeading`: `onPress` adds the arrow, `detail` a line.
 - `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check; `on="stage"`).
+
+Motion and haptics (what moves and why: SCREENS.md, page 10). A screen never writes its own; it uses:
+- `times` and `curves` in `src/theme/motion.ts`: every length and curve of the app.
+- `feel` in `src/lib/feel.ts`: `tick` (a choice changed), `done`, `failed`, `hit` (the timer). A `Note` with `kind="problem"` and `useConfirmAction` already call it, so do not call it again beside them.
+- `usePressed`: a button that gives way. `Button` and `RoundButton` have it.
+- `Overlay`: the window behind `Sheet`, `ConfirmDialog` and the full-screen timer. A sheet that is only there while it is open goes in `<Presence>`, or it disappears without sliding down. What opens inside a sheet leaves together with it.
+- `Arrive`: around what takes the place of a loading state. `Page` does the same for its own content: `arrives` (it takes the place of its loading page), `scrollKey` (the steps of a form), `list.set` (other rows), `list.glides` (rows change places). Give `Page` its `list` from the start, without rows while they load; a list that comes later draws the whole page anew.
+- `useThumb` (what slides behind the chosen part), `Fill` and `Look` (a tile that fills with color), `EventChip` (one event in a row, the open one grows), `useGliding` and `useGrowing` for `layout` (nothing with reduce motion: Reanimated would then leave the part at its old place and size). `list.front` in `Page` is the row that passes in front of the others.
+- On the web an `entering` animation with `withInitialValues` (or a `Keyframe`) takes its block out of the layout when it is done: use `arriving`, which avoids it. Classes do not reach an `Animated.View` there, so put a `View` with the classes inside. A browser also starts `entering` again when a row changes places: rows of a list use `ArrivingRow`.
+- On Android a `View` that only sometimes takes no touch (`pointerEvents` "none") needs `collapsable={false}`, or everything in it is put there anew, and a window in it shuts and opens. A new window has the height without the bars for a moment: `Overlay` takes the height from `useSafeAreaFrame`.
+- Going back on Android in Expo Go, the page you leave is empty while it slides away. An app with only the page library does the same, so it is not our code; look again in a real build.
 
 `goBackOr(fallback)` (`go-back.ts`) is the Back of every page. `Button` with `glass` is the way out on cobalt; `ListRow` with `fresh` is unread (pale blue, dot), with `fresh={false}` read (quiet title); `TileRow` with `arrow={false}` acts at once.
 

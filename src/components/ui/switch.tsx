@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 import { curves } from "@/theme/motion";
 
@@ -72,7 +73,10 @@ export function Switch({
       accessibilityLabel={label}
       accessibilityState={{ checked: on, disabled: locked }}
       disabled={locked}
-      onPress={() => onChange(!on)}
+      onPress={() => {
+        feel.tick();
+        onChange(!on);
+      }}
       hitSlop={{ left: 8, right: 8 }}
     >
       <View className="h-11 justify-center">

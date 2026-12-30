@@ -6,6 +6,7 @@ import { Note } from "@/components/ui/note";
 import { RoundMark } from "@/components/ui/round-button";
 import { Sheet } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
 import type { MembershipType } from "./communities-api";
@@ -42,6 +43,7 @@ export function WhoCanJoinSheet({
       setSaving(null);
       return;
     }
+    feel.done();
     await onChanged();
     onClose();
   }

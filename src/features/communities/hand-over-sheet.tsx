@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
+import { feel } from "@/lib/feel";
 import type { RowPerson } from "@/types/person";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
@@ -43,6 +44,7 @@ export function HandOverSheet({
       setBusy(false);
       return;
     }
+    feel.done();
     await onChanged();
     onClose();
   }

@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { feel } from "@/lib/feel";
 
 import { EventTile, EventTiles } from "./event-tile";
 import { firstNames, listNames } from "./live/names";
@@ -81,7 +82,7 @@ export function ParticipantRemovalSheet({
   }
 
   const ask = useConfirmAction<"save" | "discard">(
-    async (kind) => (kind === "save" ? save() : { ok: true }),
+    (kind) => (kind === "save" ? save() : { ok: true }),
     (kind) => (kind === "save" ? saved() : onClose()),
   );
 
@@ -91,8 +92,10 @@ export function ParticipantRemovalSheet({
       return;
     }
     void save().then((result) => {
-      if (result.ok) saved();
-      else setProblem(result.message ?? null);
+      if (result.ok) {
+        feel.done();
+        saved();
+      } else setProblem(result.message ?? null);
     });
   }
 

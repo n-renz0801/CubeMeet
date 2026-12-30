@@ -2,12 +2,15 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
+import { feel } from "@/lib/feel";
 import type { RowPerson } from "@/types/person";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SearchField } from "@/components/ui/search-field";
@@ -80,8 +83,10 @@ export function TransferOwnershipScreen({
     setProblem(null);
     setTakingBack(true);
     const result = await withdrawOwnershipTransfer(communityId);
-    if (result.ok) await refresh();
-    else setProblem(result.message);
+    if (result.ok) {
+      feel.done();
+      await refresh();
+    } else setProblem(result.message);
     setTakingBack(false);
   }
 
@@ -107,50 +112,58 @@ export function TransferOwnershipScreen({
         <StateBlock art="search" title="Only the owner can do this" />
       ) : null}
       {asked !== null ? (
-        <View className="gap-4">
-          {problem !== null ? <Note kind="problem" text={problem} /> : null}
-          <ListRow
-            title={askedName}
-            detail="No answer yet"
-            picture={<Avatar name={askedName} path={asked.person?.avatarPath ?? null} size={44} />}
-            last
-          />
-          <Button
-            label="Take it back"
-            variant="secondary"
-            large
-            loading={takingBack}
-            onPress={() => void takeBack()}
-          />
-        </View>
+        <Arrive>
+          <View className="gap-4">
+            {problem !== null ? <Note kind="problem" text={problem} /> : null}
+            <ListRow
+              title={askedName}
+              detail="No answer yet"
+              picture={
+                <Avatar name={askedName} path={asked.person?.avatarPath ?? null} size={44} />
+              }
+              last
+            />
+            <Button
+              label="Take it back"
+              variant="secondary"
+              large
+              loading={takingBack}
+              onPress={() => void takeBack()}
+            />
+          </View>
+        </Arrive>
       ) : null}
       {mine !== null && asked === null ? (
-        <View className="gap-2.5">
-          <SearchField value={query} onChangeText={setQuery} placeholder="Name or username" />
-          <PeoplePicker
-            query={query}
-            friends={mine.friends}
-            first={mine.members
-              .filter(
-                ({ name, username }) =>
-                  name.toLowerCase().includes(term) || username.includes(term),
-              )
-              .slice(0, MOST_MEMBERS)}
-            excludeId={userId}
-            emptyLine="Search by name to choose anyone."
-            onChoose={setChosen}
-          />
-        </View>
+        <Arrive>
+          <View className="gap-2.5">
+            <SearchField value={query} onChangeText={setQuery} placeholder="Name or username" />
+            <PeoplePicker
+              query={query}
+              friends={mine.friends}
+              first={mine.members
+                .filter(
+                  ({ name, username }) =>
+                    name.toLowerCase().includes(term) || username.includes(term),
+                )
+                .slice(0, MOST_MEMBERS)}
+              excludeId={userId}
+              emptyLine="Search by name to choose anyone."
+              onChoose={setChosen}
+            />
+          </View>
+        </Arrive>
       ) : null}
 
-      {chosen !== null ? (
-        <HandOverSheet
-          communityId={communityId}
-          person={chosen}
-          onClose={() => setChosen(null)}
-          onChanged={refresh}
-        />
-      ) : null}
+      <Presence>
+        {chosen !== null ? (
+          <HandOverSheet
+            communityId={communityId}
+            person={chosen}
+            onClose={() => setChosen(null)}
+            onChanged={refresh}
+          />
+        ) : null}
+      </Presence>
     </Page>
   );
 }

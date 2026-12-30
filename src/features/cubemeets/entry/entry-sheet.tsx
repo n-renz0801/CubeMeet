@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { IconName } from "@/components/ui/icon";
 import { Menu, type MenuItem } from "@/components/ui/menu";
 import { Note } from "@/components/ui/note";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { feel } from "@/lib/feel";
 
 import { firstNames } from "../live/names";
 import { removeRoundEntry, resetPersonSolves } from "../round-entries-api";
@@ -176,8 +179,11 @@ export function EntrySheet({
     setMessage("");
     void send(solve).then((result) => {
       setBusy(false);
-      if (result.ok) moveOn(solve);
-      else setMessage(result.message);
+      // Light: many times are typed after each other.
+      if (result.ok) {
+        feel.tick();
+        moveOn(solve);
+      } else setMessage(result.message);
     });
   }
 
@@ -329,7 +335,7 @@ export function EntrySheet({
           <LoadingRows label="Loading times" rows={4} />
         )
       ) : (
-        <View className="gap-4">
+        <Arrive style={{ gap: 16 }}>
           <AttemptsRow
             count={required}
             solves={list}
@@ -338,7 +344,7 @@ export function EntrySheet({
             onSelect={pick}
           />
           {typing ? (
-            <>
+            <Arrive key="typing" always style={{ gap: 16 }}>
               <SegmentedControl
                 options={(organizer ? KINDS : KINDS.slice(0, 2)).map((key) => ({
                   key,
@@ -363,33 +369,37 @@ export function EntrySheet({
                   onPlus2={() => setPlus2((value) => !value)}
                 />
               ) : null}
-            </>
+            </Arrive>
           ) : (
-            <ScrambleCard
-              eventCode={eventCode}
-              scramble={scramble}
-              failed={scrambles?.failed === true}
-              onRetry={loadScrambles}
-            />
+            <Arrive key={selected} always>
+              <ScrambleCard
+                eventCode={eventCode}
+                scramble={scramble}
+                failed={scrambles?.failed === true}
+                onRetry={loadScrambles}
+              />
+            </Arrive>
           )}
-        </View>
+        </Arrive>
       )}
-      {timing ? (
-        <SolveTimer
-          name={name}
-          attempt={selected}
-          last={count + 1 >= required}
-          onSave={send}
-          onNext={(solve) => {
-            setTiming(false);
-            moveOn(solve);
-          }}
-          onClose={(solve) => {
-            setTiming(false);
-            if (solve) keep(solve);
-          }}
-        />
-      ) : null}
+      <Presence>
+        {timing ? (
+          <SolveTimer
+            name={name}
+            attempt={selected}
+            last={count + 1 >= required}
+            onSave={send}
+            onNext={(solve) => {
+              setTiming(false);
+              moveOn(solve);
+            }}
+            onClose={(solve) => {
+              setTiming(false);
+              if (solve) keep(solve);
+            }}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...question.dialog}
         title={question.target?.title ?? ""}

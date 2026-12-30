@@ -71,6 +71,7 @@ export function VisitorMeetScreen({ cubemeetId }: { cubemeetId: string }) {
 
   return (
     <Page
+      arrives="afterLoading"
       stage={
         <Stage toolbar={<Toolbar on="stage" onBack={back} />} art={<StageCube top={insets.top} />}>
           {cubemeet.status === "ongoing" ? (

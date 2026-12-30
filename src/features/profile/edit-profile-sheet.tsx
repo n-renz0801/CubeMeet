@@ -28,6 +28,7 @@ import {
   validateDisplayName,
 } from "@/features/auth/profile-api";
 import type { PersonData } from "@/features/friends/people-api";
+import { feel } from "@/lib/feel";
 
 // Your name, what you say about yourself, and your picture. The check saves the words; a picture is saved
 // the moment it is chosen. The parent mounts the sheet each time it opens.
@@ -81,6 +82,7 @@ export function EditProfileSheet({
     }
     setSaving(true);
     if (await updateOwnProfile(userId, { displayName: nextName, bio: nextAbout })) {
+      feel.done();
       await onChanged();
       onClose();
       return;
@@ -105,6 +107,7 @@ export function EditProfileSheet({
     if (nextPath) {
       // Download first, so the old picture stays until the new one is ready.
       await Image.prefetch(avatarUrl(nextPath)).catch(() => false);
+      feel.done();
       setPath(nextPath);
       void onChanged();
     } else setProblem(AVATAR_SAVE_FAILED_MESSAGE);

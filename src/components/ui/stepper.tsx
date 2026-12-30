@@ -1,6 +1,7 @@
 import { Text, View } from "react-native";
 
 import { RoundButton } from "@/components/ui/round-button";
+import { feel } from "@/lib/feel";
 import { TABULAR } from "@/theme/tabular";
 
 // A number with less and more at its ends ("3 rounds", "Top 12").
@@ -30,7 +31,10 @@ export function Stepper({
         size={44}
         label={lessLabel}
         disabled={!canLess}
-        onPress={onLess}
+        onPress={() => {
+          feel.tick();
+          onLess();
+        }}
       />
       <Text
         accessibilityLiveRegion="polite"
@@ -46,7 +50,10 @@ export function Stepper({
         size={44}
         label={moreLabel}
         disabled={!canMore}
-        onPress={onMore}
+        onPress={() => {
+          feel.tick();
+          onMore();
+        }}
       />
     </View>
   );

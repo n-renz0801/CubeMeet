@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
 import { avatarUrl } from "@/features/auth/avatar-api";
 import { runFriendAction } from "@/features/friends/people-api";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
 import { PERSON } from "./cube-shapes";
@@ -146,6 +147,7 @@ export function MetPeople({ people }: { people: MetPerson[] }) {
     const result = await runFriendAction(asks ? "accept" : "send", person.id);
     setBusy((old) => old.filter((id) => id !== person.id));
     if (result.ok) {
+      feel.done();
       setTies((old) => ({ ...old, [person.id]: asks ? "friend" : "asked" }));
       AccessibilityInfo.announceForAccessibility(asks ? "You\u2019re friends now" : "Asked");
     } else setFailed({ person, reason: result.message });

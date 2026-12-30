@@ -81,7 +81,7 @@ export function HomeCube({
   return (
     // The place is measured on a view that does not move.
     <View ref={own} collapsable={false}>
-      <Animated.View style={style}>
+      <Animated.View needsOffscreenAlphaCompositing style={style}>
         <TurningCube {...cube} arriving={from !== null} />
       </Animated.View>
     </View>

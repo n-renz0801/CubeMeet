@@ -20,6 +20,7 @@ import { respondToCommunityInvitation } from "@/features/communities/community-i
 import { respondToOwnershipTransfer } from "@/features/communities/community-transfers-api";
 import { respondToOffer } from "@/features/cubemeets/ownership-offers-api";
 import { runFriendAction } from "@/features/friends/people-api";
+import { feel } from "@/lib/feel";
 
 import { NotificationRow } from "./notification-row";
 import { isToday } from "./notification-time";
@@ -177,6 +178,7 @@ export function NotificationsScreen() {
       void load();
       return;
     }
+    feel.done();
     setAnswered((before) => ({ ...before, [item.id]: accept ? "accepted" : "declined" }));
     markRead(({ id }) => id === item.id);
     if (item.readAt === null) await markNotificationRead(item.id);

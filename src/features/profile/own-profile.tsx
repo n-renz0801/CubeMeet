@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
@@ -112,14 +113,16 @@ export function OwnProfile({ userId }: { userId: string }) {
       ) : (
         parts.content
       )}
-      {editing && ready ? (
-        <EditProfileSheet
-          userId={userId}
-          profile={ready.profile}
-          onClose={() => setEditing(false)}
-          onChanged={refresh}
-        />
-      ) : null}
+      <Presence>
+        {editing && ready ? (
+          <EditProfileSheet
+            userId={userId}
+            profile={ready.profile}
+            onClose={() => setEditing(false)}
+            onChanged={refresh}
+          />
+        ) : null}
+      </Presence>
     </Page>
   );
 }

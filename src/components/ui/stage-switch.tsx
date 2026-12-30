@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
-import { curves } from "@/theme/motion";
+import { curves, times } from "@/theme/motion";
 
 // How high the switch is, at any text size.
 export const STAGE_SWITCH = 46;
@@ -30,7 +31,7 @@ export function StageSwitch<T extends string>({
   const each = Math.max(0, width - 2 * EDGE) / options.length;
 
   useEffect(() => {
-    at.set(withTiming(place, { duration: 260, easing: curves.move }));
+    at.set(withTiming(place, { duration: times.slide, easing: curves.move }));
   }, [at, place]);
 
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * each }] }));
@@ -69,7 +70,10 @@ export function StageSwitch<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={label}
-            onPress={() => onChange(key)}
+            onPress={() => {
+              if (!on) feel.tick();
+              onChange(key);
+            }}
             hitSlop={{ top: EDGE, bottom: EDGE }}
             className="flex-1 items-center justify-center rounded-full px-1"
           >

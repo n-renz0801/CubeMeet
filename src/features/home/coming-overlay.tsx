@@ -148,9 +148,10 @@ function Logo({ from, step, to, opening }: Coming) {
   const whole = useAnimatedStyle(() => ({ opacity: 1 - gone.get() }));
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, whole]}>
+    <Animated.View needsOffscreenAlphaCompositing style={[StyleSheet.absoluteFill, whole]}>
       {plays ? null : <ComingBehind from={from} still />}
       <Animated.View
+        needsOffscreenAlphaCompositing
         style={[
           { position: "absolute", left: from.x - from.size / 2, top: from.y - from.size / 2 },
           flying,

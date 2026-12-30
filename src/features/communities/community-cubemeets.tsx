@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Button } from "@/components/ui/button";
 import { LoadMore } from "@/components/ui/load-more";
 import { LoadingRows } from "@/components/ui/row-skeleton";
@@ -34,18 +35,20 @@ export function CommunityCubemeets({
       ) : shown.length === 0 ? (
         <Text className="type-body-regular text-muted">None yet.</Text>
       ) : (
-        <View className="-mx-5 -mt-2">
-          {shown.map((item, index) => (
-            <MeetRow
-              key={item.id}
-              item={item}
-              joining={join.busyId === item.id}
-              onOpen={() => openMeet(item.id)}
-              onJoin={() => void join.join(item)}
-              last={index === shown.length - 1}
-            />
-          ))}
-        </View>
+        <Arrive>
+          <View className="-mx-5 -mt-2">
+            {shown.map((item, index) => (
+              <MeetRow
+                key={item.id}
+                item={item}
+                joining={join.busyId === item.id}
+                onOpen={() => openMeet(item.id)}
+                onJoin={() => void join.join(item)}
+                last={index === shown.length - 1}
+              />
+            ))}
+          </View>
+        </Arrive>
       )}
       {!all && list.items.length > FIRST_ROWS ? (
         <View className="items-start">

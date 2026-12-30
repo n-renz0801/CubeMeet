@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { goBackOr } from "@/components/ui/go-back";
 import { Icon } from "@/components/ui/icon";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Stage } from "@/components/ui/stage";
@@ -150,6 +151,7 @@ export function CommunityManageScreen({
 
   return (
     <Page
+      arrives="afterLoading"
       stage={
         <Stage
           toolbar={
@@ -210,9 +212,11 @@ export function CommunityManageScreen({
           />
         </View>
       </View>
-      {choosing ? (
-        <WhoCanJoinSheet detail={detail} onClose={() => setChoosing(false)} onChanged={refresh} />
-      ) : null}
+      <Presence>
+        {choosing ? (
+          <WhoCanJoinSheet detail={detail} onClose={() => setChoosing(false)} onChanged={refresh} />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...remove.dialog}
         title={"Delete " + detail.name + "?"}

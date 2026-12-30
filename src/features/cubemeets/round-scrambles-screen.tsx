@@ -1,10 +1,12 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
@@ -182,52 +184,54 @@ export function RoundScramblesScreen({
           line={canChange ? "Add them with the plus." : undefined}
         />
       ) : round.status === "upcoming" ? (
-        <>
+        <Arrive>
           <Text className="type-body-regular pb-2 text-muted">
             Nobody sees these until the round starts.
           </Text>
           <ListRow title="Ready" value={filled + " of " + slots.length} />
           <ListRow title="Spare" value={String(spares.length)} last />
-        </>
+        </Arrive>
       ) : (
-        <View className="-mt-3">
-          {slots.map((slot) => (
-            <ScrambleRow
-              key={slot}
-              number={slot}
-              body={shared.get(slot)?.body ?? null}
-              right={
-                canChange && shared.has(slot) && spares.length > 0 && !data.timed.has(slot) ? (
-                  <RoundButton
-                    icon="swap"
-                    size={44}
-                    label={"Swap scramble " + slot + " for a spare"}
-                    onPress={() => swap.ask(slot)}
+        <Arrive>
+          <View className="-mt-3">
+            {slots.map((slot) => (
+              <ScrambleRow
+                key={slot}
+                number={slot}
+                body={shared.get(slot)?.body ?? null}
+                right={
+                  canChange && shared.has(slot) && spares.length > 0 && !data.timed.has(slot) ? (
+                    <RoundButton
+                      icon="swap"
+                      size={44}
+                      label={"Swap scramble " + slot + " for a spare"}
+                      onPress={() => swap.ask(slot)}
+                    />
+                  ) : undefined
+                }
+              />
+            ))}
+            {spares.length > 0 ? (
+              <Part title="Spare">
+                {spares.map((item, index) => (
+                  <ScrambleRow key={item.id} number={slots.length + index + 1} body={item.body} />
+                ))}
+              </Part>
+            ) : null}
+            {extras.length > 0 ? (
+              <Part title="Redos">
+                {extras.map((item) => (
+                  <ScrambleRow
+                    key={item.id}
+                    number={item.attempt ?? 0}
+                    body={item.body}
+                    note={names.get(item.profileId ?? "") ?? "Someone"}
                   />
-                ) : undefined
-              }
-            />
-          ))}
-          {spares.length > 0 ? (
-            <Part title="Spare">
-              {spares.map((item, index) => (
-                <ScrambleRow key={item.id} number={slots.length + index + 1} body={item.body} />
-              ))}
-            </Part>
-          ) : null}
-          {extras.length > 0 ? (
-            <Part title="Redos">
-              {extras.map((item) => (
-                <ScrambleRow
-                  key={item.id}
-                  number={item.attempt ?? 0}
-                  body={item.body}
-                  note={names.get(item.profileId ?? "") ?? "Someone"}
-                />
-              ))}
-            </Part>
-          ) : null}
-        </View>
+                ))}
+              </Part>
+            ) : null}
+          </View>
+        </Arrive>
       );
   }
 
@@ -248,15 +252,17 @@ export function RoundScramblesScreen({
       {...pull}
     >
       {body}
-      {adding && ready !== null && canChange ? (
-        <AddScramblesSheet
-          roundId={roundId}
-          eventCode={ready.round.eventCode}
-          missing={missing}
-          onClose={() => setAdding(false)}
-          onChanged={() => void refresh()}
-        />
-      ) : null}
+      <Presence>
+        {adding && ready !== null && canChange ? (
+          <AddScramblesSheet
+            roundId={roundId}
+            eventCode={ready.round.eventCode}
+            missing={missing}
+            onClose={() => setAdding(false)}
+            onChanged={() => void refresh()}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...swap.dialog}
         tone="primary"

@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon } from "@/components/ui/icon";
 import { ListRow } from "@/components/ui/list-row";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Stage } from "@/components/ui/stage";
@@ -215,6 +216,7 @@ export function MeetPage({
 
   return (
     <Page
+      arrives="afterLoading"
       stage={
         <Stage
           toolbar={
@@ -331,20 +333,24 @@ export function MeetPage({
           )}
         </View>
       </View>
-      {sheet === "details" ? (
-        <DetailsSheet page={page} onClose={closeSheet} onChanged={onRefresh} />
-      ) : null}
-      {sheet === "events" && registration ? (
-        <EventPickerSheet
-          cubemeetId={cubemeet.id}
-          registration={registration}
-          events={events ?? []}
-          myCodes={myEventCodes}
-          live={false}
-          onClose={closeSheet}
-          onChanged={onRefresh}
-        />
-      ) : null}
+      <Presence>
+        {sheet === "details" ? (
+          <DetailsSheet page={page} onClose={closeSheet} onChanged={onRefresh} />
+        ) : null}
+      </Presence>
+      <Presence>
+        {sheet === "events" && registration ? (
+          <EventPickerSheet
+            cubemeetId={cubemeet.id}
+            registration={registration}
+            events={events ?? []}
+            myCodes={myEventCodes}
+            live={false}
+            onClose={closeSheet}
+            onChanged={onRefresh}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...start.dialog}
         tone="primary"

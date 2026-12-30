@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { Fill } from "@/components/ui/fill";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
 import { EventIcon } from "./event-icon";
@@ -31,7 +33,7 @@ export function EventTile({
     ? on
       ? "bg-line"
       : "border-[1.5px] border-line"
-    : on
+    : on && !picks
       ? "bg-primary active:bg-primary-pressed"
       : "bg-tint active:bg-line";
   return (
@@ -41,9 +43,17 @@ export function EventTile({
         accessibilityLabel={spoken}
         accessibilityState={picks ? { checked: on, disabled } : undefined}
         disabled={disabled || !onPress}
-        onPress={onPress}
+        onPress={
+          picks && onPress
+            ? () => {
+                feel.tick();
+                onPress();
+              }
+            : onPress
+        }
         className={"min-h-[58px] flex-row items-center gap-2 rounded-tile pl-3.5 pr-1 " + shape}
       >
+        {picks && !disabled ? <Fill on={on} color={colors.primary} radius={18} /> : null}
         <EventIcon
           code={event.code}
           size={24}

@@ -1,8 +1,11 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
+import { usePressed } from "@/components/ui/use-pressed";
 import { colors } from "@/theme/colors";
+import { times } from "@/theme/motion";
 
 type Variant = "primary" | "secondary" | "tonal" | "danger" | "danger-main" | "stage" | "glass";
 
@@ -50,7 +53,10 @@ const TINT: Record<Variant, string> = {
   glass: colors.onPrimary,
 };
 
-// The one button of the app: a pill, 56 high for the main action and 44 for the others.
+const spinnerComes = FadeIn.duration(times.fade);
+
+// The one button of the app: a pill, 56 high for the main action and 44 for the others. It gives way a
+// little under the finger.
 export function Button({
   label,
   onPress,
@@ -63,6 +69,7 @@ export function Button({
   grow = false,
   accessibilityLabel = label,
 }: ButtonProps) {
+  const pressed = usePressed();
   const inactive = loading || disabled;
   const off = disabled && !loading;
   const big = !small && (large || variant === "primary");
@@ -80,25 +87,26 @@ export function Button({
   }
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ busy: loading, disabled: inactive }}
-      onPress={inactive ? undefined : onPress}
-      className={
-        "items-center justify-center rounded-full " +
-        (big ? "min-h-[56px] py-2 " : "min-h-[44px] py-1.5 ") +
-        (grow ? "flex-1 px-4 " : big ? "px-7 " : "px-[18px] ") +
-        shape
-      }
-    >
-      {loading ? (
-        <Spinner size={big ? 24 : 20} color={tint} />
-      ) : (
+    <Animated.View style={[grow && { flex: 1 }, pressed.style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ busy: loading, disabled: inactive }}
+        onPress={inactive ? undefined : onPress}
+        {...(inactive ? null : pressed.touch)}
+        className={
+          "grow items-center justify-center rounded-full " +
+          (big ? "min-h-[56px] py-2 " : "min-h-[44px] py-1.5 ") +
+          (grow ? "px-4 " : big ? "px-7 " : "px-[18px] ") +
+          shape
+        }
+      >
+        {/* The label keeps its place under the spinner, so the button keeps its width. */}
         <View
           className={
             "flex-row items-center justify-center self-stretch " + (big ? "gap-2.5" : "gap-2")
           }
+          style={{ opacity: loading ? 0 : 1 }}
         >
           {icon ? <Icon name={icon} size={big ? 21 : 18} color={tint} /> : null}
           <Text
@@ -116,7 +124,15 @@ export function Button({
             {label}
           </Text>
         </View>
-      )}
-    </Pressable>
+        {loading ? (
+          <Animated.View
+            entering={spinnerComes}
+            style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}
+          >
+            <Spinner size={big ? 24 : 20} color={tint} />
+          </Animated.View>
+        ) : null}
+      </Pressable>
+    </Animated.View>
   );
 }

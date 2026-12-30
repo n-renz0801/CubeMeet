@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Note } from "@/components/ui/note";
+import { feel } from "@/lib/feel";
 import type { RowPerson } from "@/types/person";
 import { RoundButton, RoundMark } from "@/components/ui/round-button";
 import { SearchField } from "@/components/ui/search-field";
@@ -49,8 +50,10 @@ export function AddOrganizerSheet({
     setBusyId(person.id);
     void appointOrganizer(cubemeetId, person.id).then((result) => {
       setBusyId(null);
-      if (result.ok) onAdd(person);
-      else setProblem(result.message);
+      if (result.ok) {
+        feel.done();
+        onAdd(person);
+      } else setProblem(result.message);
     });
   }
 

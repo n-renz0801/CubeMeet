@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { feel } from "@/lib/feel";
 
 import {
   confirmAdvancement,
@@ -81,7 +82,8 @@ export function ChangeCard({
     setWorking(kind);
     const result = await (kind === "keep" ? keepAdvancement(roundId) : swap());
     setWorking(null);
-    if (!result.ok) setMessage(result.message);
+    if (result.ok) feel.done();
+    else setMessage(result.message);
     if (result.ok || result.stale) onChanged();
   }
 

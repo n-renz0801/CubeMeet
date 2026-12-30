@@ -36,6 +36,7 @@ import { FirstScreen } from "@/features/auth/getting-in/first-screen";
 import { Greeting, boxOf } from "@/features/auth/getting-in/greeting";
 import {
   IntroCube,
+  IntroSky,
   introLength,
   introPlayed,
   introPlays,
@@ -58,7 +59,7 @@ import {
 import { NameSide } from "@/features/auth/getting-in/name-side";
 import { NewPasswordSide, PrivateSide } from "@/features/auth/getting-in/private-sides";
 import { SignUpFront } from "@/features/auth/getting-in/sign-up-front";
-import { GettingInSky, Glow } from "@/features/auth/getting-in/stage-glow";
+import { Glow } from "@/features/auth/getting-in/stage-glow";
 import { StepPill } from "@/features/auth/getting-in/step-pill";
 import { Strap } from "@/features/auth/getting-in/strap";
 import { useEmailCode } from "@/features/auth/getting-in/use-email-code";
@@ -132,6 +133,9 @@ export function GettingIn({ start, identifier = "" }: { start: Start; identifier
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   // Logged in already: another account is being added, from the list of accounts itself.
   const [adding] = useState(session !== null);
+  // The intro before the first screen: its time, in seconds.
+  const [withIntro] = useState(() => start === "first" && !introPlayed());
+  const intro = useSharedValue(withIntro ? 0 : INTRO);
 
   useEffect(() => {
     let active = true;
@@ -153,10 +157,12 @@ export function GettingIn({ start, identifier = "" }: { start: Start; identifier
       }
     >
       {focused ? <StatusBar style="light" /> : null}
-      <GettingInSky />
+      <IntroSky time={intro} />
       {accounts && size ? (
         <Flow
           start={start}
+          withIntro={withIntro}
+          intro={intro}
           identifier={identifier}
           accounts={adding ? [] : accounts}
           width={size.width}
@@ -169,12 +175,16 @@ export function GettingIn({ start, identifier = "" }: { start: Start; identifier
 
 function Flow({
   start,
+  withIntro,
+  intro,
   identifier,
   accounts,
   width,
   height,
 }: {
   start: Start;
+  withIntro: boolean;
+  intro: SharedValue<number>;
   identifier: string;
   accounts: SavedAccount[];
   width: number;
@@ -265,10 +275,10 @@ function Flow({
   // The questions on the front of the badge, and everything at once.
   const words = useSharedValue(1);
   const all = useSharedValue(0);
-  // The intro before the first screen, and what comes after the right code.
-  const [withIntro] = useState(() => firstStep === "first" && !introPlayed());
+  // The intro is drawn until it is over. Then what comes after the right code.
   const [introDrawn, setIntroDrawn] = useState(withIntro);
-  const intro = useSharedValue(withIntro ? 0 : INTRO);
+  // The badge is not needed before that, and drawing it would keep the cube waiting.
+  const [badgeDrawn, setBadgeDrawn] = useState(!withIntro);
   const outro = useSharedValue(0);
   const [hello, setHello] = useState<{ name: string; y: number } | null>(null);
   // After a log in: who it is, for the other side of the badge.
@@ -570,7 +580,11 @@ function Flow({
       const end = () => {
         setIntroDrawn(false);
         intro.set(INTRO);
-        arrived();
+        // Not in one go: then Reanimated still moves the cube after its views are gone.
+        later(60, () => {
+          setBadgeDrawn(true);
+          arrived();
+        });
       };
       // A moment later, so the first drawing of the cube does not take a part of the move.
       pending.push(
@@ -832,111 +846,113 @@ function Flow({
           </Animated.View>
         ) : null}
 
-        <Animated.View
-          pointerEvents={onBadge ? "box-none" : "none"}
-          style={[
-            {
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width,
-              height: card,
-              transformOrigin: [width / 2, -120 - strapReach, 0],
-            },
-            rig,
-          ]}
-        >
-          <Strap width={width} reach={strapReach} />
-          <View
-            pointerEvents="box-none"
-            style={{ position: "absolute", left: layout.left, width: layout.inner, top: 0 }}
+        {badgeDrawn ? (
+          <Animated.View
+            pointerEvents={onBadge ? "box-none" : "none"}
+            style={[
+              {
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width,
+                height: card,
+                transformOrigin: [width / 2, -120 - strapReach, 0],
+              },
+              rig,
+            ]}
           >
-            <BadgeFace
-              side="front"
-              active={onBadge && !turned && person === null}
-              turn={turn}
-              height={cardHeight}
+            <Strap width={width} reach={strapReach} />
+            <View
+              pointerEvents="box-none"
+              style={{ position: "absolute", left: layout.left, width: layout.inner, top: 0 }}
             >
-              {person && turned ? (
-                <NameSide layout={layout} person={person} />
-              ) : (
-                <FrontSide
-                  layout={layout}
-                  enter={enter}
-                  flies={fliesIn}
-                  height={cardHeight}
-                  shown={words}
-                >
-                  {front === "signUp" ? (
-                    <SignUpFront
-                      layout={layout}
-                      form={signUp}
-                      step={step === "name" || step === "username" ? step : null}
-                      username={username}
-                      turn={turn}
-                      nameRef={nameRef}
-                      usernameRef={usernameRef}
-                      onNext={pressMain}
-                    />
-                  ) : front === "login" ? (
-                    <LogInFront
-                      layout={layout}
-                      form={logIn}
-                      nameRef={loginRef}
-                      passwordRef={loginPasswordRef}
-                      onDone={pressMain}
-                      onHelp={() => forward("recover")}
-                    />
-                  ) : front === "recover" ? (
-                    <RecoverFront
-                      layout={layout}
-                      form={recovery}
-                      emailRef={recoverRef}
-                      onDone={pressMain}
-                    />
-                  ) : (
-                    <AccountsFront
-                      layout={layout}
-                      accounts={accounts}
-                      problem={switchProblem}
-                      onChoose={chooseAccount}
-                      onOther={() => openLogIn("")}
-                    />
-                  )}
-                </FrontSide>
-              )}
-            </BadgeFace>
-            <BadgeFace
-              side="back"
-              active={turned && person === null}
-              turn={turn}
-              height={cardHeight}
-              blue={person !== null && !turned}
-            >
-              {person && !turned ? (
-                <NameSide layout={layout} person={person} />
-              ) : back === "newPassword" ? (
-                <NewPasswordSide
-                  layout={layout}
-                  form={recovery}
-                  active={step === "newPassword"}
-                  codeRef={newCodeRef}
-                  passwordRef={newPasswordRef}
-                  onDone={pressMain}
-                />
-              ) : (
-                <PrivateSide
-                  layout={layout}
-                  form={signUp}
-                  active={step === "private"}
-                  emailRef={emailRef}
-                  passwordRef={passwordRef}
-                  onDone={pressMain}
-                />
-              )}
-            </BadgeFace>
-          </View>
-        </Animated.View>
+              <BadgeFace
+                side="front"
+                active={onBadge && !turned && person === null}
+                turn={turn}
+                height={cardHeight}
+              >
+                {person && turned ? (
+                  <NameSide layout={layout} person={person} />
+                ) : (
+                  <FrontSide
+                    layout={layout}
+                    enter={enter}
+                    flies={fliesIn}
+                    height={cardHeight}
+                    shown={words}
+                  >
+                    {front === "signUp" ? (
+                      <SignUpFront
+                        layout={layout}
+                        form={signUp}
+                        step={step === "name" || step === "username" ? step : null}
+                        username={username}
+                        turn={turn}
+                        nameRef={nameRef}
+                        usernameRef={usernameRef}
+                        onNext={pressMain}
+                      />
+                    ) : front === "login" ? (
+                      <LogInFront
+                        layout={layout}
+                        form={logIn}
+                        nameRef={loginRef}
+                        passwordRef={loginPasswordRef}
+                        onDone={pressMain}
+                        onHelp={() => forward("recover")}
+                      />
+                    ) : front === "recover" ? (
+                      <RecoverFront
+                        layout={layout}
+                        form={recovery}
+                        emailRef={recoverRef}
+                        onDone={pressMain}
+                      />
+                    ) : (
+                      <AccountsFront
+                        layout={layout}
+                        accounts={accounts}
+                        problem={switchProblem}
+                        onChoose={chooseAccount}
+                        onOther={() => openLogIn("")}
+                      />
+                    )}
+                  </FrontSide>
+                )}
+              </BadgeFace>
+              <BadgeFace
+                side="back"
+                active={turned && person === null}
+                turn={turn}
+                height={cardHeight}
+                blue={person !== null && !turned}
+              >
+                {person && !turned ? (
+                  <NameSide layout={layout} person={person} />
+                ) : back === "newPassword" ? (
+                  <NewPasswordSide
+                    layout={layout}
+                    form={recovery}
+                    active={step === "newPassword"}
+                    codeRef={newCodeRef}
+                    passwordRef={newPasswordRef}
+                    onDone={pressMain}
+                  />
+                ) : (
+                  <PrivateSide
+                    layout={layout}
+                    form={signUp}
+                    active={step === "private"}
+                    emailRef={emailRef}
+                    passwordRef={passwordRef}
+                    onDone={pressMain}
+                  />
+                )}
+              </BadgeFace>
+            </View>
+          </Animated.View>
+        ) : null}
 
         {person ? (
           <Animated.View
@@ -1006,23 +1022,28 @@ function Flow({
           </View>
         </Animated.View>
 
-        <Animated.View
-          pointerEvents={onBadge ? "box-none" : "none"}
-          aria-hidden={!onBadge}
-          importantForAccessibility={onBadge ? "auto" : "no-hide-descendants"}
-          accessibilityElementsHidden={!onBadge}
-          style={[{ position: "absolute", top: 0, left: layout.left, width: layout.inner }, button]}
-        >
-          <MainButton
-            label={frontLabel}
-            turnedLabel={backLabel}
-            turned={turned}
-            turn={turn}
-            height={layout.button}
-            loading={loading}
-            onPress={pressMain}
-          />
-        </Animated.View>
+        {badgeDrawn ? (
+          <Animated.View
+            pointerEvents={onBadge ? "box-none" : "none"}
+            aria-hidden={!onBadge}
+            importantForAccessibility={onBadge ? "auto" : "no-hide-descendants"}
+            accessibilityElementsHidden={!onBadge}
+            style={[
+              { position: "absolute", top: 0, left: layout.left, width: layout.inner },
+              button,
+            ]}
+          >
+            <MainButton
+              label={frontLabel}
+              turnedLabel={backLabel}
+              turned={turned}
+              turn={turn}
+              height={layout.button}
+              loading={loading}
+              onPress={pressMain}
+            />
+          </Animated.View>
+        ) : null}
       </ScrollView>
     </Animated.View>
   );

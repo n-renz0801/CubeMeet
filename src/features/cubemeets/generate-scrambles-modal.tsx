@@ -1,10 +1,11 @@
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
+import { Overlay } from "@/components/ui/overlay";
 import { StageLight } from "@/components/ui/stage";
 import { Title } from "@/components/ui/title";
 import { colors } from "@/theme/colors";
@@ -105,13 +106,7 @@ export function GenerateScramblesModal({
       : "Getting ready";
 
   return (
-    <Modal
-      visible
-      statusBarTranslucent
-      navigationBarTranslucent
-      animationType="fade"
-      onRequestClose={onFinished}
-    >
+    <Overlay kind="full" visible onAway={onFinished} panel={{ flex: 1 }}>
       <View className="flex-1 bg-primary">
         <StageLight />
         <View
@@ -170,6 +165,6 @@ export function GenerateScramblesModal({
           />
         ) : null}
       </View>
-    </Modal>
+    </Overlay>
   );
 }

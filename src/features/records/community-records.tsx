@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Page } from "@/components/ui/page";
@@ -65,21 +66,27 @@ export function CommunityRecordsScreen({
         <NotAvailable onBack={back} backLabel="Back to the community" />
       ) : null}
       {records.length > 0 ? (
-        <View className="mb-3">
-          <SegmentedControl options={TYPES} value={type} onChange={setType} />
-        </View>
+        <Arrive>
+          <View className="mb-3">
+            <SegmentedControl options={TYPES} value={type} onChange={setType} />
+          </View>
+        </Arrive>
       ) : null}
-      {shown.map((record, index) => (
-        <ListRow
-          key={record.code + record.profileId}
-          symbol={<EventIcon code={record.code} size={24} color={colors.primary} hidden />}
-          title={record.holderName}
-          detail={record.eventName}
-          value={formatRecordTime(record.valueCs)}
-          onPress={() => openMeet(record.cubemeetId)}
-          last={index === shown.length - 1}
-        />
-      ))}
+      {shown.length > 0 ? (
+        <Arrive key={type} always>
+          {shown.map((record, index) => (
+            <ListRow
+              key={record.code + record.profileId}
+              symbol={<EventIcon code={record.code} size={24} color={colors.primary} hidden />}
+              title={record.holderName}
+              detail={record.eventName}
+              value={formatRecordTime(record.valueCs)}
+              onPress={() => openMeet(record.cubemeetId)}
+              last={index === shown.length - 1}
+            />
+          ))}
+        </Arrive>
+      ) : null}
       {state.kind === "ready" && shown.length === 0 ? (
         <StateBlock
           art="first"

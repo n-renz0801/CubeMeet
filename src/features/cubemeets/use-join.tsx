@@ -3,6 +3,8 @@ import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Presence } from "@/components/ui/presence";
+import { feel } from "@/lib/feel";
 
 import { EventPickerSheet } from "./event-picker-sheet";
 import { fetchEvents, type CubemeetEvent } from "./events-api";
@@ -64,24 +66,29 @@ export function useJoin({
       return null;
     }
     const result = await registerForCubemeet(item.id);
-    if (result.ok) AccessibilityInfo.announceForAccessibility("You\u2019re in");
+    if (result.ok) {
+      feel.done();
+      AccessibilityInfo.announceForAccessibility("You\u2019re in");
+    }
     if (result.ok || result.stale) await onChanged();
     return result.ok ? null : result.message;
   }
 
   const overlays = (
     <>
-      {picking ? (
-        <EventPickerSheet
-          cubemeetId={picking.item.id}
-          registration={picking.registration}
-          events={picking.events}
-          myCodes={[]}
-          live={picking.item.status === "ongoing"}
-          onClose={() => setPicking(null)}
-          onChanged={onChanged}
-        />
-      ) : null}
+      <Presence>
+        {picking ? (
+          <EventPickerSheet
+            cubemeetId={picking.item.id}
+            registration={picking.registration}
+            events={picking.events}
+            myCodes={[]}
+            live={picking.item.status === "ongoing"}
+            onClose={() => setPicking(null)}
+            onChanged={onChanged}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         visible={failed !== null}
         tone="primary"

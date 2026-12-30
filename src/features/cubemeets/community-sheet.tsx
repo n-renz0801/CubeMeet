@@ -1,5 +1,6 @@
 import { Text } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { ListRow } from "@/components/ui/list-row";
 import { RoundMark } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
@@ -44,8 +45,9 @@ export function CommunitySheet({
       {state === "error" ? (
         <ErrorBlock title={"Couldn\u2019t load your communities"} onRetry={onRetry} />
       ) : null}
-      {state === "ready"
-        ? communities.map(({ id, name, memberCount }) => (
+      {state === "ready" ? (
+        <Arrive>
+          {communities.map(({ id, name, memberCount }) => (
             <ListRow
               key={id}
               picture={<CommunitySquare name={name} />}
@@ -55,8 +57,9 @@ export function CommunitySheet({
               right={chosen?.id === id ? mark : undefined}
               onPress={() => onChoose({ id, name })}
             />
-          ))
-        : null}
+          ))}
+        </Arrive>
+      ) : null}
       <ListRow
         icon="minus"
         title="No community"

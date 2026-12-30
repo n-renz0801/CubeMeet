@@ -9,6 +9,8 @@ import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
+import { feel } from "@/lib/feel";
 import type { RowPerson } from "@/types/person";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
@@ -83,8 +85,10 @@ export function CommunityMembersScreen({
     setProblem(null);
     setAnswer({ id: person.id, kind });
     const result = await respondToJoinRequest(communityId, person.id, kind === "accept");
-    if (result.ok) await refresh();
-    else {
+    if (result.ok) {
+      feel.done();
+      await refresh();
+    } else {
       setProblem(result.message);
       void refresh();
     }
@@ -117,6 +121,7 @@ export function CommunityMembersScreen({
 
   return (
     <Page
+      arrives="afterLoading"
       toolbar={
         <Toolbar
           title="Members"
@@ -206,15 +211,17 @@ export function CommunityMembersScreen({
       </View>
       {shown.length === 0 ? <NoMatches /> : null}
 
-      {inviting && isOwner ? (
-        <InvitePeopleSheet
-          communityId={communityId}
-          myId={userId}
-          people={state}
-          onClose={() => setInviting(false)}
-          onChanged={refresh}
-        />
-      ) : null}
+      <Presence>
+        {inviting && isOwner ? (
+          <InvitePeopleSheet
+            communityId={communityId}
+            myId={userId}
+            people={state}
+            onClose={() => setInviting(false)}
+            onChanged={refresh}
+          />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...remove.dialog}
         title={

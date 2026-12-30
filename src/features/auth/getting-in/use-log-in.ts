@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { logIn, type LoginFailure } from "@/features/auth/login-api";
 import { resendSignupCode } from "@/features/auth/verify-email-api";
+import { feel } from "@/lib/feel";
 
 // One answer for every wrong pair. It stands beside "Can't log in?", so it is short.
 const FAILURES: Record<LoginFailure, string> = {
@@ -54,7 +55,11 @@ export function useLogIn(startWith: string) {
       return { in: false, confirm: result.email };
     }
     setLoading(false);
-    if (result.ok) return { in: true };
+    if (result.ok) {
+      feel.done();
+      return { in: true };
+    }
+    feel.failed();
     setProblem(FAILURES[result.reason]);
     return { in: false };
   }

@@ -1,5 +1,7 @@
 import { View } from "react-native";
 
+import { useCountAsLoading } from "@/components/ui/arrive";
+
 function Shape() {
   return (
     <>
@@ -12,8 +14,10 @@ function Shape() {
   );
 }
 
-// The shape of a list of ListRows while it loads. Static on purpose: quiet and cheap.
+// The shape of a list of ListRows while it loads. Static on purpose: quiet and cheap. What
+// takes its place fades in (`Arrive`, and the rows of a Page `list` by themselves).
 export function LoadingRows({ label, rows = 4 }: { label: string; rows?: number }) {
+  useCountAsLoading();
   return (
     <View accessible accessibilityLabel={label} accessibilityState={{ busy: true }}>
       {Array.from({ length: rows }, (_, index) => (

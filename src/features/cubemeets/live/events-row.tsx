@@ -5,66 +5,24 @@ import { Icon } from "@/components/ui/icon";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
-import { EventIcon } from "../event-icon";
+import { EventChip } from "../event-chip";
 import type { CubemeetEvent } from "../events-api";
 
 // More than this and the row slides, with a button for the whole list next to it.
 export const ROW_LIMIT = 5;
 
-function EventTile({
-  event,
-  open,
-  waits,
-  onPress,
-}: {
-  event: CubemeetEvent;
-  open: boolean;
-  waits: boolean;
-  onPress: () => void;
-}) {
-  const spoken = [
-    event.name,
-    event.isEnded ? "finished" : "",
-    waits && !open ? "waiting for you" : "",
-  ];
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: open }}
-      accessibilityLabel={spoken.filter(Boolean).join(", ")}
-      onPress={onPress}
-      className={
-        "h-[46px] min-w-[46px] flex-row items-center justify-center gap-2 rounded-chip " +
-        (open ? "bg-card pl-[11px] pr-[13px]" : "bg-on-primary/15 active:bg-on-primary/30")
-      }
-    >
-      <View>
-        <EventIcon
-          code={event.code}
-          size={24}
-          color={open ? colors.primary : colors.onPrimary}
-          hidden
-        />
+// Over the corner of a tile: finished, or waiting for you.
+function CornerMark({ event, waits }: { event: CubemeetEvent; waits: boolean }) {
+  if (event.isEnded) {
+    return (
+      <View className="absolute -right-1.5 -top-1.5 h-[19px] w-[19px] items-center justify-center rounded-full border-2 border-primary bg-on-stage">
+        <Icon name="check" size={10} color={colors.primary} />
       </View>
-      {open ? (
-        <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.3}
-          textBreakStrategy="simple"
-          className="type-heading-group px-0.5 text-ink"
-        >
-          {event.name}
-        </Text>
-      ) : null}
-      {event.isEnded ? (
-        <View className="absolute -right-1.5 -top-1.5 h-[19px] w-[19px] items-center justify-center rounded-full border-2 border-primary bg-on-stage">
-          <Icon name="check" size={10} color={colors.primary} />
-        </View>
-      ) : waits && !open ? (
-        <View className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-[5px] border-2 border-primary bg-live" />
-      ) : null}
-    </Pressable>
-  );
+    );
+  }
+  return waits ? (
+    <View className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-[5px] border-2 border-primary bg-live" />
+  ) : null;
 }
 
 // The events on the stage. Only the open one shows its name. Up to five fit, with the plus of
@@ -116,23 +74,33 @@ export function EventsRow({
           paddingRight: many ? 12 : 20,
         }}
       >
-        {events.map((event) => (
-          <View
-            key={event.code}
-            onLayout={({ nativeEvent }) => places.current.set(event.code, nativeEvent.layout.x)}
-            // Without the plus the others share the width.
-            style={
-              !onAdd && !many && event.code !== selected ? { flexGrow: 1, maxWidth: 60 } : undefined
-            }
-          >
-            <EventTile
-              event={event}
-              open={event.code === selected}
-              waits={waits.has(event.code)}
+        {events.map((event) => {
+          const open = event.code === selected;
+          const waiting = waits.has(event.code) && !open;
+          return (
+            <EventChip
+              key={event.code}
+              on="stage"
+              code={event.code}
+              name={event.name}
+              spoken={[
+                event.name,
+                event.isEnded ? "finished" : "",
+                waiting ? "waiting for you" : "",
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              open={open}
+              mark={
+                event.isEnded || waiting ? <CornerMark event={event} waits={waiting} /> : undefined
+              }
+              // Without the plus the others share the width.
+              style={!onAdd && !many && !open ? { flexGrow: 1, maxWidth: 60 } : undefined}
+              onLayout={({ nativeEvent }) => places.current.set(event.code, nativeEvent.layout.x)}
               onPress={() => onSelect(event.code)}
             />
-          </View>
-        ))}
+          );
+        })}
         {onAdd && !many ? (
           <Pressable
             accessibilityRole="button"

@@ -9,6 +9,7 @@ import { goBackOr } from "@/components/ui/go-back";
 import { Icon } from "@/components/ui/icon";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Stage } from "@/components/ui/stage";
@@ -255,6 +256,7 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
 
   return (
     <Page
+      arrives="afterLoading"
       stage={
         <Stage
           toolbar={
@@ -332,18 +334,20 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
         confirmLabel="Finish"
         cancelLabel="Not yet"
       />
-      {deleting ? (
-        <DeleteCubemeetSheet
-          cubemeetId={cubemeetId}
-          name={name}
-          onClose={() => setDeleting(false)}
-          onDeleted={() => {
-            setDeleting(false);
-            // Its page is gone too.
-            router.dismissTo("/cubemeets");
-          }}
-        />
-      ) : null}
+      <Presence>
+        {deleting ? (
+          <DeleteCubemeetSheet
+            cubemeetId={cubemeetId}
+            name={name}
+            onClose={() => setDeleting(false)}
+            onDeleted={() => {
+              setDeleting(false);
+              // Its page is gone too.
+              router.dismissTo("/cubemeets");
+            }}
+          />
+        ) : null}
+      </Presence>
     </Page>
   );
 }

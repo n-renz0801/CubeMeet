@@ -5,6 +5,7 @@ import { AccessibilityInfo, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { ListRow } from "@/components/ui/list-row";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { Sheet } from "@/components/ui/sheet";
 
@@ -158,17 +159,19 @@ export function DetailsSheet({
           </View>
         ) : null}
       </View>
-      {picking && registration ? (
-        <EventPickerSheet
-          cubemeetId={cubemeet.id}
-          registration={registration}
-          events={events ?? []}
-          myCodes={myEventCodes}
-          live={live}
-          onClose={() => setPicking(false)}
-          onChanged={onChanged}
-        />
-      ) : null}
+      <Presence>
+        {picking && registration ? (
+          <EventPickerSheet
+            cubemeetId={cubemeet.id}
+            registration={registration}
+            events={events ?? []}
+            myCodes={myEventCodes}
+            live={live}
+            onClose={() => setPicking(false)}
+            onChanged={onChanged}
+          />
+        ) : null}
+      </Presence>
     </Sheet>
   );
 }

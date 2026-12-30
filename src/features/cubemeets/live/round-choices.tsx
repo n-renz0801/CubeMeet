@@ -1,7 +1,10 @@
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
+import { Fill } from "@/components/ui/fill";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Stepper } from "@/components/ui/stepper";
+import { feel } from "@/lib/feel";
+import { colors } from "@/theme/colors";
 
 import {
   QUALIFY_METHODS,
@@ -51,13 +54,14 @@ export function FormatChoice({
                 accessibilityState={{ checked: on, disabled }}
                 accessibilityLabel={name}
                 disabled={disabled}
-                onPress={() => onChange(code)}
+                onPress={() => {
+                  if (!on) feel.tick();
+                  onChange(code);
+                }}
                 style={even ? { flex: 1 } : { flexGrow: 1, flexShrink: 1 }}
-                className={
-                  "min-h-[46px] items-center justify-center rounded-chip px-1 " +
-                  (on ? "bg-primary" : "bg-tint active:bg-line")
-                }
+                className="min-h-[46px] items-center justify-center rounded-chip bg-tint px-1 active:bg-line"
               >
+                <Fill on={on} color={colors.primary} radius={16} />
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit

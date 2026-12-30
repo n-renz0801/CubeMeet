@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { Arrive, useCountAsLoading } from "@/components/ui/arrive";
 import { Button } from "@/components/ui/button";
 import type { IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
@@ -20,29 +21,31 @@ type StateBlockProps = {
 // What a page or list says when it has nothing to show: centered, no card.
 export function StateBlock({ art, title, line, action, children }: StateBlockProps) {
   return (
-    <View className={"items-center " + (art ? "py-9" : "py-6")}>
-      {art ? (
-        <View className="mb-4">
-          <StateArt name={art} />
-        </View>
-      ) : null}
-      {title ? (
-        <Text accessibilityRole="header" className="type-heading-section text-center text-ink">
-          {title}
-        </Text>
-      ) : null}
-      {line ? (
-        <Text className={"type-body-regular text-center text-muted" + (title ? " mt-1" : "")}>
-          {line}
-        </Text>
-      ) : null}
-      {action ? (
-        <View className="mt-6">
-          <Button label={action.label} icon={action.icon} onPress={action.onPress} />
-        </View>
-      ) : null}
-      {children}
-    </View>
+    <Arrive>
+      <View className={"items-center " + (art ? "py-9" : "py-6")}>
+        {art ? (
+          <View className="mb-4">
+            <StateArt name={art} />
+          </View>
+        ) : null}
+        {title ? (
+          <Text accessibilityRole="header" className="type-heading-section text-center text-ink">
+            {title}
+          </Text>
+        ) : null}
+        {line ? (
+          <Text className={"type-body-regular text-center text-muted" + (title ? " mt-1" : "")}>
+            {line}
+          </Text>
+        ) : null}
+        {action ? (
+          <View className="mt-6">
+            <Button label={action.label} icon={action.icon} onPress={action.onPress} />
+          </View>
+        ) : null}
+        {children}
+      </View>
+    </Arrive>
   );
 }
 
@@ -97,6 +100,7 @@ export function NotAvailable({
 
 // A spinner with a spoken label, for a small part of a page. A page or list shows LoadingRows.
 export function LoadingBlock({ label }: { label: string }) {
+  useCountAsLoading();
   return (
     <View
       accessible

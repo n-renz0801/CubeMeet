@@ -6,6 +6,7 @@ import { plainQuotes } from "@/components/ui/confirm-dialog";
 import { Note } from "@/components/ui/note";
 import { Sheet } from "@/components/ui/sheet";
 import { TextField } from "@/components/ui/text-field";
+import { feel } from "@/lib/feel";
 
 import { deleteCubemeet } from "./cubemeets-api";
 
@@ -30,8 +31,10 @@ export function DeleteCubemeetSheet({
     setBusy(true);
     const result = await deleteCubemeet(cubemeetId);
     setBusy(false);
-    if (result.ok) onDeleted();
-    else setFailed(true);
+    if (result.ok) {
+      feel.done();
+      onDeleted();
+    } else setFailed(true);
   }
 
   return (

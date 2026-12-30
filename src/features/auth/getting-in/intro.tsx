@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { StyleSheet } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
@@ -10,6 +12,7 @@ import type { Layout } from "./layout";
 import { MorphCube } from "./morph-cube";
 import { MORPH } from "./morph-shapes";
 import { ease, INTRO, INTRO_STILL, part } from "./motion";
+import { GettingInSky } from "./stage-glow";
 
 // The intro plays once, when the app opens for someone who is not logged in. Only in memory.
 let played = false;
@@ -18,6 +21,19 @@ export function introPlayed(): boolean {
 }
 export function introPlays() {
   played = true;
+}
+
+// The sky of the getting-in screens. The intro starts on the plain cobalt of the splash, so it comes in.
+export function IntroSky({ time }: { time: SharedValue<number> }) {
+  const still = useReducedMotion();
+  const style = useAnimatedStyle(() => ({
+    opacity: still ? 1 : ease.fade(part(time.get(), 0, 0.7)),
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
+      <GettingInSky />
+    </Animated.View>
+  );
 }
 
 // The cube that is solved and becomes the logo of the first screen. With reduced motion it is solved

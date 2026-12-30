@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { Pressable, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
+import { usePressed } from "@/components/ui/use-pressed";
 import { colors } from "@/theme/colors";
+import { times } from "@/theme/motion";
 
 type Kind = "main" | "soft" | "danger" | "glass" | "white";
 
@@ -22,8 +26,10 @@ const TINT: Record<Kind, string> = {
   white: colors.primary,
 };
 
+const comes = FadeIn.duration(times.fade);
+
 // A button that is only an icon, used where the picture is clear. 46 in a toolbar and on the stage, 44
-// in a row, 56 beside a large button.
+// in a row, 56 beside a large button. It gives way under the finger, and another icon fades in.
 export function RoundButton({
   icon,
   label,
@@ -47,30 +53,39 @@ export function RoundButton({
   disabled?: boolean;
   loading?: boolean;
 }) {
+  const pressed = usePressed(0.92);
   const inactive = disabled || loading;
   const glass = kind === "glass";
   const off = disabled && !loading;
   const tint = off ? (glass ? colors.tintLight : colors.off) : TINT[kind];
+  // What it shows first is simply there.
+  const shows = loading ? "spinner" : icon;
+  const [first] = useState(shows);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ busy: loading, disabled: inactive, expanded: open }}
-      disabled={inactive}
-      onPress={onPress}
-      style={{ width: size, height: size }}
-      className={
-        "items-center justify-center rounded-full " +
-        (off && !glass ? "bg-tint" : open ? "bg-line" : SHAPE[kind]) +
-        (off && glass ? " opacity-60" : "")
-      }
-    >
-      {loading ? (
-        <Spinner size={20} color={tint} />
-      ) : (
-        <Icon name={icon} size={size === 44 ? 21 : 22} color={tint} />
-      )}
-    </Pressable>
+    <Animated.View style={pressed.style}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ busy: loading, disabled: inactive, expanded: open }}
+        disabled={inactive}
+        onPress={onPress}
+        {...pressed.touch}
+        style={{ width: size, height: size }}
+        className={
+          "items-center justify-center rounded-full " +
+          (off && !glass ? "bg-tint" : open ? "bg-line" : SHAPE[kind]) +
+          (off && glass ? " opacity-60" : "")
+        }
+      >
+        <Animated.View key={shows} entering={shows === first ? undefined : comes}>
+          {loading ? (
+            <Spinner size={20} color={tint} />
+          ) : (
+            <Icon name={icon} size={size === 44 ? 21 : 22} color={tint} />
+          )}
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
   );
 }
 

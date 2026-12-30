@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
+import { Arrive } from "@/components/ui/arrive";
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -93,7 +94,7 @@ export function CommunitiesScreen({ userId }: { userId: string }) {
     );
   } else {
     body = (
-      <>
+      <Arrive>
         {yours.length > 0 ? (
           <View className={others.length > 0 ? "mb-[26px]" : ""}>
             <SectionHeading title="Yours" />
@@ -113,7 +114,7 @@ export function CommunitiesScreen({ userId }: { userId: string }) {
           </View>
         ) : null}
         {others.length > 0 ? <SectionHeading title="Discover" /> : null}
-      </>
+      </Arrive>
     );
   }
 

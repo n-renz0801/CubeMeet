@@ -20,6 +20,7 @@ import {
   type FeedbackCategory,
   type Screenshot,
 } from "@/features/feedback/feedback-api";
+import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
 import { FeedbackSent } from "./feedback-sent";
@@ -98,6 +99,7 @@ export function FeedbackForm({ userId }: { userId: string }) {
       setProblem(result.message);
       return;
     }
+    feel.done();
     setSent(result.reference);
     AccessibilityInfo.announceForAccessibility("Sent. Your number is " + result.reference + ".");
   }
