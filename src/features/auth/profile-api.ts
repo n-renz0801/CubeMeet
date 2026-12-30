@@ -6,8 +6,6 @@ export type OwnProfile = {
   displayName: string;
   // Null when the person has not written a bio.
   bio: string | null;
-  // ISO timestamp of when the profile was created.
-  createdAt: string;
   // File path in the avatars bucket. Null when there is no picture.
   avatarPath: string | null;
 };
@@ -18,7 +16,7 @@ export const BIO_MAX = 300;
 
 export const PROFILE_SAVE_FAILED_MESSAGE =
   "We couldn't save your changes. Check your connection and try again.";
-export const DISPLAY_NAME_REQUIRED_MESSAGE = "Enter a display name.";
+export const DISPLAY_NAME_REQUIRED_MESSAGE = "Enter your name.";
 export const LOG_OUT_FAILED_MESSAGE = "We couldn't log you out. Try again.";
 export const SIGN_OUT_OTHERS_FAILED_MESSAGE =
   "We couldn't sign out your other devices. Check your connection and try again.";
@@ -31,7 +29,7 @@ export async function fetchOwnProfile(userId: string): Promise<OwnProfile | null
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("username, display_name, bio, created_at, avatar_path")
+      .select("username, display_name, bio, avatar_path")
       .eq("id", userId)
       .maybeSingle();
     if (error || !data) return null;
@@ -39,20 +37,11 @@ export async function fetchOwnProfile(userId: string): Promise<OwnProfile | null
       username: data.username,
       displayName: data.display_name,
       bio: data.bio,
-      createdAt: data.created_at,
       avatarPath: data.avatar_path,
     };
   } catch {
     return null;
   }
-}
-
-// "Joined December 2026". Null when the date cannot be read, so the screen leaves the line out.
-export function formatJoined(createdAt: string): string | null {
-  const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) return null;
-  const monthAndYear = date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  return `Joined ${monthAndYear}`;
 }
 
 // Returns an error message, or null when the display name can be saved.

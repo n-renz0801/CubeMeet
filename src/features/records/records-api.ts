@@ -1,18 +1,9 @@
 import { supabase } from "@/lib/supabase";
 
-export type ProfileStatistics = {
-  cubemeets: number;
-  events: number;
-  rounds: number;
-  solves: number;
-};
-
 export type RecordDetail = {
   valueCs: number;
   cubemeetId: string;
   cubemeetName: string;
-  roundNumber: number;
-  achievedAt: string;
 };
 
 export type PersonalRecord = {
@@ -32,7 +23,6 @@ export type CommunityRecord = {
 };
 
 export type ProfileRecordsData = {
-  statistics: ProfileStatistics;
   personal: PersonalRecord[];
   community: CommunityRecord[];
 };
@@ -42,16 +32,12 @@ export type ProfileRecordsData = {
 export async function fetchProfileRecords(userId: string): Promise<ProfileRecordsData | null> {
   try {
     const args = { p_profile_id: userId };
-    const [statistics, personal, community, catalog] = await Promise.all([
-      supabase.rpc("get_profile_statistics", args),
+    const [personal, community, catalog] = await Promise.all([
       supabase.rpc("list_personal_records", args),
       supabase.rpc("list_profile_community_records", args),
       supabase.from("event_catalog").select("code, name"),
     ]);
-    if (statistics.error || personal.error || community.error || catalog.error) return null;
-    const totals = statistics.data[0];
-    if (!totals) return null;
-
+    if (personal.error || community.error || catalog.error) return null;
     const names = new Map(catalog.data.map((event) => [event.code, event.name]));
 
     // The database returns the events in catalog order, single before average.
@@ -67,19 +53,11 @@ export async function fetchProfileRecords(userId: string): Promise<ProfileRecord
         valueCs: row.value_cs,
         cubemeetId: row.cubemeet_id,
         cubemeetName: row.cubemeet_name,
-        roundNumber: row.round_number,
-        achievedAt: row.achieved_at,
       };
       byEvent.set(row.event_code, record);
     }
 
     return {
-      statistics: {
-        cubemeets: totals.cubemeets,
-        events: totals.events,
-        rounds: totals.rounds,
-        solves: totals.completed_solves,
-      },
       personal: [...byEvent.values()],
       community: community.data.map((row) => ({
         communityId: row.community_id,
@@ -139,10 +117,4 @@ export function formatRecordTime(cs: number): string {
   if (cs >= 60000) return `${minutes}:${String(Math.floor(seconds)).padStart(2, "0")}`;
   if (minutes === 0) return seconds.toFixed(2);
   return `${minutes}:${seconds.toFixed(2).padStart(5, "0")}`;
-}
-
-export function formatRecordDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }

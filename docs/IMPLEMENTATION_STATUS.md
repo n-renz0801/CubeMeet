@@ -4,7 +4,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Done (on hosted Supabase; migrations are in `supabase/migrations`, files in `src/features/<area>`)
 - Phases 0 and 1: Expo SDK 57 app, NativeWind, typed Supabase client, tabs, tokens, security baseline, local stack and pgTAP tests (`npx supabase test db`).
-- Phase 2: auth, Profile, Edit profile, Settings, profile pictures, switch account.
+- Phase 2: auth, Profile, Settings, profile pictures, switch account.
 - Phases 3 and 4: communities, invitations and ownership transfer, friends, search, notifications.
 - Phase 5: Cubemeet create, edit, drafts, Start, Conclude, Delete, page, organizers, ownership transfer, list, events and rounds step, "Mine". Postponed: share, QR, cover image.
 - Phases 6 and 7: registration, events, rounds, event registration.
@@ -14,23 +14,22 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Phase 12: records and statistics on profiles and community pages.
 - Account deletion (`delete-account` Edge Function).
 - Phase 13: feedback.
-- Tests: 1885 pgTAP tests passing (local), typecheck and lint clean (30 Dec 2026).
+- Tests: 1896 pgTAP tests passing (local), typecheck and lint clean (30 Dec 2026).
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities: list, search, page, records, members, inviting, new, edit, Manage). The rest keeps the "Scoreboard" layout.
-- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), all LOCAL only. D11 needs the owner's yes. Hosted is at `20261226120000`; pushing needs its own yes.
+- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends). The rest keeps the "Scoreboard" layout.
+- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), all LOCAL only. Hosted is at `20261226120000`; pushing needs its own yes.
 - Git: branch `redesign/arena` (local, not pushed), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: step R10 of `docs/ROADMAP.md`, see `handoff-102.md`.
+- NEXT: step R11 of `docs/ROADMAP.md`, see `handoff-103.md`.
 
 ## Not verified (one list; do not repeat per session)
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
 - R1: the real app icon and splash on a device.
 - R8a: switching to a saved account from 1.11, no connection.
 - R8b: smoothness outside Expo Go.
-- R9a: seen on Android (small, large text) and web, as owner, member, invited and neither. Not tried: Load more in its Cubemeets, an answer failing on the page itself.
-- R9b: seen on Android (small, large text, keyboard) and web (phone and desktop width), as owner, member and outsider. Not tried: pull to refresh, requests as a plain member sees them.
-- R9c: seen on Android (small, large text, keyboard) and web, as owner and member. Not tried: accepting a hand-over asked from the new page, a failed delete.
+- R9: seen on Android (small, large text, keyboard) and web. Not tried: Load more in a community's Cubemeets, an answer failing on the page, pull to refresh, accepting a hand-over asked from the new page, a failed delete.
+- R10: seen on Android (small, large text, keyboard) and web (phone and desktop width), own, someone else's and without an account. Not tried: cropping a photo on Android (its picker opens), a failed save, a very long results list.
 - R2: reduced motion, Android's three-button bar.
 - R4a: not tried: pressing Keep on the changed-result card, two organizers starting at once, a lost connection while starting. Not built: the soft fade at the right end of the events row (needs a package).
 - R4b: the timer on the web.

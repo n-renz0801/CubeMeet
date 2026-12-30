@@ -240,14 +240,14 @@ One layout for you and for others. The stage has photo, name, username and bio, 
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 8.1 | Records | Single and Average switch, each with the Cubemeet where it was set. The crown marks one that is also a community record | `profile-records` |
-| 8.2, 8.3 | Results | Pick an event. Each finished Cubemeet with its rounds: place, average, solves. In best-of rounds the number is the best solve | new |
-| 8.4 | Cubemeets | Finished ones by month and year, each opens | new |
+| 8.1 | Records | Single and Average switch, each with the Cubemeet where it was set. The crown marks one that is also a community record | `records-part` |
+| 8.2, 8.3 | Results | Pick an event. Each finished Cubemeet with its rounds: place, average, solves. In best-of rounds the number is the best solve | `results-part` |
+| 8.4 | Cubemeets | Finished ones by month and year, each opens | `meets-part` |
 | 8.5, 8.6 | New person | "They count once a Cubemeet is finished." | |
-| 8.7 | Without an account | Log in, create, saved accounts, terms | `signed-out-profile` |
-| 8.8, 8.9 | Edit, photo | Name, about you, photo | `edit-profile`, `avatar-editor` |
-| 8.10 to 8.15 | Someone else | Add friend, take back, answer, unfriend | `other-profile-screen`, `friend-button-area` |
-| 8.16 to 8.19 | Friends | Behind the faces. Requests on top; the plus finds people | `friends-screen`, `people-picker`, `person-friends-screen` |
+| 8.7 | Without an account | Log in, create, saved accounts, terms | `visitor-profile` |
+| 8.8, 8.9 | Edit, photo | Name, about you, photo | `edit-profile-sheet` |
+| 8.10 to 8.15 | Someone else | Add friend, take back, answer, unfriend | `person-profile` |
+| 8.16 to 8.19 | Friends | Behind the faces. Requests on top; the plus finds people | `friends-screen`, `find-people-sheet`, `person-friends-screen` |
 
 No longer shown: the totals (Cubemeets, events, rounds, solves) and the date someone joined.
 
@@ -302,7 +302,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D8 (built) | PR and crown marks for the round on screen | 4.2 | `list_round_records` |
 | D9 (built) | Visitors can read published Cubemeets: name, dates, place, description, events, live round, whether joining is open. Never people, numbers, organizers, times or the meeting link | 2.11, 3.8, 3.16 | `list_public_cubemeets`, `get_public_cubemeet`, for `anon` only; the tables stay closed |
 | D10 (built) | Home: what is on the stage, Waiting for you, people you have cubed with, Lately | page 2 | `cubemeets.finished_at`, `list_home_cubemeets`, `list_home_waiting`, `list_cubed_with`, `list_home_lately` |
-| D11 | Results of a person with the place in each round | 8.2 | new read function next to `list_concluded_results` |
+| D11 (built) | Results of a person with the place in each round | 8.2 | `list_profile_results` |
 | D12 (built) | Search also finds the place | 3.6 | `list_cubemeets` |
 | D13 (built) | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |
 | D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (built, local) |

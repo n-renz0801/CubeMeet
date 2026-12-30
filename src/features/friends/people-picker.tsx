@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -7,13 +7,17 @@ import type { RowPerson } from "@/components/ui/person-row";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 
-import { searchPeople, type Person } from "./friends-list-api";
-import { toRowPerson } from "./people-rows";
+import type { Person } from "./friends-list-api";
+import { usePeopleSearch } from "./use-people-search";
 
-const MIN_SEARCH_LENGTH = 2;
-const SEARCH_PAUSE_MS = 350;
-
-type SearchState = { term: string; people: Person[] | null };
+function toRowPerson(person: Person): RowPerson {
+  return {
+    id: person.id,
+    name: person.displayName,
+    username: person.username ?? "",
+    avatarPath: person.avatarPath,
+  };
+}
 
 // Choosing a person, the same everywhere (add an organizer, hand over a Cubemeet or a community,
 // invite to a community). The caller draws the search field, because it sits in a sheet or on a
@@ -48,31 +52,8 @@ export function PeoplePicker({
   // How this person already stands, at the right.
   tagOf?: (person: RowPerson) => string | undefined;
 }) {
-  const [found, setFound] = useState<SearchState | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const trimmed = query.trim();
-  const term = trimmed.toLowerCase().replace(/^@/, "");
-
-  useEffect(() => {
-    if (trimmed.length < MIN_SEARCH_LENGTH) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      searchPeople(trimmed)
-        .catch(() => ({ ok: false as const }))
-        .then((result) => {
-          if (active) setFound({ term: trimmed, people: result.ok ? result.people : null });
-        });
-    }, SEARCH_PAUSE_MS);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [trimmed, attempt]);
-
-  function retrySearch() {
-    setFound(null);
-    setAttempt((value) => value + 1);
-  }
+  const { search, retry } = usePeopleSearch(query);
+  const term = query.trim().toLowerCase().replace(/^@/, "");
 
   const known = new Map<string, RowPerson>();
   for (const person of [...first, ...(Array.isArray(friends) ? friends.map(toRowPerson) : [])]) {
@@ -81,9 +62,7 @@ export function PeoplePicker({
   const listed = [...known.values()].filter(
     (person) => person.name.toLowerCase().includes(term) || person.username.includes(term),
   );
-  const searchable = trimmed.length >= MIN_SEARCH_LENGTH;
-  const settled = searchable && found !== null && found.term === trimmed ? found : null;
-  const everyone = (settled?.people ?? [])
+  const everyone = (search.kind === "found" ? search.people : [])
     .filter((person) => person.id !== excludeId && !known.has(person.id))
     .map(toRowPerson);
   const rows = [...listed, ...everyone];
@@ -111,16 +90,16 @@ export function PeoplePicker({
       {term === "" && Array.isArray(friends) && known.size === 0 ? (
         <StateBlock art="first" title="No friends yet" line={emptyLine} />
       ) : null}
-      {term !== "" && !searchable ? (
+      {search.kind === "short" ? (
         <Text className="type-body-small py-3 text-center text-muted">
           Type 2 or more letters to search everyone.
         </Text>
       ) : null}
-      {searchable && settled === null ? <LoadingRows label="Searching" rows={2} /> : null}
-      {settled !== null && settled.people === null ? (
-        <ErrorBlock title={"Couldn\u2019t search"} onRetry={retrySearch} />
+      {search.kind === "searching" ? <LoadingRows label="Searching" rows={2} /> : null}
+      {search.kind === "error" ? (
+        <ErrorBlock title={"Couldn\u2019t search"} onRetry={retry} />
       ) : null}
-      {settled !== null && settled.people !== null && rows.length === 0 ? <NoMatches /> : null}
+      {search.kind === "found" && rows.length === 0 ? <NoMatches /> : null}
     </View>
   );
 }

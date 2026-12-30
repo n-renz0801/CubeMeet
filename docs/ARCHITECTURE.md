@@ -24,7 +24,7 @@ One Expo app (Android, iOS and web; iOS is untested so far) talks directly to Su
 - Source: cubing.js on the phone (own copy in `src/features/cubemeets/cubing`), or tapped or pasted in. No server part
 
 ## Database changes for the final design
-Fourteen items, D1 to D14, are listed at the end of `docs/SCREENS.md` with the functions they touch. All but D11 are built (local, not on hosted). Ask the owner before each migration. The three with the most risk:
+Fourteen items, D1 to D14, are listed at the end of `docs/SCREENS.md` with the functions they touch. All are built (local, not on hosted). Ask the owner before each migration. The three with the most risk:
 - Status changes that happen by themselves (D1, D2) run in the same transaction as the solve that causes them, through triggers that lock the round, so two last times saved at once finish it only once. Keep it that way.
 - "Start the next round" and "Undo" (D3, D4) lock the Cubemeet and then read the status and the times again, because another organizer may have been faster. Saving a time takes the same lock in share mode, so a time and an undo cannot cross.
 - Reading without an account (D9) goes through `list_public_cubemeets` and `get_public_cubemeet` (only `anon` may run them), which return only the allowed fields. The tables stay closed to `anon`.

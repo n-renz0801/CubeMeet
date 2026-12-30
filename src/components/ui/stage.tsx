@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { colors } from "@/theme/colors";
 
@@ -44,6 +44,46 @@ export function StageLight() {
         </Defs>
         <Rect width={100} height={152} fill={`url(#${name}Base)`} />
         <Rect width={100} height={152} fill={`url(#${name}Glow)`} />
+      </Svg>
+    </View>
+  );
+}
+
+// The glow over the cobalt at a height of the right edge, 0 (top) to 1: how strong and how far out.
+function glowAt(share: number) {
+  const away = Math.min(1, Math.hypot(100 - 75, share * 152 - 74) / 84.6);
+  return {
+    stopColor: away < 0.5 ? colors.stageGlow : colors.accent,
+    stopOpacity: 0.95 * (1 - away),
+  };
+}
+
+// The two corners of the stage beside the round top of the sheet, for a stage that lies over the sheet
+// instead of under it. `height` is how high the whole stage is, for the same light as beside them.
+export function StageCorners({ height }: { height: number }) {
+  const name = "corner" + useId().replace(/[^\w]/g, "");
+  const size = SHEET_OVERLAP;
+  const whole = Math.max(height + size, 1);
+  return (
+    <View
+      pointerEvents="none"
+      aria-hidden
+      className="flex-row justify-between"
+      // One point over the stage, so no line shows between them.
+      style={{ marginTop: -1 }}
+    >
+      <Svg width={size} height={size}>
+        <Path d={`M0 0H${size}A${size} ${size} 0 0 0 0 ${size}Z`} fill={colors.primary} />
+      </Svg>
+      <Svg width={size} height={size}>
+        <Defs>
+          <LinearGradient id={name} x1={0} y1={0} x2={0} y2={1}>
+            <Stop offset={0} {...glowAt(height / whole)} />
+            <Stop offset={1} {...glowAt(1)} />
+          </LinearGradient>
+        </Defs>
+        <Path d={`M0 0H${size}V${size}A${size} ${size} 0 0 0 0 0Z`} fill={colors.primary} />
+        <Path d={`M0 0H${size}V${size}A${size} ${size} 0 0 0 0 0Z`} fill={`url(#${name})`} />
       </Svg>
     </View>
   );

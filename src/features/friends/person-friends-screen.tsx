@@ -1,121 +1,101 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect } from "react";
+import { View } from "react-native";
 
-import { CountPill } from "@/components/ui/count-pill";
-import { RowSkeleton } from "@/components/ui/row-skeleton";
-import { goBackOr, Screen } from "@/components/ui/screen";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import { Note } from "@/components/ui/note";
+import { Page } from "@/components/ui/page";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { goBackOr } from "@/components/ui/screen";
+import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
+import { Toolbar } from "@/components/ui/toolbar";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
-import { useSession } from "@/features/auth/auth-provider";
-import { LogInPrompt } from "@/features/auth/log-in-prompt";
+import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
+import { firstNames } from "@/features/cubemeets/live/names";
+import { usePageLoad, type PageLoad } from "@/features/cubemeets/page-load";
 
-import { fetchFriendsOf, type PersonFriendsResult } from "./friends-list-api";
-import { peopleByLetter } from "./people-rows";
+import {
+  fetchFriendsOf,
+  fetchFriendsOverview,
+  relationTo,
+  type FriendsOverview,
+  type Person,
+} from "./friends-list-api";
+import { openPerson, StandingLine } from "./person-line";
+import { useFriendAction } from "./use-friend-action";
 
-type LoadState = { kind: "loading" } | PersonFriendsResult;
+type Theirs = { displayName: string; people: Person[]; mine: FriendsOverview };
 
-function firstName(displayName: string): string {
-  return displayName.trim().split(/\s+/)[0] || displayName;
+async function fetchTheirs(personId: string, myId: string): Promise<PageLoad<Theirs>> {
+  const [theirs, mine] = await Promise.all([fetchFriendsOf(personId), fetchFriendsOverview(myId)]);
+  if (theirs.kind === "not_found") return { kind: "notFound" };
+  if (theirs.kind === "error" || !mine) return { kind: "error" };
+  return { kind: "ready", displayName: theirs.displayName, people: theirs.people, mine };
 }
 
-// The See all friends screen (designed in chat and approved by the owner on 9 Dec 2026, slice 4d
-// part 2): every friend of one other person, by letter, in the same rows as All friends on the
-// Friends screen. A row that is you shows a "You" chip and opens the Profile tab.
-export function PersonFriendsScreen({ userId }: { userId: string }) {
-  const { session, isLoading } = useSession();
-  const myId = session?.user.id ?? null;
-  const isSelf = myId !== null && myId === userId;
+// The friends of someone else, and how you stand with each of them.
+export function PersonFriendsScreen({ personId, myId }: { personId: string; myId: string }) {
+  const { state, outOfDate, refresh, retry } = usePageLoad(
+    useCallback(() => fetchTheirs(personId, myId), [personId, myId]),
+  );
+  useRefreshOnReturn(refresh);
+  const pull = usePullRefresh(refresh);
+  const actions = useFriendAction(refresh);
 
-  const [state, setState] = useState<LoadState>({ kind: "loading" });
-  // The last read failed. What is on screen stays, marked as out of date.
-  const [failed, setFailed] = useState(false);
-  // Only the newest read may change the screen.
-  const latest = useRef(0);
-
-  // Your own friends live on the Friends screen.
+  // Yours have a page of their own.
+  const isSelf = personId === myId;
   useEffect(() => {
     if (isSelf) router.replace("/friends");
   }, [isSelf]);
-
-  // Loads when the screen opens, on pull to refresh and after a tap on Try again. A reload that
-  // fails keeps what is already on screen.
-  const load = useCallback(() => {
-    if (!myId || isSelf) return Promise.resolve();
-    const call = ++latest.current;
-    return fetchFriendsOf(userId).then((result) => {
-      if (call !== latest.current) return;
-      setFailed(result.kind === "error");
-      setState((current) => (result.kind === "error" && current.kind === "ok" ? current : result));
-    });
-  }, [myId, userId, isSelf]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-  const pull = usePullRefresh(load);
-
-  function retry() {
-    setState({ kind: "loading" });
-    void load();
-  }
-
-  function openProfile(personId: string) {
-    if (personId === myId) router.navigate("/profile");
-    else router.push({ pathname: "/users/[id]", params: { id: personId } });
-  }
-
   if (isSelf) return null;
 
-  const ok = state.kind === "ok" ? state : null;
-  const name = ok ? firstName(ok.displayName) : "";
-  const title = ok ? name + "\u2019s friends" : "Friends";
-
-  const pill = ok ? (
-    <CountPill
-      count={ok.people.length}
-      label={ok.people.length + (ok.people.length === 1 ? " friend" : " friends")}
-    />
-  ) : null;
-
-  let body: ReactNode = null;
-  if (!myId && !isLoading) {
-    body = (
-      <LogInPrompt
-        icon="people"
-        title="Log in to see friends"
-        line="Log in to see who this person cubes with."
-      />
-    );
-  } else if (state.kind === "loading") {
-    body = <RowSkeleton label="Loading friends" rows={4} />;
-  } else if (state.kind === "not_found") {
-    body = <StateBlock icon="person" title={"This person isn\u2019t available"} />;
-  } else if (state.kind === "error") {
-    body = <ErrorBlock onRetry={retry} />;
-  } else if (state.people.length === 0) {
-    body = (
-      <StateBlock
-        icon="people"
-        title="No friends yet"
-        line={firstName(state.displayName) + " hasn\u2019t added anyone."}
-      />
-    );
-  }
+  const ready = state.kind === "ready" ? state : null;
+  const first = ready ? firstNames([ready.displayName], [ready.displayName])[0] : "";
 
   return (
-    <Screen
-      title={title}
-      onBack={() => goBackOr({ pathname: "/users/[id]", params: { id: userId } })}
-      headerRight={pill}
-      outOfDate={failed && ok !== null}
+    <Page
+      toolbar={
+        <Toolbar
+          title={ready ? first + "\u2019s friends" : "Friends"}
+          onBack={() => goBackOr({ pathname: "/users/[id]", params: { id: personId } })}
+        />
+      }
+      outOfDate={outOfDate}
       {...pull}
       list={
-        ok !== null && ok.people.length > 0
-          ? peopleByLetter(ok.people, myId, openProfile)
+        ready && ready.people.length > 0
+          ? {
+              items: ready.people,
+              keyOf: (person) => person.id,
+              row: (person, index) => (
+                <View className="px-5">
+                  <StandingLine
+                    person={person}
+                    relation={person.id === myId ? "you" : relationTo(ready.mine, person.id)}
+                    actions={actions}
+                    last={index === ready.people.length - 1}
+                    onOpen={() => openPerson(person.id, myId)}
+                  />
+                </View>
+              ),
+            }
           : undefined
       }
     >
-      {body}
-    </Screen>
+      {actions.problem !== null ? (
+        <View className="pb-3">
+          <Note kind="problem" text={actions.problem} />
+        </View>
+      ) : null}
+      {state.kind === "loading" ? <LoadingRows label="Loading friends" /> : null}
+      {state.kind === "error" ? (
+        <ErrorBlock title={"Couldn\u2019t load the friends"} onRetry={retry} />
+      ) : null}
+      {state.kind === "notFound" ? (
+        <NotAvailable onBack={() => router.dismissTo("/")} backLabel="Back to Home" />
+      ) : null}
+      {ready && ready.people.length === 0 ? (
+        <StateBlock art="first" title="No friends yet" />
+      ) : null}
+    </Page>
   );
 }

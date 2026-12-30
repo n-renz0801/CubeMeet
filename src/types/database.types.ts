@@ -764,6 +764,11 @@ isOneToOne: false
               "achieved_at": string,"community_id": string,"community_name": string,"cubemeet_id": string,"cubemeet_name": string,"event_code": string,"record_type": string,"round_id": string,"round_number": number,"value_cs": number
             }[]
                            },
+"list_profile_results":
+{ Args: { "p_profile_id": string }; Returns: {
+              "attempts": Json,"average_cs": number,"average_kind": string,"average_pr": boolean,"cubemeet_id": string,"cubemeet_name": string,"event_code": string,"event_name": string,"held_at": string,"is_last_round": boolean,"place": number,"round_id": string,"round_number": number,"single_cs": number,"single_pr_attempt": number,"solve_format": string,"start_date": string
+            }[]
+                           },
 "list_public_cubemeets":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: {
               "address": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_names": (string)[],"id": string,"joining_open": boolean,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string,"venue": string

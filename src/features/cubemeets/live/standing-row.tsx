@@ -19,7 +19,7 @@ const YOU_SHADOW = {
 };
 
 // "PR" for a personal best, a crown for a community record. Never the letters "CR".
-function Mark({ kind }: { kind: RecordMark }) {
+export function Mark({ kind }: { kind: RecordMark }) {
   const crown = kind === "community";
   return (
     <View
@@ -41,12 +41,12 @@ function Mark({ kind }: { kind: RecordMark }) {
   );
 }
 
-function markWords(mark: RecordMark | undefined): string {
+export function markWords(mark: RecordMark | undefined): string {
   if (!mark) return "";
   return mark === "community" ? ", community record" : ", personal best";
 }
 
-function SolveTile({
+export function SolveTile({
   text,
   dropped,
   mark,

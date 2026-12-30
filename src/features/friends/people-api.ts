@@ -43,7 +43,7 @@ function toPreview(row: ProfileRow): FriendPreview {
   };
 }
 
-// Loads another person's profile, how the signed-in person stands with them, their friend count
+// Loads the profile of a person, how the signed-in person stands with them, their friend count
 // and their three newest friends. Row level security shows every logged-in user the profile and
 // the accepted friendships, and only the two people involved see a pending request. A missing or
 // deleted person comes back as "not_found"; any failed query comes back as "error".
@@ -132,7 +132,7 @@ export async function fetchPerson(myId: string, personId: string): Promise<Perso
 export type FriendAction = "send" | "accept" | "decline" | "cancel" | "unfriend";
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
-const GENERIC_FAILED = "Couldn't update. Try again.";
+const GENERIC_FAILED = "Couldn\u2019t update. Try again.";
 
 // Error codes of the friend functions (see the decisions file). The three "soft" codes mean the
 // state already is what the person wanted or has changed meanwhile: the screen reloads and shows
@@ -140,11 +140,11 @@ const GENERIC_FAILED = "Couldn't update. Try again.";
 const SOFT_CODES = ["already_friends", "already_requested", "incoming_request_exists"];
 const MESSAGES: Record<string, string> = {
   too_many_pending: "You have too many pending requests. Cancel one first.",
-  user_not_found: "This person isn't available.",
-  cannot_friend_self: "You can't add yourself.",
+  user_not_found: "This person isn\u2019t available.",
+  cannot_friend_self: "You can\u2019t add yourself.",
   not_signed_in: "Log in to do that.",
   no_pending_request: "That request is no longer there.",
-  not_a_friend: "You're no longer friends.",
+  not_a_friend: "You\u2019re no longer friends.",
 };
 
 async function callAction(

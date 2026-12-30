@@ -153,7 +153,7 @@ export function listDay(
   dates: DatesValue,
   online: boolean,
   finished: boolean,
-): { day: string; month: string; year: string | null; spoken: string } | null {
+): { day: string; month: string; year: string | null; fullYear: number; spoken: string } | null {
   const { start, end } = whenOf(dates, online);
   const date = finished ? (end ?? start) : (start ?? end);
   if (!date) return null;
@@ -161,6 +161,7 @@ export function listDay(
     day: String(date.d),
     month: MONTHS[date.m - 1].slice(0, 3),
     year: yearOf(date).trim() || null,
+    fullYear: date.y,
     spoken: dayText(date),
   };
 }

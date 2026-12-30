@@ -1,12 +1,13 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused, useScrollToTop } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
+  StyleSheet,
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
@@ -20,6 +21,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
   type SharedValue,
@@ -29,7 +31,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { OutOfDateNote } from "@/components/ui/out-of-date-note";
 import type { ScreenList } from "@/components/ui/screen";
-import { SHEET_OVERLAP } from "@/components/ui/stage";
+import { SHEET_OVERLAP, StageCorners, StageLight } from "@/components/ui/stage";
 import { TAB_ROOM } from "@/components/ui/tab-pill";
 import { colors } from "@/theme/colors";
 import { curves } from "@/theme/motion";
@@ -46,9 +48,16 @@ const DOCK_FADE = ["rgba(255, 255, 255, 0)", "rgba(255, 255, 255, 0.92)", colors
 // A row counts as in view when all of it is.
 const WHOLE_ROW = { itemVisiblePercentThreshold: 100 };
 
+// How a shrinking stage stands: `shift` is how far it has moved up, `share` the same from 0 to 1.
+export type Shrink = { shift: SharedValue<number>; share: SharedValue<number> };
+
 type PageProps<T> = {
   // A main page: the cobalt Stage. It scrolls away with the sheet.
   stage?: ReactElement;
+  // In place of `stage`: a stage that stays in view and shrinks to `low` while the page scrolls. The
+  // Page draws its light and moves it up; what must stay in place moves back down by `shift`. Another
+  // `part` of the same page starts at its top, with the stage as small as it was.
+  shrinking?: { stage: (shrink: Shrink) => ReactElement; low: number; part: string };
   // The stage fills the screen and there is no white sheet; `children` are only overlays. Give the Stage
   // `fill` too.
   bare?: boolean;
@@ -78,6 +87,7 @@ type PageProps<T> = {
 // a plain white page with a toolbar. One centered column, at most 640 wide.
 export function Page<T>({
   stage,
+  shrinking,
   bare = false,
   coming,
   toolbar,
@@ -93,12 +103,15 @@ export function Page<T>({
 }: PageProps<T>) {
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
-  const onStage = stage !== undefined;
+  const onStage = stage !== undefined || shrinking !== undefined;
   // The white sheet has reached the clock, so the clock turns dark.
   const [past, setPast] = useState(false);
   const scrollY = useSharedValue(0);
   const stageHeight = useSharedValue(0);
   const top = insets.top;
+  // A shrinking stage: its whole height, a good guess until it is measured.
+  const low = shrinking?.low ?? 0;
+  const [high, setHigh] = useState(low + 147);
 
   // A tap on the chosen tab goes back to the top.
   const scroller = useRef<Animated.ScrollView>(null);
@@ -120,7 +133,10 @@ export function Page<T>({
   });
 
   useAnimatedReaction(
-    () => stageHeight.get() > 0 && scrollY.get() > stageHeight.get() - SHEET_OVERLAP - top * 0.6,
+    () =>
+      low === 0 &&
+      stageHeight.get() > 0 &&
+      scrollY.get() > stageHeight.get() - SHEET_OVERLAP - top * 0.6,
     (now, before) => {
       if (before !== null && now !== before) scheduleOnRN(setPast, now);
     },
@@ -137,6 +153,41 @@ export function Page<T>({
   const white = useAnimatedStyle(() => ({
     opacity: withTiming(past ? 1 : 0, { duration: 160, easing: curves.fade }),
   }));
+
+  const most = Math.max(0, high - low);
+  // The stage rests high or low, never halfway: a page that scrolls at all scrolls far enough.
+  const [viewHigh, setViewHigh] = useState(0);
+  const [contentHigh, setContentHigh] = useState(0);
+  const over = viewHigh > 0 ? contentHigh - viewHigh : 0;
+  const restRoom = over > 1 && over < most ? Math.ceil(most - over) : 0;
+  const resting =
+    most > 0
+      ? {
+          onLayout: (event: LayoutChangeEvent) => setViewHigh(event.nativeEvent.layout.height),
+          onContentSizeChange: (_: number, height: number) => setContentHigh(height - restRoom),
+          snapToOffsets: [0, most],
+          snapToEnd: false,
+        }
+      : undefined;
+  const shift = useDerivedValue(() => Math.min(scrollY.get(), most));
+  const shrunk = useDerivedValue(() => (most > 0 ? Math.max(0, shift.get()) / most : 0));
+  const moved = useAnimatedStyle(() => ({ transform: [{ translateY: -shift.get() }] }));
+  // The light keeps its dark top at the clock and gets as low as the stage.
+  const light = useAnimatedStyle(() => {
+    const up = Math.max(0, shift.get());
+    const whole = high + SHEET_OVERLAP;
+    return { transform: [{ translateY: up }, { scaleY: (whole - up) / whole }] };
+  });
+
+  const part = shrinking?.part;
+  const partBefore = useRef(part);
+  useEffect(() => {
+    if (part === partBefore.current) return;
+    partBefore.current = part;
+    const offset = Math.min(scrollY.get(), most);
+    listScroller.current?.scrollToOffset({ offset, animated: false });
+    scroller.current?.scrollTo({ y: offset, animated: false });
+  }, [part, most, scrollY]);
 
   const { height: windowHeight } = useWindowDimensions();
   const share = coming?.share;
@@ -165,7 +216,7 @@ export function Page<T>({
         onRefresh={onRefresh}
         tintColor={onStage ? colors.onPrimary : colors.primary}
         colors={[colors.primary]}
-        progressViewOffset={onStage ? top : 0}
+        progressViewOffset={shrinking ? high : onStage ? top : 0}
       />
     ) : undefined,
   };
@@ -178,7 +229,12 @@ export function Page<T>({
     dockRoom + (tab ? insets.bottom + TAB_ROOM : footer ? FADE + 12 : insets.bottom + 32);
 
   const column = <View className="w-full max-w-[640px] self-center px-5">{children}</View>;
-  const head = bare ? (
+  const head = shrinking ? (
+    <View className="bg-card" style={{ paddingTop: high + SHEET_OVERLAP }}>
+      {outOfDate ? <OutOfDateNote /> : null}
+      {column}
+    </View>
+  ) : bare ? (
     <>
       {stage}
       {children}
@@ -220,11 +276,46 @@ export function Page<T>({
         <View className="bg-card pb-2">{toolbar}</View>
       )}
       {outOfDate && !onStage ? <OutOfDateNote /> : null}
+      {shrinking ? (
+        // Over the page. Only its buttons take a touch, so a finger on the rest of it still scrolls.
+        <Animated.View
+          style={[
+            {
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 0,
+              zIndex: 1,
+              pointerEvents: "box-none",
+            },
+            moved,
+          ]}
+        >
+          <View
+            style={{ pointerEvents: "box-none" }}
+            onLayout={({ nativeEvent }) => setHigh(nativeEvent.layout.height)}
+          >
+            <View
+              className="overflow-hidden"
+              style={[StyleSheet.absoluteFill, { pointerEvents: "none" }]}
+            >
+              <Animated.View
+                style={[{ height: high + SHEET_OVERLAP, transformOrigin: "top" }, light]}
+              >
+                <StageLight />
+              </Animated.View>
+            </View>
+            {shrinking.stage({ shift, share: shrunk })}
+          </View>
+          <StageCorners height={high} />
+        </Animated.View>
+      ) : null}
       <KeyboardAvoidingView behavior="padding" enabled={!scrollsToField} style={{ flex: 1 }}>
         {list ? (
           <Animated.FlatList
             ref={listScroller}
             {...scrolling}
+            {...resting}
             data={list.items}
             keyExtractor={list.keyOf}
             renderItem={({ item, index }) => (
@@ -239,14 +330,17 @@ export function Page<T>({
                 <View className="w-full max-w-[640px] self-center px-5">{list.end}</View>
               ) : null
             }
-            contentContainerStyle={{ paddingBottom: bottomRoom }}
+            contentContainerStyle={{ paddingBottom: bottomRoom + restRoom }}
           />
         ) : (
           <Animated.ScrollView
             ref={scroller}
             {...scrolling}
+            {...resting}
             key={scrollKey}
-            contentContainerStyle={bare ? { flexGrow: 1 } : { paddingBottom: bottomRoom }}
+            contentContainerStyle={
+              bare ? { flexGrow: 1 } : { paddingBottom: bottomRoom + restRoom }
+            }
           >
             {head}
           </Animated.ScrollView>
@@ -287,7 +381,7 @@ export function Page<T>({
           </View>
         ) : null}
       </KeyboardAvoidingView>
-      {onStage && top > 0 ? (
+      {stage && top > 0 ? (
         <>
           <Animated.View pointerEvents="none" style={[CLOCK, { height: top * 1.5 }, cobalt]}>
             <LinearGradient

@@ -165,7 +165,7 @@ export function HomeScreen() {
                 onOpen: (meet) => openMeet(meet.id),
                 onRound: enter,
                 onHost: () => router.push(visitor ? "/login" : "/create-cubemeet"),
-                onFindPeople: () => router.push("/friends"),
+                onFindPeople: () => router.push("/friends?find=1"),
               }}
             />
           )}

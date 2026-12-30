@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 
-import type { FriendAction, Relationship } from "./people-api";
+import type { Relationship } from "./people-api";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -12,9 +12,6 @@ export type Person = {
   avatarPath: string | null;
 };
 
-// A search result also says how the signed-in person stands with that person.
-export type SearchPerson = Person & { relationship: Relationship };
-
 export type FriendsOverview = {
   // Requests other people sent to you.
   received: Person[];
@@ -23,7 +20,7 @@ export type FriendsOverview = {
   friends: Person[];
 };
 
-export type SearchResult = { ok: true; people: SearchPerson[] } | { ok: false };
+export type SearchResult = { ok: true; people: Person[] } | { ok: false };
 
 const PROFILE_COLUMNS = "id, display_name, username, avatar_path";
 // Up to this many ids go into one filter, so the request address never gets too long.
@@ -47,7 +44,7 @@ function toPerson(row: ProfileRow): Person {
 }
 
 // Alphabetical by display name, ignoring case and accents; the id breaks ties.
-export function compareByName(a: Person, b: Person): number {
+function compareByName(a: Person, b: Person): number {
   const byName = a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" });
   return byName !== 0 ? byName : a.id.localeCompare(b.id);
 }
@@ -73,7 +70,7 @@ async function fetchProfiles(ids: string[]): Promise<Map<string, Person> | null>
   return found;
 }
 
-// Loads everything the Friends screen shows when the search field is empty: the requests you
+// Loads everything the Friends screen shows: the requests you
 // received, the requests you sent and your friends, each sorted by name. Row level security shows
 // every logged-in user the accepted friendships and only the two people involved a pending one;
 // the filter keeps just your own rows. Returns null when anything fails. A person whose account
@@ -118,13 +115,7 @@ type SearchRow = {
   username: string | null;
   display_name: string;
   avatar_path: string | null;
-  relationship: string;
 };
-
-function toRelationship(value: string): Relationship {
-  if (value === "friends" || value === "request_sent" || value === "request_received") return value;
-  return "none";
-}
 
 // Searches people by username or display name with the database function `search_users` (at
 // least 2 characters, never returns you or a deleted account, at most SEARCH_LIMIT rows, best
@@ -144,7 +135,6 @@ export async function searchPeople(term: string): Promise<SearchResult> {
         displayName: row.display_name,
         username: row.username,
         avatarPath: row.avatar_path,
-        relationship: toRelationship(row.relationship),
       })),
     };
   } catch {
@@ -152,30 +142,12 @@ export async function searchPeople(term: string): Promise<SearchResult> {
   }
 }
 
-// What the lists look like after a friend action that the database accepted, so the screen
-// changes at once. The screen still reloads the real lists right after.
-export function applyFriendAction(
-  data: FriendsOverview,
-  action: FriendAction,
-  person: Person,
-): FriendsOverview {
-  const without = (list: Person[]) => list.filter((entry) => entry.id !== person.id);
-  switch (action) {
-    case "accept":
-      return {
-        received: without(data.received),
-        sent: data.sent,
-        friends: [...without(data.friends), person].sort(compareByName),
-      };
-    case "decline":
-      return { ...data, received: without(data.received) };
-    case "cancel":
-      return { ...data, sent: without(data.sent) };
-    case "send":
-      return { ...data, sent: [...without(data.sent), person].sort(compareByName) };
-    case "unfriend":
-      return { ...data, friends: without(data.friends) };
-  }
+// How the signed-in person stands with someone.
+export function relationTo(overview: FriendsOverview, personId: string): Relationship {
+  const has = (list: Person[]) => list.some((person) => person.id === personId);
+  if (has(overview.friends)) return "friends";
+  if (has(overview.received)) return "request_received";
+  return has(overview.sent) ? "request_sent" : "none";
 }
 
 export type PersonFriendsResult =
