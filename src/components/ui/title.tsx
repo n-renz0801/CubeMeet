@@ -13,8 +13,9 @@ const kinds = {
 
 // Room for the part of "p" and "g" that hangs below the last line.
 const ROOM = 14;
-// The web cuts them too when there is a limit of lines, and never says how high the lines are.
-const WEB_ROOM = "web:-mb-2 web:pb-2";
+// The web cuts them too when there is a limit of lines, and never says how high the lines are. More room
+// than this shows the top of the line that was left out.
+const WEB_ROOM = "web:-mb-1 web:pb-1";
 
 type TitleProps = Omit<TextProps, "onTextLayout" | "style"> & { kind: keyof typeof kinds };
 

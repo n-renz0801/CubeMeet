@@ -268,7 +268,7 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 
 - Three curves everywhere: things that move `.6,0,.2,1`, things that fade `.42,0,.28,1`, things that enter `.2,.65,.3,1`.
 - Intro 4.5 s: the cube is solved ("From cube"), the hands meet ("to community."). Badge turns 1.7 s. Outro 6.2 s, into Home.
-- Home comes up in 3 s after the outro and after "Look around" (`features/home/coming-up.ts`). The 1.7 s version for later openings, and the badge turning away after a log-in, are not built. "Count me in" takes 1.7 s: the stub tears off, the check lands, your own face joins.
+- Home comes up in 3 s after the outro and after "Look around" (`features/home/coming-up.ts`). When the app opens for someone logged in it takes 1.7 s, out of the splash logo (not in a browser). After a log-in from the badge it turns to the name in 1.9 s, then Home comes up; if another page asked for the log-in, back to that page at once. "Count me in" takes 1.7 s: the stub tears off, the check lands, your own face joins.
 - Nothing can be skipped, and taps do nothing while something moves. With the phone's reduce-motion setting everything is a short fade.
 - Vibration when the timer turns green, and at 8 and 12 seconds of inspection.
 - 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.

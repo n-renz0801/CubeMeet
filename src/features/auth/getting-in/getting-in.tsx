@@ -1,4 +1,5 @@
 import { Stack, router, useIsFocused, useNavigationContainerRef } from "expo-router";
+import { CommonActions } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -17,6 +18,7 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -47,11 +49,13 @@ import {
   BACK_SPEED,
   INTRO,
   LENGTH,
+  LOGGED_IN,
   OUTRO,
   between,
   ease,
   part,
 } from "@/features/auth/getting-in/motion";
+import { NameSide } from "@/features/auth/getting-in/name-side";
 import { NewPasswordSide, PrivateSide } from "@/features/auth/getting-in/private-sides";
 import { SignUpFront } from "@/features/auth/getting-in/sign-up-front";
 import { GettingInSky, Glow } from "@/features/auth/getting-in/stage-glow";
@@ -62,6 +66,7 @@ import { expectedKeyboard, useKeyboard } from "@/features/auth/getting-in/use-ke
 import { useLogIn } from "@/features/auth/getting-in/use-log-in";
 import { useRecovery } from "@/features/auth/getting-in/use-recovery";
 import { useSignUp } from "@/features/auth/getting-in/use-sign-up";
+import { fetchNames, type Names } from "@/features/auth/profile-api";
 import { comeUp, type LogoPlace } from "@/features/home/coming-up";
 import { curves } from "@/theme/motion";
 
@@ -111,6 +116,10 @@ function doneAt(step: Step, before: Record<Move, boolean>): Record<Move, boolean
 }
 
 const NOTHING: Record<Move, boolean> = { enter: false, username: false, turn: false, code: false };
+
+// After a log in: how long the badge waits for the name, in milliseconds. Without it Home comes at once.
+const NAMES_WAIT = 1200;
+const TURN_FROM = 0.4;
 
 type Start = "first" | "name" | "login";
 
@@ -262,6 +271,10 @@ function Flow({
   const intro = useSharedValue(withIntro ? 0 : INTRO);
   const outro = useSharedValue(0);
   const [hello, setHello] = useState<{ name: string; y: number } | null>(null);
+  // After a log in: who it is, for the other side of the badge.
+  const [person, setPerson] = useState<Names | null>(null);
+  const [asking, setAsking] = useState(false);
+  const loggedIn = useSharedValue(0);
   // Everything stays where it is while the keyboard goes.
   const greeting = useRef(false);
   // "Look around": the first screen leaves, its logo stays for Home.
@@ -413,23 +426,36 @@ function Flow({
     // The code was used, so the person is logged in: there is nothing to go back to.
     if (step === "newPassword" && recovery.codeUsed) leave();
     else if (trail.length > 1) go(trail[trail.length - 2], trail.slice(0, -1));
-    else leave();
-  }
-
-  // Back to where the person came from, or Home.
-  function leave() {
-    Keyboard.dismiss();
-    if (router.canGoBack()) router.back();
+    else if (router.canGoBack()) router.back();
     else router.replace("/");
   }
 
-  // Into Home, which comes up out of the logo: its middle and the size of its box. When another page is
-  // under this one, just back to it.
-  function leaveInto(place: LogoPlace) {
-    const { index = 0, routes = [] } = navigation.getRootState() ?? {};
+  // The pages of the app. Expo Router keeps them inside one outer route.
+  function pages() {
+    const outer = navigation.getRootState();
+    return outer?.routes[0]?.name === "__root" ? outer.routes[0].state : outer;
+  }
+
+  // In: back to where the person came from, or Home. A link can open this screen on top of another one
+  // of getting in, so all of them close, not only the top one.
+  function leave() {
+    Keyboard.dismiss();
+    const { index = 0, key } = pages() ?? {};
+    if (index > 0) navigation.dispatch({ ...CommonActions.goBack(), target: key });
+    else router.replace("/");
+  }
+
+  // Home is the page that comes next, not another one that is under this one.
+  function homeIsNext() {
+    const { index = 0, routes = [] } = pages() ?? {};
     const under = routes[index - 1];
     const tab = under?.state?.routes[under.state.index ?? 0]?.name ?? "index";
-    if (router.canGoBack() && (under?.name !== "(tabs)" || tab !== "index")) return leave();
+    return !under || (under.name === "(tabs)" && tab === "index");
+  }
+
+  // Into Home, which comes up out of the logo: its middle and the size of its box.
+  function leaveInto(place: LogoPlace) {
+    if (!homeIsNext()) return leave();
     comeUp(place);
     // Once the logo stands over this screen.
     later(60, leave);
@@ -461,6 +487,55 @@ function Flow({
         ),
       ),
     );
+  }
+
+  // Logged in, and Home is next: the badge turns to the name (from either side), and Home comes up out of its logo.
+  async function turnAway() {
+    if (still || !homeIsNext()) return leave();
+    moving.current = true;
+    setAsking(true);
+    const names = await fetchNames(NAMES_WAIT);
+    setAsking(false);
+    if (names === null) return leave();
+    greeting.current = true;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setPerson(names);
+    Keyboard.dismiss();
+    setWaiting(false);
+    const cardTo = Math.max(cardY.get(), 0.46 * height - layout.card / 2);
+    const { size, down } = boxOf(layout.logoSize);
+    const next = () =>
+      leaveInto({
+        x: width / 2,
+        y: cardTo + layout.logoY + down,
+        size,
+        light: cardTo + 0.45 * layout.card,
+      });
+    // After the name is drawn on the other side.
+    later(60, () => {
+      buttonY.set(withTiming(height + 20, { duration: 560, easing: curves.move }));
+      cardY.set(withDelay(100, withTiming(cardTo, { duration: 1100, easing: curves.move })));
+      cardHeight.set(withTiming(layout.card, { duration: 560, easing: curves.move }));
+      // Nothing on this side leaves first, so the turn starts a little on its way.
+      const fromFront = turn.get() < LENGTH.turn / 2;
+      if (fromFront) turn.set(TURN_FROM);
+      turn.set(
+        withTiming(fromFront ? LENGTH.turn : TURN_FROM, {
+          duration: (LENGTH.turn - TURN_FROM) * 1000,
+          easing: Easing.linear,
+        }),
+      );
+      loggedIn.set(
+        withTiming(
+          LOGGED_IN.end,
+          { duration: LOGGED_IN.end * 1000, easing: Easing.linear },
+          (finished) => {
+            if (finished) scheduleOnRN(next);
+          },
+        ),
+      );
+    });
   }
 
   function goLookAround() {
@@ -555,14 +630,14 @@ function Flow({
       if (await signUp.usernameDone()) forward("private");
     } else if (step === "private") {
       const outcome = await signUp.create();
-      if (outcome === "in") leave();
+      if (outcome === "in") await turnAway();
       if (outcome === "code") {
         code.start(signUp.email.trim(), false);
         forward("code");
       }
     } else if (step === "login") {
       const outcome = await logIn.submit();
-      if (outcome.in) leave();
+      if (outcome.in) await turnAway();
       else if (outcome.confirm) {
         code.start(outcome.confirm, true);
         forward("code");
@@ -571,7 +646,7 @@ function Flow({
       if (recovery.usernameSent) goBack();
       else if (await recovery.send()) forward("newPassword");
     } else if (step === "newPassword") {
-      if (await recovery.save()) leave();
+      if (await recovery.save()) await turnAway();
     } else if (step === "accounts") {
       forward("name");
     }
@@ -594,7 +669,7 @@ function Flow({
     setSwitchProblem(null);
     void switchAccount(account.userId).then((result) => {
       moving.current = false;
-      if (result === "ok") leave();
+      if (result === "ok") void turnAway();
       else if (result === "needs_login") openLogIn(account.username ?? account.email ?? "");
       else setSwitchProblem("No connection. Try again.");
     });
@@ -626,6 +701,7 @@ function Flow({
           (1 - ease.fade(part(time, 1.25, 1.8)))
         : 0;
     return {
+      opacity: 1 - ease.fade(part(loggedIn.get(), LOGGED_IN.turned, LOGGED_IN.end)),
       transform: [
         {
           translateY:
@@ -653,11 +729,19 @@ function Flow({
     };
   });
 
+  // The logo of the badge, which stays when the badge fades.
+  const staying = useAnimatedStyle(() => ({
+    opacity: loggedIn.get() >= LOGGED_IN.turned ? 1 : 0,
+    transform: [{ translateY: cardY.get() + logoY - logoSize / 2 }],
+  }));
+
   const firstWords = useAnimatedStyle(() => ({
     opacity: 1 - ease.fade(Math.max(part(enter.get(), 0, 0.34), away.get())),
   }));
   const bar = useAnimatedStyle(() => ({
-    opacity: ease.fade(part(enter.get(), 1.05, 1.55)) * (1 - ease.fade(part(outro.get(), 0, 0.3))),
+    opacity:
+      ease.fade(part(enter.get(), 1.05, 1.55)) *
+      (1 - ease.fade(part(Math.max(outro.get(), loggedIn.get()), 0, 0.3))),
   }));
   const button = useAnimatedStyle(() => ({
     opacity: 1 - ease.fade(part(codeTime.get(), 0, 0.3)),
@@ -684,7 +768,7 @@ function Flow({
 
   // ---- Drawing ----
 
-  const loading = signUp.loading || logIn.loading || recovery.loading;
+  const loading = signUp.loading || logIn.loading || recovery.loading || asking;
   const frontLabel = {
     signUp: "Next",
     login: "Log in",
@@ -767,54 +851,71 @@ function Flow({
             pointerEvents="box-none"
             style={{ position: "absolute", left: layout.left, width: layout.inner, top: 0 }}
           >
-            <BadgeFace side="front" active={onBadge && !turned} turn={turn} height={cardHeight}>
-              <FrontSide
-                layout={layout}
-                enter={enter}
-                flies={fliesIn}
-                height={cardHeight}
-                shown={words}
-              >
-                {front === "signUp" ? (
-                  <SignUpFront
-                    layout={layout}
-                    form={signUp}
-                    step={step === "name" || step === "username" ? step : null}
-                    username={username}
-                    turn={turn}
-                    nameRef={nameRef}
-                    usernameRef={usernameRef}
-                    onNext={pressMain}
-                  />
-                ) : front === "login" ? (
-                  <LogInFront
-                    layout={layout}
-                    form={logIn}
-                    nameRef={loginRef}
-                    passwordRef={loginPasswordRef}
-                    onDone={pressMain}
-                    onHelp={() => forward("recover")}
-                  />
-                ) : front === "recover" ? (
-                  <RecoverFront
-                    layout={layout}
-                    form={recovery}
-                    emailRef={recoverRef}
-                    onDone={pressMain}
-                  />
-                ) : (
-                  <AccountsFront
-                    layout={layout}
-                    accounts={accounts}
-                    problem={switchProblem}
-                    onChoose={chooseAccount}
-                    onOther={() => openLogIn("")}
-                  />
-                )}
-              </FrontSide>
+            <BadgeFace
+              side="front"
+              active={onBadge && !turned && person === null}
+              turn={turn}
+              height={cardHeight}
+            >
+              {person && turned ? (
+                <NameSide layout={layout} person={person} />
+              ) : (
+                <FrontSide
+                  layout={layout}
+                  enter={enter}
+                  flies={fliesIn}
+                  height={cardHeight}
+                  shown={words}
+                >
+                  {front === "signUp" ? (
+                    <SignUpFront
+                      layout={layout}
+                      form={signUp}
+                      step={step === "name" || step === "username" ? step : null}
+                      username={username}
+                      turn={turn}
+                      nameRef={nameRef}
+                      usernameRef={usernameRef}
+                      onNext={pressMain}
+                    />
+                  ) : front === "login" ? (
+                    <LogInFront
+                      layout={layout}
+                      form={logIn}
+                      nameRef={loginRef}
+                      passwordRef={loginPasswordRef}
+                      onDone={pressMain}
+                      onHelp={() => forward("recover")}
+                    />
+                  ) : front === "recover" ? (
+                    <RecoverFront
+                      layout={layout}
+                      form={recovery}
+                      emailRef={recoverRef}
+                      onDone={pressMain}
+                    />
+                  ) : (
+                    <AccountsFront
+                      layout={layout}
+                      accounts={accounts}
+                      problem={switchProblem}
+                      onChoose={chooseAccount}
+                      onOther={() => openLogIn("")}
+                    />
+                  )}
+                </FrontSide>
+              )}
             </BadgeFace>
-            <BadgeFace side="back" active={turned} turn={turn} height={cardHeight}>
-              {back === "newPassword" ? (
+            <BadgeFace
+              side="back"
+              active={turned && person === null}
+              turn={turn}
+              height={cardHeight}
+              blue={person !== null && !turned}
+            >
+              {person && !turned ? (
+                <NameSide layout={layout} person={person} />
+              ) : back === "newPassword" ? (
                 <NewPasswordSide
                   layout={layout}
                   form={recovery}
@@ -836,6 +937,18 @@ function Flow({
             </BadgeFace>
           </View>
         </Animated.View>
+
+        {person ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              { position: "absolute", top: 0, left: 0, right: 0, alignItems: "center" },
+              staying,
+            ]}
+          >
+            <LogoMark size={logoSize} on="blue" full />
+          </Animated.View>
+        ) : null}
 
         {fliesIn ? (
           <Animated.View

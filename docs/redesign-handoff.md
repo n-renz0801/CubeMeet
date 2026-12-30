@@ -4,8 +4,8 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 ## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) R8 (getting in, intro and outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications) are done: every screen is rebuilt.
-- Next: step R12 of the roadmap, the checks.
+- Code: branch `redesign/arena`, made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) R8 (getting in, intro and outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications), R12 (checks on web and the Android emulator) are done: every screen is rebuilt.
+- Next: iOS, a real phone; see the newest handoff.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -44,7 +44,7 @@ New:
 - `TabPill`: the four tabs, placed by `src/app/(tabs)/_layout.tsx`. A tab page leaves `TAB_ROOM` free at its end (`Page` with `tab` does).
 - `Page` with `bare` and `Stage` with `fill`: the whole screen is blue, nothing below (Home with nothing planned).
 - Home, `src/features/home`: `TurningCube` (the stage; flat strips placed by `cube-planes.ts`, drawn in `cube-strip.tsx`), `PeopleCube` (the still one in rows and while loading; both take colors from `cube-shapes.ts`), `LatelyCards`, `MetPeople`, `Ticket` (white, glass, torn). `/cubemeet?event=&round=&open=me` opens your own times, `open=advance` the list of who goes on.
-- Home coming up: `comeUp(place)` in `features/home/coming-up.ts` hands over the place of a logo; `ComingUp` (root layout) keeps that logo on screen while the page changes, `HomeCube` takes over and the parts follow in `Rise`. `MorphCube` in `features/auth/getting-in` is the cube that turns into the logo.
+- Home coming up: `comeUp(place)` in `features/home/coming-up.ts` hands over the place of a logo; `ComingUp` (root layout) keeps that logo on screen while the page changes, `HomeCube` takes over and the parts follow in `Rise`. `MorphCube` in `features/auth/getting-in` is the cube that turns into the logo. When the app opens, `Opening` (same file as `ComingUp`) holds the splash until the session is read, then `openInto` starts it faster or `openAsIs` skips it.
 - `ListRow`: a row on the white page, without a card: icon, `symbol` (an event) or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
 - `Menu`: the small menu under the three dots, `items` with `danger`. Give it to `Sheet` as `menu`.
 - For a Cubemeet, in `src/features/cubemeets`: `MeetRow` and `useJoin` (every list of Cubemeets), `EventTiles` (3.10), `Faces` (a stack of pictures), `when-text.ts` (every date on the new pages), `MeetName` and `MeetTitle` in `live/live-header` (the stage with the cube). `TabCube` there is the small cube of a tab. In `src/features/communities`: `CommunitySquare` (`on="stage"` is white), `CommunityRow` (every list of communities) and `useCommunityAnswers` (join, ask, accept, decline).
@@ -67,6 +67,10 @@ Built with the first screen that needs them: dropdown, big choices, status badge
 
 Android cut the last word of a button label ("Add an event" became "Add an"). `Button` prevents it with `textBreakStrategy="simple"`, and a label without an icon takes the full width of the button ("Take it back" was still cut before that). Do the same for other short labels in Red Hat Display.
 
+On the web `adjustsFontSizeToFit` does nothing. A time or name in a narrow box uses `webFit(text, size, room)` from `src/theme/web-fit.ts`. Spread it into one style object (`{ ...TABULAR, ...webFit(...) }`), never into a kept style array: NativeWind leaves old class names in such an array and the colors go wrong.
+
+`navigation.getRootState()` in Expo Router has one route, `__root`; the real pages are in its inner state (`pages()` in `getting-in.tsx`).
+
 ## Testing without touching real data
 `.env` points at the hosted database. For tests, override it for that one command:
 
@@ -85,7 +89,7 @@ Checks before each commit: `npx tsc --noEmit`, `npx expo lint`, `npx prettier --
 - "Can't perform a React state update on a component that hasn't mounted yet", pointing at `useLinking.native.js` inside expo-router, seen in the owner's terminal. Not investigated; compare with `main` first.
 - `logo-mark.tsx` passes screen reader props to an svg, which logs two harmless warnings on the web. `icon.tsx` shows the fix.
 - When only the records or people part of a page fails to refresh, the "out of date" note does not show.
-- Not checked since the Scoreboard redesign: iOS, a real phone, Android's three-button bar.
+- Not checked since the Scoreboard redesign: iOS, a real phone, a real screen reader, Android's three-button bar.
 
 ## Working with the owner
 - One step at a time; stop after each so they can try it. Commit when they say so, plain message, no trailers. Never push unless asked.

@@ -19,6 +19,9 @@ export const INTRO_STILL = 3.95;
 // After the right code: the cube has its last wave behind it at `solved` and becomes the logo; the
 // greeting leaves at `home`, and at `end` Home comes up out of the logo.
 export const OUTRO = { solved: 0.76, home: 3.15, end: 3.45 };
+// After a log in the badge turns to the name of the person; from `turned` it fades and leaves its logo,
+// out of which Home comes up.
+export const LOGGED_IN = { turned: 1.85, end: 2.21 };
 
 // The curves of the app as plain functions, plus the two that only the badge has.
 export const ease = {

@@ -92,17 +92,20 @@ export function HomeCube({
 export function ComingBehind({ from, still = false }: { from: LogoPlace; still?: boolean }) {
   const { width } = useWindowDimensions();
   const radius = Math.min(width, 640) * 1.3;
+  const light = from.light === undefined ? from.y : from.light;
   const glow = useAnimatedStyle(() => ({
     opacity: still ? 1 : 1 - ease.fade(part(comingTime.get(), 0.4, 1.15)),
   }));
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <GettingInSky />
-      <Animated.View
-        style={[{ position: "absolute", left: from.x - radius, top: from.y - radius }, glow]}
-      >
-        <Glow radius={radius} />
-      </Animated.View>
+      {light === null ? null : (
+        <Animated.View
+          style={[{ position: "absolute", left: from.x - radius, top: light - radius }, glow]}
+        >
+          <Glow radius={radius} />
+        </Animated.View>
+      )}
     </View>
   );
 }

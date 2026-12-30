@@ -55,9 +55,9 @@ export function RoundsSwitch({
 
   const short = rounds.length > NAMES;
   const slides = rounds.length > FIT;
-  // Three equal parts would cut the longest name when the text is large.
-  const { fontScale } = useWindowDimensions();
-  const even = !short && (rounds.length < NAMES || fontScale <= 1.15);
+  // Three equal parts would cut the longest name when the text is large or the phone very small.
+  const { width: screen, fontScale } = useWindowDimensions();
+  const even = !short && (rounds.length < NAMES || (screen >= 350 && fontScale <= 1.15));
 
   const segments = (
     <View className="flex-row" style={{ gap: short ? 1 : 0, flexGrow: 1 }}>

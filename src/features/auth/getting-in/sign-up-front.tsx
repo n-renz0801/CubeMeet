@@ -50,7 +50,7 @@ export function SignUpFront({
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View
-        style={[{ position: "absolute", left: 16, right: 16, top: layout.questionY }, question]}
+        style={[{ position: "absolute", left: 12, right: 12, top: layout.questionY }, question]}
       >
         <Text
           accessibilityRole="header"

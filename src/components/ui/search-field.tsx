@@ -50,7 +50,7 @@ export function SearchField({
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={maxLength}
-        className="ml-2.5 min-h-[42px] flex-1 p-0 type-body-input text-ink"
+        className="ml-2.5 min-h-[42px] min-w-0 flex-1 p-0 type-body-input text-ink"
       />
       {value !== "" ? (
         <Pressable

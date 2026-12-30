@@ -24,7 +24,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R9c (done) | Communities: new, edit, Manage, who can join, hand over, delete | 7.13 to 7.18 | D14 |
 | R10 (done) | Profile and friends | page 8 | D11 |
 | R11 (done) | Settings and notifications | 9.1 to 9.11 | none |
-| R12 | Checks: 360 and 320 wide, large text, reduced motion, screen readers, iOS, a real phone | 10.18 to 10.32 | none |
+| R12 (done, except iOS, a real phone and a real screen reader) | Checks: 360 and 320 wide, large text, reduced motion, screen readers, iOS, a real phone | 10.18 to 10.32 | none |
 
 R3 comes before R4 because the page depends on rounds finishing by themselves. Steps with a and b are too large for one session. Every session ends with checks, the docs, and a new handoff that names the next step.
 

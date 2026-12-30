@@ -44,6 +44,20 @@ export async function fetchOwnProfile(userId: string): Promise<OwnProfile | null
   }
 }
 
+export type Names = { displayName: string; username: string };
+
+// The names of whoever just logged in. Null when they are not there within `wait` milliseconds.
+export async function fetchNames(wait: number): Promise<Names | null> {
+  const read = async () => {
+    const { data } = await supabase.auth.getSession();
+    const profile = data.session ? await fetchOwnProfile(data.session.user.id) : null;
+    if (!profile?.username) return null;
+    return { displayName: profile.displayName, username: profile.username };
+  };
+  const late = new Promise<null>((done) => setTimeout(() => done(null), wait));
+  return Promise.race([read().catch(() => null), late]);
+}
+
 // Returns an error message, or null when the display name can be saved.
 export function validateDisplayName(raw: string): string | null {
   const trimmed = raw.trim();

@@ -16,6 +16,11 @@ import { lastDay, shortWhen } from "../when-text";
 
 const CUBE = require("@/../assets/images/cube.png");
 
+// How much further to the right the cubes stand on a small phone, and on a very small one.
+function aside(width: number) {
+  return Math.min(24, Math.max(0, 390 - width)) + Math.max(0, 360 - width);
+}
+
 // The cube right of the name. On a phone it runs a little off the edge of the stage, on a small one
 // a little more, to stay clear of the name. `small`: on Manage, where the sheet covers its foot.
 export function StageCube({ top, small = false }: { top: number; small?: boolean }) {
@@ -27,7 +32,7 @@ export function StageCube({ top, small = false }: { top: number; small?: boolean
       contentFit="contain"
       style={{
         position: "absolute",
-        right: (small ? -8 : -34) - Math.min(24, Math.max(0, 390 - width)),
+        right: (small ? -8 : -34) - aside(width),
         top: top + (small ? 38 : 26),
         width: size,
         height: size,
@@ -47,7 +52,7 @@ export function TabCube({ size, right, drop }: { size: number; right: number; dr
       contentFit="contain"
       style={{
         position: "absolute",
-        right: right - Math.min(24, Math.max(0, 390 - width)),
+        right: right - aside(width),
         top: Math.max(insets.top + 4, 16) + drop,
         width: size,
         height: size,

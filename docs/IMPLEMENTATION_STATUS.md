@@ -18,28 +18,29 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications). Every screen is rebuilt; the old parts, sizes and colors are deleted.
-- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), all LOCAL only. Hosted is at `20261226120000`; pushing needs its own yes.
-- Git: branch `redesign/arena` (local, not pushed), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: step R12 of `docs/ROADMAP.md`, see `handoff-104.md`.
+- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications), R12 (checks, except iOS and a real phone). Both late motions (Home when the app opens, the badge after a log-in) are built. Every screen is rebuilt; the old parts, sizes and colors are deleted.
+- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), all on local and, since 30 Dec 2026, on hosted.
+- Git: branch `redesign/arena` (on GitHub up to R11), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
+- NEXT: a real phone, going live: see `handoff-105.md`.
 
 ## Not verified (one list; do not repeat per session)
+- R12: seen on the web (every page and sheet at 320 and 360 wide, reduced motion, names on buttons and fields) and the Android emulator (360 wide; the main pages at 1.3x and 2x text, their button names, reduced motion on Home and getting in). Not tried: TalkBack or VoiceOver themselves.
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
-- R1: the real app icon and splash on a device.
-- R8a: switching to a saved account from 1.11, no connection.
+- R1: the real app icon and splash on a device; also that the logo Home opens out of stands exactly on the splash logo (Expo Go shows its own splash).
+- R8a: switching to a saved account from 1.11 (also its badge turn), no connection.
 - R8b: smoothness outside Expo Go.
-- R9: seen on Android (small, large text, keyboard) and web. Not tried: Load more in a community's Cubemeets, an answer failing on the page, pull to refresh, accepting a hand-over asked from the new page, a failed delete.
-- R10: seen on Android (small, large text, keyboard) and web (phone and desktop width), own, someone else's and without an account. Not tried: cropping a photo on Android (its picker opens), a failed save, a very long results list.
-- R11: seen on Android (small, large text, keyboard) and web. Not tried: a screenshot in feedback, "Accounts on this phone" on the visitor's Profile, an answer failing.
-- R2: reduced motion, Android's three-button bar.
-- R4a: not tried: pressing Keep on the changed-result card, two organizers starting at once, a lost connection while starting. Not built: the soft fade at the right end of the events row (needs a package).
+- R9, not tried: Load more in a community's Cubemeets, an answer failing on the page, pull to refresh, accepting a hand-over asked from the new page, a failed delete.
+- R10, not tried: cropping a photo on Android (its picker opens), a failed save, a very long results list.
+- R11, not tried: a screenshot in feedback, "Accounts on this phone" on the visitor's Profile, an answer failing.
+- R2: Android's three-button bar.
+- R4a, not tried: pressing Keep on the changed-result card, two organizers starting at once, a lost connection while starting. Not built: the soft fade at the right end of the events row (needs a package).
 - R4b: the timer on the web.
-- R5a: seen on Android (small, large text); on the web only looked at, phone and desktop width. Not tried: a pending hand-over in Manage, dropping an event while live, the link's copy button, failed loads.
-- R5b: seen on Android (small, large text, keyboard) and web, creator, participant and signed out. Not tried: accepting a hand-over, swapping without a spare, making 6x6 and Clock scrambles on the new page, a failed save.
-- R6: seen on Android (small, large text, keyboard) and web, creator and organizer. Not tried: scrambles failing, no connection while saving, a saved online place.
-- R7a: seen on Android (small, large text, keyboard) and web (phone and desktop width), with and without an account. Not tried: Load more, a lost connection while joining.
-- R7b-1: seen on Android and web. Not tried: a crown or PR mark on Home, new times arriving by themselves there.
-- R7b-2: seen on Android and web. Not tried: a friend request failing, a shared place on the podium card, how smoothly the cube turns on a real phone.
+- R5a, not tried: a pending hand-over in Manage, dropping an event while live, the link's copy button, failed loads.
+- R5b, not tried: accepting a hand-over, swapping without a spare, making 6x6 and Clock scrambles on the new page, a failed save.
+- R6, not tried: scrambles failing, no connection while saving, a saved online place.
+- R7a, not tried: Load more, a lost connection while joining.
+- R7b-1, not tried: a crown or PR mark on Home, new times arriving by themselves there.
+- R7b-2, not tried: a friend request failing, a shared place on the podium card, how smoothly the cube turns on a real phone.
 - Leaving a form with unsaved changes: iOS swipe back (built, untested); the browser's own Back button skips the warning. `usePreventRemove` from `expo-router/react-navigation` is undocumented in SDK 57: recheck when upgrading.
 - Account deletion: switching to another saved account afterwards.
 - Feedback: failed send, upload retry, daily limit.

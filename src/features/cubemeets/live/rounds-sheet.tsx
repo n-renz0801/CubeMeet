@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -77,6 +77,9 @@ function RoundTabs({
   onSelect: (id: string) => void;
 }) {
   const short = rounds.length > 3;
+  // Equal parts would cut a name on a very small phone or in large text.
+  const { width, fontScale } = useWindowDimensions();
+  const even = !short && width >= 350 && fontScale <= 1.15;
   return (
     <View
       accessibilityRole="tablist"
@@ -101,9 +104,9 @@ function RoundTabs({
               accessibilityLabel={name + (done ? ", finished" : "")}
               onPress={() => onSelect(round.id)}
               hitSlop={{ top: 3, bottom: 3 }}
-              style={short ? { flexGrow: 1, minWidth: 44 } : { flex: 1 }}
+              style={even ? { flex: 1 } : { flexGrow: 1, minWidth: 44 }}
               className={
-                "h-10 flex-row items-center justify-center gap-[5px] rounded-full px-2 " +
+                "h-10 flex-row items-center justify-center gap-[5px] rounded-full px-1 " +
                 (on ? "bg-primary" : "active:bg-line")
               }
             >

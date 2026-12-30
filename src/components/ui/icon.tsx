@@ -29,7 +29,14 @@ export function Icon({ name, size, color = colors.ink }: IconProps) {
     iconDrawings[name];
   const side = size ?? box;
   return (
-    <Svg width={side} height={side} viewBox={`0 0 ${box} ${box}`} {...HIDDEN}>
+    <Svg
+      width={side}
+      height={side}
+      // A long text beside it never makes it smaller.
+      style={{ flexShrink: 0 }}
+      viewBox={`0 0 ${box} ${box}`}
+      {...HIDDEN}
+    >
       {paths.map(({ d, evenOdd }) => (
         <Path
           key={d}

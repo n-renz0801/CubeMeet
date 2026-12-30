@@ -34,6 +34,8 @@ function TopLine({
       />
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
         maxFontSizeMultiplier={MAX_FONT}
         textBreakStrategy="simple"
         className={"type-label-control shrink " + (problem ? "text-error" : "text-neutral")}

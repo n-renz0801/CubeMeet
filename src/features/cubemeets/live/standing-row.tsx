@@ -1,8 +1,9 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
+import { webFit } from "@/theme/web-fit";
 
 import {
   attemptText,
@@ -57,6 +58,7 @@ export function SolveTile({
   mark?: RecordMark;
   you: boolean;
 }) {
+  const { width } = useWindowDimensions();
   const tone = you
     ? mark
       ? "text-on-primary"
@@ -66,6 +68,7 @@ export function SolveTile({
       : dropped
         ? "text-faint"
         : "text-neutral";
+  const room = Math.min(60, (width - 106) / 5) - (dropped ? 3 : 0);
   return (
     <View className="max-w-[60px] flex-1">
       <View
@@ -83,7 +86,7 @@ export function SolveTile({
           adjustsFontSizeToFit
           minimumFontScale={0.75}
           maxFontSizeMultiplier={1.2}
-          style={TABULAR}
+          style={{ ...TABULAR, ...webFit(text, 14, room) }}
           className={(mark ? "type-number-solve-record " : "type-number-solve ") + tone}
         >
           {text}

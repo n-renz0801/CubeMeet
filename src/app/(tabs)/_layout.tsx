@@ -4,7 +4,7 @@ import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 
 import { TabPill, type TabName } from "@/components/ui/tab-pill";
 import { useFirstScreenFirst } from "@/features/auth/getting-in/looked-around";
-import { comingTime, pillUp } from "@/features/home/coming-up";
+import { comingTime, pillUp, useOpened } from "@/features/home/coming-up";
 import { colors } from "@/theme/colors";
 
 // The name of each route in the pill, and back.
@@ -24,8 +24,9 @@ function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
 
   const up = useDerivedValue(() => pillUp(comingTime.get()));
   const leaving = useFirstScreenFirst();
-  // Home is about to give way to the first screen.
-  if (leaving && route.name === ROUTES.home) return null;
+  const opened = useOpened();
+  // Home is about to give way to the first screen, or the splash still stands over it.
+  if ((leaving || !opened) && route.name === ROUTES.home) return null;
 
   function select(tab: TabName) {
     const target = state.routes.find((item) => item.name === ROUTES[tab]);

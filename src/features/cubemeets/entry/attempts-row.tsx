@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { TABULAR } from "@/theme/tabular";
+import { webFit } from "@/theme/web-fit";
 
 import { formatTime } from "../round-results-api";
 import type { Solve } from "../solves-api";
@@ -25,6 +26,7 @@ export function AttemptsRow({
   disabled: boolean;
   onSelect: (attempt: number) => void;
 }) {
+  const { width } = useWindowDimensions();
   return (
     <View accessibilityRole="tablist" className="flex-row justify-center gap-2">
       {Array.from({ length: count }, (_, index) => index + 1).map((number) => {
@@ -63,7 +65,7 @@ export function AttemptsRow({
                 adjustsFontSizeToFit
                 minimumFontScale={0.75}
                 maxFontSizeMultiplier={1.2}
-                style={TABULAR}
+                style={{ ...TABULAR, ...webFit(text, 14, (width - 32) / count - 12) }}
                 className={"type-number-solve-record " + (on ? "text-on-primary" : "text-ink")}
               >
                 {text}

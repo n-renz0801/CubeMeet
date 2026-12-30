@@ -22,6 +22,7 @@ export function BadgeFace({
   active,
   turn,
   height,
+  blue = side === "front",
   children,
 }: {
   side: "front" | "back";
@@ -29,6 +30,8 @@ export function BadgeFace({
   active: boolean;
   turn: SharedValue<number>;
   height: SharedValue<number>;
+  // Blue with the logo, or white.
+  blue?: boolean;
   children: ReactNode;
 }) {
   const start = side === "front" ? 0 : -180;
@@ -49,7 +52,6 @@ export function BadgeFace({
       ],
     };
   });
-  const front = side === "front";
   return (
     <Animated.View
       pointerEvents={active ? "auto" : "none"}
@@ -64,13 +66,13 @@ export function BadgeFace({
           top: 0,
           borderRadius: 34,
           boxShadow: BADGE.shadow,
-          backgroundColor: front ? BADGE.blue : colors.card,
+          backgroundColor: blue ? BADGE.blue : colors.card,
         },
         style,
       ]}
     >
       <View style={[StyleSheet.absoluteFill, { borderRadius: 34, overflow: CLIP }]}>
-        {front ? <BlueLight /> : null}
+        {blue ? <BlueLight /> : null}
         {children}
         <View
           pointerEvents="none"
@@ -82,8 +84,8 @@ export function BadgeFace({
             width: 48,
             height: 9,
             borderRadius: 5,
-            backgroundColor: front ? BADGE.slot : BADGE.whiteSlot,
-            boxShadow: front ? BADGE.slotShadow : BADGE.whiteSlotShadow,
+            backgroundColor: blue ? BADGE.slot : BADGE.whiteSlot,
+            boxShadow: blue ? BADGE.slotShadow : BADGE.whiteSlotShadow,
           }}
         />
       </View>

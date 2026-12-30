@@ -1,3 +1,5 @@
+import { usePathname } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { BackHandler, StyleSheet } from "react-native";
 import Animated, {
@@ -5,21 +7,73 @@ import Animated, {
   ReduceMotion,
   useAnimatedStyle,
   useDerivedValue,
+  useReducedMotion,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaFrame } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { useSession } from "@/features/auth/auth-provider";
+import { boxOf } from "@/features/auth/getting-in/greeting";
 import { MorphCube } from "@/features/auth/getting-in/morph-cube";
 import { MORPH } from "@/features/auth/getting-in/morph-shapes";
 import { ease, part } from "@/features/auth/getting-in/motion";
 import { curves } from "@/theme/motion";
 
 import { ComingBehind, flown, LOGO_CELL } from "./arriving-cube";
-import { cameUp, COMING_LENGTH, comingTime, fadeComing, useComing, type Coming } from "./coming-up";
+import {
+  cameUp,
+  COMING_LENGTH,
+  comingTime,
+  fadeComing,
+  openAsIs,
+  openInto,
+  OPENING,
+  useComing,
+  useOpened,
+  type Coming,
+} from "./coming-up";
 
 // Home is slower than this: it is shown as it is.
 const LONGEST_WAIT = 8000;
+const LONGEST_OPENING = 3000;
+// The saved log-in could not be read by then: the splash goes.
+const LONGEST_SPLASH = 2500;
+// The height of the logo on the splash (imageWidth in app.json; the picture is a square it fills).
+const SPLASH_LOGO = 120;
+
+// Keeps the splash until it is known who is there. For someone who is logged in Home then comes up out
+// of its logo. A visitor, another page and reduced motion: the splash only goes.
+export function Opening() {
+  const opened = useOpened();
+  const path = usePathname();
+  const { session, isLoading } = useSession();
+  const still = useReducedMotion();
+  const { width, height } = useSafeAreaFrame();
+
+  useEffect(() => {
+    if (opened) {
+      void SplashScreen.hideAsync();
+      return;
+    }
+    const timer = setTimeout(openAsIs, LONGEST_SPLASH);
+    return () => clearTimeout(timer);
+  }, [opened]);
+
+  useEffect(() => {
+    if (opened || isLoading) return;
+    if (session === null || path !== "/" || still) {
+      openAsIs();
+      return;
+    }
+    const { size, down } = boxOf(SPLASH_LOGO);
+    openInto({ x: width / 2, y: height / 2 + down, size, light: null });
+  }, [opened, isLoading, session, path, still, width, height]);
+
+  return null;
+}
 
 // The logo that opens into a cube again, over all pages. It stays while the page under it changes.
 export function ComingUp() {
@@ -28,12 +82,12 @@ export function ComingUp() {
 }
 
 // It also keeps every tap.
-function Logo({ from, step, to }: Coming) {
+function Logo({ from, step, to, opening }: Coming) {
   const gone = useSharedValue(0);
 
   useEffect(() => {
     if (step === "waits") {
-      const timer = setTimeout(fadeComing, LONGEST_WAIT);
+      const timer = setTimeout(fadeComing, opening ? LONGEST_OPENING : LONGEST_WAIT);
       return () => clearTimeout(timer);
     }
     const end = (finished?: boolean) => {
@@ -50,10 +104,18 @@ function Logo({ from, step, to }: Coming) {
       );
       return;
     }
+    const speed = opening ? OPENING.speed : 1;
     comingTime.set(
-      withTiming(COMING_LENGTH, { duration: COMING_LENGTH * 1000, easing: Easing.linear }, end),
+      withDelay(
+        opening ? OPENING.rest * 1000 : 0,
+        withTiming(
+          COMING_LENGTH,
+          { duration: (COMING_LENGTH * 1000) / speed, easing: Easing.linear },
+          end,
+        ),
+      ),
     );
-  }, [step, gone]);
+  }, [step, gone, opening]);
 
   useEffect(() => {
     const back = BackHandler.addEventListener("hardwareBackPress", () => true);

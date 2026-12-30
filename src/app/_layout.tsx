@@ -9,13 +9,12 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
 
 import { AuthProvider } from "@/features/auth/auth-provider";
-import { ComingUp } from "@/features/home/coming-overlay";
+import { ComingUp, Opening } from "@/features/home/coming-overlay";
 import { NotificationsProvider } from "@/features/notifications/notifications-provider";
 
-// Keep the splash screen visible until the fonts are ready.
+// Keep the splash screen visible until the fonts are ready; then Opening lets it go.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -33,13 +32,7 @@ export default function RootLayout() {
     CubingIcons: require("../../assets/fonts/cubing-icons.ttf"),
   });
 
-  useEffect(() => {
-    // Also hide on error so a font problem never leaves the app stuck on the splash screen.
-    if (loaded || error) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded, error]);
-
+  // A font problem never leaves the app stuck on the splash screen.
   if (!loaded && !error) {
     return null;
   }
@@ -54,6 +47,7 @@ export default function RootLayout() {
           <Stack.Screen name="notifications" options={{ headerShown: false }} />
         </Stack>
         <ComingUp />
+        <Opening />
       </NotificationsProvider>
     </AuthProvider>
   );

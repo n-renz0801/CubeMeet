@@ -55,7 +55,7 @@ export function MeetLine({ item, onStage = false }: { item: ListedCubemeet; onSt
         </Text>
       ) : null}
       {count ? (
-        <Text numberOfLines={1} style={TABULAR} className={look}>
+        <Text numberOfLines={1} style={TABULAR} className={look + " shrink-0"}>
           {place ? ", " + count : upperFirst(count)}
         </Text>
       ) : null}

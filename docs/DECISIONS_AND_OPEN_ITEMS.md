@@ -57,7 +57,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 ## 8. Slice 3e invitations and ownership transfer (built)
 - Owner invites friends first, search for anyone. Inviting someone with a pending join request is blocked (approve it instead). Cap 100 pending invitations per community; one pending invitation per person and community; one pending transfer per community.
 - Transfer to any registered user; owner chooses `leave_after` (stay as member is preselected). Only the recipient is notified. Invitations and transfers never expire and can be withdrawn (invitations on the members page, which asks first); history rows are kept with a status. Becoming a member by any path closes the pending invitation as `accepted`; a join request alone does not.
-- Notifications: Waiting for you (answers in the row), Today, Earlier; a dot is unread; no delete per row (9.9, the PRD still names it), Clear all at the end. The PRD was not changed for the leave-or-stay choice.
+- Notifications: Waiting for you (answers in the row), Today, Earlier; a dot is unread; no delete per row, Clear all at the end. The PRD was not changed for the leave-or-stay choice.
 
 ## 9. Cubemeets (Phases 5 to 9). Current rules only; code is the source for wording, files and error codes
 

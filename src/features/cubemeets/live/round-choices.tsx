@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Stepper } from "@/components/ui/stepper";
@@ -34,6 +34,9 @@ export function FormatChoice({
   disabled?: boolean;
   onChange: (format: RoundFormat) => void;
 }) {
+  // Equal parts would cut "Average of 5" on a very small phone or in large text.
+  const { width, fontScale } = useWindowDimensions();
+  const even = width >= 350 && fontScale <= 1.15;
   return (
     <View className="gap-2">
       <Heading text="Format" />
@@ -49,8 +52,9 @@ export function FormatChoice({
                 accessibilityLabel={name}
                 disabled={disabled}
                 onPress={() => onChange(code)}
+                style={even ? { flex: 1 } : { flexGrow: 1, flexShrink: 1 }}
                 className={
-                  "min-h-[46px] flex-1 items-center justify-center rounded-chip px-1 " +
+                  "min-h-[46px] items-center justify-center rounded-chip px-1 " +
                   (on ? "bg-primary" : "bg-tint active:bg-line")
                 }
               >

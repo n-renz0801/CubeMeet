@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { TABULAR } from "@/theme/tabular";
 
@@ -19,6 +19,9 @@ export function SegmentedControl<T extends string>({
   onChange: (key: T) => void;
   disabled?: boolean;
 }) {
+  // Equal parts cut a long label on a very small phone or in large text: there the words share the room.
+  const { width, fontScale } = useWindowDimensions();
+  const even = options.length < 3 || (width >= 350 && fontScale <= 1.15);
   return (
     <View
       accessibilityRole="tablist"
@@ -35,9 +38,12 @@ export function SegmentedControl<T extends string>({
             disabled={disabled}
             onPress={() => onChange(key)}
             hitSlop={{ top: 3, bottom: 3 }}
-            style={selected && !disabled ? PICKED_SHADOW : undefined}
+            style={[
+              even ? { flex: 1 } : { flexGrow: 1, flexShrink: 1 },
+              selected && !disabled && PICKED_SHADOW,
+            ]}
             className={
-              "min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-2" +
+              "min-h-[40px] flex-row items-center justify-center gap-1.5 rounded-full px-1" +
               (selected ? (disabled ? " bg-line" : " bg-primary") : " active:bg-line")
             }
           >

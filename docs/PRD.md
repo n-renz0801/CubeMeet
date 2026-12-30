@@ -459,8 +459,8 @@ Categories include: event and round updates; qualification decisions; ownership 
 - Users can independently disable notification categories, except security notifications (later, section 21).
 
 Notification page:
-- Mark one or all as read; delete individual notifications; clear all; show unread count.
-- Retain indefinitely until manually deleted. Read notifications remain. Deleted notifications cannot be recovered.
+- Mark one or all as read; clear all (no delete per notification); show unread count.
+- Retain indefinitely until cleared. Read notifications remain. Cleared notifications cannot be recovered.
 - Deep links to relevant content.
 - Three groups: Waiting for you (with the answer buttons in the row), Today, Earlier.
 ## 14. User profiles and social features

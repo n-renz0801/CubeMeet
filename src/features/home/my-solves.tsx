@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { useSession } from "@/features/auth/auth-provider";
@@ -17,6 +17,7 @@ import {
 } from "@/features/cubemeets/round-results-api";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
+import { webFit } from "@/theme/web-fit";
 
 import type { MyRound } from "./home-api";
 
@@ -41,11 +42,15 @@ function Tile({
   text,
   state,
   mark,
+  count,
 }: {
   text: string;
   state: "in" | "next" | "later";
   mark?: RecordMark;
+  // How many stand side by side.
+  count: number;
 }) {
+  const { width } = useWindowDimensions();
   return (
     <View
       className={
@@ -61,7 +66,7 @@ function Tile({
         numberOfLines={1}
         adjustsFontSizeToFit
         maxFontSizeMultiplier={1.15}
-        style={TABULAR}
+        style={{ ...TABULAR, ...webFit(text, 17, (width - 34) / count - 10) }}
         className={
           "type-heading-group px-0.5 " +
           (state === "in"
@@ -143,6 +148,7 @@ export function MySolves({
               text={time ? attemptText(time) : String(number)}
               state={time ? "in" : data !== null && number === next ? "next" : "later"}
               mark={time ? marks?.get(number) : undefined}
+              count={numbers.length}
             />
           );
         })}
