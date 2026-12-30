@@ -91,14 +91,23 @@ export function Button({
       {loading ? (
         <Spinner size={big ? 24 : 20} color={tint} />
       ) : (
-        <View className={"flex-row items-center justify-center " + (big ? "gap-2.5" : "gap-2")}>
+        <View
+          className={
+            "flex-row items-center justify-center self-stretch " + (big ? "gap-2.5" : "gap-2")
+          }
+        >
           {icon ? <AnyIcon name={icon} size={big ? 21 : 18} color={tint} /> : null}
           <Text
             maxFontSizeMultiplier={1.4}
-            // Android measures these tight letters a hair too narrow and then drops the last word.
+            // Android measures these tight letters a hair too narrow and then drops the last word. So
+            // a label without an icon also takes the whole width of the button.
             textBreakStrategy="simple"
             style={{ color: tint, paddingHorizontal: 2 }}
-            className={"shrink text-center " + (big ? "type-button-large" : "type-button-small")}
+            className={
+              "shrink text-center " +
+              (icon ? "" : "grow ") +
+              (big ? "type-button-large" : "type-button-small")
+            }
           >
             {label}
           </Text>

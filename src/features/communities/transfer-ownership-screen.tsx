@@ -1,41 +1,63 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { router } from "expo-router";
+import { useCallback, useState } from "react";
+import { View } from "react-native";
 
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FormError } from "@/components/ui/form-error";
-import { PersonRow, type RowPerson } from "@/components/ui/person-row";
-import { RowSkeleton } from "@/components/ui/row-skeleton";
-import { Screen, goBackOr } from "@/components/ui/screen";
+import { ListRow } from "@/components/ui/list-row";
+import { Note } from "@/components/ui/note";
+import { Page } from "@/components/ui/page";
+import type { RowPerson } from "@/components/ui/person-row";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { goBackOr } from "@/components/ui/screen";
 import { SearchField } from "@/components/ui/search-field";
-import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
-import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
+import { Toolbar } from "@/components/ui/toolbar";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
+import { usePageLoad, type PageLoad } from "@/features/cubemeets/page-load";
+import { fetchFriendsOverview, type Person } from "@/features/friends/friends-list-api";
 import { PeoplePicker } from "@/features/friends/people-picker";
 
+import { fetchCommunityPeople } from "./community-people-api";
 import {
   loadPendingTransfer,
-  startOwnershipTransfer,
   withdrawOwnershipTransfer,
   type PendingTransfer,
 } from "./community-transfers-api";
-import { RadioCard } from "./radio-card";
-import { loadTransferPickerData, type TransferPickerData } from "./transfer-ownership-api";
+import { HandOverSheet } from "./hand-over-sheet";
 
-type LoadState =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "not_found" }
-  | { status: "ready"; data: TransferPickerData; pending: PendingTransfer | null };
+// Rows drawn at once; typing finds the others.
+const MOST_MEMBERS = 50;
 
-function firstNameOf(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
+type HandOver = {
+  isOwner: boolean;
+  // Everyone in it except the owner.
+  members: RowPerson[];
+  friends: Person[] | "error";
+  // The person who was asked and has not answered.
+  asked: PendingTransfer | null;
+};
+
+async function loadHandOver(communityId: string, userId: string): Promise<PageLoad<HandOver>> {
+  const [people, pending, overview] = await Promise.all([
+    fetchCommunityPeople(communityId, userId),
+    loadPendingTransfer(communityId),
+    fetchFriendsOverview(userId).catch(() => null),
+  ]);
+  if (people.kind !== "ready") return people;
+  if (!pending.ok) return { kind: "error" };
+  return {
+    kind: "ready",
+    isOwner: people.isOwner,
+    members: people.members.filter(({ id }) => id !== people.ownerId),
+    friends: overview?.friends ?? "error",
+    asked: pending.transfer,
+  };
 }
 
-// Choosing the new owner of a community, owner only. Any registered person can be chosen, a member
-// or not. The dialog also asks whether the old owner stays as a member. After the request is sent
-// the screen goes back. While a request waits for an answer, this screen shows it instead, with a way
-// to withdraw it.
+// Handing a community to someone else. Anyone with an account can be asked, members first. Until they
+// accept the page shows who was asked, and it can be taken back.
 export function TransferOwnershipScreen({
   communityId,
   userId,
@@ -43,185 +65,92 @@ export function TransferOwnershipScreen({
   communityId: string;
   userId: string;
 }) {
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const { state, outOfDate, refresh, retry } = usePageLoad(
+    useCallback(() => loadHandOver(communityId, userId), [communityId, userId]),
+  );
+  useRefreshOnReturn(refresh);
+  const pull = usePullRefresh(refresh);
   const [query, setQuery] = useState("");
-  const [leave, setLeave] = useState(false);
-  const transfer = useConfirmAction<RowPerson>(
-    (person) => startOwnershipTransfer(communityId, person.id, leave),
-    goBack,
-  );
+  const [chosen, setChosen] = useState<RowPerson | null>(null);
+  const [takingBack, setTakingBack] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const back = () => goBackOr({ pathname: "/community-manage", params: { id: communityId } });
 
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([
-      loadTransferPickerData(communityId, userId),
-      loadPendingTransfer(communityId),
-    ]).then(([result, waiting]) => {
-      if (cancelled) return;
-      if (result.status !== "ok") setState({ status: result.status });
-      else if (!waiting.ok) setState({ status: "error" });
-      else setState({ status: "ready", data: result.data, pending: waiting.transfer });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [communityId, userId, attempt]);
-
-  function goBack() {
-    goBackOr({ pathname: "/communities/[id]", params: { id: communityId } });
-  }
-
-  function retry() {
-    setState({ status: "loading" });
-    setAttempt((n) => n + 1);
-  }
-
-  let body: ReactNode;
-  if (state.status === "loading") {
-    body = <RowSkeleton label="Loading people" />;
-  } else if (state.status === "error") {
-    body = <ErrorBlock onRetry={retry} />;
-  } else if (state.status === "not_found") {
-    body = (
-      <StateBlock
-        icon="alert-circle"
-        title="Community not found"
-        line="It may have been deleted."
-      />
-    );
-  } else if (!state.data.isOwner) {
-    body = (
-      <StateBlock
-        icon="lock-closed"
-        title="Only the owner can transfer ownership"
-        line="Ask the owner of this community."
-      />
-    );
-  } else if (state.pending) {
-    body = (
-      <WaitingRequest communityId={communityId} transfer={state.pending} onWithdrawn={retry} />
-    );
-  } else {
-    body = (
-      <View className="gap-5">
-        <View className="gap-3">
-          <Text className="px-1 font-body text-base text-muted">
-            Choose the new owner. They must accept first.
-          </Text>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
-        </View>
-        <PeoplePicker
-          query={query}
-          friends={state.data.friends}
-          excludeId={userId}
-          emptyLine="Search by name to choose anyone."
-          onChoose={(person) => {
-            setLeave(false);
-            transfer.ask(person);
-          }}
-        />
-      </View>
-    );
-  }
-
-  const first = firstNameOf(transfer.target?.name ?? "");
-  const sending = transfer.dialog.phase === "working";
-
-  return (
-    <Screen
-      title="Transfer ownership"
-      onBack={goBack}
-      headerContent={
-        state.status === "ready" ? (
-          <Text numberOfLines={2} className="font-body text-base text-muted">
-            {"of " + state.data.communityName}
-          </Text>
-        ) : null
-      }
-    >
-      {body}
-      <ConfirmDialog
-        {...transfer.dialog}
-        tone="primary"
-        title={"Make " + first + " the owner?"}
-        message={"You stay the owner until " + first + " accepts."}
-        confirmLabel="Send request"
-      >
-        <View accessibilityRole="radiogroup" className="gap-2">
-          <RadioCard
-            title="Stay as a member"
-            description="You remain in the community."
-            selected={!leave}
-            disabled={sending}
-            onPress={() => setLeave(false)}
-          />
-          <RadioCard
-            title="Leave the community"
-            description={"You\u2019re removed once " + first + " accepts."}
-            selected={leave}
-            disabled={sending}
-            onPress={() => setLeave(true)}
-          />
-        </View>
-      </ConfirmDialog>
-    </Screen>
-  );
-}
-
-// The request that waits for an answer. Withdraw acts at once: the owner can send it again.
-function WaitingRequest({
-  communityId,
-  transfer,
-  onWithdrawn,
-}: {
-  communityId: string;
-  transfer: PendingTransfer;
-  onWithdrawn: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { person } = transfer;
-
-  async function withdraw() {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
+  async function takeBack() {
+    setProblem(null);
+    setTakingBack(true);
     const result = await withdrawOwnershipTransfer(communityId);
-    if (result.ok) {
-      onWithdrawn();
-      return;
-    }
-    setBusy(false);
-    setError(result.message);
+    if (result.ok) await refresh();
+    else setProblem(result.message);
+    setTakingBack(false);
   }
 
+  const mine = state.kind === "ready" && state.isOwner ? state : null;
+  const asked = mine?.asked ?? null;
+  // A deleted account has no name any more.
+  const askedName = asked?.person?.displayName ?? "Someone";
+  const term = query.trim().toLowerCase().replace(/^@/, "");
+
   return (
-    <View className="gap-3">
-      <Text className="px-1 font-body text-base text-muted">
-        You stay the owner until they accept.
-      </Text>
-      <Card>
-        <PersonRow
-          person={{
-            id: transfer.toUserId,
-            // A deleted account.
-            name: person?.displayName ?? "Someone",
-            username: person?.username ?? "",
-            avatarPath: person?.avatarPath ?? null,
-          }}
-          isFirst
-          below={<Text className="font-body-medium text-sm text-muted">Waiting for an answer</Text>}
+    <Page toolbar={<Toolbar title="Hand over" onBack={back} />} outOfDate={outOfDate} {...pull}>
+      {state.kind === "loading" ? <LoadingRows label="Loading people" /> : null}
+      {state.kind === "error" ? (
+        <ErrorBlock title={"Couldn\u2019t load people"} onRetry={retry} />
+      ) : null}
+      {state.kind === "notFound" ? (
+        <NotAvailable
+          onBack={() => router.dismissTo("/communities")}
+          backLabel="Back to Communities"
         />
-      </Card>
-      {error ? <FormError message={error} /> : null}
-      <Button
-        label="Withdraw request"
-        variant="tonal"
-        large
-        loading={busy}
-        onPress={() => void withdraw()}
-      />
-    </View>
+      ) : null}
+      {state.kind === "ready" && mine === null ? (
+        <StateBlock art="search" title="Only the owner can do this" />
+      ) : null}
+      {asked !== null ? (
+        <View className="gap-4">
+          {problem !== null ? <Note kind="problem" text={problem} /> : null}
+          <ListRow
+            title={askedName}
+            detail="No answer yet"
+            picture={<Avatar name={askedName} path={asked.person?.avatarPath ?? null} size={44} />}
+            last
+          />
+          <Button
+            label="Take it back"
+            variant="secondary"
+            large
+            loading={takingBack}
+            onPress={() => void takeBack()}
+          />
+        </View>
+      ) : null}
+      {mine !== null && asked === null ? (
+        <View className="gap-2.5">
+          <SearchField value={query} onChangeText={setQuery} placeholder="Name or username" />
+          <PeoplePicker
+            query={query}
+            friends={mine.friends}
+            first={mine.members
+              .filter(
+                ({ name, username }) =>
+                  name.toLowerCase().includes(term) || username.includes(term),
+              )
+              .slice(0, MOST_MEMBERS)}
+            excludeId={userId}
+            emptyLine="Search by name to choose anyone."
+            onChoose={setChosen}
+          />
+        </View>
+      ) : null}
+
+      {chosen !== null ? (
+        <HandOverSheet
+          communityId={communityId}
+          person={chosen}
+          onClose={() => setChosen(null)}
+          onChanged={refresh}
+        />
+      ) : null}
+    </Page>
   );
 }

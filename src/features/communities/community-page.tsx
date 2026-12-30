@@ -16,7 +16,7 @@ import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { Faces } from "@/features/cubemeets/faces";
 import { GlassPill, MeetName, PillButton, StageCube } from "@/features/cubemeets/live/live-header";
-import { firstNames } from "@/features/cubemeets/live/names";
+import { whoAsks } from "@/features/cubemeets/live/names";
 import { useCubemeetsList } from "@/features/cubemeets/use-cubemeets-list";
 import { useJoin } from "@/features/cubemeets/use-join";
 import { colors } from "@/theme/colors";
@@ -38,13 +38,6 @@ function stageLine({ transfer, invitation, description }: CommunityDetail): stri
   if (transfer) return transfer.fromName + " wants to hand it over to you.";
   if (invitation) return invitation.inviterName + " invited you.";
   return description !== null && description.length <= STAGE_TEXT ? description : null;
-}
-
-// "Aya", "Aya and Migo", "Aya and 2 more".
-function whoAsks(names: string[]): string {
-  const [one, two] = firstNames(names, names);
-  if (names.length === 1) return names[0];
-  return names.length === 2 ? one + " and " + two : one + " and " + (names.length - 1) + " more";
 }
 
 // For the owner: people wait for an answer.

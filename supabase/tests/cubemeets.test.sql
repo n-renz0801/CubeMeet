@@ -228,14 +228,14 @@ select throws_ok(
   $$select public.save_cubemeet(null, false, 0::smallint, 'Ghost', null, 'none', null, null, null, null, null, null, null, null, null, 'UTC', null)$$,
   'P0001', 'not_signed_in', 'a user without a profile cannot save');
 
--- Deleting a community deletes its Cubemeets
+-- Deleting a community deletes its unfinished Cubemeets (delete_community.test.sql has the rest)
 select set_config('request.jwt.claims',
   '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select lives_ok(
   $$select public.delete_community((select id from public.communities where name = 'Alice Club'))$$,
   'alice deletes her community');
 select is((select count(*) from public.cubemeets where name = 'In Alice Club'), 0::bigint,
-  'deleting a community deletes its Cubemeets');
+  'deleting a community deletes its unfinished Cubemeets');
 
 select * from finish();
 rollback;

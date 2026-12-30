@@ -7,9 +7,9 @@ const NOT_FOUND_MESSAGE = "This community no longer exists.";
 export const TRANSFER_RESPOND_FAILED_MESSAGE =
   "Couldn\u2019t answer the request. Check your connection and try again.";
 export const TRANSFER_START_FAILED_MESSAGE =
-  "Couldn\u2019t send the request. Check your connection and try again.";
+  "Couldn\u2019t ask them. Check your connection and try again.";
 export const TRANSFER_WITHDRAW_FAILED_MESSAGE =
-  "Couldn\u2019t withdraw the request. Check your connection and try again.";
+  "Couldn\u2019t take it back. Check your connection and try again.";
 
 // These codes mean the request is not open any more (the owner withdrew it, or the community
 // changed since it was sent). They count as success: the page reloads and shows the real state,
@@ -64,7 +64,7 @@ export async function startOwnershipTransfer(
     if (text.includes("not_signed_in")) return { ok: false, message: SESSION_MESSAGE };
     if (text.includes("community_not_found")) return { ok: false, message: NOT_FOUND_MESSAGE };
     if (text.includes("not_owner")) {
-      return { ok: false, message: "Only the owner can transfer ownership." };
+      return { ok: false, message: "Only the owner can hand it over." };
     }
     if (text.includes("cannot_transfer_to_self")) {
       return { ok: false, message: "You are already the owner." };
@@ -75,7 +75,7 @@ export async function startOwnershipTransfer(
     if (text.includes("transfer_pending")) {
       return {
         ok: false,
-        message: "A request is already waiting for an answer. Withdraw it first.",
+        message: "Someone was asked already. Take that back first.",
       };
     }
     return { ok: false, message: TRANSFER_START_FAILED_MESSAGE };
@@ -98,7 +98,7 @@ export async function withdrawOwnershipTransfer(communityId: string): Promise<Me
     if (text.includes("not_signed_in")) return { ok: false, message: SESSION_MESSAGE };
     if (text.includes("community_not_found")) return { ok: false, message: NOT_FOUND_MESSAGE };
     if (text.includes("not_owner")) {
-      return { ok: false, message: "Only the owner can withdraw this request." };
+      return { ok: false, message: "Only the owner can take this back." };
     }
     return { ok: false, message: TRANSFER_WITHDRAW_FAILED_MESSAGE };
   } catch {

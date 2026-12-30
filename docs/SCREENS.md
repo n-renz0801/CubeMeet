@@ -233,7 +233,7 @@ Three steps: Details, Events, Review. Code: `create-cubemeet-form` (holds the st
 | 7.10 | The page, owner | "3 people want to join", gear and pencil | same |
 | 7.11, 7.12 | Members, invite | Members see the list without the buttons. The owner also sees who is invited, to take it back | `community-members-screen`, `invite-people-sheet`, `community-people-api` |
 | 7.13, 7.15 | New, edit | | `community-form`, `community-edit` |
-| 7.14, 7.16 to 7.18 | Manage | Who can join, hand over (stay or leave), delete (new words for 7.18: "Rules the pictures do not show") | `community-manage-screen` (plain list until R9c), `community-edit`, `transfer-ownership-screen` |
+| 7.14, 7.16 to 7.18 | Manage | Who can join, hand over (stay or leave), delete (new words for 7.18: "Rules the pictures do not show") | `community-manage-screen`, `who-can-join-sheet`, `transfer-ownership-screen`, `hand-over-sheet` |
 
 ## 8 Profile and friends
 One layout for you and for others. The stage has photo, name, username and bio, the Friends button and the switch Records, Results, Cubemeets. It shrinks when you scroll.
@@ -305,7 +305,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D11 | Results of a person with the place in each round | 8.2 | new read function next to `list_concluded_results` |
 | D12 (built) | Search also finds the place | 3.6 | `list_cubemeets` |
 | D13 (built) | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |
-| D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (today it deletes them) |
+| D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (built, local) |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 

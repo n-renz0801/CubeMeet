@@ -1,11 +1,11 @@
 import { router, type Href } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
@@ -14,6 +14,7 @@ import { goBackOr } from "@/components/ui/screen";
 import { Stage } from "@/components/ui/stage";
 import { ErrorBlock, NotAvailable } from "@/components/ui/state-block";
 import { Switch } from "@/components/ui/switch";
+import { Tile, TileRow, type TileAction } from "@/components/ui/tile";
 import { Title } from "@/components/ui/title";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
@@ -31,35 +32,6 @@ import type { Registration } from "./registration-api";
 import { updateRegistrationSettings } from "./registration-settings-api";
 import { cubemeetName, useCubemeetPage, type CubemeetPage } from "./use-cubemeet-page";
 import { dayOf } from "./when-text";
-
-// A quiet tile that opens something. What lies on it stays outside the button, so a switch on it works
-// by itself.
-function Tile({
-  label,
-  className,
-  onPress,
-  children,
-}: {
-  // Spoken: everything the tile says.
-  label: string;
-  className: string;
-  onPress?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <View className={"overflow-hidden rounded-card bg-tint " + className}>
-      {onPress ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          onPress={onPress}
-          className="absolute bottom-0 left-0 right-0 top-0 active:bg-line"
-        />
-      ) : null}
-      {children}
-    </View>
-  );
-}
 
 function PeopleTile({ page, onPress }: { page: CubemeetPage; onPress: () => void }) {
   const count = page.registration?.participantCount ?? 0;
@@ -218,39 +190,6 @@ function ScramblesTile({ page }: { page: CubemeetPage }) {
   );
 }
 
-type Action = {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  right?: ReactNode;
-  danger?: boolean;
-};
-
-function ActionRow({
-  icon,
-  label,
-  onPress,
-  right,
-  danger = false,
-  last,
-}: Action & { last: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="min-h-[60px] flex-row items-center gap-3.5 pl-4 pr-3.5 active:bg-line"
-    >
-      <Icon name={icon} size={26} color={danger ? colors.error : colors.primary} />
-      <Text className={"type-body-name flex-1 " + (danger ? "text-error" : "text-ink")}>
-        {label}
-      </Text>
-      {right}
-      {danger ? null : <Icon name="next" size={17} color={colors.primary} />}
-      {last ? null : <View className="absolute bottom-0 left-14 right-3.5 h-px bg-line" />}
-    </Pressable>
-  );
-}
-
 // Everything about the whole Cubemeet that organizers can change, behind the gear. A finished one can
 // only be deleted, by its creator.
 export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
@@ -293,7 +232,7 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
   const live = cubemeet.status === "ongoing";
   const name = cubemeetName(cubemeet);
 
-  const actions: Action[] = [];
+  const actions: TileAction[] = [];
   if (runs) {
     actions.push({
       icon: "profile",
@@ -381,7 +320,7 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
         ) : null}
         <View className="overflow-hidden rounded-card bg-tint">
           {actions.map((action, index) => (
-            <ActionRow key={action.label} {...action} last={index === actions.length - 1} />
+            <TileRow key={action.label} {...action} last={index === actions.length - 1} />
           ))}
         </View>
       </View>

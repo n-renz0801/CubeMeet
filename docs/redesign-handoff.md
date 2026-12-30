@@ -53,6 +53,7 @@ New:
 Restyled:
 - `Button`: `primary` is 56 high (`small` makes it 44), others 44 (`large` makes them 56). `danger` is pale red and leads to a question; `danger-main` is the red answer in it; `stage` is white, for cobalt.
 - `ConfirmDialog`: Cancel left, action right, one word each where it can be. Long labels stack by themselves. No icon.
+- `Tile` and `TileRow` (`tile.tsx`): the pale tiles and the list of actions on both Manage pages.
 - `StateBlock`: `art` is `first` (nothing yet), `out` (did not load) or `search` (not found, not available), plus one `action`. `icon` is only for old screens.
 - `SectionHeading`: `onPress` adds the arrow, `detail` a line. `icon` is only for old screens.
 - `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check; `on="stage"`), `SettingsGroup`.
@@ -63,7 +64,7 @@ The cube is one picture, `assets/images/cube.png`, exported from Figma with the 
 
 Built with the first screen that needs them: dropdown, big choices, status badge, square community picture, loading shape of a result.
 
-Android cut the last word of a button label ("Add an event" became "Add an"). `Button` prevents it with `textBreakStrategy="simple"` and 2 px of side padding; do the same for other short labels in Red Hat Display.
+Android cut the last word of a button label ("Add an event" became "Add an"). `Button` prevents it with `textBreakStrategy="simple"`, and a label without an icon takes the full width of the button ("Take it back" was still cut before that). Do the same for other short labels in Red Hat Display.
 
 ## Testing without touching real data
 `.env` points at the hosted database. For tests, override it for that one command:
