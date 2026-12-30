@@ -51,7 +51,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 
 ## 7. Friends and notifications (Phase 4, built)
 - Friend requests: re-send allowed any time after a rejection; only cap is 100 pending outgoing (`too_many_pending`). Declining DELETES the friendship row. Notifications are created inside the functions (no triggers). RPCs `send_friend_request`, `respond_to_friend_request`, `cancel_friend_request`, `remove_friend`, `search_users`. Error codes include `incoming_request_exists` (app shows Accept).
-- Anti-spam gap (revisit before release): send, reject, send again notifies each time; same for invitations.
+- Asking again right after a decline is allowed and notifies each time, also for invitations (owner, 30 Dec 2026: fine as it is).
 - Hosted API max rows is believed to be 1000; Friends screen relies on it. Test data in pgTAP uses unique tokens (`bobzq_t`) because the local DB holds real test profiles.
 
 ## 8. Slice 3e invitations and ownership transfer (built)
@@ -126,7 +126,7 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 ## 10. Open items (do not invent answers)
 1. Post-conclusion result correction policy: not built for now (9.9); propose a narrow process before building one
 2. Detailed statistics: not built (approved set only, 9.9)
-3. Before release: show the cubing.js licence notice (MPL-2.0, text in `cubing/NOTICE.md`) somewhere in the app
+3. Done: licence notices are on `/legal/licenses` (Settings); update `licenses-content.ts` when a package, font or cubing.js changes
 4. WCA verification: calculation and inspection rules checked against the April 2026 regulations; Head to Head and the 4-pad StackMat rule (from 2 Jan 2027) are not handled
 5. Event-specific scramble support
 7. Permission edge cases (creator, organizer, participant, non-participant)
@@ -140,5 +140,5 @@ Discussion boards; participant chat; activity feeds with posts, likes or comment
 
 ## 12. Before the app is shared
 - Delete the last hosted test accounts (`testcuber0801`, `renz0801`; the four empty ones went on 30 Dec 2026): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
-- Resolve open items 13 and 15, the anti-spam gap, deferred security emails.
+- Resolve open items 13 and 15, deferred security emails.
 - Free hosted Supabase pauses after about a week idle; emulator "Bluetooth keeps stopping" is not the app; 6 npm audit warnings come from the template.

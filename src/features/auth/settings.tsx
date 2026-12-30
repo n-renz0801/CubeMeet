@@ -108,7 +108,18 @@ export function SettingsScreen({ userId }: { userId: string }) {
             onPress={() => router.push("/legal/terms")}
             last={false}
           />
-          <TileRow icon="lock" label="Privacy" onPress={() => router.push("/legal/privacy")} last />
+          <TileRow
+            icon="lock"
+            label="Privacy"
+            onPress={() => router.push("/legal/privacy")}
+            last={false}
+          />
+          <TileRow
+            icon="info"
+            label="Licenses"
+            onPress={() => router.push("/legal/licenses")}
+            last
+          />
         </View>
         <View className="overflow-hidden rounded-card bg-tint">
           <TileRow

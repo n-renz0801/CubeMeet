@@ -258,7 +258,7 @@ No longer shown: the totals (Cubemeets, events, rounds, solves) and the date som
 | 9.1 | Settings | You and the other accounts on this phone (tap to switch), "Add account", feedback, terms, log out, delete | `auth/settings`, `other-accounts` |
 | 9.2 | (removed) | Sign out other devices: gone since 30 Dec 2026 | |
 | 9.3, 9.4 | Feedback | Kind, title, what happened, screenshots. The extra details field is gone | `feedback-form`, `feedback-sent` |
-| 9.5 | Terms | Privacy looks the same | `legal-screen` |
+| 9.5 | Terms | Privacy and Licenses (not in Figma) look the same | `legal-screen` |
 | 9.6 to 9.8 | Delete account | What goes, what stays, password, last question, or what to finish first | `delete-account` |
 | 9.9 to 9.11 | Notifications | Grouped: Waiting for you, Today, Earlier. A new one stands on pale blue with a dot, a seen one is white with a quiet title. The tick marks all as read; Clear all is at the end | `notifications-screen`, `notification-text` (every wording) |
 | 9.12 to 9.14 | Loading, no connection, not available | The same three on every page | `row-skeleton`, `state-block` |

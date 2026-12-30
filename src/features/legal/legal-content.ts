@@ -7,6 +7,7 @@ export type LegalSection = {
   heading: string;
   paragraphs?: string[];
   bullets?: string[];
+  links?: { label: string; url: string }[];
 };
 
 export type LegalContent = {
