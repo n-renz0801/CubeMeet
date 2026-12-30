@@ -10,7 +10,7 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 2. `docs/DECISIONS_AND_OPEN_ITEMS.md` section 12 (before the app is shared)
 
 ## State
-- R12 is done on the web and the Android emulator: every page at 320 and 360 wide, the main pages at 1.3x and 2x text, reduced motion, names on buttons and fields. Open: iOS, a real phone, a real screen reader.
+- R12 is done on the web and the Android emulator: every page at 320 and 360 wide, the main pages at 1.3x and 2x text, reduced motion, names on buttons and fields. Renz tested it on a real phone in Expo Go. Open: iOS, a real screen reader.
 - Logging in now returns to the page it was asked from, also when opened by a link (`getting-in.tsx`).
 - After R12, on Renz's yes: the 1.7 s entrance of Home when the app opens, the badge turning to the name after a log-in, only Clear all in the PRD, `@expo/vector-icons` removed. Seen on web and emulator.
 - Branch `redesign/arena`: on GitHub up to R12 with the two motions (`82acd23`); `main` is at `cc954fa`.
@@ -21,9 +21,9 @@ Run `git status; git log --oneline -5`. If the branch is ahead of GitHub, ask Re
 
 ## Next, each with its own yes, in this order
 1. Push the commit "After R12" to GitHub, if that is not done (cube fixes, no adding to a later round before it starts, Settings, unread notifications, round pictures on Home).
-2. Renz tries the app on a real phone (Expo Go), then iOS if there is a device.
+2. iOS, if there is a device and Renz's phone was not one.
 3. Delete the hosted test accounts (permanent; section 12 names them).
-4. Terms and Privacy texts.
+4. Terms and Privacy texts: done, approved 30 Dec 2026.
 5. Merge `redesign/arena` into `main`.
 
 ## Working notes

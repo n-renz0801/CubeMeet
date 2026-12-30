@@ -1,18 +1,15 @@
 import { Text, View } from "react-native";
 
 import { goBackOr } from "@/components/ui/go-back";
-import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { Toolbar } from "@/components/ui/toolbar";
-import { LEGAL_DRAFT_NOTICE, type LegalContent } from "@/features/legal/legal-content";
+import type { LegalContent } from "@/features/legal/legal-content";
 
 // The Terms and the Privacy Policy read the same way.
 export function LegalScreen({ content }: { content: LegalContent }) {
   return (
     <Page toolbar={<Toolbar title={content.title} onBack={() => goBackOr("/")} />}>
       <View className="gap-7">
-        {/* Until the texts are reviewed (open item 13). */}
-        <Note text={LEGAL_DRAFT_NOTICE} />
         {content.sections.map((section) => (
           <View key={section.heading} className="gap-2.5">
             <Text accessibilityRole="header" className="type-heading-section text-ink">

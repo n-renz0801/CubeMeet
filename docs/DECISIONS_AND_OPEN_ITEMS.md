@@ -29,7 +29,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 - Session storage: AES-256 (aes-js 3.1.2, CTR) in AsyncStorage with the key in `expo-secure-store`; `src/lib/auth-storage.native.ts` (native) and `auth-storage.ts` (web). An undecryptable session is deleted. Review any change to this code carefully.
 - Log out is in Settings (this device scope). No "Sign out other devices" (owner, 30 Dec 2026): a password reset signs the others out (Auth does it itself); one may work until its access token expires.
 - Deferred by owner (handoff 15): the `password_changed` email is NOT enabled. Conflicts with PRD section 15: revisit before release.
-- Legal screens `/legal/terms` and `/legal/privacy` are plain-language DRAFTS (not legal advice), one shared `LEGAL_VERSION` (currently `2026-12-08-draft`) accepted at sign-up. Before release: owner review, check against built features, describe "Deleted User" retention and public profile pictures, decide how existing accounts accept a new version (open item 13).
+- Legal screens `/legal/terms` and `/legal/privacy` are approved by the owner (30 Dec 2026; no lawyer has read them), one shared `LEGAL_VERSION` (currently `2026-12-30`) accepted at sign-up, checked against the built app on 30 Dec 2026. The app cannot ask for a new acceptance; the texts promise to tell people in the app or by email. Update them with every feature that keeps or shows new data.
 - `profiles`: id = Auth user id, no foreign key to the auth users table (the row outlives the Auth user), nullable lowercase username, display name, bio up to 300, `avatar_path`, `created_at`, `deleted_at`, accepted terms version and time. Visible only to signed-in users and only when `deleted_at is null`; created by a privileged function at sign-up.
 
 ## 4. Profile pictures (built, verified Android and web)
@@ -139,7 +139,6 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 Discussion boards; participant chat; activity feeds with posts, likes or comments (the small "Lately" list on Home is in); push notifications; Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
-- Add feedback and screenshots to the Privacy Policy.
-- Delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, `jkgdfjkasdjfk`, `unconf_test`): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
-- Resolve open items 13 and 15, legal texts, the anti-spam gap, deferred security emails.
+- Delete ALL hosted test accounts (`testcuber0801`, `signup_check_1`, `renz0801`, `unconf_test`; ask first about `djfhsjkfhs`, `unconf_test1`): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
+- Resolve open items 13 and 15, the anti-spam gap, deferred security emails.
 - Free hosted Supabase pauses after about a week idle; emulator "Bluetooth keeps stopping" is not the app; 6 npm audit warnings come from the template.

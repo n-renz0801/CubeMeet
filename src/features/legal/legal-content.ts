@@ -1,11 +1,7 @@
 // The one version of the Terms and the Privacy Policy that a person accepts at sign-up with a
 // single checkbox. The sign-up call stores it on the profile as `terms_version`. Change it
-// whenever EITHER text changes in a way that needs a new acceptance. The "-draft" ending is
-// dropped when the texts have been reviewed and are published (open item 13).
-export const LEGAL_VERSION = "2026-12-08-draft";
-
-export const LEGAL_DRAFT_NOTICE =
-  "Draft of 8 December 2026, not legal advice. A lawyer has not reviewed it, and it may change before CubeMeet opens to the public.";
+// whenever EITHER text changes in a way that needs a new acceptance.
+export const LEGAL_VERSION = "2026-12-30";
 
 export type LegalSection = {
   heading: string;
@@ -18,10 +14,8 @@ export type LegalContent = {
   sections: LegalSection[];
 };
 
-const CONTACT_SECTION: LegalSection = {
-  heading: "Contact",
-  paragraphs: ["Contact details will be added here before CubeMeet opens to the public."],
-};
+// The app's own mailbox, the one its account emails come from.
+const CONTACT_EMAIL = "cubemeet.app.official@gmail.com";
 
 export const TERMS: LegalContent = {
   title: "Terms",
@@ -29,8 +23,9 @@ export const TERMS: LegalContent = {
     {
       heading: "About CubeMeet",
       paragraphs: [
-        "CubeMeet helps people organize and run cubing competitions and meetups. Some features are still being built, and features can change.",
-        "By creating an account you agree to these Terms and to the Privacy Policy.",
+        "CubeMeet helps people organize and join cubing competitions and meetups. Features can change.",
+        "By creating an account you agree to these Terms and to the Privacy Policy. If you are too young to agree to them yourself where you live, ask a parent or guardian to read them and agree for you.",
+        "CubeMeet is not part of the World Cube Association. Results in CubeMeet are not official WCA results.",
       ],
     },
     {
@@ -38,13 +33,7 @@ export const TERMS: LegalContent = {
       bullets: [
         "Give a real email address that you can read. We use it to verify your account and to help you get back in.",
         "Keep your password to yourself. You are responsible for what happens under your account.",
-        "Your username is permanent. It can use 3 to 20 letters, numbers or underscores, and it must not be taken by someone else.",
-      ],
-    },
-    {
-      heading: "Your profile",
-      paragraphs: [
-        "Your display name, username, bio and profile picture can be seen by other people who are logged in. Do not put in anything that is illegal, hateful, or that pretends to be someone else.",
+        "Your username can\u2019t be changed later. It has 3 to 20 letters, numbers or underscores.",
       ],
     },
     {
@@ -52,26 +41,42 @@ export const TERMS: LegalContent = {
       paragraphs: ["When you use CubeMeet, do not:"],
       bullets: [
         "cheat, or enter results that are not true",
-        "harass or threaten other people",
+        "harass or threaten other people, or pretend to be someone else",
+        "post anything illegal or hateful, or someone\u2019s private details without their permission",
         "attack the service, scrape it, or get around its limits",
+      ],
+    },
+    {
+      heading: "Organizing a Cubemeet",
+      paragraphs: [
+        "The people who create and run a Cubemeet are responsible for it: the place, the safety, the permissions it needs and the results. CubeMeet gives them the tools. It does not run or check their events.",
+        "Think about what you put in the description and the address. Anyone can see them, also without an account.",
+      ],
+    },
+    {
+      heading: "Going to a Cubemeet",
+      paragraphs: [
+        "You decide whether to go and whom to meet. Take care, as you would with any event you find online. If you are young, tell a parent or guardian where you are going.",
       ],
     },
     {
       heading: "What you post",
       paragraphs: [
         "You keep ownership of what you post. You give CubeMeet permission to store it and show it to other people as needed to run the service.",
+        "We can remove anything that breaks these Terms. If you see something that does, write to us.",
       ],
     },
     {
       heading: "Competition records",
       paragraphs: [
-        "Results are part of the record of a competition. If you delete your account, results can stay in that record under the name \u201cDeleted User\u201d, without your username, bio or picture.",
+        "Results are part of the record of a competition. If you delete your account, your results in finished Cubemeets stay under the name \u201cDeleted User\u201d, without your username, bio or picture.",
       ],
     },
     {
       heading: "Ending your account",
       paragraphs: [
-        "You can delete your account. We can suspend or remove an account that breaks these Terms.",
+        "You can delete your account in Settings. If you own a community, or created a Cubemeet that has not finished, hand it over or delete it first. Deleting an account can\u2019t be undone.",
+        "We can suspend or remove an account that breaks these Terms.",
       ],
     },
     {
@@ -83,10 +88,13 @@ export const TERMS: LegalContent = {
     {
       heading: "Changes to these Terms",
       paragraphs: [
-        "We may change these Terms. When a change matters, we will ask you to accept the new version.",
+        "We may change these Terms. When a change matters, we will tell you in the app or by email before it applies.",
       ],
     },
-    CONTACT_SECTION,
+    {
+      heading: "Contact",
+      paragraphs: [`Write to ${CONTACT_EMAIL}.`],
+    },
   ],
 };
 
@@ -102,63 +110,103 @@ export const PRIVACY: LegalContent = {
     {
       heading: "What we keep",
       bullets: [
-        "Your email address, username and display name.",
-        "Your password, in a protected form that we cannot read.",
-        "An optional bio and profile picture, if you add them.",
-        "The version of the Terms and Privacy Policy you accepted, and when.",
-        "Your IP address, which is used to limit repeated log-in attempts and can appear in the security logs of our service providers.",
-        "A sign-in session on your device, so you stay logged in. On Android and iOS it is stored encrypted.",
+        "Your account: email address, username, display name, and your password in a protected form that we cannot read.",
+        "Your profile: a bio and a picture, if you add them.",
+        "What you take part in: the Cubemeets you create, organize or join, your events, and your times and results.",
+        "Your people: friends, friend requests, communities, invitations and notifications.",
+        "Feedback you send us: your message and any screenshots you attach.",
+        "The version of these texts you accepted, and when.",
+        "Your IP address, which is used to limit repeated log-in attempts and can appear in the security logs of the services we use.",
       ],
     },
     {
-      heading: "What we do not ask for",
-      paragraphs: ["We do not ask for your age or your date of birth."],
+      heading: "On your device",
+      paragraphs: [
+        "The app keeps you logged in on your device. On Android and iOS it also remembers the accounts you use there, so you can switch between them. Both are stored encrypted. Your password is not saved.",
+        "In a web browser, the log-in is kept in the browser\u2019s own storage. Log out when you use a shared computer.",
+        "When you pick a picture or a screenshot, the app uses only the ones you choose.",
+      ],
+    },
+    {
+      heading: "What we do not collect",
+      paragraphs: [
+        "We do not ask for your age or date of birth, and the app does not read your location. There are no ads and no advertising or analytics trackers. We do not sell your information.",
+      ],
     },
     {
       heading: "How we use it",
       bullets: [
         "To create and protect your account.",
         "To send you emails about your account, such as a verification code, a password reset code or a username reminder.",
-        "To run competitions and show results.",
+        "To run Cubemeets and communities, and to show results and records.",
+        "To answer feedback and fix problems.",
         "To keep the service safe and stop misuse.",
       ],
     },
     {
       heading: "Who can see it",
+      paragraphs: ["Anyone, also without an account:"],
+      bullets: [
+        "A published Cubemeet: its name, description, place, dates and events. The names of the people in it are not shown.",
+        "A profile picture, for a person who has its exact web address. The addresses are long and random and we do not list them, but someone who can see your profile could copy one and share it.",
+      ],
+    },
+    {
+      heading: "Who can see it when logged in",
+      paragraphs: ["Anyone with an account can see:"],
+      bullets: [
+        "your username, display name, bio and picture",
+        "your friends, your communities, and your requests to join a community",
+        "the Cubemeets you create, organize or join, with your times, results and records",
+        "the meeting link and the instructions of a published Cubemeet",
+      ],
+    },
+    {
+      heading: "What stays private",
       paragraphs: [
-        "Your display name, username, bio and profile picture can be seen by other people who are logged in. People who are not logged in cannot see profiles.",
-        "Profile pictures are stored in a public location. Anyone who has the exact web address of a picture can open it, even without logging in. The addresses are long and random, and CubeMeet does not list them, but a person who can see your profile could copy the address and share it.",
-        "Your email address and password are never shown to other users.",
-        "Results from competitions you take part in are visible as part of those competitions.",
+        "Your email address, notifications, feedback and unpublished Cubemeets are not shown to other users. A friend request is seen only by the two of you. An invitation is seen by you and the owner of the community.",
       ],
     },
     {
       heading: "Services we use",
       paragraphs: [
-        "We use Supabase to store data and to run log-in and file storage, and an email delivery provider to send our emails. They handle your information only to provide these services to us. We do not sell your information and we do not show ads.",
+        "Supabase stores the data and files and runs the log-in. The data is kept in Singapore. Google\u2019s Gmail delivers our emails. They handle your information to provide these services to us.",
+        "We may also share information when the law requires it.",
       ],
     },
     {
       heading: "How long we keep it",
       paragraphs: [
-        "We keep your account information while your account exists. When you delete your account, your profile is anonymized, your profile picture is deleted, your username becomes free for others, and your sign-in details are removed. Competition results can stay under the name \u201cDeleted User\u201d.",
-        "Your profile picture is kept until you replace it, remove it, or delete your account. When that happens the file is deleted, but a copy can stay available at its old address for a short time because of caching, and it can stay on devices that already showed it.",
+        "We keep your information while your account exists. A picture you replace or remove is deleted, but a copy can stay at its old address for a short time, or on devices that already showed it.",
+        "When you delete your account, these are deleted: your email address and log-in, username, display name, bio, picture, friends, notifications, community memberships, unpublished Cubemeets, your part in Cubemeets that have not finished, and the screenshots you sent.",
+        "These stay, under the name \u201cDeleted User\u201d: your part in finished Cubemeets, with your times and results, what you wrote in them, and the text of your feedback.",
+        "If someone asks for a username reminder or signs up again with your email address, we keep a scrambled code made from that address, to limit how many emails we send. It can stay after your account is deleted.",
       ],
     },
     {
       heading: "Your choices",
       bullets: [
-        "You can change your display name, bio and profile picture in the app.",
-        "You can log out of this device at any time.",
-        "You can delete your account.",
+        "Change your display name, bio and picture in the app.",
+        "Log out, or remove a saved account from your phone.",
+        "Delete your account in Settings.",
+        "Write to us to ask what we keep about you, to get a copy, or to have something corrected or removed.",
+      ],
+    },
+    {
+      heading: "Children",
+      paragraphs: [
+        "Many cubers are young. If you are too young to agree to this yourself where you live, ask a parent or guardian first. A parent or guardian can write to us to see or delete a child\u2019s information.",
       ],
     },
     {
       heading: "Changes to this policy",
       paragraphs: [
-        "We may change this policy. When a change matters, we will ask you to accept the new version.",
+        "We may change this policy. When a change matters, we will tell you in the app or by email before it applies.",
       ],
     },
-    CONTACT_SECTION,
+    {
+      heading: "Contact",
+      paragraphs: [`Write to ${CONTACT_EMAIL}.`],
+    },
   ],
 };

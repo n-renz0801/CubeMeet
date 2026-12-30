@@ -18,10 +18,11 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications), R12 (checks, except iOS and a real phone). Both late motions (Home when the app opens, the badge after a log-in) are built. Every screen is rebuilt; the old parts, sizes and colors are deleted.
+- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications), R12 (checks, except iOS). Both late motions (Home when the app opens, the badge after a log-in) are built. Every screen is rebuilt; the old parts, sizes and colors are deleted.
 - DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), all on local and, since 30 Dec 2026, on hosted.
-- Git: branch `redesign/arena` (on GitHub up to R11), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: a real phone, going live: see `handoff-105.md`.
+- Git: branch `redesign/arena` (on GitHub up to R12 and the fixes after it), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
+- Renz tested the app on their phone in Expo Go (30 Dec 2026).
+- NEXT: going live: see `handoff-105.md`.
 
 ## Not verified (one list; do not repeat per session)
 - R12: seen on the web (every page and sheet at 320 and 360 wide, reduced motion, names on buttons and fields) and the Android emulator (360 wide; the main pages at 1.3x and 2x text, their button names, reduced motion on Home and getting in). Not tried: TalkBack or VoiceOver themselves.
@@ -45,14 +46,14 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Account deletion: switching to another saved account afterwards.
 - Feedback: failed send, upload retry, daily limit.
 - Scrambles: iOS (the bundled cubing.js there); web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
-- iOS (everything, also swipe back and its keyboard), a real phone, how the timer vibrations feel, a second device for live updates, screen readers.
+- iOS (everything, also swipe back and its keyboard), how the timer vibrations feel, a second device for live updates, screen readers.
 - Edge cases: 100+ friends, more than 20 Cubemeets (Load more), a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
 
 ## Known issues
 - `supabase_vector` restarts on Windows (harmless).
 - The free hosted Supabase project PAUSES after about a week idle: the app shows "Can't reach Cubemeet" at log-in; restore it in the dashboard.
 - iOS 26+ draws the tab bar background itself.
-- Hosted test accounts and legal drafts: see "Before the app is shared" in the decisions file.
+- Hosted test accounts: see "Before the app is shared" in the decisions file.
 
 ## Not started
 Everything in PRD section 21 (Future updates), including exports, Help, accessibility and iOS and web testing.
