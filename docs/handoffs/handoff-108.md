@@ -11,11 +11,11 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 3. The approved plan, with files and functions per step: `C:\Users\Renz\.claude\plans\here-are-some-more-zany-rossum-of-527d3170-d1b0-403a-9477-0a420cc2f876.md`
 
 ## State
-- LOCAL database only: `20261231100000_attempts_in_order.sql` (D15) and `20261231110000_cubemeet_kind.sql` (D16). The app now READS `kind`: with the hosted database as it is, a Cubemeet's page and profiles do not load. Put both on hosted (dry run first, with Renz's yes) before using this app version there. The old app keeps working with the new database.
+- D15 (`20261231100000`) and D16 (`20261231110000`) are on local and hosted since 30 Dec 2026.
 - `src/features/cubemeets/kind.tsx` has both kinds and `MeetLabels`, the only part that draws labels: add the lock there (also `LabelsAndEvents`, the last line of rows). `kind-tiles.tsx` is the choice.
 - After the start the tiles are gone from Edit; Details still says the kind.
 - Seen on the web at 320, 360 and 390 wide, not on Android.
-- Branch `redesign/arena`. Check with git whether R14 and R15 are committed and pushed.
+- Branch `redesign/arena`: R14 and R15 are committed and pushed, not merged into `main`.
 
 ## FIRST
 Run `git status; git log --oneline -5`. Then start R16; ask before its migration.
