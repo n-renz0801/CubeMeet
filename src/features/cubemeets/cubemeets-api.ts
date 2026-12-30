@@ -3,6 +3,7 @@ import type { Database } from "@/types/database.types";
 
 import type { DatesValue, Hm, Ymd } from "./dates-model";
 import type { EventPlan } from "./event-plan";
+import { toKind, type CubemeetKind } from "./kind";
 import type { LocationType, LocationValue } from "./location-sheet";
 
 // Database access for Cubemeets and drafts (Phase 5 slice 1). The rules are in
@@ -24,6 +25,8 @@ const DRAFT_GONE_MESSAGE = "This draft no longer exists.";
 const CUBEMEET_GONE_MESSAGE = "This Cubemeet can no longer be edited. Go back and check it.";
 const DATES_ORDER_MESSAGE = "The end must be after the start. Check the dates.";
 const LINK_MESSAGE = "Check the meeting link. It must start with https://.";
+const KIND_LOCKED_MESSAGE =
+  "It has started, so it can\u2019t change between Competitive and Casual.";
 const INVALID_MESSAGE = "Check the details and try again.";
 export const SAVE_FAILED_MESSAGE = "Couldn\u2019t save. Check your connection and try again.";
 export const DELETE_FAILED_MESSAGE =
@@ -74,6 +77,7 @@ export type SaveInput = {
   // The step of the create flow (0 to 3), kept so a draft resumes where it was left.
   step: number;
   name: string;
+  kind: CubemeetKind;
   description: string;
   location: LocationValue;
   dates: DatesValue;
@@ -99,6 +103,7 @@ function mapSaveError(error: { message?: string | null }): SaveCubemeetResult {
   if (text.includes("draft_not_found")) return failure(DRAFT_GONE_MESSAGE);
   if (text.includes("cubemeet_not_found")) return failure(CUBEMEET_GONE_MESSAGE);
   if (text.includes("not_signed_in")) return failure(SESSION_MESSAGE);
+  if (text.includes("kind_locked")) return failure(KIND_LOCKED_MESSAGE);
   if (text.includes("cubemeets_dates_order")) return failure(DATES_ORDER_MESSAGE);
   if (text.includes("cubemeets_link_valid")) return failure(LINK_MESSAGE);
   if (text.includes("cubemeets_") || text.includes("invalid_time_zone")) {
@@ -128,6 +133,7 @@ export async function saveCubemeet(input: SaveInput): Promise<SaveCubemeetResult
     p_end_time: dates.endTime ? hmText(dates.endTime) : null,
     p_time_zone: dates.tzId,
     p_community_id: input.communityId,
+    p_kind: input.kind,
     p_events: input.events.map((event) => ({
       code: event.code,
       formats: event.rounds.map((round) => round.format),
@@ -178,6 +184,7 @@ export async function updateCubemeet(input: UpdateInput): Promise<SaveCubemeetRe
     p_end_time: dates.endTime ? hmText(dates.endTime) : null,
     p_time_zone: dates.tzId,
     p_community_id: input.communityId,
+    p_kind: input.kind,
   };
 
   try {
@@ -285,6 +292,7 @@ export type CubemeetRecord = {
   id: string;
   creatorId: string;
   status: CubemeetStatus;
+  kind: CubemeetKind;
   name: string;
   description: string;
   location: LocationValue;
@@ -306,7 +314,7 @@ export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
     const { data: row, error } = await supabase
       .from("cubemeets")
       .select(
-        "id, creator_id, status, name, description, location_type, venue, address, instructions, platform, link, start_date, start_time, end_date, end_time, time_zone, community_id, draft_step, updated_at, communities(id, name), profiles!cubemeets_creator_id_fkey(id, display_name, avatar_path)",
+        "id, creator_id, status, kind, name, description, location_type, venue, address, instructions, platform, link, start_date, start_time, end_date, end_time, time_zone, community_id, draft_step, updated_at, communities(id, name), profiles!cubemeets_creator_id_fkey(id, display_name, avatar_path)",
       )
       .eq("id", id)
       .maybeSingle();
@@ -323,6 +331,7 @@ export async function fetchCubemeet(id: string): Promise<FetchCubemeetResult> {
         id: row.id,
         creatorId: row.creator_id,
         status: toStatus(row.status),
+        kind: toKind(row.kind),
         name: row.name,
         description: row.description ?? "",
         location: {

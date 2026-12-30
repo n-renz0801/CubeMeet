@@ -2,7 +2,7 @@
 
 Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT upload or read it unless a decision cannot be found here). When a rule changes, EDIT the line; never add a dated section. A finished slice gets at most 5 lines in section 9. Keep this file under about 28 KB.
 
-**NEW** marks a rule that came with the final design (owner, 27 Dec 2026) and is NOT in the code yet: build towards it. The rest of the line is what the code does today. When it is built, delete the mark and the old half. Screen numbers like 4.10 are the ones in Figma and `docs/SCREENS.md`; D1 to D14 are its database list.
+**NEW** marks a rule that came with the final design (owner, 27 Dec 2026) and is NOT in the code yet: build towards it. The rest of the line is what the code does today. When it is built, delete the mark and the old half. Screen numbers like 4.10 are the ones in Figma and `docs/SCREENS.md`; D1 to D18 are its database list.
 
 ## 1. Stack and architecture (approved)
 - Restart; Expo SDK 57, Expo Router, TypeScript, NativeWind 4.2.6 + Tailwind 3.4.17, Supabase (Singapore). Not SDK 58, NativeWind v5 or Tailwind 4.
@@ -73,7 +73,9 @@ Conventions for every slice: writes only through `security definer` functions (n
 - Cubemeet page `/cubemeet?id=`: actions are visible, never in a menu; `cubemeet-access.ts` is the only place that decides who sees what. Live, the events, rounds and list are the page (4.1 to 4.9). Before it starts "Count me in" (3.9), for organizers "Start Cubemeet" (5.1) and a small "Count me in" beside Going; finished, the winners (3.17), and a winner opens that event's rounds, read only. The gear opens Manage (`/cubemeet-manage?id=`, 5.3), the pencil there edits. Dates are built from parts in one fixed pattern.
 - Cubemeets list `list_cubemeets(status, search, limit, offset, mine, community)` (caller's rights), Load more 20; a community page lists its own. Order: live, then upcoming soonest first, then finished newest first; undated last. A switch Coming up, Mine, Finished; plain rows with day and month, no month headings; the first live one is a card on the stage. Search is a page of its own over all of them, by name, venue and address. Event icons: `@cubing/icons` font converted to TTF (`CubingIcons`, codes hard-coded in `event-icon.tsx`).
 - Home, "Your cube" (page 2 of SCREENS.md): the stage shows the one Cubemeet that matters now, by a fixed order, and changes only when you come back or pull; the cube carries its people. Dragging turns it, a tap shows a name. Below: People you met, Waiting for you, Also live, Lately, Coming up. "Lately" is written by the app from records, podiums and friends going; no posts, likes or comments (D10).
-- Postponed (owner, 19 Dec): share, QR code, link opened signed out and cover image upload; link form planned `cubemeet://cubemeet/<id>` (needs a development build, not Expo Go).
+- Postponed (owner, 19 Dec): cover image upload.
+- Kinds: **Competitive** (times count for records) or **Casual** (they don't; still in the history), fixed at the start.
+- **NEW** (owner, 30 Dec; R16 to R18). **Private** (Cubemeet or community): not in lists, search or Home, still named on profiles and records; without the link a page says it is private. Links and QR codes use the free Expo address.
 
 ### 9.2 Organizers and ownership transfer (screens 15, 16, built)
 - Table `cubemeet_organizers`; the creator also has a row (never removable; Creator tag from `created_by`). Only the creator appoints and removes (any registered user, no acceptance, max 50 incl. creator); only the appointed person is notified (`organizer_appointed`); removal notifies nobody. Organizers may edit, start and manage registration, events, rounds and results; conclude and delete are creator only.
@@ -110,7 +112,7 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 - Everyone in a round solves the same set. Organizers paste one list per round: first lines fill the attempts, the rest are that round's spares. One bad or already used line rejects the whole paste (basic per-event character check only). A used scramble is never reused, even after deletion.
 - Scrambles are entered by a move pad or pasted (Clock and Square-1: paste only). Saved in one letter case (w, x y z and all of Pyraminx keep theirs).
 - Generate button: cubing.js random-state (not the official WCA program), attempts plus the round's planned spares (default 2), then one at a time; 2D pictures for all puzzles; phone only. The app holds its own copy of cubing.js 0.66.1 in `src/features/cubemeets/cubing` (no download; change the version only in `scripts/build-cubing.mjs` and run it).
-- NOBODY, organizers included, sees a scramble before its round starts: organizers see how many there are (owner, 26 Dec; 5.18 shows the scrambles of a started round). After that anyone in the Cubemeet sees the scramble of ANY attempt they open, also their own future one (owner, 27 Dec). Spares stay hidden from participants. Rounds without scrambles still work.
+- NOBODY, organizers included, sees a scramble before its round starts: organizers see how many there are (owner, 26 Dec; 5.18 shows the scrambles of a started round). Attempts go in order (owner, 30 Dec): the next opens after a time, DNF or DNS, for organizers too; saved ones can always be changed. Anyone in the Cubemeet sees a person's solved scrambles and their next one, without a cover; a finished round shows all. Spares stay hidden from participants. Rounds without scrambles still work.
 - An attempt's scramble can be swapped for a spare until anyone has a time on it (the old one is retired). A one-person redo uses a spare for that person only, on an attempt without a time. No replacement notification.
 
 ### 9.9 Records and statistics (Phase 12)
@@ -126,7 +128,7 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 ## 10. Open items (do not invent answers)
 1. Post-conclusion result correction policy: not built for now (9.9); propose a narrow process before building one
 2. Detailed statistics: not built (approved set only, 9.9)
-3. Done: licence notices are on `/legal/licenses` (Settings); update `licenses-content.ts` when a package, font or cubing.js changes
+3. Done: licences; update `licenses-content.ts` when a package, font or cubing.js changes
 4. WCA verification: calculation and inspection rules checked against the April 2026 regulations; Head to Head and the 4-pad StackMat rule (from 2 Jan 2027) are not handled
 5. Event-specific scramble support
 7. Permission edge cases (creator, organizer, participant, non-participant)
@@ -136,9 +138,9 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 - Also open: community link of a transferred Cubemeet.
 
 ## 11. Deferred features (do not implement)
-Discussion boards; participant chat; activity feeds with posts, likes or comments (the small "Lately" list on Home is in); push notifications; Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
+Discussion boards; participant chat; activity feeds with posts, likes or comments ("Lately" on Home is in); push notifications; Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization, scanner or download; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
 - Delete the last hosted test accounts (`testcuber0801`, `renz0801`; the four empty ones went on 30 Dec 2026): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
 - Resolve open items 13 and 15, deferred security emails.
-- Free hosted Supabase pauses after about a week idle; emulator "Bluetooth keeps stopping" is not the app; 6 npm audit warnings come from the template.
+- Free hosted Supabase pauses after about a week idle; 6 npm audit warnings come from the template.

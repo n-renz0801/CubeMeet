@@ -5,13 +5,10 @@ import { RoundButton, RoundMark } from "@/components/ui/round-button";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
-import { EventIcon } from "./event-icon";
+import { KINDS, LabelsAndEvents } from "./kind";
 import type { ListedCubemeet } from "./list-cubemeets-api";
 import type { LocationValue } from "./location-sheet";
 import { listDay } from "./when-text";
-
-// How many event icons fit beside the button on a small phone.
-const MOST_ICONS = 6;
 
 // Where it is, in a word or two: the town when the address is only that, else the venue.
 export function shortPlace(location: LocationValue): string | null {
@@ -68,6 +65,7 @@ export function spokenMeet(item: ListedCubemeet): string {
   return [
     item.name,
     item.status === "ongoing" ? "live now" : null,
+    KINDS[item.kind].word,
     listDay(item.dates, online, item.status === "concluded")?.spoken,
     shortPlace(item.location),
     countText(item),
@@ -78,7 +76,7 @@ export function spokenMeet(item: ListedCubemeet): string {
     .join(", ");
 }
 
-// One Cubemeet of a list: its day, name, place and events. At the right what matters most to the
+// One Cubemeet of a list: its day, name, place, kind and events. At the right what matters most to the
 // person: it is live, they run it, they are in, or they can join.
 export function MeetRow({
   item,
@@ -96,8 +94,6 @@ export function MeetRow({
 }) {
   const finished = item.status === "concluded";
   const day = listDay(item.dates, item.location.type === "online", finished);
-  const shown = item.eventCodes.slice(0, MOST_ICONS);
-  const more = item.eventCodes.length - shown.length;
   const word = item.status === "ongoing" ? "Live now" : item.organizes ? "Organizer" : null;
 
   const isIn = !finished && word === null && item.isIn;
@@ -147,18 +143,7 @@ export function MeetRow({
                 {item.name}
               </Text>
               <MeetLine item={item} />
-              {shown.length > 0 ? (
-                <View className="flex-row items-center gap-[9px] pt-1.5">
-                  {shown.map((code) => (
-                    <EventIcon key={code} code={code} size={18} color={colors.primary} hidden />
-                  ))}
-                  {more > 0 ? (
-                    <Text maxFontSizeMultiplier={1.2} className="type-label-caption text-muted">
-                      {"+" + more}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
+              <LabelsAndEvents kind={item.kind} codes={item.eventCodes} />
             </View>
             {word || (!isIn && !canJoin) ? (
               <View className="justify-center">

@@ -29,6 +29,7 @@ When they disagree: the picture wins for the look, `DECISIONS_AND_OPEN_ITEMS.md`
 | [Final 8 Profile and friends](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=249-1384) | 19 | Records, results, friends |
 | [Final 9 Settings and notifications](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=249-3454) | 14 | Settings, notifications, error states |
 | [Final 10 Motion and small phones](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-1890) | 32 | Stills of the animations, 360 by 640 |
+| [Final 11 Kinds, private and links](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=299-5) | 27 | Competitive and Casual, private, sharing, times in order. Approved, the kinds (R15) and 11.25, 11.26 built |
 
 ## One Cubemeet, from start to end
 This is the flow the app has to get right. Bold steps happen by themselves.
@@ -281,6 +282,25 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 - Vibration at 8 and 12 seconds of inspection.
 - 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.
 
+## 11 Kinds, private and links
+Approved by the owner on 30 Dec 2026. 11.25 and 11.26 (R14) and Competitive and Casual (R15) are built. Private and sharing are not in the code yet, steps R16 to R18. After the start the two tiles are gone from Edit; Details still says the kind.
+
+| Screens | What | Rule |
+|---|---|---|
+| 11.1 to 11.4 | Making one | Two tiles: Competitive (chosen at first) and Casual. A Private switch under Community; in a private community it is on and fixed. Review shows the labels |
+| 11.5, 11.6, 11.14 | Rows | The kind starts the line of event icons, private adds the lock. As many event icons as fit, then "+2" |
+| 11.7, 11.8 | The page | Labels under the name. Everyone can share a public one, only organizers a private one |
+| 11.9, 11.10 | Start it? | Says whether times count, and that this can't change afterwards |
+| 11.11, 11.12 | Casual, live and finished | Standings and winners, but no crowns, PR marks or records |
+| 11.13 | Details of a live one | The kind with its sentence, and Share |
+| 11.15 to 11.17 | Share | Name, date, QR code, who can open it, Copy link, Share. "New link" for private ones, asked first |
+| 11.18, 11.19 | Private page | For signed-in people without the link: name, labels, date, organizer or owner. Never the place |
+| 11.20, 11.21 | From a link | The preview without an account; an old link |
+| 11.22, 11.23, 11.24, 11.27 | Communities | Who can join: Anyone, Ask first (hand), Private (lock). Private ones are only in Yours |
+| 11.25, 11.26 | Entering times | Later attempts are quiet and can't be tapped. The stopwatch on a saved attempt means "Solve again"; the old time stays until the new one is saved. Inspection past 17 seconds is a DNF here too and replaces it (owner, 30 Dec) |
+
+Labels are always icon and word, plain text without a chip, drawn by one part of the code; only in rows the lock may stand alone. The new icons (podium, cup, share, globe, hand) are on the page.
+
 ## Look
 - **Stage and sheet.** Every main page is a cobalt stage (`#1B3FB8` to a deeper navy, with the cube) and a white sheet with 30 px corners that slides over it. Small pages use a small stage.
 - **Fonts.** Red Hat Display for titles, buttons and numbers; Figtree for everything else. Never a third one.
@@ -312,8 +332,12 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D10 (built) | Home: what is on the stage, Waiting for you, people you have cubed with, Lately | page 2 | `cubemeets.finished_at`, `list_home_cubemeets`, `list_home_waiting`, `list_cubed_with`, `list_home_lately` |
 | D11 (built) | Results of a person with the place in each round | 8.2 | `list_profile_results` |
 | D12 (built) | Search also finds the place | 3.6 | `list_cubemeets` |
-| D13 (built) | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |
+| D13 (built) | Anyone in the Cubemeet sees the scrambles a person solved and their next one (D15), for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |
 | D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (built, local) |
+| D15 (built, local) | An attempt opens when every one before it has a result (a time, DNF or DNS). Changing a saved one is always allowed | 11.25 | `save_solve`, `list_attempt_scrambles` |
+| D16 (built, local) | The kind of a Cubemeet; Casual stays out of records, marks and profile results | 11.1 | `cubemeets.kind`, the record and result functions |
+| D17 (not built) | Private Cubemeets and communities, and the private page | 11.18 | `cubemeets.is_private`, `membership_type`, `share_links`, `link_access`, read policies |
+| D18 (not built) | Getting, renewing, opening and previewing a link | 11.15 | functions only |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 

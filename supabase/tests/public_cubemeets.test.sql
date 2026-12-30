@@ -26,7 +26,7 @@ select is(
    where p.oid = 'public.list_public_cubemeets(text, text, integer, integer)'::regprocedure
      and a.mode = 't'),
   array['id', 'name', 'status', 'location_type', 'venue', 'address', 'start_date', 'start_time',
-    'end_date', 'end_time', 'time_zone', 'event_codes', 'event_names', 'joining_open'],
+    'end_date', 'end_time', 'time_zone', 'event_codes', 'event_names', 'joining_open','kind'],
   'the list returns only the agreed columns');
 select is(
   (select array_agg(a.name order by a.position) from pg_proc p
@@ -34,7 +34,7 @@ select is(
    where p.oid = 'public.get_public_cubemeet(uuid)'::regprocedure and a.mode = 't'),
   array['id', 'name', 'status', 'description', 'location_type', 'venue', 'address', 'start_date',
     'start_time', 'end_date', 'end_time', 'time_zone', 'event_codes', 'event_names', 'live_rounds',
-    'joining_open'],
+    'joining_open','kind'],
   'one Cubemeet returns only the agreed columns');
 
 -- Alice publishes three and saves a draft. Every name starts with "Qz".

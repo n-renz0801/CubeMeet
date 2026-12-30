@@ -10,6 +10,7 @@ import { RoundButton } from "@/components/ui/round-button";
 import { Sheet } from "@/components/ui/sheet";
 
 import { EventPickerSheet } from "./event-picker-sheet";
+import { KINDS } from "./kind";
 import type { LocationValue } from "./location-sheet";
 import { RegisterAction } from "./register-action";
 import type { CubemeetPage } from "./use-cubemeet-page";
@@ -94,6 +95,7 @@ export function DetailsSheet({
   const about = cubemeet.description.trim();
   const when = longWhen(cubemeet.dates, cubemeet.location);
   const { creator } = cubemeet;
+  const kind = KINDS[cubemeet.kind];
   const others = (page.organizers ?? []).filter((person) => person.id !== cubemeet.creatorId);
   const live = cubemeet.status === "ongoing";
   const mine = (events ?? []).filter((event) => myEventCodes.includes(event.code));
@@ -111,6 +113,7 @@ export function DetailsSheet({
         {about !== "" && live ? (
           <Text className="type-body-regular pb-3 text-neutral">{about}</Text>
         ) : null}
+        <ListRow icon={kind.icon} title={kind.word} detail={kind.line} />
         {when ? <ListRow icon="meets" title={when.title} detail={when.detail} /> : null}
         <PlaceRow location={cubemeet.location} last={false} />
         {isIn ? (

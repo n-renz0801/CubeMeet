@@ -5,11 +5,12 @@ import { datesOf, locationOf } from "@/features/cubemeets/list-cubemeets-api";
 import type { PageLoad } from "@/features/cubemeets/page-load";
 import type { Attempt, RecordMarks, ResultRow } from "@/features/cubemeets/round-results-api";
 import { FORMAT_ATTEMPTS, type RoundFormat } from "@/features/cubemeets/rounds-api";
+import { toKind } from "@/features/cubemeets/kind";
 import { listDay } from "@/features/cubemeets/when-text";
 import { fetchProfileRecords, type ProfileRecordsData } from "@/features/records/records-api";
 
 // A finished Cubemeet the person joined.
-export type FinishedMeet = Pick<ListedCubemeet, "id" | "name" | "dates" | "location"> & {
+export type FinishedMeet = Pick<ListedCubemeet, "id" | "name" | "kind" | "dates" | "location"> & {
   year: number;
   // What the person joined there, in catalog order.
   events: { code: string; name: string }[];
@@ -79,7 +80,7 @@ async function fetchResults(profileId: string): Promise<EventResults[] | null> {
 }
 
 const MEET_COLUMNS =
-  "id, name, status, location_type, venue, address, start_date, start_time, end_date, end_time, time_zone, finished_at, updated_at";
+  "id, name, status, kind, location_type, venue, address, start_date, start_time, end_date, end_time, time_zone, finished_at, updated_at";
 
 async function fetchFinishedMeets(profileId: string): Promise<FinishedMeet[] | null> {
   const [joined, chosen, catalog] = await Promise.all([
@@ -113,6 +114,7 @@ async function fetchFinishedMeets(profileId: string): Promise<FinishedMeet[] | n
         meet: {
           id: cubemeet.id,
           name: cubemeet.name,
+          kind: toKind(cubemeet.kind),
           dates,
           location,
           year: day?.fullYear ?? Number(ended.slice(0, 4)),
@@ -132,6 +134,7 @@ async function fetchFinishedMeets(profileId: string): Promise<FinishedMeet[] | n
 type MeetRow = {
   id: string;
   name: string;
+  kind: string;
   location_type: string;
   venue: string | null;
   address: string | null;

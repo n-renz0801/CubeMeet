@@ -6,6 +6,7 @@ import { TextField } from "@/components/ui/text-field";
 
 import { CommunitySheet } from "./community-sheet";
 import { DatesSheet } from "./dates-sheet";
+import { KindTiles } from "./kind-tiles";
 import { formatLocation, LocationSheet } from "./location-sheet";
 import { useOwnedCommunities, type CubemeetForm } from "./use-cubemeet-form";
 import { shortWhen } from "./when-text";
@@ -13,13 +14,16 @@ import { shortWhen } from "./when-text";
 const NAME_MAX = 100;
 const TEXT_MAX = 500;
 
-// What a Cubemeet is: name, about, date, place and community. The first step of making one, and the
+// What a Cubemeet is: name, kind, about, date, place and community. The first step of making one, and the
 // whole of editing one.
 export function DetailsStep({
   form,
+  canChangeKind = true,
   canChangeCommunity = true,
 }: {
   form: CubemeetForm;
+  // Not after the start.
+  canChangeKind?: boolean;
   // Only the creator can move a published Cubemeet to another community.
   canChangeCommunity?: boolean;
 }) {
@@ -41,6 +45,7 @@ export function DetailsStep({
         onSubmitEditing={() => aboutRef.current?.focus()}
         error={form.nameError}
       />
+      {canChangeKind ? <KindTiles value={values.kind} onChange={(kind) => set({ kind })} /> : null}
       <TextField
         label="About"
         inputRef={aboutRef}

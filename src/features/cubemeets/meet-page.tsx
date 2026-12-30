@@ -29,6 +29,7 @@ import { EventPickerSheet } from "./event-picker-sheet";
 import { EventTile, EventTiles } from "./event-tile";
 import type { CubemeetEvent } from "./events-api";
 import { Faces } from "./faces";
+import { KINDS } from "./kind";
 import { MeetTitle, StageCube } from "./live/live-header";
 import { listNames, ordinal } from "./live/names";
 import { RegisterAction } from "./register-action";
@@ -355,7 +356,7 @@ export function MeetPage({
         {...start.dialog}
         tone="primary"
         title={"Start " + name + "?"}
-        message="Rounds can begin once it has started."
+        message={KINDS[cubemeet.kind].atStart}
         confirmLabel="Start"
         cancelLabel="Not yet"
       />

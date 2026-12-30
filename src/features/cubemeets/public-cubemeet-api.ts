@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 import type { DatesValue } from "./dates-model";
+import { toKind, type CubemeetKind } from "./kind";
 import { datesOf, locationOf, toListedStatus, type ListedStatus } from "./list-cubemeets-api";
 import type { LocationValue } from "./location-sheet";
 
@@ -10,6 +11,7 @@ export type PublicCubemeet = {
   id: string;
   name: string;
   status: ListedStatus;
+  kind: CubemeetKind;
   description: string;
   dates: DatesValue;
   location: LocationValue;
@@ -42,6 +44,7 @@ export async function fetchPublicCubemeet(id: string): Promise<PublicCubemeetSta
         id: row.id,
         name: row.name,
         status,
+        kind: toKind(row.kind),
         description: row.description ?? "",
         dates: datesOf(row),
         location: locationOf(row),

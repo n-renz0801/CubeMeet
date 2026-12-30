@@ -11,6 +11,7 @@ import { colors } from "@/theme/colors";
 import { CreateStepIndicator } from "./create-step-indicator";
 import { EventIcon } from "./event-icon";
 import { roundCount } from "./event-plan";
+import { MeetLabels } from "./kind";
 import { MeetName, placeLine, StageCube } from "./live/live-header";
 import type { CubemeetValues } from "./use-cubemeet-form";
 import { shortWhen } from "./when-text";
@@ -59,6 +60,7 @@ export function ReviewStage({
     >
       <View className="min-h-[190px] gap-3 px-5 pb-7 pt-[26px]">
         <MeetName name={values.name.trim()} />
+        <MeetLabels kind={values.kind} />
         {lines.map(({ icon, text }) =>
           text === null ? null : (
             <View key={icon} className="max-w-[215px] flex-row items-center gap-2">

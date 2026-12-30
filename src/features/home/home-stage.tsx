@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { Title } from "@/components/ui/title";
 import { usePressed } from "@/components/ui/use-pressed";
+import { MeetLabels } from "@/features/cubemeets/kind";
 import { liveLine, placeLine } from "@/features/cubemeets/live/live-header";
 import { shortWhen } from "@/features/cubemeets/when-text";
 import { colors } from "@/theme/colors";
@@ -170,7 +171,10 @@ function LiveStage({
             </Title>
           </Rise>
           <Rise part="lines">
-            <LiveLine text={liveLine(meet.location)} />
+            <View className="gap-3">
+              <MeetLabels kind={meet.kind} />
+              <LiveLine text={liveLine(meet.location)} />
+            </View>
           </Rise>
         </View>
         <HomeCube {...arrival} height={cube} people={meet.people} middle={middleOf(meet)} me={me} />
@@ -283,7 +287,10 @@ export function HomeStage({
         onJoin={() => actions.onJoin(meet)}
         below={<MeetTicket meet={meet} torn={joinedId === meet.id} actions={actions} />}
       >
-        <MeetLines meet={meet} />
+        <View className="items-center gap-2">
+          <MeetLabels kind={meet.kind} />
+          <MeetLines meet={meet} />
+        </View>
       </Centered>
     );
   }

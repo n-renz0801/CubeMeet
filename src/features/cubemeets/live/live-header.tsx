@@ -11,6 +11,7 @@ import { TABULAR } from "@/theme/tabular";
 import { colors } from "@/theme/colors";
 
 import type { CubemeetRecord } from "../cubemeets-api";
+import { MeetLabels, type CubemeetKind } from "../kind";
 import { formatLocation, type LocationValue } from "../location-sheet";
 import { lastDay, shortWhen } from "../when-text";
 
@@ -198,11 +199,20 @@ export function MeetName({ name }: { name: string }) {
   );
 }
 
-// The name of the Cubemeet, beside the cube, and where it is live.
-export function LiveTitle({ name, location }: { name: string; location: LocationValue }) {
+// The name of the Cubemeet, beside the cube, its kind, and where it is live.
+export function LiveTitle({
+  name,
+  kind,
+  location,
+}: {
+  name: string;
+  kind: CubemeetKind;
+  location: LocationValue;
+}) {
   return (
     <View className="gap-3 px-5 pt-[26px]">
       <MeetName name={name} />
+      <MeetLabels kind={kind} />
       <View className="max-w-[250px] flex-row items-center gap-2">
         <View className="h-2.5 w-2.5 rounded-[3px] bg-live" />
         <Text numberOfLines={2} className="type-label-control shrink text-on-primary">
@@ -221,7 +231,7 @@ export function placeLine(location: LocationValue): string | null {
   return formatLocation(location);
 }
 
-// Before the start and after the end: the name, when and where. A tap on those lines opens the details,
+// Before the start and after the end: the name, the kind, when and where. A tap on the last two opens the details,
 // when there are any (not without an account).
 export function MeetTitle({
   name,
@@ -230,12 +240,12 @@ export function MeetTitle({
   onDetails,
 }: {
   name: string;
-  cubemeet: Pick<CubemeetRecord, "dates" | "location" | "status">;
+  cubemeet: Pick<CubemeetRecord, "kind" | "dates" | "location" | "status">;
   // Something else follows on the stage.
   tight?: boolean;
   onDetails?: () => void;
 }) {
-  const { dates, location, status } = cubemeet;
+  const { kind, dates, location, status } = cubemeet;
   const day = lastDay(dates);
   const lines: { icon: IconName; text: string | null }[] = [
     status === "concluded"
@@ -258,6 +268,7 @@ export function MeetTitle({
   return (
     <View className={"gap-3 px-5 pt-[26px]" + (tight ? "" : " pb-7")}>
       <MeetName name={name} />
+      <MeetLabels kind={kind} />
       {shown.length === 0 ? null : onDetails ? (
         <Pressable
           accessibilityRole="button"

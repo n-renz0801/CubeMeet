@@ -503,7 +503,11 @@ export function LiveCubemeet({
       art={<StageCube top={insets.top} />}
     >
       {live ? (
-        <LiveTitle name={cubemeetName(cubemeet)} location={cubemeet.location} />
+        <LiveTitle
+          name={cubemeetName(cubemeet)}
+          kind={cubemeet.kind}
+          location={cubemeet.location}
+        />
       ) : (
         <MeetTitle
           name={cubemeetName(cubemeet)}

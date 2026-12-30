@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
-import { EventIcon } from "@/features/cubemeets/event-icon";
+import { KINDS, LabelsAndEvents } from "@/features/cubemeets/kind";
 import { shortPlace } from "@/features/cubemeets/meet-row";
 import { openMeet } from "@/features/cubemeets/use-join";
 import { listDay } from "@/features/cubemeets/when-text";
@@ -9,8 +9,6 @@ import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
 import type { FinishedMeet } from "./times-api";
-
-const MOST_ICONS = 8;
 
 // The year over its Cubemeets, and how many there are.
 export function YearHeading({
@@ -39,17 +37,17 @@ export function YearHeading({
   );
 }
 
-// A finished Cubemeet: its day, name, place and the events the person joined.
+// A finished Cubemeet: its day, name, place, kind and the events the person joined.
 export function FinishedRow({ meet, last }: { meet: FinishedMeet; last: boolean }) {
   const day = listDay(meet.dates, meet.location.type === "online", true);
   const place = shortPlace(meet.location);
-  const shown = meet.events.slice(0, MOST_ICONS);
-  const more = meet.events.length - shown.length;
   const names = meet.events.map(({ name }) => name).join(", ");
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[meet.name, day?.spoken, place, names].filter(Boolean).join(", ")}
+      accessibilityLabel={[meet.name, KINDS[meet.kind].word, day?.spoken, place, names]
+        .filter(Boolean)
+        .join(", ")}
       onPress={() => openMeet(meet.id)}
       className="px-5"
     >
@@ -86,18 +84,7 @@ export function FinishedRow({ meet, last }: { meet: FinishedMeet; last: boolean 
                 {place}
               </Text>
             ) : null}
-            {shown.length > 0 ? (
-              <View className="flex-row items-center gap-2 pt-1.5">
-                {shown.map(({ code }) => (
-                  <EventIcon key={code} code={code} size={17} color={colors.primary} hidden />
-                ))}
-                {more > 0 ? (
-                  <Text maxFontSizeMultiplier={1.2} className="type-label-caption text-muted">
-                    {"+" + more}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
+            <LabelsAndEvents kind={meet.kind} codes={meet.events.map(({ code }) => code)} />
           </View>
           <Icon name="next" size={17} color={colors.primary} />
           {last ? null : (

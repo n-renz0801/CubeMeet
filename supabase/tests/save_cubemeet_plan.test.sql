@@ -31,7 +31,7 @@ returns uuid language sql as $$
 $$;
 
 select is(has_function_privilege('anon',
-  'public.save_cubemeet_plan(uuid,boolean,smallint,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,jsonb)',
+  'public.save_cubemeet_plan(uuid,boolean,smallint,text,text,text,text,text,text,text,text,date,time,date,time,text,uuid,jsonb,text)',
   'execute'), false, 'anon cannot execute save_cubemeet_plan');
 
 set local role authenticated;

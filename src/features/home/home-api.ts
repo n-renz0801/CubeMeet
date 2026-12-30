@@ -1,6 +1,7 @@
 import { fetchOwnProfile } from "@/features/auth/profile-api";
 import { fetchPublicCubemeet } from "@/features/cubemeets/public-cubemeet-api";
 import type { DatesValue } from "@/features/cubemeets/dates-model";
+import { toKind } from "@/features/cubemeets/kind";
 import type { LocationValue } from "@/features/cubemeets/location-sheet";
 import {
   datesOf,
@@ -137,6 +138,7 @@ async function fetchMeets(): Promise<HomeMeet[] | null> {
         id: row.id,
         name: row.name,
         status,
+        kind: toKind(row.kind),
         dateLabel: null,
         dates: datesOf(row),
         location: locationOf(row),

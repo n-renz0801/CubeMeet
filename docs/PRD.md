@@ -129,6 +129,7 @@ Three types:
 
 ### 5.9 Statuses
 Upcoming, Ongoing, Concluded.
+- Kind: Competitive (the default; its times count for records) or Casual (standings and winners, but no records). It can change until the start.
 - Dates never change a status. The creator or an organizer starts the Cubemeet; this starts no round. Only the creator can finish it ("Finish Cubemeet").
 - Finishing is permanent: results become final, records count, and nothing can be changed. No reopening.
 - Cancellation is treated as deletion. No separate Cancelled status.
@@ -278,7 +279,7 @@ From the start of a round until the Cubemeet is finished, with no time limit, al
 
 ### 9.2 Solve entry
 - Manual entry: solve time and penalty (None, +2, DNF).
-- Tapping a person opens their next attempt with its scramble; tapping a time shows it and lets you fix it. This is the only way in.
+- Tapping a person opens their next attempt with its scramble; tapping a time shows it and lets you fix it. This is the only way in. Attempts go in order (11.6); a saved one can be solved again, and its old time stays until the new one is saved.
 - Integrated timer with WCA inspection. Hold to start, tap to stop. A stopped time saves by itself; +2, DNF and the next attempt are on the same screen. If saving fails, the time stays on the screen.
 - External Stackmat integration is deferred, but the architecture should allow it later.
 
@@ -361,20 +362,20 @@ Moved to section 21 (Future updates).
 Moved to section 21 (Future updates).
 
 ### 10.3 Personal Records (PRs)
-- Only concluded Cubemeets count toward official PRs. Independent and community-associated Cubemeets both count.
+- Only concluded Cubemeets count toward official PRs. Independent and community-associated Cubemeets both count, Casual ones don't.
 - Organized by WCA event; track best single and average; link each record to Cubemeet, event, round and date.
 - A new PR replaces the current PR.
 - Do not show PR count in the profile overview.
 
 ### 10.4 Community Records (CRs)
-- Supported; displayed as profile achievements; attributed to the relevant community; based on finalized eligible results.
+- Supported; displayed as profile achievements; attributed to the relevant community; based on finalized results of Competitive Cubemeets.
 
 ### 10.5 What a profile shows
 - Records: per event the best single or average (a switch) with the Cubemeet where it was set, then the community records the person holds.
-- Results: pick an event; every finished Cubemeet with its rounds, and in each the place, the average and the solves.
-- Cubemeets: the finished ones the person took part in, by month; each opens.
+- Results: pick an event; every finished Competitive Cubemeet with its rounds, and in each the place, the average and the solves.
+- Cubemeets: the finished ones the person took part in, Casual ones too, by month; each opens.
 - No totals (Cubemeets, events, rounds, solves, records).
-- During a live round a time that beats a personal or community record is marked. It becomes official when the Cubemeet is finished.
+- During a live round a time that beats a personal or community record is marked, not in a Casual one. It becomes official when the Cubemeet is finished.
 
 ### 10.6 Record recalculation
 Corrections to finalized results must automatically recalculate affected records.
@@ -411,7 +412,7 @@ Manage has a Scrambles page for creators and organizers: every event and round w
 
 ### 11.6 Scramble visibility
 - Upcoming round: scrambles remain hidden from everyone, organizers included. Organizers see how many there are.
-- Ongoing round: anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or for someone else, even if they have not solved it yet (owner, 27 Dec 2026).
+- Ongoing round: attempts go in order. The next one opens when every attempt before it has a result (a time, DNF or DNS). Anyone in the Cubemeet sees the scrambles of the attempts a person solved and of their next one, for themselves or for someone else, even if they have not solved it yet (owner, 30 Dec 2026).
 - Completed attempt: its scramble remains visible alongside the solve record.
 - Organizers can view the whole list of a started round, spares included. Participants see it attempt by attempt.
 - No Reveal Scramble button: the scramble appears automatically when an attempt is opened in an ongoing round. Displaying the scramble does not start the timer.

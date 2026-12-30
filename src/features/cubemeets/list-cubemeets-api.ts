@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { parseHm, parseYmd } from "./cubemeets-api";
 import { buildDateLabel } from "./date-labels";
 import type { DatesValue } from "./dates-model";
+import { toKind, type CubemeetKind } from "./kind";
 import { DEFAULT_LOCATION, type LocationValue } from "./location-sheet";
 
 // Every Cubemeet that is not a draft, behind the Cubemeets tab, the search and the community pages. One
@@ -16,6 +17,7 @@ export type ListedCubemeet = {
   id: string;
   name: string;
   status: ListedStatus;
+  kind: CubemeetKind;
   // The Cubemeet's own time, no zone shown. Null when there is no start date.
   dateLabel: string | null;
   dates: DatesValue;
@@ -58,6 +60,7 @@ type Row = {
   id: string;
   name: string;
   status: string;
+  kind: string;
   location_type: string;
   venue: string | null;
   address: string | null;
@@ -112,6 +115,7 @@ function toItem(row: Row, thisYear: number): ListedCubemeet | null {
     id: row.id,
     name: row.name,
     status,
+    kind: toKind(row.kind),
     dateLabel: buildDateLabel(row, thisYear),
     dates: datesOf(row),
     location: locationOf(row),

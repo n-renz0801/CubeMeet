@@ -4,11 +4,13 @@ import { DEFAULT_COMMUNITY, type CommunitiesState, type CommunityChoice } from "
 import { fetchOwnedCommunities, type CubemeetRecord, type OwnedCommunity } from "./cubemeets-api";
 import { DEFAULT_DATES, type DatesValue, type Hm, type Ymd } from "./dates-model";
 import type { EventPlan } from "./event-plan";
+import type { CubemeetKind } from "./kind";
 import { DEFAULT_LOCATION, type LocationValue } from "./location-sheet";
 
 // The fields of a Cubemeet, shared by creating and editing.
 export type CubemeetValues = {
   name: string;
+  kind: CubemeetKind;
   description: string;
   location: LocationValue;
   dates: DatesValue;
@@ -30,6 +32,7 @@ function snapshotOf(values: CubemeetValues): string {
   const { location, dates } = values;
   return JSON.stringify([
     values.name.trim(),
+    values.kind,
     values.description.trim(),
     location.type,
     location.venue.trim(),
@@ -52,6 +55,7 @@ function snapshotOf(values: CubemeetValues): string {
 export function useCubemeetForm(initial: CubemeetRecord | null, initialEvents: EventPlan[]) {
   const [start] = useState<CubemeetValues>(() => ({
     name: initial?.name ?? "",
+    kind: initial?.kind ?? "competitive",
     description: initial?.description ?? "",
     location: initial?.location ?? DEFAULT_LOCATION,
     dates: initial?.dates ?? DEFAULT_DATES,

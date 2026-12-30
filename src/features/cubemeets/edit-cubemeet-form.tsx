@@ -42,10 +42,11 @@ export function EditCubemeetForm({
     }
     setSaving(true);
     setError(null);
-    const { name, description, location, dates, community } = form.values;
+    const { name, kind, description, location, dates, community } = form.values;
     const result = await updateCubemeet({
       id: cubemeet.id,
       name,
+      kind,
       description,
       location,
       dates,
@@ -81,7 +82,11 @@ export function EditCubemeetForm({
     >
       <View className="gap-6">
         {error ? <Note kind="problem" text={error} /> : null}
-        <DetailsStep form={form} canChangeCommunity={isCreator} />
+        <DetailsStep
+          form={form}
+          canChangeKind={cubemeet.status === "upcoming"}
+          canChangeCommunity={isCreator}
+        />
       </View>
       {dialog}
     </Page>

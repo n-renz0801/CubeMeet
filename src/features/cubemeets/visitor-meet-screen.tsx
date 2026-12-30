@@ -76,7 +76,7 @@ export function VisitorMeetScreen({ cubemeetId }: { cubemeetId: string }) {
         <Stage toolbar={<Toolbar on="stage" onBack={back} />} art={<StageCube top={insets.top} />}>
           {cubemeet.status === "ongoing" ? (
             <View className="pb-7">
-              <LiveTitle name={cubemeet.name} location={cubemeet.location} />
+              <LiveTitle name={cubemeet.name} kind={cubemeet.kind} location={cubemeet.location} />
             </View>
           ) : (
             <MeetTitle name={cubemeet.name} cubemeet={cubemeet} />

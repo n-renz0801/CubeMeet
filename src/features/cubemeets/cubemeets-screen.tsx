@@ -17,6 +17,7 @@ import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useSession } from "@/features/auth/auth-provider";
 import { colors } from "@/theme/colors";
 
+import { MeetLabels } from "./kind";
 import type { ListedCubemeet } from "./list-cubemeets-api";
 import { Brand, GlassPill, LogInPill, PillButton, TabCube } from "./live/live-header";
 import { MeetLine, MeetRow, spokenMeet } from "./meet-row";
@@ -44,9 +45,12 @@ function LiveCard({ item }: { item: ListedCubemeet }) {
       className="mx-5 mb-6 mt-4 flex-row items-center gap-3 rounded-card border border-on-primary/20 bg-primary px-[18px] pb-4 pt-3.5 active:bg-primary-pressed"
     >
       <View className="flex-1 gap-1">
-        <View className="flex-row items-center gap-2">
-          <View className="h-2.5 w-2.5 rounded-[3px] bg-live" />
-          <Text className="type-label-control text-on-primary">Live now</Text>
+        <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
+          <View className="flex-row items-center gap-2">
+            <View className="h-2.5 w-2.5 rounded-[3px] bg-live" />
+            <Text className="type-label-control text-on-primary">Live now</Text>
+          </View>
+          <MeetLabels kind={item.kind} />
         </View>
         <Text numberOfLines={2} className="type-heading-group text-on-primary">
           {item.name}

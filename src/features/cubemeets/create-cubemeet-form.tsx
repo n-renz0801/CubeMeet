@@ -79,6 +79,7 @@ export function CreateCubemeetForm({
       publish,
       step,
       name: values.name,
+      kind: values.kind,
       description: values.description,
       location: values.location,
       dates: values.dates,
