@@ -9,12 +9,12 @@ type StateBlockProps = ComponentProps<typeof StateBlock>;
 
 // What a signed-out person sees on a screen that needs an account.
 export function LogInPrompt({
-  icon,
+  art = "first",
   title,
   line,
-}: Pick<StateBlockProps, "icon" | "title" | "line">) {
+}: Pick<StateBlockProps, "art" | "title" | "line">) {
   return (
-    <StateBlock icon={icon} title={title} line={line}>
+    <StateBlock art={art} title={title} line={line}>
       <View className="mt-4 min-w-[160px]">
         <Button label="Log in" onPress={() => router.push("/login")} />
       </View>

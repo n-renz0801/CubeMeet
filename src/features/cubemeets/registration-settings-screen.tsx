@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
+import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { Switch } from "@/components/ui/switch";

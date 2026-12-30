@@ -1,16 +1,22 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
-import { AccessibilityInfo, Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, Text, View } from "react-native";
 
-import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { SettingsGroup, SettingsRow } from "@/components/ui/settings-group";
-import { accountSwitchingAvailable } from "@/features/auth/account-store";
+import { goBackOr } from "@/components/ui/go-back";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { Note } from "@/components/ui/note";
+import { Page } from "@/components/ui/page";
+import { Stage } from "@/components/ui/stage";
+import { Tile, TileRow } from "@/components/ui/tile";
+import { Toolbar } from "@/components/ui/toolbar";
+import { useConfirmAction } from "@/components/ui/use-confirm-action";
+import { accountSwitchingAvailable, listAccounts } from "@/features/auth/account-store";
 import { logOutAndSwitch } from "@/features/auth/account-switch";
-import { AccountsSheet } from "@/features/auth/accounts-sheet";
 import {
+  fetchOwnProfile,
   LOG_OUT_FAILED_MESSAGE,
   SIGN_OUT_OTHERS_DONE_MESSAGE,
   SIGN_OUT_OTHERS_FAILED_MESSAGE,
@@ -18,192 +24,162 @@ import {
 } from "@/features/auth/profile-api";
 import { colors } from "@/theme/colors";
 
-export function Settings({ userId }: { userId: string }) {
-  return (
-    <View>
-      <SectionHeading title="Security" />
-      <SettingsGroup>
-        <SignOutOtherDevices />
-      </SettingsGroup>
+import { OtherAccounts } from "./other-accounts";
 
-      <View className="mt-8">
-        <SectionHeading title="Support" />
-        <SettingsGroup>
-          <SettingsRow
-            icon="chatbubble-ellipses"
-            label="Feedback"
-            onPress={() => router.push("/feedback")}
-          />
-        </SettingsGroup>
-      </View>
+type Person = { displayName: string; username: string | null; avatarPath: string | null };
 
-      <View className="mt-8">
-        <SectionHeading title="Legal" />
-        <SettingsGroup>
-          <SettingsRow
-            icon="document-text"
-            label="Terms of Service"
-            onPress={() => router.push("/legal/terms")}
-          />
-          <SettingsRow
-            icon="shield-checkmark"
-            label="Privacy Policy"
-            onPress={() => router.push("/legal/privacy")}
-          />
-        </SettingsGroup>
-      </View>
+// Who is logged in: at once from what this phone remembers, then as the database has it.
+function useMe(userId: string): Person | null {
+  const [me, setMe] = useState<Person | null>(null);
 
-      <View className="mt-8">
-        <SectionHeading title="Account" />
-        <Account userId={userId} />
-      </View>
-    </View>
-  );
+  useEffect(() => {
+    let active = true;
+    void listAccounts().then((accounts) => {
+      const saved = accounts.find((account) => account.userId === userId);
+      if (!active || !saved?.displayName) return;
+      const { displayName, username, avatarPath } = saved;
+      setMe((now) => now ?? { displayName, username, avatarPath });
+    });
+    void fetchOwnProfile(userId).then((profile) => {
+      if (active && profile) setMe(profile);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  return me;
 }
 
-type OthersStatus = "idle" | "working" | "done";
-
-// The row opens its explanation and confirm button below it (no modal). After a successful
-// call the same space shows one green line.
-function SignOutOtherDevices() {
-  const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState<OthersStatus>("idle");
-  const [error, setError] = useState<string | null>(null);
-
-  function toggle() {
-    if (status === "working") return;
-    setOpen(!open);
-    setStatus("idle");
-    setError(null);
-  }
-
-  function cancel() {
-    if (status === "working") return;
-    setOpen(false);
-    setError(null);
-  }
-
-  async function confirm() {
-    if (status === "working") return;
-    setStatus("working");
-    setError(null);
-    const ok = await signOutOtherDevices();
-    if (ok) {
-      setStatus("done");
-      AccessibilityInfo.announceForAccessibility(SIGN_OUT_OTHERS_DONE_MESSAGE);
-    } else {
-      setStatus("idle");
-      setError(SIGN_OUT_OTHERS_FAILED_MESSAGE);
-    }
-  }
-
-  return (
-    <View>
-      <SettingsRow
-        icon="phone-portrait"
-        label="Sign out other devices"
-        onPress={toggle}
-        trailing={open ? "chevron-up" : "chevron-down"}
-        expanded={open}
-      />
-      {open ? (
-        <View className="px-4 pb-3">
-          {status === "done" ? (
-            <View accessibilityLiveRegion="polite" className="min-h-[44px] flex-row items-center">
-              <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-              <Text className="ml-2 flex-1 font-body-medium text-base text-success">
-                {SIGN_OUT_OTHERS_DONE_MESSAGE}
-              </Text>
-            </View>
-          ) : (
-            <View>
-              <Text className="font-body text-sm text-muted">
-                You will stay signed in here. Every other device will need to log in again.
-              </Text>
-              {error ? (
-                <View className="mt-3">
-                  <FormError message={error} />
-                </View>
-              ) : null}
-              <View className="mt-4">
-                <Button
-                  label="Sign out other devices"
-                  variant="tonal"
-                  onPress={confirm}
-                  loading={status === "working"}
-                />
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={cancel}
-                className="mt-1 min-h-[44px] items-center justify-center active:opacity-70"
-              >
-                <Text className="font-body-semibold text-sm text-primary underline">Cancel</Text>
-              </Pressable>
-            </View>
-          )}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-// Log out signs out this device only. On success the session becomes null and the Settings route
-// takes the person back to the tabs, so only a failure needs to update anything here.
-function Account({ userId }: { userId: string }) {
-  const [accountsOpen, setAccountsOpen] = useState(false);
+export function SettingsScreen({ userId }: { userId: string }) {
+  const me = useMe(userId);
+  const [othersOut, setOthersOut] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
+  const signOut = useConfirmAction<true>(
+    async () => ({ ok: await signOutOtherDevices(), message: SIGN_OUT_OTHERS_FAILED_MESSAGE }),
+    () => {
+      setOthersOut(true);
+      AccessibilityInfo.announceForAccessibility(SIGN_OUT_OTHERS_DONE_MESSAGE);
+    },
+  );
+
+  // This phone only. When it worked there is no session any more, or the one of another account, and
+  // the route closes this page; so only a failure changes something here.
   async function logOut() {
     if (loggingOut) return;
     setLoggingOut(true);
-    setError(null);
-    const ok = await logOutAndSwitch();
-    if (!ok) {
-      setError(LOG_OUT_FAILED_MESSAGE);
-      setLoggingOut(false);
-    }
+    setProblem(null);
+    if (await logOutAndSwitch()) return;
+    setProblem(LOG_OUT_FAILED_MESSAGE);
+    setLoggingOut(false);
   }
 
   return (
-    <View>
-      <SettingsGroup>
-        {accountSwitchingAvailable ? (
-          <SettingsRow
-            icon="swap-horizontal"
-            label="Switch account"
-            trailing={null}
-            onPress={() => setAccountsOpen(true)}
+    <Page
+      stage={
+        <Stage
+          toolbar={<Toolbar on="stage" title="Settings" onBack={() => goBackOr("/profile")} />}
+        >
+          <View className="pb-6 pt-6">
+            <View className="min-h-[84px] flex-row items-center gap-4 px-5">
+              {me ? (
+                <>
+                  <Avatar name={me.displayName} path={me.avatarPath} size={84} />
+                  <View className="flex-1 gap-0.5">
+                    <Text
+                      numberOfLines={2}
+                      maxFontSizeMultiplier={1.4}
+                      className="type-heading-dialog text-on-primary"
+                    >
+                      {me.displayName}
+                    </Text>
+                    {me.username ? (
+                      <Text numberOfLines={1} className="type-body-small text-on-stage">
+                        {"@" + me.username}
+                      </Text>
+                    ) : null}
+                  </View>
+                </>
+              ) : (
+                <View className="h-[84px] w-[84px] rounded-full bg-on-primary/15" />
+              )}
+            </View>
+            {accountSwitchingAvailable ? (
+              <OtherAccounts userId={userId} locked={loggingOut} onProblem={setProblem} />
+            ) : null}
+          </View>
+        </Stage>
+      }
+    >
+      <View className="gap-3">
+        {problem ? <FormError message={problem} /> : null}
+        {othersOut ? <Note icon="check" text={SIGN_OUT_OTHERS_DONE_MESSAGE} /> : null}
+        <View className="flex-row gap-3">
+          <ActionTile icon="chat" label="Send feedback" onPress={() => router.push("/feedback")} />
+          <ActionTile
+            icon="phone"
+            label="Sign out other devices"
+            onPress={() => {
+              setOthersOut(false);
+              signOut.ask(true);
+            }}
           />
-        ) : null}
-        <SettingsRow
-          icon="log-out"
-          label="Log out"
-          trailing={null}
-          loading={loggingOut}
-          onPress={logOut}
-        />
-        <SettingsRow
-          icon="trash"
-          label="Delete account"
-          tone="danger"
-          onPress={() => router.push("/delete-account")}
-        />
-      </SettingsGroup>
-      {error ? (
-        <View className="mt-3">
-          <FormError message={error} />
         </View>
-      ) : null}
-      <AccountsSheet
-        visible={accountsOpen}
-        currentUserId={userId}
-        onClose={() => setAccountsOpen(false)}
-        onSwitched={() => {
-          if (router.canDismiss()) router.dismissAll();
-        }}
+        <View className="overflow-hidden rounded-card bg-tint">
+          <TileRow
+            icon="doc"
+            label="Terms"
+            onPress={() => router.push("/legal/terms")}
+            last={false}
+          />
+          <TileRow icon="lock" label="Privacy" onPress={() => router.push("/legal/privacy")} last />
+        </View>
+        <View className="overflow-hidden rounded-card bg-tint">
+          <TileRow
+            icon="logout"
+            label="Log out"
+            arrow={false}
+            loading={loggingOut}
+            onPress={() => void logOut()}
+            last={false}
+          />
+          <TileRow
+            icon="trash"
+            label="Delete account"
+            onPress={() => router.push("/delete-account")}
+            danger
+            last
+          />
+        </View>
+      </View>
+      <ConfirmDialog
+        {...signOut.dialog}
+        tone="primary"
+        title="Sign out other devices?"
+        message="This phone stays logged in."
+        confirmLabel="Sign out"
       />
-    </View>
+    </Page>
+  );
+}
+
+function ActionTile({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Tile label={label} onPress={onPress} className="min-h-[124px] flex-1">
+      <View pointerEvents="none" className="flex-1 justify-between gap-3 p-[18px]">
+        <Icon name={icon} size={28} color={colors.primary} />
+        <Text className="type-heading-group text-ink">{label}</Text>
+      </View>
+    </Tile>
   );
 }

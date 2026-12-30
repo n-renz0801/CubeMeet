@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { ListRow } from "@/components/ui/list-row";
-import type { RowPerson } from "@/components/ui/person-row";
+import type { RowPerson } from "@/types/person";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 

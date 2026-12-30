@@ -3,10 +3,10 @@ import { useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
+import { goBackOr } from "@/components/ui/go-back";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
-import { goBackOr } from "@/components/ui/screen";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";

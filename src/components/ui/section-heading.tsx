@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { AnyIcon, type AnyIconName } from "@/components/ui/any-icon";
 import { Icon } from "@/components/ui/icon";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
 type SectionHeadingProps = {
-  // Only on screens that are not rebuilt yet.
-  icon?: AnyIconName;
   title: string;
   count?: number;
   // A quiet line under the title.
@@ -23,7 +20,6 @@ type SectionHeadingProps = {
 
 // The heading above a card, the same on every screen.
 export function SectionHeading({
-  icon,
   title,
   count,
   detail,
@@ -35,7 +31,6 @@ export function SectionHeading({
   const alone = count === undefined && !onPress;
   const heading = (
     <>
-      {icon ? <AnyIcon name={icon} size={20} color={colors.ink} /> : null}
       <Text
         accessibilityRole={onPress ? undefined : "header"}
         accessibilityLabel={spoken}

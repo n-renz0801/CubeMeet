@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { View } from "react-native";
 
+import { goBackOr } from "@/components/ui/go-back";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
-import { goBackOr } from "@/components/ui/screen";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useDiscardGuard } from "@/components/ui/use-discard-guard";
 

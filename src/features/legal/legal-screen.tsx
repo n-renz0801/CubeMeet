@@ -1,51 +1,43 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 
-import { goBackOr, Screen } from "@/components/ui/screen";
-import {
-  LEGAL_DRAFT_DATE,
-  LEGAL_DRAFT_NOTICE,
-  type LegalContent,
-} from "@/features/legal/legal-content";
-import { colors } from "@/theme/colors";
+import { goBackOr } from "@/components/ui/go-back";
+import { Note } from "@/components/ui/note";
+import { Page } from "@/components/ui/page";
+import { Toolbar } from "@/components/ui/toolbar";
+import { LEGAL_DRAFT_NOTICE, type LegalContent } from "@/features/legal/legal-content";
 
-// Shared by the Terms and the Privacy Policy routes, so both read the same way.
+// The Terms and the Privacy Policy read the same way.
 export function LegalScreen({ content }: { content: LegalContent }) {
   return (
-    <Screen title={content.title} onBack={() => goBackOr("/")}>
-      <Text className="mb-4 font-body text-sm text-muted">{LEGAL_DRAFT_DATE}</Text>
-
-      <View className="flex-row items-start gap-3 rounded-lg bg-ink/[0.06] px-4 py-3">
-        <Ionicons
-          name="information-circle-outline"
-          size={20}
-          color={colors.ink}
-          style={{ marginTop: 1 }}
-        />
-        <Text className="flex-1 font-body text-sm text-ink">{LEGAL_DRAFT_NOTICE}</Text>
-      </View>
-
-      {content.sections.map((section) => (
-        <View key={section.heading}>
-          <Text
-            accessibilityRole="header"
-            className="mb-2 mt-6 font-heading-semibold text-lg text-ink"
-          >
-            {section.heading}
-          </Text>
-          {section.paragraphs?.map((paragraph) => (
-            <Text key={paragraph} className="mb-3 font-body text-base text-ink">
-              {paragraph}
+    <Page toolbar={<Toolbar title={content.title} onBack={() => goBackOr("/")} />}>
+      <View className="gap-7">
+        {/* Until the texts are reviewed (open item 13). */}
+        <Note text={LEGAL_DRAFT_NOTICE} />
+        {content.sections.map((section) => (
+          <View key={section.heading} className="gap-2.5">
+            <Text accessibilityRole="header" className="type-heading-section text-ink">
+              {section.heading}
             </Text>
-          ))}
-          {section.bullets?.map((bullet) => (
-            <View key={bullet} className="mb-2 flex-row gap-2">
-              <Text className="font-body text-base text-ink">{"\u2022"}</Text>
-              <Text className="flex-1 font-body text-base text-ink">{bullet}</Text>
-            </View>
-          ))}
-        </View>
-      ))}
-    </Screen>
+            {section.paragraphs?.map((paragraph) => (
+              <Text key={paragraph} className="type-body-regular text-neutral">
+                {paragraph}
+              </Text>
+            ))}
+            {section.bullets?.map((bullet) => (
+              <View key={bullet} className="flex-row gap-2">
+                <Text
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                  className="type-body-regular text-neutral"
+                >
+                  {"\u2022"}
+                </Text>
+                <Text className="type-body-regular flex-1 text-neutral">{bullet}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </Page>
   );
 }

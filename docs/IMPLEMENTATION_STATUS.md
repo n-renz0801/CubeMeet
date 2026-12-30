@@ -18,10 +18,10 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends). The rest keeps the "Scoreboard" layout.
+- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications). Every screen is rebuilt; the old parts, sizes and colors are deleted.
 - DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), all LOCAL only. Hosted is at `20261226120000`; pushing needs its own yes.
 - Git: branch `redesign/arena` (local, not pushed), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: step R11 of `docs/ROADMAP.md`, see `handoff-103.md`.
+- NEXT: step R12 of `docs/ROADMAP.md`, see `handoff-104.md`.
 
 ## Not verified (one list; do not repeat per session)
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
@@ -30,6 +30,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - R8b: smoothness outside Expo Go.
 - R9: seen on Android (small, large text, keyboard) and web. Not tried: Load more in a community's Cubemeets, an answer failing on the page, pull to refresh, accepting a hand-over asked from the new page, a failed delete.
 - R10: seen on Android (small, large text, keyboard) and web (phone and desktop width), own, someone else's and without an account. Not tried: cropping a photo on Android (its picker opens), a failed save, a very long results list.
+- R11: seen on Android (small, large text, keyboard) and web. Not tried: a screenshot in feedback, "Accounts on this phone" on the visitor's Profile, an answer failing.
 - R2: reduced motion, Android's three-button bar.
 - R4a: not tried: pressing Keep on the changed-result card, two organizers starting at once, a lost connection while starting. Not built: the soft fade at the right end of the events row (needs a package).
 - R4b: the timer on the web.
@@ -37,10 +38,10 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - R5b: seen on Android (small, large text, keyboard) and web, creator, participant and signed out. Not tried: accepting a hand-over, swapping without a spare, making 6x6 and Clock scrambles on the new page, a failed save.
 - R6: seen on Android (small, large text, keyboard) and web, creator and organizer. Not tried: scrambles failing, no connection while saving, a saved online place.
 - R7a: seen on Android (small, large text, keyboard) and web (phone and desktop width), with and without an account. Not tried: Load more, a lost connection while joining.
-- R7b-1: seen on Android (360 wide, 1.3x text, offline) and web, with and without an account, photos on the cube. Not tried: a crown or PR mark on Home, new times arriving by themselves there.
-- R7b-2: seen on Android (360 wide, 1.3x text, reduced motion) and web. Not tried: a friend request failing, a shared place on the podium card, how smoothly the cube turns on a real phone.
+- R7b-1: seen on Android and web. Not tried: a crown or PR mark on Home, new times arriving by themselves there.
+- R7b-2: seen on Android and web. Not tried: a friend request failing, a shared place on the podium card, how smoothly the cube turns on a real phone.
 - Leaving a form with unsaved changes: iOS swipe back (built, untested); the browser's own Back button skips the warning. `usePreventRemove` from `expo-router/react-navigation` is undocumented in SDK 57: recheck when upgrading.
-- Switch account from Settings. Account deletion: switching to another saved account afterwards, and the owns-community and owns-Cubemeet messages.
+- Account deletion: switching to another saved account afterwards.
 - Feedback: failed send, upload retry, daily limit.
 - Scrambles: iOS (the bundled cubing.js there); web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
 - iOS (everything, also swipe back and its keyboard), a real phone, how the timer vibrations feel, a second device for live updates, screen readers.

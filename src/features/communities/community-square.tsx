@@ -16,9 +16,7 @@ export function CommunitySquare({ name, on = "page" }: { name: string; on?: "pag
     >
       <Text
         allowFontScaling={false}
-        className={
-          "font-heading-extrabold text-base " + (stage ? "text-primary" : "text-on-primary")
-        }
+        className={"type-button-medium " + (stage ? "text-primary" : "text-on-primary")}
       >
         {initials(name)}
       </Text>

@@ -17,6 +17,8 @@ type ListRowProps = {
   below?: ReactNode;
   // A word at the right: a tag ("Owner") or the value behind the row ("Open").
   value?: string;
+  // A blue dot before the value: not seen yet.
+  fresh?: boolean;
   // Controls at the right. Then only the part left of them opens something.
   right?: ReactNode;
   // Makes the row a switch: a tap anywhere turns it on or off.
@@ -43,6 +45,7 @@ export function ListRow({
   symbol,
   below,
   value,
+  fresh = false,
   right,
   on,
   onPress,
@@ -81,6 +84,7 @@ export function ListRow({
         {detail ? <Text className="type-body-small text-muted">{detail}</Text> : null}
         {below}
       </View>
+      {fresh ? <View className="-mr-1.5 h-2 w-2 rounded-full bg-accent" /> : null}
       {value ? (
         <Text
           numberOfLines={1}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icon";
+import { Spinner } from "@/components/ui/spinner";
 import { colors } from "@/theme/colors";
 
 // A quiet tile that opens something. What lies on it stays outside the button, so a switch on it works
@@ -39,6 +40,10 @@ export type TileAction = {
   onPress: () => void;
   right?: ReactNode;
   danger?: boolean;
+  // Off for a row that acts at once instead of opening something. The red one never has it.
+  arrow?: boolean;
+  // Shows a spinner at the right and ignores presses.
+  loading?: boolean;
 };
 
 // A row of a tile that holds a list of actions. The dangerous one is red and stands last.
@@ -48,12 +53,15 @@ export function TileRow({
   onPress,
   right,
   danger = false,
+  arrow = !danger,
+  loading = false,
   last,
 }: TileAction & { last: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      accessibilityState={{ busy: loading }}
+      onPress={loading ? undefined : onPress}
       className="min-h-[60px] flex-row items-center gap-3.5 pl-4 pr-3.5 active:bg-line"
     >
       <Icon name={icon} size={26} color={danger ? colors.error : colors.primary} />
@@ -61,7 +69,11 @@ export function TileRow({
         {label}
       </Text>
       {right}
-      {danger ? null : <Icon name="next" size={17} color={colors.primary} />}
+      {loading ? (
+        <Spinner size={20} color={danger ? colors.error : colors.primary} />
+      ) : arrow ? (
+        <Icon name="next" size={17} color={colors.primary} />
+      ) : null}
       {last ? null : <View className="absolute bottom-0 left-14 right-3.5 h-px bg-line" />}
     </Pressable>
   );

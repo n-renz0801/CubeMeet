@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useState, type ReactElement, type ReactNode } from "react";
 
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import type { ScreenList } from "@/components/ui/screen";
+import type { PageList } from "@/components/ui/page";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { usePageLoad } from "@/features/cubemeets/page-load";
 
@@ -15,7 +15,7 @@ import { fetchProfileTimes, type ProfileTimes } from "./times-api";
 // A long part is a list, so only the rows near the screen are drawn.
 type Row = { key: string; draw: () => ReactElement };
 
-function rowsOf(rows: Row[]): ScreenList<Row> {
+function rowsOf(rows: Row[]): PageList<Row> {
   return { items: rows, keyOf: (row) => row.key, row: (row) => row.draw() };
 }
 
@@ -61,7 +61,7 @@ export function useProfileParts(profileId: string, own: boolean) {
   const [event, setEvent] = useState<string | null>(null);
 
   let content: ReactNode = null;
-  let list: ScreenList<Row> | undefined;
+  let list: PageList<Row> | undefined;
   const find = own
     ? { label: "Find a Cubemeet", onPress: () => router.navigate("/cubemeets") }
     : undefined;

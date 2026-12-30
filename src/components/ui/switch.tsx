@@ -13,7 +13,7 @@ import { curves } from "@/theme/motion";
 
 const TRAVEL = 20;
 
-// Only the drawing. In a row the whole row is the control (ListRow and SettingsRow, `on`).
+// Only the drawing. In a row the whole row is the control (ListRow, `on`).
 export function SwitchTrack({ on, locked = false }: { on: boolean; locked?: boolean }) {
   const place = useSharedValue(on ? 1 : 0);
   const fill = locked ? colors.picked : colors.primary;

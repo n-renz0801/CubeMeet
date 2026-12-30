@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Note } from "@/components/ui/note";
-import type { RowPerson } from "@/components/ui/person-row";
+import type { RowPerson } from "@/types/person";
 import { RoundButton } from "@/components/ui/round-button";
 import { SearchField } from "@/components/ui/search-field";
 import { Sheet } from "@/components/ui/sheet";

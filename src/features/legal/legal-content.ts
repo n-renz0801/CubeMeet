@@ -4,10 +4,8 @@
 // dropped when the texts have been reviewed and are published (open item 13).
 export const LEGAL_VERSION = "2026-12-08-draft";
 
-export const LEGAL_DRAFT_DATE = "Draft of 8 December 2026";
-
 export const LEGAL_DRAFT_NOTICE =
-  "Draft, not legal advice. This text has not been reviewed by a lawyer and may change before CubeMeet opens to the public.";
+  "Draft of 8 December 2026, not legal advice. A lawyer has not reviewed it, and it may change before CubeMeet opens to the public.";
 
 export type LegalSection = {
   heading: string;

@@ -21,7 +21,6 @@ export type FeedbackInput = {
   category: FeedbackCategory;
   title: string;
   description: string;
-  extraInfo: string;
   screenshots: Screenshot[];
 };
 
@@ -35,8 +34,7 @@ const SEND_FAILED_MESSAGE = "We couldn't send your feedback. Check your connecti
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_category: "Choose a category.",
   invalid_title: "Enter a title of up to 100 characters.",
-  invalid_description: "Enter a description of up to 2000 characters.",
-  invalid_extra_info: "Keep more details to 1000 characters or fewer.",
+  invalid_description: "Say what happened in up to 2000 characters.",
   invalid_screenshots: "A screenshot couldn't be attached. Tap Send to try again.",
   rate_limited: "You've sent 10 reports in the last 24 hours. Try again later.",
   not_signed_in: "Your session ended. Log in again to send feedback.",
@@ -99,7 +97,6 @@ export async function sendFeedback(userId: string, input: FeedbackInput): Promis
       p_category: input.category,
       p_title: input.title,
       p_description: input.description,
-      p_extra_info: input.extraInfo,
       p_screenshot_paths: paths,
     });
     if (!error && data) return { kind: "sent", reference: data };

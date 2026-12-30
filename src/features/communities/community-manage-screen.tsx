@@ -4,11 +4,11 @@ import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { goBackOr } from "@/components/ui/go-back";
 import { Icon } from "@/components/ui/icon";
 import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { Stage } from "@/components/ui/stage";
 import { ErrorBlock, NotAvailable } from "@/components/ui/state-block";
 import { Tile, TileRow } from "@/components/ui/tile";

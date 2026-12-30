@@ -1,22 +1,15 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
-import type { AnyIconName } from "@/components/ui/any-icon";
 import { Button } from "@/components/ui/button";
 import type { IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
 import { StateArt, type StateArtName } from "@/components/ui/state-art";
 import { colors } from "@/theme/colors";
 
-// Screens that are not rebuilt yet name an icon. These mean "nothing found" or "not for you"; every
-// other icon stands for an empty list.
-const SEARCH_ICONS: AnyIconName[] = ["search", "text", "alert-circle", "lock-closed", "person"];
-
 type StateBlockProps = {
   // The drawing. Without it only the words show (a small empty part of a page).
   art?: StateArtName;
-  // Only on screens that are not rebuilt yet: picks the drawing.
-  icon?: AnyIconName;
   title?: string;
   line?: string;
   // The one thing to do about it.
@@ -25,14 +18,12 @@ type StateBlockProps = {
 };
 
 // What a page or list says when it has nothing to show: centered, no card.
-export function StateBlock({ art, icon, title, line, action, children }: StateBlockProps) {
-  const drawing = art ?? (icon ? (SEARCH_ICONS.includes(icon) ? "search" : "first") : undefined);
-
+export function StateBlock({ art, title, line, action, children }: StateBlockProps) {
   return (
-    <View className={"items-center " + (drawing ? "py-9" : "py-6")}>
-      {drawing ? (
+    <View className={"items-center " + (art ? "py-9" : "py-6")}>
+      {art ? (
         <View className="mb-4">
-          <StateArt name={drawing} />
+          <StateArt name={art} />
         </View>
       ) : null}
       {title ? (

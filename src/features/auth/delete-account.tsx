@@ -1,48 +1,43 @@
 import { router } from "expo-router";
-import { useState, type ComponentProps } from "react";
+import { useCallback, useState } from "react";
 import { Keyboard, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { goBackOr } from "@/components/ui/go-back";
+import { ListRow } from "@/components/ui/list-row";
+import { Page } from "@/components/ui/page";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { ErrorBlock } from "@/components/ui/state-block";
 import { TextField } from "@/components/ui/text-field";
+import { Toolbar } from "@/components/ui/toolbar";
+import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { logOutAndSwitch } from "@/features/auth/account-switch";
+import { usePageLoad } from "@/features/cubemeets/page-load";
 import { supabase } from "@/lib/supabase";
 
 import {
   DELETE_ACCOUNT_FAILURE_MESSAGES,
   deleteAccount,
+  fetchBlockers,
   type DeleteAccountFailure,
 } from "./delete-account-api";
 
-const REMOVED = [
-  "Your profile, picture and username",
-  "Friends, requests and notifications",
-  "Community memberships and Cubemeet drafts",
-  "Your registrations, solves and organizer roles in Cubemeets that aren\u2019t concluded",
-];
+// Deleting your account: what goes and what stays, your password, one last question. While you still own
+// a community or run a Cubemeet that is not finished, the page lists those instead.
+export function DeleteAccountScreen({ userId }: { userId: string }) {
+  const { state, refresh, retry } = usePageLoad(useCallback(() => fetchBlockers(userId), [userId]));
+  useRefreshOnReturn(refresh);
 
-const KEPT = ["Results and records from concluded Cubemeets, shown as \u201cDeleted User\u201d"];
-
-export function DeleteAccount() {
   const [password, setPassword] = useState("");
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
   // Stays on after a success until the screen closes.
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<DeleteAccountFailure | null>(null);
 
-  function changePassword(value: string) {
-    setPassword(value);
-    setFailure(null);
-  }
-
-  function ask() {
-    Keyboard.dismiss();
-    setFailure(null);
-    setConfirmOpen(true);
-  }
+  const ready = state.kind === "ready" ? state : null;
+  const blocked = ready !== null && ready.communities.length + ready.cubemeets.length > 0;
 
   async function confirm() {
     if (busy) return;
@@ -51,11 +46,13 @@ export function DeleteAccount() {
     if (!result.ok) {
       setFailure(result.reason);
       setBusy(false);
-      setConfirmOpen(false);
+      setAsking(false);
+      // Something was made or handed over to this person since the page opened.
+      if (result.reason === "owns_community" || result.reason === "owns_cubemeet") void refresh();
       return;
     }
-    setConfirmOpen(false);
-    // Clears this account from the device and moves to another saved account, if there is one.
+    setAsking(false);
+    // Takes this account off the phone and moves to another saved one, if there is one.
     await logOutAndSwitch();
     // Signed out: the Settings screen underneath closes everything. Switched: close it here.
     const { data } = await supabase.auth.getSession();
@@ -63,27 +60,78 @@ export function DeleteAccount() {
   }
 
   return (
-    <View>
-      <SectionHeading icon="trash" title="What gets removed" />
-      <List lines={REMOVED} />
-
-      <View className="mt-8">
-        <SectionHeading icon="archive" title="What stays" />
-        <List lines={KEPT} />
-      </View>
-
-      <View className="mt-8">
-        <SectionHeading icon="key" title={"Confirm it\u2019s you"} />
-        <View style={CARD_SHADOW} className="rounded-2xl bg-card p-4">
-          <Text className="mb-4 font-body text-base text-muted">
-            Deleting your account can&apos;t be undone. Hand over or delete the communities you own
-            and the unfinished Cubemeets you created first.
-          </Text>
+    <Page
+      toolbar={<Toolbar title="Delete account" onBack={() => goBackOr("/settings")} />}
+      footer={
+        ready ? (
+          <View className="gap-3">
+            {failure && failure !== "wrong_password" && !blocked ? (
+              <FormError message={DELETE_ACCOUNT_FAILURE_MESSAGES[failure]} />
+            ) : null}
+            <Button
+              label="Delete account"
+              variant="danger-main"
+              large
+              disabled={blocked || password.length === 0}
+              loading={busy && !asking}
+              onPress={() => {
+                Keyboard.dismiss();
+                setFailure(null);
+                setAsking(true);
+              }}
+            />
+          </View>
+        ) : undefined
+      }
+    >
+      {ready === null ? (
+        state.kind === "loading" ? (
+          <LoadingRows label="Loading" rows={2} />
+        ) : (
+          <ErrorBlock onRetry={retry} />
+        )
+      ) : blocked ? (
+        <View>
+          <Text className="type-body-regular mb-2 text-neutral">Finish these first.</Text>
+          {ready.communities.map(({ id, name }, index) => (
+            <ListRow
+              key={id}
+              icon="people"
+              title={name}
+              detail="Hand it over or delete it"
+              onPress={() => router.push({ pathname: "/community-manage", params: { id } })}
+              last={ready.cubemeets.length === 0 && index === ready.communities.length - 1}
+            />
+          ))}
+          {ready.cubemeets.map(({ id, name }, index) => (
+            <ListRow
+              key={id}
+              icon="meets"
+              title={name}
+              detail="Hand it over or delete it"
+              onPress={() => router.push({ pathname: "/cubemeet-manage", params: { id } })}
+              last={index === ready.cubemeets.length - 1}
+            />
+          ))}
+        </View>
+      ) : (
+        <View className="gap-7">
+          <Part
+            title="Goes away"
+            text="Your profile, friends, community memberships and drafts, and your times in Cubemeets that are not finished."
+          />
+          <Part
+            title="Stays"
+            text={"Results from finished Cubemeets. They show \u201cDeleted User\u201d."}
+          />
           <TextField
             label="Password"
             isPassword
             value={password}
-            onChangeText={changePassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              setFailure(null);
+            }}
             error={
               failure === "wrong_password" ? DELETE_ACCOUNT_FAILURE_MESSAGES.wrong_password : null
             }
@@ -94,52 +142,28 @@ export function DeleteAccount() {
             maxLength={72}
             editable={!busy}
           />
-          {failure && failure !== "wrong_password" ? (
-            <View className="mt-3">
-              <FormError message={DELETE_ACCOUNT_FAILURE_MESSAGES[failure]} />
-            </View>
-          ) : null}
-          <View className="mt-4">
-            <Button
-              label="Delete account"
-              variant="danger"
-              disabled={password.length === 0}
-              loading={busy && !confirmOpen}
-              onPress={ask}
-              large
-            />
-          </View>
         </View>
-      </View>
-
+      )}
       <ConfirmDialog
-        visible={confirmOpen}
+        visible={asking}
         title="Delete your account?"
-        message={"This can\u2019t be undone."}
+        message="This cannot be undone."
         confirmLabel="Delete"
         phase={busy ? "working" : "ready"}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => setAsking(false)}
         onConfirm={() => void confirm()}
       />
-    </View>
+    </Page>
   );
 }
 
-function List({ lines }: { lines: ComponentProps<typeof Text>["children"][] }) {
+function Part({ title, text }: { title: string; text: string }) {
   return (
-    <View style={CARD_SHADOW} className="gap-3 rounded-2xl bg-card p-4">
-      {lines.map((line, index) => (
-        <View key={index} className="flex-row gap-3">
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-            className="font-body text-base text-muted"
-          >
-            {"\u2022"}
-          </Text>
-          <Text className="flex-1 font-body text-base text-ink">{line}</Text>
-        </View>
-      ))}
+    <View className="gap-2.5">
+      <Text accessibilityRole="header" className="type-heading-section text-ink">
+        {title}
+      </Text>
+      <Text className="type-body-regular text-neutral">{text}</Text>
     </View>
   );
 }

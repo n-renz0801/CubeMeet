@@ -3,11 +3,11 @@ import { useCallback, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
+import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";

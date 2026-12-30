@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/note";
-import type { RowPerson } from "@/components/ui/person-row";
+import type { RowPerson } from "@/types/person";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { firstNames } from "@/features/cubemeets/live/names";

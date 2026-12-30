@@ -9,13 +9,11 @@ import { TileRow } from "@/components/ui/tile";
 import { Title } from "@/components/ui/title";
 import { Toolbar } from "@/components/ui/toolbar";
 import { listAccounts } from "@/features/auth/account-store";
-import { AccountsSheet } from "@/features/auth/accounts-sheet";
 import { Brand, LogInPill, TabCube } from "@/features/cubemeets/live/live-header";
 
 // The Profile tab without an account. While the session loads only the stage shows.
 export function VisitorProfile({ loading }: { loading: boolean }) {
   const [hasSaved, setHasSaved] = useState(false);
-  const [choosing, setChoosing] = useState(false);
 
   // Accounts can still be saved here, for example after logging out offline.
   useFocusEffect(
@@ -29,12 +27,6 @@ export function VisitorProfile({ loading }: { loading: boolean }) {
       };
     }, []),
   );
-
-  // The last saved account may have been removed in the sheet.
-  function closeAccounts() {
-    setChoosing(false);
-    void listAccounts().then((saved) => setHasSaved(saved.length > 0));
-  }
 
   return (
     <Page
@@ -67,7 +59,7 @@ export function VisitorProfile({ loading }: { loading: boolean }) {
               <TileRow
                 icon="swap"
                 label="Accounts on this phone"
-                onPress={() => setChoosing(true)}
+                onPress={() => router.push("/login")}
                 last={false}
               />
             ) : null}
@@ -86,7 +78,6 @@ export function VisitorProfile({ loading }: { loading: boolean }) {
           </View>
         </>
       )}
-      <AccountsSheet visible={choosing} currentUserId="" onClose={closeAccounts} />
     </Page>
   );
 }

@@ -2,11 +2,11 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
+import { goBackOr } from "@/components/ui/go-back";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";

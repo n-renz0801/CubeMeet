@@ -13,9 +13,9 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 - Navigation: four tabs, Home (`/`), Cubemeets (`/cubemeets`), Communities, Profile, in a floating pill with icons only, on the web too, content in one column of up to 640. Tapping the open tab goes to the top. Visitors browse signed out; auth screens are a route group `(auth)`. A signed-out person meets the first screen `/welcome` (1.1); "Look around" opens Home until the app starts again.
 
 ## 2. Design system
-- **NEW**: "Arena" replaces "Scoreboard": a cobalt stage with the cube and a white sheet, light mode only. All 224 screens are in Figma on the pages named "Final"; look, sizes, words, routes and rules per screen are in `docs/SCREENS.md`. In the code: the look, the shared parts, the Cubemeet page with Manage, its pages and Edit, entering times, and making a Cubemeet (R1 to R6).
+- "Arena" replaces "Scoreboard": a cobalt stage with the cube and a white sheet, light mode only. All 224 screens are in Figma on the pages named "Final"; look, sizes, words, routes and rules per screen are in `docs/SCREENS.md`. Every screen is in the code (R1 to R11).
 - Fonts Red Hat Display and Figtree, never a third. Red Hat Display 800 and 900 are our own corrected copies in `assets/fonts` (its even-width "9" was too wide). Logo "Hand in hand", cleaned up; app icon and splash on cobalt.
-- Tagline "From cube to community.". **NEW**: orange `#FF7A33` only for live or waiting for you; a crown only for a community record; red only for DNF, errors and dangerous rows.
+- Tagline "From cube to community.". Orange `#FF7A33` only for live or waiting for you; a crown only for a community record; red only for DNF, errors and dangerous rows.
 - Today, until a screen is rebuilt: the six old text sizes and old corners (`tailwind.config.js`), white `AppHeader`, status chips, cover cards.
 - Unnamed Cubemeet or draft is "Untitled Cubemeet" everywhere. Tabular numerals for times. Character counters sit UNDER their box, right-aligned.
 - Form errors use the separate `error` token (same value as DNF red) with icon and message. `TextField invalid` (red border, no message) only when another element explains the error.
@@ -57,7 +57,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 ## 8. Slice 3e invitations and ownership transfer (built)
 - Owner invites friends first, search for anyone. Inviting someone with a pending join request is blocked (approve it instead). Cap 100 pending invitations per community; one pending invitation per person and community; one pending transfer per community.
 - Transfer to any registered user; owner chooses `leave_after` (stay as member is preselected). Only the recipient is notified. Invitations and transfers never expire and can be withdrawn (invitations on the members page, which asks first); history rows are kept with a status. Becoming a member by any path closes the pending invitation as `accepted`; a join request alone does not.
-- Notification rows have inline Accept and Decline. Transfer dialog is its own `Modal` (`ConfirmDialog` is red-action only). The PRD was not changed for the leave-or-stay choice.
+- Notifications: Waiting for you (answers in the row), Today, Earlier; a dot is unread; no delete per row (9.9, the PRD still names it), Clear all at the end. The PRD was not changed for the leave-or-stay choice.
 
 ## 9. Cubemeets (Phases 5 to 9). Current rules only; code is the source for wording, files and error codes
 
@@ -104,7 +104,7 @@ Conventions for every slice: writes only through `security definer` functions (n
 - `start_next_round` wants a FIXED number of places, a tie adds one; with "All" people may be left out, at least one goes on (owner, 28 Dec). After a changed result `list_advancement_changes` says who should come in and go out; `keep_advancement` is Keep, `confirm_advancement` with the new list is Swap. The list opens when the next round is started, ticked by the rule; taking someone out turns Start off until someone else is ticked (4.11), not with "All"; the card with Keep or Swap warns when it deletes times (4.17, 4.18).
 
 ### 9.7 Switch account (built, Android and iOS only)
-Saved accounts (any number), opened from Settings, Switch account; switching closes open screens and lands on Profile; an expired session shows "Log in again"; log out removes only the current account; passwords never stored, one encrypted slot per account; a saved session is tested on a temporary client first.
+Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11); switching closes open screens and lands on Profile; an expired one asks to log in or to be removed from the phone; log out removes only the current account; passwords never stored, one encrypted slot per account; a saved session is tested on a temporary client first.
 
 ### 9.8 Scrambles (Phase 11)
 - Everyone in a round solves the same set. Organizers paste one list per round: first lines fill the attempts, the rest are that round's spares. One bad or already used line rejects the whole paste (basic per-event character check only). A used scramble is never reused, even after deletion.
@@ -121,7 +121,7 @@ Saved accounts (any number), opened from Settings, Switch account; switching clo
 ### 9.10 Help and feedback (Phase 13, PRD 16.1 and 16.2)
 - The Help screen is postponed (PRD section 21).
 - Feedback: database built (`submit_feedback`, reference `FB-000001`); category, title (100), description (2000), optional extra details (1000), up to 3 JPEG screenshots on any category, private bucket `feedback`, path `<user id>/<random lowercase name>.jpg`, 2 MB each; 10 submissions per 24 hours. Read in the Supabase dashboard only. Account deletion keeps the text and removes the screenshots.
-- Feedback screen (`/feedback`): kind, title, what happened, screenshots (not cropped, long side 1600 px, uploaded on Send), then a confirmation with the number. **NEW**: no extra details field (9.3).
+- Feedback screen (`/feedback`): kind, title, what happened, screenshots (not cropped, long side 1600 px, uploaded on Send), then a page with the number. No extra details field; the database column stays, empty.
 
 ## 10. Open items (do not invent answers)
 1. Post-conclusion result correction policy: not built for now (9.9); propose a narrow process before building one

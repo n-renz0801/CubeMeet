@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";

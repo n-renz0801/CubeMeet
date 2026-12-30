@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
-// What a notification asks of the person, and how it stands now. `pending` shows Accept and
-// Decline; every other status shows a small status chip instead of the buttons.
+// What a notification asks of the person, and how it stands now. `pending` waits for an answer; with
+// any other status the row says how it went.
 export type ActionKind = "invitation" | "transfer" | "friend" | "ownership";
 export type ActionStatus = "pending" | "accepted" | "declined" | "withdrawn" | "closed";
 export type NotificationAction = { kind: ActionKind; status: ActionStatus };
@@ -24,6 +24,7 @@ export type NotificationItem = {
   cubemeetName: string | null;
   // Set only for the event types.
   eventName: string | null;
+  eventCode: string | null;
   // Set only for advanced_to_round.
   roundNumber: number | null;
   action: NotificationAction | null;
@@ -42,7 +43,7 @@ type NotificationRow = {
   actor: ActorRow | null;
   community: { name: string } | null;
   cubemeet: { name: string } | null;
-  event: { name: string } | null;
+  event: { code: string; name: string } | null;
 };
 
 // How many of the newest notifications the screen loads. There is no paging yet.
@@ -51,7 +52,7 @@ const LIST_LIMIT = 100;
 // The types whose row opens a community page (slice 3e).
 const COMMUNITY_TYPES = ["community_invitation_received", "community_transfer_received"];
 
-export function isCommunityNotification(type: string): boolean {
+function isCommunityNotification(type: string): boolean {
   return COMMUNITY_TYPES.includes(type);
 }
 
@@ -78,7 +79,7 @@ const CUBEMEET_TYPES = [
   "advanced_to_round",
 ];
 
-export function isCubemeetNotification(type: string): boolean {
+function isCubemeetNotification(type: string): boolean {
   return CUBEMEET_TYPES.includes(type);
 }
 
@@ -268,7 +269,7 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
   const { data, error } = await supabase
     .from("notifications")
     .select(
-      "id, user_id, type, created_at, read_at, community_id, cubemeet_id, round_number, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name), cubemeet:cubemeets(name), event:event_catalog(name)",
+      "id, user_id, type, created_at, read_at, community_id, cubemeet_id, round_number, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_path), community:communities!notifications_community_id_fkey(name), cubemeet:cubemeets(name), event:event_catalog(code, name)",
     )
     .order("created_at", { ascending: false })
     .limit(LIST_LIMIT);
@@ -294,12 +295,13 @@ export async function fetchNotifications(): Promise<NotificationItem[] | null> {
     cubemeetId: row.cubemeet_id,
     cubemeetName: row.cubemeet?.name ?? null,
     eventName: row.event?.name ?? null,
+    eventCode: row.event?.code ?? null,
     roundNumber: row.round_number,
     action: actions.get(row.id) ?? null,
   }));
 }
 
-// The four actions below return true when the database accepted the change and false on any
+// The three actions below return true when the database accepted the change and false on any
 // error. The database functions only act on the caller's own notifications.
 export async function markNotificationRead(notificationId: string): Promise<boolean> {
   const { error } = await supabase.rpc("mark_notification_read", {
@@ -310,13 +312,6 @@ export async function markNotificationRead(notificationId: string): Promise<bool
 
 export async function markAllNotificationsRead(): Promise<boolean> {
   const { error } = await supabase.rpc("mark_all_notifications_read");
-  return !error;
-}
-
-export async function deleteNotification(notificationId: string): Promise<boolean> {
-  const { error } = await supabase.rpc("delete_notification", {
-    p_notification_id: notificationId,
-  });
   return !error;
 }
 

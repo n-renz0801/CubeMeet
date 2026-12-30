@@ -4,9 +4,9 @@ import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
+import { goBackOr } from "@/components/ui/go-back";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
-import { goBackOr } from "@/components/ui/screen";
 import { Sheet } from "@/components/ui/sheet";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useLeaveGuard } from "@/components/ui/use-leave-guard";

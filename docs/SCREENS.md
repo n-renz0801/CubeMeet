@@ -2,7 +2,7 @@
 
 The whole app was redesigned in Figma and finalized by the owner on 27 Dec 2026. This file is the bridge between those pictures and the code. The look is called "Arena".
 
-**Designed, not built.** The app still runs the older "Scoreboard" screens. The look is in the code (colors, fonts, text styles, corners, icons, logo); and so are the Cubemeet page (3.9 to 3.15, 3.17, 3.18, all of page 4) and running it (5.1 to 5.7). What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
+**Built, except for the checks of R12 and two motions (page 10).** The look is in the code (colors, fonts, text styles, corners, icons, logo); and so are the Cubemeet page (3.9 to 3.15, 3.17, 3.18, all of page 4) and running it (5.1 to 5.7). What is built so far is in `IMPLEMENTATION_STATUS.md`, the order of building in `ROADMAP.md`.
 
 Figma: [CubeMeet redesign](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN), the pages whose name starts with "Final". Start at [Start here](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-16373). All older pages are history: never build from them and never change them.
 
@@ -255,12 +255,12 @@ No longer shown: the totals (Cubemeets, events, rounds, solves) and the date som
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 9.1 | Settings | You and the other accounts on this phone (tap to switch), feedback, other devices, terms, log out, delete | `settings`, `accounts-sheet` |
+| 9.1 | Settings | You and the other accounts on this phone (tap to switch), feedback, other devices, terms, log out, delete | `auth/settings`, `other-accounts` |
 | 9.2 | Sign out other devices? | Asks first | `signOut({ scope: "others" })` |
-| 9.3, 9.4 | Feedback | Kind, title, what happened, screenshots. The extra details field is gone | `feedback-form` |
+| 9.3, 9.4 | Feedback | Kind, title, what happened, screenshots. The extra details field is gone | `feedback-form`, `feedback-sent` |
 | 9.5 | Terms | Privacy looks the same | `legal-screen` |
 | 9.6 to 9.8 | Delete account | What goes, what stays, password, last question, or what to finish first | `delete-account` |
-| 9.9 to 9.11 | Notifications | Grouped: Waiting for you, Today, Earlier. The tick marks all as read; Clear all is at the end | `notifications-screen` |
+| 9.9 to 9.11 | Notifications | Grouped: Waiting for you, Today, Earlier. The tick marks all as read; Clear all is at the end | `notifications-screen`, `notification-text` (every wording) |
 | 9.12 to 9.14 | Loading, no connection, not available | The same three on every page | `row-skeleton`, `state-block` |
 
 ## 10 Motion and small phones

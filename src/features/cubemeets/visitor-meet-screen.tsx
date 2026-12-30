@@ -4,10 +4,10 @@ import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
+import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Stage } from "@/components/ui/stage";
 import { ErrorBlock, NotAvailable } from "@/components/ui/state-block";

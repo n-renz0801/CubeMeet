@@ -30,7 +30,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { OutOfDateNote } from "@/components/ui/out-of-date-note";
-import type { ScreenList } from "@/components/ui/screen";
 import { SHEET_OVERLAP, StageCorners, StageLight } from "@/components/ui/stage";
 import { TAB_ROOM } from "@/components/ui/tab-pill";
 import { colors } from "@/theme/colors";
@@ -50,6 +49,15 @@ const WHOLE_ROW = { itemVisiblePercentThreshold: 100 };
 
 // How a shrinking stage stands: `shift` is how far it has moved up, `share` the same from 0 to 1.
 export type Shrink = { shift: SharedValue<number>; share: SharedValue<number> };
+
+// The rows of a long list. They bring their own padding and line.
+export type PageList<T> = {
+  items: readonly T[];
+  keyOf: (item: T) => string;
+  row: (item: T, index: number) => ReactElement;
+  // Under the last row (Load more).
+  end?: ReactNode;
+};
 
 type PageProps<T> = {
   // A main page: the cobalt Stage. It scrolls away with the sheet.
@@ -77,13 +85,13 @@ type PageProps<T> = {
   scrollKey?: string;
   // A long list under the content: only the rows near the screen are drawn. Rows run from edge to edge
   // of the column and bring their own padding.
-  list?: ScreenList<T>;
+  list?: PageList<T>;
   // A row of the list that stays at the bottom while its own place is out of view (your own result).
   dock?: { key: string; row: ReactElement };
   children?: ReactNode;
 };
 
-// The frame of every rebuilt screen, in place of `Screen`: a cobalt stage with a white sheet over it, or
+// The frame of every screen: a cobalt stage with a white sheet over it, or
 // a plain white page with a toolbar. One centered column, at most 640 wide.
 export function Page<T>({
   stage,

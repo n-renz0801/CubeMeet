@@ -1,24 +1,25 @@
 import { Pressable, Text, View } from "react-native";
 
-import { AnyIcon, type AnyIconName } from "@/components/ui/any-icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { Spinner } from "@/components/ui/spinner";
 import { colors } from "@/theme/colors";
 
-type Variant = "primary" | "secondary" | "tonal" | "danger" | "danger-main" | "stage";
+type Variant = "primary" | "secondary" | "tonal" | "danger" | "danger-main" | "stage" | "glass";
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
   // primary: the ONE main action of a screen. secondary (same as tonal): the quieter one beside or
   // under it. danger: pale red, for a button that removes something. danger-main: red, the answer in the
-  // question that comes after it. stage: white, on the cobalt stage.
+  // question that comes after it. stage: white, on the cobalt stage. glass:
+  // see-through, on the stage too, for the way out.
   variant?: Variant;
   // Shows a spinner instead of the label and ignores presses.
   loading?: boolean;
   // Quiet and not pressable (for example a resend button during its cooldown).
   disabled?: boolean;
   // An icon left of the label, drawn in the label color.
-  icon?: AnyIconName;
+  icon?: IconName;
   // 56 high. A primary button is that by itself; buttons that stand beside it take `large`.
   large?: boolean;
   // 44 high, for a primary button inside a card or row.
@@ -36,6 +37,7 @@ const SHAPE: Record<Variant, string> = {
   danger: "bg-error-fill active:bg-error-fill-pressed",
   "danger-main": "bg-error active:bg-error-pressed",
   stage: "bg-card active:bg-bone",
+  glass: "border border-on-primary/20 bg-on-primary/15 active:bg-on-primary/30",
 };
 
 const TINT: Record<Variant, string> = {
@@ -45,6 +47,7 @@ const TINT: Record<Variant, string> = {
   danger: colors.error,
   "danger-main": colors.onPrimary,
   stage: colors.primary,
+  glass: colors.onPrimary,
 };
 
 // The one button of the app: a pill, 56 high for the main action and 44 for the others.
@@ -68,8 +71,9 @@ export function Button({
   let shape = SHAPE[variant];
   let tint = TINT[variant];
   if (off) {
-    shape = variant === "stage" ? "bg-on-primary/15" : "bg-tint";
-    tint = variant === "stage" ? colors.tintLight : colors.off;
+    const onStage = variant === "stage" || variant === "glass";
+    shape = onStage ? "bg-on-primary/15" : "bg-tint";
+    tint = onStage ? colors.tintLight : colors.off;
   } else if (quiet && big) {
     // On its own it needs more weight than the small one.
     shape = "bg-line active:bg-picked";
@@ -96,7 +100,7 @@ export function Button({
             "flex-row items-center justify-center self-stretch " + (big ? "gap-2.5" : "gap-2")
           }
         >
-          {icon ? <AnyIcon name={icon} size={big ? 21 : 18} color={tint} /> : null}
+          {icon ? <Icon name={icon} size={big ? 21 : 18} color={tint} /> : null}
           <Text
             maxFontSizeMultiplier={1.4}
             // Android measures these tight letters a hair too narrow and then drops the last word. So

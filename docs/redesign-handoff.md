@@ -4,8 +4,8 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 ## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) R8 (getting in, intro and outro), R9 (communities), R10 (profile and friends) are done; the other screens keep the Scoreboard layout.
-- Next: step R11 of the roadmap.
+- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) R8 (getting in, intro and outro), R9 (communities), R10 (profile and friends), R11 (settings, notifications) are done: every screen is rebuilt.
+- Next: step R12 of the roadmap, the checks.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -26,7 +26,7 @@ Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptic
 - **Corners**: `rounded-mark`, `-solve`, `-chip`, `-tile`, `-card`, `-card-large`, and `rounded-full`.
 - **Icons**: `<Icon name="home" />`; all names are in `icon-drawings.ts`. The button around it carries the label.
 - **Logo**: `<LogoMark size={72} on="blue" />`. Up to 48 it uses the small drawing. The app icon and splash come from the same file through `python scripts/build-icons.py`.
-- The old sizes and corners in `tailwind.config.js` go when the last old screen is rebuilt.
+- `tailwind.config.js` has only these corners and no text sizes of its own.
 
 Classes do not reach an `Animated.View` on the web: put `className` on a `View` inside it.
 
@@ -35,13 +35,13 @@ A shared value read inside a helper worklet is not seen by Reanimated: call `tim
 `Sheet` slides with a transform on purpose. A Reanimated layout animation (`SlideInDown`) made sheets stop about 50 px above the bottom.
 
 ## The parts (R2)
-All in `src/components/ui`. Rebuilt screens use the first list; the second was restyled in place, so old screens show it too.
+All in `src/components/ui`. The first list came with the redesign, the second is older and was restyled.
 
 New:
-- `Page`: the frame, instead of `Screen`. Give it a `stage` (a `Stage`) or a `toolbar` (a white page), and `tab` where the floating pill stands. `dock` floats a row or button over the end of the list.
+- `Page`: the frame of every screen. Give it a `stage` (a `Stage`) or a `toolbar` (a white page), and `tab` where the floating pill stands. `dock` floats a row or button over the end of the list.
 - `Page` with `shrinking` and `StageSwitch` (the switch on cobalt): a stage that gets low while you scroll and rests high or low, never between. Example: `ProfileStage` in `src/features/profile`. `PersonLine` in `features/friends` is a row of a person.
 - `Toolbar`: back or close, title (or `middle`: a search field), buttons. `on="stage"` on cobalt. `RoundButton`: main, soft, danger, glass, white; 56 beside a main button, `open` while its menu shows.
-- `TabPill`: the four tabs, placed by `src/app/(tabs)/_layout.tsx`. A tab page leaves `TAB_ROOM` free at its end (`Page` with `tab` and `Screen` with `large` do).
+- `TabPill`: the four tabs, placed by `src/app/(tabs)/_layout.tsx`. A tab page leaves `TAB_ROOM` free at its end (`Page` with `tab` does).
 - `Page` with `bare` and `Stage` with `fill`: the whole screen is blue, nothing below (Home with nothing planned).
 - Home, `src/features/home`: `TurningCube` (the stage; flat strips placed by `cube-planes.ts`, drawn in `cube-strip.tsx`), `PeopleCube` (the still one in rows and while loading; both take colors from `cube-shapes.ts`), `LatelyCards`, `MetPeople`, `Ticket` (white, glass, torn). `/cubemeet?event=&round=&open=me` opens your own times, `open=advance` the list of who goes on.
 - Home coming up: `comeUp(place)` in `features/home/coming-up.ts` hands over the place of a logo; `ComingUp` (root layout) keeps that logo on screen while the page changes, `HomeCube` takes over and the parts follow in `Rise`. `MorphCube` in `features/auth/getting-in` is the cube that turns into the logo.
@@ -55,11 +55,11 @@ Restyled:
 - `Button`: `primary` is 56 high (`small` makes it 44), others 44 (`large` makes them 56). `danger` is pale red and leads to a question; `danger-main` is the red answer in it; `stage` is white, for cobalt.
 - `ConfirmDialog`: Cancel left, action right, one word each where it can be. Long labels stack by themselves. No icon.
 - `Tile` and `TileRow` (`tile.tsx`): the pale tiles and the list of actions on both Manage pages.
-- `StateBlock`: `art` is `first` (nothing yet), `out` (did not load) or `search` (not found, not available), plus one `action`. `icon` is only for old screens.
-- `SectionHeading`: `onPress` adds the arrow, `detail` a line. `icon` is only for old screens.
-- `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check; `on="stage"`), `SettingsGroup`.
+- `StateBlock`: `art` is `first` (nothing yet), `out` (did not load) or `search` (not found, not available), plus one `action`.
+- `SectionHeading`: `onPress` adds the arrow, `detail` a line.
+- `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check; `on="stage"`).
 
-To delete with the last old screen: `Screen`, `AppHeader`, `RowSkeleton`, `AnyIcon` (it turns old icon names into ours) and the `icon` options above.
+`goBackOr(fallback)` (`go-back.ts`) is the Back of every page. `Button` with `glass` is the way out on cobalt; `ListRow` with `fresh` has the unread dot; `TileRow` with `arrow={false}` acts at once.
 
 The cube is one picture, `assets/images/cube.png`, exported from Figma with the owner's yes.
 

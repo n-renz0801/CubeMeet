@@ -1,5 +1,6 @@
 import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 
+import type { PageLoad } from "@/features/cubemeets/page-load";
 import { supabase } from "@/lib/supabase";
 
 export type DeleteAccountFailure =
@@ -10,12 +11,35 @@ export type DeleteAccountResult = { ok: true } | { ok: false; reason: DeleteAcco
 export const DELETE_ACCOUNT_FAILURE_MESSAGES: Record<DeleteAccountFailure, string> = {
   wrong_password: "Wrong password. Check it and try again.",
   rate_limited: "Too many attempts. Wait a few minutes and try again.",
-  owns_community: "You still own a community. Transfer or delete it first.",
-  owns_cubemeet:
-    "You created a Cubemeet that isn\u2019t concluded. Conclude, transfer or delete it first.",
+  owns_community: "You still own a community. Hand it over or delete it first.",
+  owns_cubemeet: "You still run a Cubemeet. Finish it, hand it over or delete it first.",
   network: "Can't reach CubeMeet. Check your connection and try again.",
   server: "We couldn't delete your account. Try again in a moment.",
 };
+
+type Named = { id: string; name: string };
+
+// What this person has to hand over or delete first. The database checks the same when the account is
+// deleted (`delete_account_data`), but names only one kind at a time.
+export async function fetchBlockers(
+  userId: string,
+): Promise<PageLoad<{ communities: Named[]; cubemeets: Named[] }>> {
+  const [communities, cubemeets] = await Promise.all([
+    supabase.from("communities").select("id, name").eq("owner_id", userId).order("name"),
+    supabase
+      .from("cubemeets")
+      .select("id, name")
+      .eq("creator_id", userId)
+      .in("status", ["upcoming", "ongoing"])
+      .order("name"),
+  ]);
+  if (communities.error || cubemeets.error) return { kind: "error" };
+  return {
+    kind: "ready",
+    communities: communities.data,
+    cubemeets: cubemeets.data.map(({ id, name }) => ({ id, name: name || "Untitled" })),
+  };
+}
 
 // The function answers 403 for a wrong password, 429 for too many attempts, and 409 with the
 // reason when something the person owns blocks the deletion.

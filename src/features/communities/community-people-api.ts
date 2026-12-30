@@ -1,4 +1,4 @@
-import type { RowPerson } from "@/components/ui/person-row";
+import type { RowPerson } from "@/types/person";
 import type { PageLoad } from "@/features/cubemeets/page-load";
 import { supabase } from "@/lib/supabase";
 

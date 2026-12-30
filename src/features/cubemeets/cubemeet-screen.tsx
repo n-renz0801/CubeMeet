@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { AccessibilityInfo } from "react-native";
 
+import { goBackOr } from "@/components/ui/go-back";
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { ErrorBlock, NotAvailable } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";

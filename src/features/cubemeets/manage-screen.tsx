@@ -5,12 +5,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { goBackOr } from "@/components/ui/go-back";
 import { Icon } from "@/components/ui/icon";
 import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
-import { goBackOr } from "@/components/ui/screen";
 import { Stage } from "@/components/ui/stage";
 import { ErrorBlock, NotAvailable } from "@/components/ui/state-block";
 import { Switch } from "@/components/ui/switch";

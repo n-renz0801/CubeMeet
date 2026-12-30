@@ -1,4 +1,4 @@
-import type { RowPerson } from "@/components/ui/person-row";
+import type { RowPerson } from "@/types/person";
 import { supabase } from "@/lib/supabase";
 
 import type { MembershipResult } from "./community-membership-api";

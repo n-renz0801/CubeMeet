@@ -1,13 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import { AccessibilityInfo, Image, Pressable, Text, TextInput, View } from "react-native";
+import { AccessibilityInfo, Pressable, TextInput, View } from "react-native";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form-error";
-import { goBackOr, Screen } from "@/components/ui/screen";
+import { goBackOr } from "@/components/ui/go-back";
+import { Icon } from "@/components/ui/icon";
+import { Page } from "@/components/ui/page";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
+import { Toolbar } from "@/components/ui/toolbar";
 import { useDiscardGuard } from "@/components/ui/use-discard-guard";
 import {
   MAX_SCREENSHOTS,
@@ -19,56 +22,51 @@ import {
 } from "@/features/feedback/feedback-api";
 import { colors } from "@/theme/colors";
 
-const TITLE = "Send feedback";
+import { FeedbackSent } from "./feedback-sent";
+
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 2000;
-const EXTRA_MAX = 1000;
-const THUMB = { width: 80, height: 80, borderRadius: 10 };
+const PICTURE = { width: 88, height: 88 };
 
-const CATEGORIES: { value: FeedbackCategory; label: string }[] = [
-  { value: "bug", label: "Bug" },
-  { value: "feature", label: "Feature" },
-  { value: "improvement", label: "Improvement" },
-];
+const CATEGORIES = [
+  { key: "bug", label: "Bug" },
+  { key: "feature", label: "Feature" },
+  { key: "improvement", label: "Improvement" },
+] as const;
 
-function goBack() {
-  goBackOr("/profile");
-}
+const back = () => goBackOr("/settings");
 
-type Sent = { reference: string; category: string; title: string };
+// How much is written, once the end comes near.
+const counterOf = (text: string, most: number) =>
+  text.length > most * 0.8 ? text.length + "/" + most : null;
 
 export function FeedbackForm({ userId }: { userId: string }) {
-  const [category, setCategory] = useState<FeedbackCategory | null>(null);
+  const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [extraInfo, setExtraInfo] = useState("");
   const [screenshots, setScreenshots] = useState<Screenshot[]>([]);
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<Sent | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  // The number of what was sent.
+  const [sent, setSent] = useState<string | null>(null);
+  const titleRef = useRef<TextInput>(null);
   const descriptionRef = useRef<TextInput>(null);
 
   const { dialog } = useDiscardGuard({
     changed:
-      sent === null &&
-      (category !== null ||
-        title.trim() !== "" ||
-        description.trim() !== "" ||
-        extraInfo.trim() !== "" ||
-        screenshots.length > 0),
+      sent === null && (title.trim() !== "" || description.trim() !== "" || screenshots.length > 0),
     busy: sending,
     title: "Discard this feedback?",
-    message: "It is not sent yet, and what you wrote is not kept.",
-    confirmLabel: "Discard feedback",
+    message: "It is not sent yet.",
   });
 
   async function addScreenshots() {
     if (sending) return;
-    setError(null);
+    setProblem(null);
     const uris = await pickScreenshots(MAX_SCREENSHOTS - screenshots.length);
     if (uris === null) {
-      setError(PICK_FAILED_MESSAGE);
+      setProblem(PICK_FAILED_MESSAGE);
       return;
     }
     setScreenshots((current) =>
@@ -78,208 +76,112 @@ export function FeedbackForm({ userId }: { userId: string }) {
 
   function removeScreenshot(index: number) {
     if (sending) return;
-    setScreenshots((current) => current.filter((_, i) => i !== index));
+    setScreenshots((current) => current.filter((_, place) => place !== index));
   }
 
   async function send() {
     if (sending) return;
     setTried(true);
-    setError(null);
-    if (!category || !title.trim() || !description.trim()) return;
+    setProblem(null);
+    // The field that is empty comes into view.
+    if (!title.trim()) return titleRef.current?.focus();
+    if (!description.trim()) return descriptionRef.current?.focus();
     setSending(true);
     const result = await sendFeedback(userId, {
       category,
       title: title.trim(),
       description: description.trim(),
-      extraInfo: extraInfo.trim(),
       screenshots,
     });
     setSending(false);
     if (result.kind === "error") {
-      setError(result.message);
+      setProblem(result.message);
       return;
     }
-    const label = CATEGORIES.find((item) => item.value === category)?.label ?? category;
-    setSent({ reference: result.reference, category: label, title: title.trim() });
-    AccessibilityInfo.announceForAccessibility(`Feedback sent. Reference ${result.reference}.`);
+    setSent(result.reference);
+    AccessibilityInfo.announceForAccessibility("Sent. Your number is " + result.reference + ".");
   }
 
-  if (sent) return <Confirmation sent={sent} />;
-
-  // The empty field may be out of view above the button.
-  const incomplete = tried && (!category || !title.trim() || !description.trim());
+  if (sent !== null) return <FeedbackSent reference={sent} onDone={back} />;
 
   return (
-    <Screen
-      title={TITLE}
-      onBack={goBack}
+    <Page
+      toolbar={<Toolbar title="Send feedback" onBack={back} />}
       footer={
-        <View className="gap-2">
-          {incomplete || error ? (
-            <FormError message={error ?? "Some parts are still empty."} />
-          ) : null}
-          <Button label="Send feedback" large onPress={send} loading={sending} />
+        <View className="gap-3">
+          {problem ? <FormError message={problem} /> : null}
+          <Button label="Send" onPress={() => void send()} loading={sending} />
         </View>
       }
     >
-      <View className="gap-8">
+      <View className="gap-5">
+        <SegmentedControl
+          options={CATEGORIES}
+          value={category}
+          onChange={setCategory}
+          disabled={sending}
+        />
+        <TextField
+          label="Title"
+          inputRef={titleRef}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={TITLE_MAX}
+          counter={counterOf(title, TITLE_MAX)}
+          error={tried && !title.trim() ? "Enter a title." : null}
+          returnKeyType="next"
+          onSubmitEditing={() => descriptionRef.current?.focus()}
+          editable={!sending}
+        />
+        <TextField
+          label="What happened"
+          inputRef={descriptionRef}
+          value={description}
+          onChangeText={setDescription}
+          maxLength={DESCRIPTION_MAX}
+          counter={counterOf(description, DESCRIPTION_MAX)}
+          error={tried && !description.trim() ? "Say what happened." : null}
+          editable={!sending}
+          multiline
+        />
         <View>
-          <SectionHeading icon="pricetag" title="Category" />
-          <Card>
-            <View accessibilityRole="radiogroup">
-              {CATEGORIES.map((item, index) => {
-                const selected = item.value === category;
-                return (
-                  <Pressable
-                    key={item.value}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected, disabled: sending }}
-                    onPress={() => {
-                      if (!sending) setCategory(item.value);
-                    }}
-                    className={`min-h-[48px] flex-row items-center justify-between px-4 active:bg-ink/5 ${
-                      index > 0 ? "border-t border-line" : ""
-                    }`}
-                  >
-                    <Text
-                      className={`text-base ${
-                        selected ? "font-body-semibold text-primary" : "font-body text-ink"
-                      }`}
-                    >
-                      {item.label}
-                    </Text>
-                    {selected ? (
-                      <Ionicons name="checkmark" size={20} color={colors.primary} />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-          </Card>
-          {tried && !category ? (
-            <View className="mt-3">
-              <FormError message="Choose a category." />
-            </View>
-          ) : null}
-        </View>
-
-        <View>
-          <SectionHeading icon="create" title="Details" />
-          <Card>
-            <View className="gap-4 p-4">
-              <TextField
-                label="Title"
-                value={title}
-                onChangeText={setTitle}
-                maxLength={TITLE_MAX}
-                counter={`${title.length}/${TITLE_MAX}`}
-                error={tried && !title.trim() ? "Enter a title." : null}
-                returnKeyType="next"
-                onSubmitEditing={() => descriptionRef.current?.focus()}
-                editable={!sending}
-              />
-              <TextField
-                label="Description"
-                inputRef={descriptionRef}
-                value={description}
-                onChangeText={setDescription}
-                maxLength={DESCRIPTION_MAX}
-                counter={`${description.length}/${DESCRIPTION_MAX}`}
-                error={tried && !description.trim() ? "Enter a description." : null}
-                editable={!sending}
-                multiline
-              />
-              <TextField
-                label="More details (optional)"
-                value={extraInfo}
-                onChangeText={setExtraInfo}
-                maxLength={EXTRA_MAX}
-                counter={`${extraInfo.length}/${EXTRA_MAX}`}
-                editable={!sending}
-                multiline
-              />
-            </View>
-          </Card>
-        </View>
-
-        <View>
-          <SectionHeading icon="images" title="Screenshots" />
-          <Card>
-            <View className="p-4">
-              <View className="flex-row flex-wrap gap-2">
-                {screenshots.map((shot, index) => (
-                  <View key={`${shot.uri}-${index}`} style={THUMB}>
-                    <Image
-                      source={{ uri: shot.uri }}
-                      style={THUMB}
-                      accessibilityLabel={`Screenshot ${index + 1}`}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove screenshot ${index + 1}`}
-                      onPress={() => removeScreenshot(index)}
-                      className="absolute right-0 top-0 h-[44px] w-[44px] items-end p-1 active:opacity-70"
-                    >
-                      <View className="rounded-full bg-card">
-                        <Ionicons name="close-circle" size={24} color={colors.ink} />
-                      </View>
-                    </Pressable>
+          <SectionHeading title="Screenshots" />
+          <View className="flex-row gap-2.5">
+            {screenshots.map((shot, index) => (
+              <View key={shot.uri + index} style={PICTURE}>
+                <Image
+                  source={{ uri: shot.uri }}
+                  contentFit="cover"
+                  accessibilityLabel={"Screenshot " + (index + 1)}
+                  style={{ ...PICTURE, borderRadius: 18, backgroundColor: colors.bone }}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={"Remove screenshot " + (index + 1)}
+                  onPress={() => removeScreenshot(index)}
+                  className="absolute right-0 top-0 h-11 w-11 items-end p-1.5 active:opacity-70"
+                >
+                  <View className="h-[26px] w-[26px] items-center justify-center rounded-full bg-card">
+                    <Icon name="close" size={16} color={colors.primary} />
                   </View>
-                ))}
-                {screenshots.length < MAX_SCREENSHOTS ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Add screenshot"
-                    onPress={addScreenshots}
-                    style={THUMB}
-                    className="items-center justify-center bg-primary/10 active:bg-primary/20"
-                  >
-                    <Ionicons name="add" size={24} color={colors.primary} />
-                    <Text className="font-body-medium text-sm text-primary">Add</Text>
-                  </Pressable>
-                ) : null}
+                </Pressable>
               </View>
-              <Text className="mt-3 font-body text-sm text-muted">
-                Optional, up to {MAX_SCREENSHOTS}.
-              </Text>
-            </View>
-          </Card>
+            ))}
+            {screenshots.length < MAX_SCREENSHOTS ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={"Add screenshots, up to " + MAX_SCREENSHOTS}
+                onPress={() => void addScreenshots()}
+                style={PICTURE}
+                className="items-center justify-center rounded-tile bg-bone active:bg-line"
+              >
+                <Icon name="plus" size={24} color={colors.primary} />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       </View>
       {dialog}
-    </Screen>
-  );
-}
-
-function Confirmation({ sent }: { sent: Sent }) {
-  const rows = [
-    ["Reference number", sent.reference],
-    ["Category", sent.category],
-    ["Title", sent.title],
-  ];
-
-  return (
-    <Screen title={TITLE} onBack={goBack} footer={<Button label="Done" large onPress={goBack} />}>
-      <View className="gap-6">
-        <View className="items-center gap-3 pt-4">
-          <View className="h-[72px] w-[72px] items-center justify-center rounded-full bg-success/10">
-            <Ionicons name="checkmark-circle" size={44} color={colors.success} />
-          </View>
-          <Text accessibilityRole="header" className="font-heading-extrabold text-lg text-ink">
-            Feedback sent
-          </Text>
-        </View>
-        <Card>
-          {rows.map(([label, value], index) => (
-            <View key={label} className={`px-4 py-3 ${index > 0 ? "border-t border-line" : ""}`}>
-              <Text className="font-body text-sm text-muted">{label}</Text>
-              <Text selectable className="font-body-medium text-base text-ink">
-                {value}
-              </Text>
-            </View>
-          ))}
-        </Card>
-      </View>
-    </Screen>
+    </Page>
   );
 }

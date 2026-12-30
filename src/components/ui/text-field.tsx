@@ -94,7 +94,7 @@ export function TextField({
             onBlur?.(event);
           }}
           className={
-            "flex-1 font-body-medium text-base " +
+            "flex-1 type-body-input " +
             (multiline ? "min-h-[112px] py-4 " : "min-h-[52px] py-0 ") +
             (disabled ? "text-muted" : "text-ink")
           }
