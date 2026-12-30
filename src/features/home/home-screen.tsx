@@ -209,7 +209,7 @@ export function HomeScreen() {
                 <LiveRow
                   key={meet.id}
                   meet={meet}
-                  myName={data.myName}
+                  me={data.me}
                   joining={join.busyId === meet.id}
                   last={index === shown.length - 1}
                   onOpen={() => openMeet(meet.id)}

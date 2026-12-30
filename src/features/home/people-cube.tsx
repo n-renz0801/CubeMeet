@@ -40,7 +40,11 @@ import {
 
 export type CubePerson = { id: string; name: string; path: string | null };
 
-// The middle of the front. you: your own initials on white. join: the orange place that is yours when
+// Whose cube it is.
+export type CubeMe = { name: string; path: string | null };
+export const NOBODY: CubeMe = { name: "", path: null };
+
+// The middle of the front. you: your own photo, or your initials on white. join: the orange place that is yours when
 // you tap "Count me in". person: one more of the others.
 export type CubeMiddle = "you" | "join" | "person";
 
@@ -197,14 +201,14 @@ export const PeopleCube = memo(function PeopleCube({
   height,
   people,
   middle,
-  myName = "",
+  me = NOBODY,
   small = false,
 }: {
   height: number;
   // Null without an account: a cube with colors only.
   people: CubePerson[] | null;
   middle: CubeMiddle;
-  myName?: string;
+  me?: CubeMe;
   // In a row: without the shine along the stickers.
   small?: boolean;
 }) {
@@ -221,7 +225,7 @@ export const PeopleCube = memo(function PeopleCube({
     }
     const kept = middle === "person" ? 0 : 1;
     if (onFront && index === MIDDLE && kept === 1) {
-      return { kind: "letters", name: myName, tone: YOU, path: null };
+      return { kind: "letters", name: me.name, tone: YOU, path: me.path };
     }
     const place = onFront ? index - (index > MIDDLE ? kept : 0) : 9 - kept + index;
     const person = people[place];

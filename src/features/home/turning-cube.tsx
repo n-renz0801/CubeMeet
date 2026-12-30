@@ -42,7 +42,7 @@ import {
   FLAT_YOU,
 } from "./cube-shapes";
 import { CubeStrip, LooseArt, ROOM, type FlatSticker } from "./cube-strip";
-import { PLAIN, type CubeMiddle, type CubePerson } from "./people-cube";
+import { NOBODY, PLAIN, type CubeMe, type CubeMiddle, type CubePerson } from "./people-cube";
 
 // People fill the front first, then the side you see, then the two behind.
 const FRONT = 3;
@@ -175,7 +175,7 @@ const LOGO_TOP = Array.from("bbwbbbwbb", (one): FlatSticker => ({
 }));
 
 // What is on each of the four sides, row by row.
-function sidesOf(people: CubePerson[] | null, middle: CubeMiddle, myName: string): FlatSticker[][] {
+function sidesOf(people: CubePerson[] | null, middle: CubeMiddle, me: CubeMe): FlatSticker[][] {
   const waiting = people === null ? null : [...people];
   const sides: FlatSticker[][] = [[], [], [], []];
   ORDER.forEach((side, turn) => {
@@ -193,7 +193,7 @@ function sidesOf(people: CubePerson[] | null, middle: CubeMiddle, myName: string
       return { kind: "plain", tone: white ? FLAT_WHITE : FLAT_BLUE };
     }
     if (front && index === MIDDLE && middle === "you") {
-      return { kind: "letters", name: myName, tone: FLAT_YOU, path: null };
+      return { kind: "letters", name: me.name, tone: FLAT_YOU, path: me.path };
     }
     const person = waiting.shift();
     if (!person) return { kind: "empty", person: front };
@@ -216,7 +216,7 @@ export function TurningCube({
   height,
   people,
   middle,
-  myName = "",
+  me = NOBODY,
   onJoin,
   arriving = false,
 }: {
@@ -224,7 +224,7 @@ export function TurningCube({
   // Null without an account: a cube with colors only.
   people: CubePerson[] | null;
   middle: CubeMiddle;
-  myName?: string;
+  me?: CubeMe;
   onJoin?: () => void;
   // Home comes up: it starts as the logo and turns into its place.
   arriving?: boolean;
@@ -232,7 +232,7 @@ export function TurningCube({
   const scale = height / CUBE_BOX.height;
   const window = useWindowDimensions();
   const calm = useReducedMotion();
-  const sides = useMemo(() => sidesOf(people, middle, myName), [people, middle, myName]);
+  const sides = useMemo(() => sidesOf(people, middle, me), [people, middle, me]);
   const topRow = useMemo(
     () =>
       Array.from({ length: 9 }, (_, index): FlatSticker => {
@@ -346,6 +346,7 @@ export function TurningCube({
     .activeOffsetX([-6, 6])
     .failOffsetY([-8, 8])
     .onStart(() => {
+      lift.set(0);
       held.set(true);
       from.set(target.get());
       scheduleOnRN(wake);
@@ -371,6 +372,8 @@ export function TurningCube({
         (y - CENTER.y * scale) / unit,
         angles.get(),
       );
+      // Here, before the next name is drawn: it would flash with what the last one left.
+      lift.set(0);
       scheduleOnRN(tapped, hit, absoluteX - x);
     });
 
@@ -500,7 +503,11 @@ export function TurningCube({
               style={[{ position: "absolute", zIndex: 2, ...spotOf(named) }, label]}
             >
               <View
-                onLayout={({ nativeEvent }) => setLabelWidth(nativeEvent.layout.width)}
+                // Moved, it is rounded to a width up to a pixel different. Following that never ends:
+                // the name shakes.
+                onLayout={({ nativeEvent: { layout } }) =>
+                  setLabelWidth((now) => (Math.abs(now - layout.width) < 1 ? now : layout.width))
+                }
                 className="h-9 justify-center rounded-full bg-card px-[14.5px]"
                 style={{ boxShadow: "0px 8px 22px rgba(6, 14, 62, 0.34)", maxWidth: 260 }}
               >

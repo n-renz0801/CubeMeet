@@ -98,7 +98,7 @@ What is on the stage, first match wins:
 If two are equal, the one that started first is on top. It never changes while you look at it, only when Home opens again or you pull to refresh.
 
 Below the stage, in this order, and only when there is something:
-- **People you met**: under a Cubemeet that just ended. The sticker opens the profile; the plus asks to be friends, or says yes to who asked first, and becomes a check.
+- **People you met**: under a Cubemeet that just ended. Round pictures: a tap opens the profile; the plus asks to be friends, or says yes to who asked first, and becomes a check.
 - **Waiting for you**: rounds you run that need a tap, for example "All 12 finished" with "Start Final" (2.1, 2.15). The button opens 4.10.
 - **Also live**: other live ones, three rows at most, then the arrow opens the list (2.12 to 2.17, 2.22). The round button does the next thing: stopwatch, check, plus or arrow.
 - **Lately**: records, podiums and friends who are going, written by the app from the last 30 days, six cards at most. A card opens the Cubemeet; "Count me in" joins one friends are going to. No posts, likes or comments.
@@ -178,7 +178,7 @@ The list (sheet):
 | 4.31, 4.32 | DNF, DNS | DNS and the three dots are for organizers |
 | 4.33 to 4.36 | Big puzzles | Long scrambles and long times |
 | 4.37 to 4.40 | The three dots | Redo scramble (only an attempt without a time), Reset solves, Remove from round |
-| 4.41 | Add people to a round | Organizers |
+| 4.41 | Add people to a round | Organizers. Round 1 any time, a later round once it has started |
 | 4.42, 4.43 | Rounds of an event | Behind the pencil. Format, who advances, reset, remove. Only the last round can be removed |
 | 4.44 | Add a round | The plus in the Rounds sheet |
 | 4.45 to 4.48 | Questions | Change format, reset round, remove round, remove event. Each says what is lost |
@@ -255,12 +255,12 @@ No longer shown: the totals (Cubemeets, events, rounds, solves) and the date som
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 9.1 | Settings | You and the other accounts on this phone (tap to switch), feedback, other devices, terms, log out, delete | `auth/settings`, `other-accounts` |
-| 9.2 | Sign out other devices? | Asks first | `signOut({ scope: "others" })` |
+| 9.1 | Settings | You and the other accounts on this phone (tap to switch), "Add account", feedback, terms, log out, delete | `auth/settings`, `other-accounts` |
+| 9.2 | (removed) | Sign out other devices: gone since 30 Dec 2026 | |
 | 9.3, 9.4 | Feedback | Kind, title, what happened, screenshots. The extra details field is gone | `feedback-form`, `feedback-sent` |
 | 9.5 | Terms | Privacy looks the same | `legal-screen` |
 | 9.6 to 9.8 | Delete account | What goes, what stays, password, last question, or what to finish first | `delete-account` |
-| 9.9 to 9.11 | Notifications | Grouped: Waiting for you, Today, Earlier. The tick marks all as read; Clear all is at the end | `notifications-screen`, `notification-text` (every wording) |
+| 9.9 to 9.11 | Notifications | Grouped: Waiting for you, Today, Earlier. A new one stands on pale blue with a dot, a seen one is white with a quiet title. The tick marks all as read; Clear all is at the end | `notifications-screen`, `notification-text` (every wording) |
 | 9.12 to 9.14 | Loading, no connection, not available | The same three on every page | `row-skeleton`, `state-block` |
 
 ## 10 Motion and small phones

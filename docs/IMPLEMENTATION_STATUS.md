@@ -14,7 +14,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Phase 12: records and statistics on profiles and community pages.
 - Account deletion (`delete-account` Edge Function).
 - Phase 13: feedback.
-- Tests: 1896 pgTAP tests passing (local), typecheck and lint clean (30 Dec 2026).
+- Tests: 1897 pgTAP tests passing (local), typecheck and lint clean (30 Dec 2026).
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.

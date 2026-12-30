@@ -614,7 +614,8 @@ export function LiveCubemeet({
                 }
               />
             ) : null}
-            {organizer ? (
+            {/* Who is in a later round comes out of the one before it. */}
+            {organizer && (round.number === 1 || started) ? (
               <RoundButton
                 icon="addperson"
                 label={"Add people to " + inWords(name)}

@@ -18,9 +18,6 @@ export const PROFILE_SAVE_FAILED_MESSAGE =
   "We couldn't save your changes. Check your connection and try again.";
 export const DISPLAY_NAME_REQUIRED_MESSAGE = "Enter your name.";
 export const LOG_OUT_FAILED_MESSAGE = "We couldn't log you out. Try again.";
-export const SIGN_OUT_OTHERS_FAILED_MESSAGE =
-  "We couldn't sign out your other devices. Check your connection and try again.";
-export const SIGN_OUT_OTHERS_DONE_MESSAGE = "Signed out of other devices.";
 
 // Reads the signed-in person's own row. RLS lets a logged-in user read profiles that are not
 // marked deleted. Returns null when the read fails or the row is missing, so the screen can
@@ -88,18 +85,6 @@ export async function updateOwnProfile(
       .eq("id", userId)
       .select("id");
     return !error && data !== null && data.length === 1;
-  } catch {
-    return false;
-  }
-}
-
-// Ends every OTHER session of this account and keeps this one. No sign-out event fires on
-// this device. A failure returns an error and changes nothing. Another device can keep working
-// until its short-lived access token expires, because an access token cannot be revoked.
-export async function signOutOtherDevices(): Promise<boolean> {
-  try {
-    const { error } = await supabase.auth.signOut({ scope: "others" });
-    return !error;
   } catch {
     return false;
   }

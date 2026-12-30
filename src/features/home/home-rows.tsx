@@ -8,7 +8,7 @@ import { colors } from "@/theme/colors";
 
 import type { HomeMeet, WaitingRound } from "./home-api";
 import { liveRowText } from "./home-text";
-import { PeopleCube, type CubeMiddle } from "./people-cube";
+import { PeopleCube, type CubeMe, type CubeMiddle } from "./people-cube";
 
 // Orange, at the corner of something that waits for you. Its edge has the color behind it.
 function LiveSquare({ on }: { on: "tint" | "page" }) {
@@ -70,7 +70,7 @@ export function middleOf(meet: HomeMeet): CubeMiddle {
 // Another live Cubemeet. The button does what comes next for you.
 export function LiveRow({
   meet,
-  myName,
+  me,
   joining,
   last,
   onOpen,
@@ -78,7 +78,7 @@ export function LiveRow({
   onEnter,
 }: {
   meet: HomeMeet;
-  myName: string;
+  me: CubeMe;
   joining: boolean;
   last: boolean;
   onOpen: () => void;
@@ -108,7 +108,7 @@ export function LiveRow({
                 people={meet.people}
                 // The plus stands beside the row; orange is only for what waits.
                 middle={middle === "join" ? "person" : middle}
-                myName={myName}
+                me={me}
               />
               {waits ? <LiveSquare on="page" /> : null}
             </View>

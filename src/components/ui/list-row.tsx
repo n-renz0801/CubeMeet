@@ -17,7 +17,7 @@ type ListRowProps = {
   below?: ReactNode;
   // A word at the right: a tag ("Owner") or the value behind the row ("Open").
   value?: string;
-  // A blue dot before the value: not seen yet.
+  // For news. true: not seen yet, on pale blue with a dot. false: seen, so its title is quiet.
   fresh?: boolean;
   // Controls at the right. Then only the part left of them opens something.
   right?: ReactNode;
@@ -45,7 +45,7 @@ export function ListRow({
   symbol,
   below,
   value,
-  fresh = false,
+  fresh,
   right,
   on,
   onPress,
@@ -77,18 +77,26 @@ export function ListRow({
       >
         <Text
           numberOfLines={2}
-          className={"type-body-name " + (danger ? "text-error" : "text-ink")}
+          className={
+            fresh === false
+              ? "type-body-regular text-neutral"
+              : "type-body-name " + (danger ? "text-error" : "text-ink")
+          }
         >
           {title}
         </Text>
         {detail ? <Text className="type-body-small text-muted">{detail}</Text> : null}
         {below}
       </View>
-      {fresh ? <View className="-mr-1.5 h-2 w-2 rounded-full bg-accent" /> : null}
+      {fresh && !hasRight ? <View className="-mr-1 h-2.5 w-2.5 rounded-full bg-primary" /> : null}
       {value ? (
         <Text
           numberOfLines={1}
-          className={"type-label-control text-muted" + (longValue ? " shrink" : "")}
+          className={
+            "type-label-control " +
+            (fresh ? "text-primary" : "text-muted") +
+            (longValue ? " shrink" : "")
+          }
         >
           {value}
         </Text>
@@ -99,17 +107,26 @@ export function ListRow({
       ) : null}
     </>
   );
-  const line = last ? null : (
-    <View
-      pointerEvents="none"
-      className="absolute bottom-0 right-0 h-px bg-line"
-      style={{ left: lineStart }}
-    />
-  );
+  // The pale blue already sets a new one apart.
+  const line =
+    last || fresh ? null : (
+      <View
+        pointerEvents="none"
+        className="absolute bottom-0 right-0 h-px bg-line"
+        style={{ left: lineStart }}
+      />
+    );
   const inner = "min-h-[68px] flex-1 flex-row items-center gap-3.5 py-3";
 
   return (
     <View className="flex-row items-center gap-2.5">
+      {fresh ? (
+        <View
+          pointerEvents="none"
+          className="absolute bottom-0.5 top-0.5 rounded-tile bg-tint"
+          style={{ left: -14, right: -14 }}
+        />
+      ) : null}
       {onPress ? (
         <Pressable
           accessibilityRole={isSwitch ? "switch" : "button"}
@@ -123,7 +140,10 @@ export function ListRow({
             <View className={inner}>
               {pressed ? (
                 <View
-                  className="absolute bottom-0 top-0 rounded-tile bg-tint"
+                  className={
+                    "absolute rounded-tile " +
+                    (fresh ? "bottom-0.5 top-0.5 bg-bone" : "bottom-0 top-0 bg-tint")
+                  }
                   style={{ left: -14, right: hasRight ? 0 : -14 }}
                 />
               ) : null}

@@ -263,7 +263,7 @@ Starting the next round opens the list of who is included (4.10 to 4.14).
 ### 8.3 Late registration and assignments
 - Late registration is allowed while registration remains open, even after rounds have started or completed.
 - People registered for an event join round 1 automatically. Someone who joins late opens a finished Round 1 again, unless the next round has started. Later rounds are filled by advancement or by organizers.
-- Organizers can assign late registrants to Upcoming, Ongoing or Completed rounds, and can add, remove or modify assignments before conclusion.
+- Organizers can assign late registrants to Round 1 at any time and to a later round once it is Ongoing or Completed (who is in a later round comes from the round before it), and can add, remove or modify assignments before conclusion.
 - Round membership changes send no notifications.
 - Removing someone from a round permanently deletes their solves in that round. Reassigning does not transfer solves.
 - Changing qualification criteria after assignments requires confirmation. The system recalculates the suggested list, keeping manual overrides separately; nothing moves until an organizer starts the next round or answers the card in 8.2.

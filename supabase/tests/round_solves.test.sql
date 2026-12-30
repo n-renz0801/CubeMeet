@@ -1,6 +1,6 @@
 begin;
 
-select plan(121);
+select plan(122);
 
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice_sv', 'Alice', 'test'),
@@ -280,6 +280,14 @@ select throws_ok(
   'P0001', 'cubemeet_not_found', 'a participant cannot add a round entry');
 select set_config('request.jwt.claims',
   '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
+select throws_ok(
+  $$select public.add_round_entry(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')$$,
+  'P0001', 'round_not_started', 'nobody is put into round 2 before it starts');
+select throws_ok(
+  $$select public.add_round_entry(current_setting('test.r2')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee')$$,
+  'P0001', 'not_registered_for_event', 'a person must be registered for the event');
+select public.set_round_status(current_setting('test.r1')::uuid, 'completed');
+select public.set_round_status(current_setting('test.r2')::uuid, 'ongoing');
 select lives_ok(
   $$select public.add_round_entry(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')$$,
   'an organizer puts carol into round 2');
@@ -292,11 +300,6 @@ select lives_ok(
 select is(
   (select count(*) from public.cubemeet_round_entries where round_id = current_setting('test.r2')::uuid),
   1::bigint, 'still one entry');
-select throws_ok(
-  $$select public.add_round_entry(current_setting('test.r2')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee')$$,
-  'P0001', 'not_registered_for_event', 'a person must be registered for the event');
-select public.set_round_status(current_setting('test.r1')::uuid, 'completed');
-select public.set_round_status(current_setting('test.r2')::uuid, 'ongoing');
 select throws_ok(
   $$select public.save_solve(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 4, 'time', 1000, 'none')$$,
   'P0001', 'invalid_attempt', 'Best of 3 has no fourth attempt');

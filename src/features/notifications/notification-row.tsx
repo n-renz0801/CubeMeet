@@ -28,8 +28,8 @@ function markOf(mark: NotificationText["mark"], item: NotificationItem) {
   return { icon: mark satisfies IconName };
 }
 
-// One notification. One that waits for an answer has a cross and a check, all others the time, with a dot
-// while it is new.
+// One notification. One that waits for an answer has a cross and a check, all others the time. A new one
+// stands on pale blue.
 export function NotificationRow({
   item,
   answering,
@@ -61,7 +61,7 @@ export function NotificationRow({
         title={title}
         detail={detail ?? undefined}
         value={waits ? undefined : shortNotificationTime(item.createdAt)}
-        fresh={fresh && !waits}
+        fresh={fresh}
         right={
           waits ? (
             <AnswerButtons

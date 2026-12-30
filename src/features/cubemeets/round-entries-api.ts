@@ -54,6 +54,7 @@ const FAILED = "Couldn\u2019t save. Check your connection and try again.";
 const MESSAGES: [string, string][] = [
   ["not_registered_for_event", "This person isn\u2019t registered for this event."],
   ["not_in_round", "This person isn\u2019t in this round any more."],
+  ["round_not_started", "This round hasn\u2019t started yet."],
   ["round_not_found", "This round isn\u2019t there any more."],
   ["event_ended", "This event has ended."],
   ["invalid_status", "This Cubemeet can\u2019t be changed any more."],

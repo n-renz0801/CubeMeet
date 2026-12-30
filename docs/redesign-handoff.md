@@ -30,7 +30,7 @@ Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptic
 
 Classes do not reach an `Animated.View` on the web: put `className` on a `View` inside it.
 
-A shared value read inside a helper worklet is not seen by Reanimated: call `time.get()` in the `useAnimatedStyle` or `useAnimatedProps` itself, or the part stands still. `GestureHandlerRootView` fills its parent on Android: give it a width and height.
+A shared value read inside a helper worklet is not seen by Reanimated: call `time.get()` in the `useAnimatedStyle` or `useAnimatedProps` itself, or the part stands still. A worklet never names a constant in a default value (`tilt = TILT`): on a phone that closes the whole app, on the web it works. Write `tilted ?? TILT` in the body. Something that fades in on a tap: set its value to 0 in the gesture itself, not in an effect, or it flashes first. Something placed by its own measured width: ignore a change under 1, or it shakes. `GestureHandlerRootView` fills its parent on Android: give it a width and height.
 
 `Sheet` slides with a transform on purpose. A Reanimated layout animation (`SlideInDown`) made sheets stop about 50 px above the bottom.
 
@@ -59,7 +59,7 @@ Restyled:
 - `SectionHeading`: `onPress` adds the arrow, `detail` a line.
 - `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check; `on="stage"`).
 
-`goBackOr(fallback)` (`go-back.ts`) is the Back of every page. `Button` with `glass` is the way out on cobalt; `ListRow` with `fresh` has the unread dot; `TileRow` with `arrow={false}` acts at once.
+`goBackOr(fallback)` (`go-back.ts`) is the Back of every page. `Button` with `glass` is the way out on cobalt; `ListRow` with `fresh` is unread (pale blue, dot), with `fresh={false}` read (quiet title); `TileRow` with `arrow={false}` acts at once.
 
 The cube is one picture, `assets/images/cube.png`, exported from Figma with the owner's yes.
 

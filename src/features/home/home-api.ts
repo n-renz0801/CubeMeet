@@ -11,7 +11,7 @@ import {
 } from "@/features/cubemeets/list-cubemeets-api";
 import { supabase } from "@/lib/supabase";
 
-import type { CubePerson } from "./people-cube";
+import { NOBODY, type CubeMe, type CubePerson } from "./people-cube";
 
 // Everything Home shows, read in one go. The database decides which Cubemeet belongs on the stage
 // (`list_home_cubemeets`): the first row. Someone without an account reads the public list, where the
@@ -100,7 +100,7 @@ export type HomeData = {
   met: MetPerson[];
   // Only read when nothing is planned: they fill your cube then. Null without an account.
   cubedWith: CubePerson[] | null;
-  myName: string;
+  me: CubeMe;
 };
 
 const COMING_ROWS = 5;
@@ -330,7 +330,7 @@ async function fetchVisitorHome(): Promise<HomeData | null> {
     met: [],
     coming: upcoming.items.filter((item) => item.id !== stage?.id).slice(0, COMING_ROWS),
     cubedWith: null,
-    myName: "",
+    me: NOBODY,
   };
 }
 
@@ -360,7 +360,7 @@ export async function fetchHome(userId: string | null): Promise<HomeData | null>
       met: stage?.place === "ended" ? await fetchMet(userId, stage.people ?? []) : [],
       coming: upcoming.items.filter((item) => item.id !== stage?.id).slice(0, COMING_ROWS),
       cubedWith: stage === null ? await fetchCubedWith() : [],
-      myName: me?.displayName ?? "",
+      me: me ? { name: me.displayName, path: me.avatarPath } : NOBODY,
     };
   } catch {
     return null;

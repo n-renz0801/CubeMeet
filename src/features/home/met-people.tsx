@@ -15,14 +15,14 @@ import { colors } from "@/theme/colors";
 import { PERSON } from "./cube-shapes";
 import type { MetPerson, Tie } from "./home-api";
 
-const TILE = 76;
+const SIZE = 76;
 
 const SAID: Record<Exclude<Tie, "none" | "asks">, string> = {
   asked: "You asked to be friends",
   friend: "Friends",
 };
 
-// Someone who was in the Cubemeet that just ended, as a sticker. The sticker opens their page, the plus
+// Someone who was in the Cubemeet that just ended, as a circle. The circle opens their page, the plus
 // asks to be friends, or says yes when they asked first.
 function Met({
   person,
@@ -59,7 +59,7 @@ function Met({
     </View>
   );
   return (
-    <View style={{ width: TILE }}>
+    <View style={{ width: SIZE }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={person.name}
@@ -72,9 +72,9 @@ function Met({
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{
-            width: TILE,
-            height: TILE,
-            borderRadius: 17,
+            width: SIZE,
+            height: SIZE,
+            borderRadius: SIZE / 2,
             overflow: "hidden",
             alignItems: "center",
             justifyContent: "center",

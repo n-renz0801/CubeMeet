@@ -1,28 +1,17 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormError } from "@/components/ui/form-error";
 import { goBackOr } from "@/components/ui/go-back";
-import { Icon, type IconName } from "@/components/ui/icon";
-import { Note } from "@/components/ui/note";
 import { Page } from "@/components/ui/page";
 import { Stage } from "@/components/ui/stage";
-import { Tile, TileRow } from "@/components/ui/tile";
+import { TileRow } from "@/components/ui/tile";
 import { Toolbar } from "@/components/ui/toolbar";
-import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { accountSwitchingAvailable, listAccounts } from "@/features/auth/account-store";
 import { logOutAndSwitch } from "@/features/auth/account-switch";
-import {
-  fetchOwnProfile,
-  LOG_OUT_FAILED_MESSAGE,
-  SIGN_OUT_OTHERS_DONE_MESSAGE,
-  SIGN_OUT_OTHERS_FAILED_MESSAGE,
-  signOutOtherDevices,
-} from "@/features/auth/profile-api";
-import { colors } from "@/theme/colors";
+import { fetchOwnProfile, LOG_OUT_FAILED_MESSAGE } from "@/features/auth/profile-api";
 
 import { OtherAccounts } from "./other-accounts";
 
@@ -53,17 +42,8 @@ function useMe(userId: string): Person | null {
 
 export function SettingsScreen({ userId }: { userId: string }) {
   const me = useMe(userId);
-  const [othersOut, setOthersOut] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-
-  const signOut = useConfirmAction<true>(
-    async () => ({ ok: await signOutOtherDevices(), message: SIGN_OUT_OTHERS_FAILED_MESSAGE }),
-    () => {
-      setOthersOut(true);
-      AccessibilityInfo.announceForAccessibility(SIGN_OUT_OTHERS_DONE_MESSAGE);
-    },
-  );
 
   // This phone only. When it worked there is no session any more, or the one of another account, and
   // the route closes this page; so only a failure changes something here.
@@ -115,19 +95,13 @@ export function SettingsScreen({ userId }: { userId: string }) {
     >
       <View className="gap-3">
         {problem ? <FormError message={problem} /> : null}
-        {othersOut ? <Note icon="check" text={SIGN_OUT_OTHERS_DONE_MESSAGE} /> : null}
-        <View className="flex-row gap-3">
-          <ActionTile icon="chat" label="Send feedback" onPress={() => router.push("/feedback")} />
-          <ActionTile
-            icon="phone"
-            label="Sign out other devices"
-            onPress={() => {
-              setOthersOut(false);
-              signOut.ask(true);
-            }}
-          />
-        </View>
         <View className="overflow-hidden rounded-card bg-tint">
+          <TileRow
+            icon="chat"
+            label="Send feedback"
+            onPress={() => router.push("/feedback")}
+            last={false}
+          />
           <TileRow
             icon="doc"
             label="Terms"
@@ -154,32 +128,6 @@ export function SettingsScreen({ userId }: { userId: string }) {
           />
         </View>
       </View>
-      <ConfirmDialog
-        {...signOut.dialog}
-        tone="primary"
-        title="Sign out other devices?"
-        message="This phone stays logged in."
-        confirmLabel="Sign out"
-      />
     </Page>
-  );
-}
-
-function ActionTile({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Tile label={label} onPress={onPress} className="min-h-[124px] flex-1">
-      <View pointerEvents="none" className="flex-1 justify-between gap-3 p-[18px]">
-        <Icon name={icon} size={28} color={colors.primary} />
-        <Text className="type-heading-group text-ink">{label}</Text>
-      </View>
-    </Tile>
   );
 }

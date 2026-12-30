@@ -13,7 +13,7 @@ import type { HomeData, HomeMeet } from "./home-api";
 import { middleOf } from "./home-rows";
 import { cameText, endedText, joinText, placesLeft, roundText, untilText } from "./home-text";
 import { MySolves } from "./my-solves";
-import type { CubeMiddle, CubePerson } from "./people-cube";
+import type { CubeMe, CubeMiddle, CubePerson } from "./people-cube";
 import { Rise } from "./rise";
 import { Ticket } from "./ticket";
 
@@ -58,7 +58,7 @@ function Centered({
   cube,
   people,
   middle,
-  myName,
+  me,
   title,
   onJoin,
   arrival,
@@ -68,7 +68,7 @@ function Centered({
   cube: number;
   people: CubePerson[] | null;
   middle: CubeMiddle;
-  myName: string;
+  me: CubeMe;
   title: string;
   // The orange place was tapped.
   onJoin?: () => void;
@@ -89,7 +89,7 @@ function Centered({
           height={long ? Math.min(size, 170) : size}
           people={people}
           middle={middle}
-          myName={myName}
+          me={me}
           onJoin={onJoin}
         />
       </View>
@@ -137,12 +137,12 @@ function MeetLines({ meet }: { meet: HomeMeet }) {
 // You are in it and it is live: the name beside the cube, your times under it.
 function LiveStage({
   meet,
-  myName,
+  me,
   arrival,
   actions,
 }: {
   meet: HomeMeet;
-  myName: string;
+  me: CubeMe;
   arrival: CubeArrival;
   actions: StageActions;
 }) {
@@ -171,13 +171,7 @@ function LiveStage({
             <LiveLine text={liveLine(meet.location)} />
           </Rise>
         </View>
-        <HomeCube
-          {...arrival}
-          height={cube}
-          people={meet.people}
-          middle={middleOf(meet)}
-          myName={myName}
-        />
+        <HomeCube {...arrival} height={cube} people={meet.people} middle={middleOf(meet)} me={me} />
       </View>
       <Rise part="round">
         {myRound ? (
@@ -271,9 +265,9 @@ export function HomeStage({
   arrival: CubeArrival;
   actions: StageActions;
 }) {
-  const { stage: meet, myName, cubedWith } = data;
+  const { stage: meet, me, cubedWith } = data;
   if (meet !== null && (meet.place === "waits" || meet.place === "in")) {
-    return <LiveStage meet={meet} myName={myName} arrival={arrival} actions={actions} />;
+    return <LiveStage meet={meet} me={me} arrival={arrival} actions={actions} />;
   }
   if (meet !== null) {
     return (
@@ -282,7 +276,7 @@ export function HomeStage({
         cube={200}
         people={meet.people}
         middle={meet.place === "ended" ? "you" : middleOf(meet)}
-        myName={myName}
+        me={me}
         title={meet.name}
         onJoin={() => actions.onJoin(meet)}
         below={<MeetTicket meet={meet} torn={joinedId === meet.id} actions={actions} />}
@@ -299,7 +293,7 @@ export function HomeStage({
       cube={first ? (bare ? 242 : 215) : 200}
       people={cubedWith}
       middle="you"
-      myName={myName}
+      me={me}
       title={first ? "Fill your cube" : "When\u2019s the next one?"}
       below={
         <View className="gap-3">

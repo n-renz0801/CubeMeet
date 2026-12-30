@@ -49,8 +49,10 @@ export type Placed = {
   shade: number;
 };
 
-export function placed(plane: Plane, spot: Spot, degrees: number, tilt = TILT): Placed {
+export function placed(plane: Plane, spot: Spot, degrees: number, tilted?: number): Placed {
   "worklet";
+  // Not as a default value: a phone does not know the constants named there, and the app closes.
+  const tilt = tilted ?? TILT;
   const angle = (degrees * Math.PI) / 180;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
