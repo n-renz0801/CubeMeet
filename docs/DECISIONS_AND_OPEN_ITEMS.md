@@ -56,7 +56,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 
 ## 8. Slice 3e invitations and ownership transfer (built)
 - Owner invites friends first, search for anyone. Inviting someone with a pending join request is blocked (approve it instead). Cap 100 pending invitations per community; one pending invitation per person and community; one pending transfer per community.
-- Transfer to any registered user; owner chooses `leave_after` (stay as member is preselected). Only the recipient is notified. Invitations and transfers never expire and can be withdrawn; history rows are kept with a status. Becoming a member by any path closes the pending invitation as `accepted`; a join request alone does not.
+- Transfer to any registered user; owner chooses `leave_after` (stay as member is preselected). Only the recipient is notified. Invitations and transfers never expire and can be withdrawn (invitations on the members page, which asks first); history rows are kept with a status. Becoming a member by any path closes the pending invitation as `accepted`; a join request alone does not.
 - Notification rows have inline Accept and Decline. Transfer dialog is its own `Modal` (`ConfirmDialog` is red-action only). The PRD was not changed for the leave-or-stay choice.
 
 ## 9. Cubemeets (Phases 5 to 9). Current rules only; code is the source for wording, files and error codes
@@ -116,7 +116,7 @@ Saved accounts (any number), opened from Settings, Switch account; switching clo
 ### 9.9 Records and statistics (Phase 12)
 - No post-conclusion corrections for now; approved statistics only; anyone who competed in a community's concluded Cubemeets can hold its record (owner, 23 Dec 2026).
 - Computed on read from concluded Cubemeets; Ao5 and Mo3 both count as average; events means different WCA events; solves means counted successful times; an equal community record stays with the earlier one, ties in one round are shared (Claude's choices).
-- Community records: the app shows them to members only (not a database rule); the page shows three, `/community-records` all; a row opens the Cubemeet. **NEW**: a switch Single and Average instead of both at once, on profiles too (7.9, 8.1); a profile also lists results with the place in every round (8.2, D11) and no longer shows totals.
+- Community records: the app shows them to members only (not a database rule); the page shows three, `/community-records` all, with a switch Single and Average (7.9); a row opens the Cubemeet. **NEW**: the same switch on profiles (8.1); a profile also lists results with the place in every round (8.2, D11) and no longer shows totals.
 
 ### 9.10 Help and feedback (Phase 13, PRD 16.1 and 16.2)
 - The Help screen is postponed (PRD section 21).

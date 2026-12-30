@@ -4,8 +4,8 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 ## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) and R8 (getting in, intro and outro) are done; the other screens keep the Scoreboard layout.
-- Next: step R9 of the roadmap.
+- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) R8 (getting in, intro and outro), R9a and R9b (communities: list, page, records, members) are done; the other screens keep the Scoreboard layout.
+- Next: step R9c of the roadmap.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.

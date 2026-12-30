@@ -1,7 +1,7 @@
+import type { RowPerson } from "@/components/ui/person-row";
 import { supabase } from "@/lib/supabase";
 
 import type { MembershipResult } from "./community-membership-api";
-import type { PersonRow } from "./community-people-api";
 
 const SESSION_MESSAGE = "Your session ended. Log in again and try once more.";
 export const INVITE_FAILED_MESSAGE =
@@ -92,7 +92,7 @@ export async function respondToCommunityInvitation(
   }
 }
 
-export type LoadInvitationsResult = { ok: true; invited: PersonRow[] } | { ok: false };
+export type LoadInvitationsResult = { ok: true; invited: RowPerson[] } | { ok: false };
 
 // The people with a pending invitation to this community, oldest first. Row level security lets
 // the owner read them. The table has two links to `profiles`, so the profiles are fetched in a
@@ -118,13 +118,13 @@ export async function loadPendingInvitations(communityId: string): Promise<LoadI
     if (profiles.error) return { ok: false };
 
     const byId = new Map((profiles.data ?? []).map((profile) => [profile.id, profile]));
-    const invited: PersonRow[] = [];
+    const invited: RowPerson[] = [];
     for (const id of ids) {
       const profile = byId.get(id);
       if (!profile || !profile.username) continue;
       invited.push({
-        userId: id,
-        displayName: profile.display_name,
+        id,
+        name: profile.display_name,
         username: profile.username,
         avatarPath: profile.avatar_path,
       });

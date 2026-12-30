@@ -1,110 +1,98 @@
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { View } from "react-native";
 
-import { CARD_SHADOW } from "@/components/ui/card-shadow";
-import { RowSkeleton } from "@/components/ui/row-skeleton";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { ErrorBlock } from "@/components/ui/state-block";
+import { ListRow } from "@/components/ui/list-row";
+import { Page } from "@/components/ui/page";
+import { LoadingRows } from "@/components/ui/row-skeleton";
+import { goBackOr } from "@/components/ui/screen";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ErrorBlock, NotAvailable, StateBlock } from "@/components/ui/state-block";
+import { Toolbar } from "@/components/ui/toolbar";
+import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { UUID_PATTERN } from "@/features/communities/community-detail-api";
+import { isCommunityMember } from "@/features/communities/community-people-api";
 import { EventIcon } from "@/features/cubemeets/event-icon";
+import { usePageLoad, type PageLoad } from "@/features/cubemeets/page-load";
+import { openMeet } from "@/features/cubemeets/use-join";
 import { colors } from "@/theme/colors";
-import { TABULAR } from "@/theme/tabular";
 
 import { fetchCommunityRecords, formatRecordTime, type CommunityHolder } from "./records-api";
 
-type LoadState =
-  { kind: "loading" } | { kind: "ready"; records: CommunityHolder[] } | { kind: "error" };
+const TYPES = [
+  { key: "single", label: "Single" },
+  { key: "average", label: "Average" },
+] as const;
 
-type CommunityRecordsProps = {
-  communityId: string;
-  // Changes whenever the community page reloads.
-  reloadKey: number;
-};
-
-// The current records of one community (PRD 10.4). A failed reload keeps what is already shown.
-export function CommunityRecords({ communityId, reloadKey }: CommunityRecordsProps) {
-  const [state, setState] = useState<LoadState>({ kind: "loading" });
-  const [retries, setRetries] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    fetchCommunityRecords(communityId).then((records) => {
-      if (!active) return;
-      setState((current) => {
-        if (records) return { kind: "ready", records };
-        return current.kind === "ready" ? current : { kind: "error" };
-      });
-    });
-    return () => {
-      active = false;
-    };
-  }, [communityId, reloadKey, retries]);
-
-  function retry() {
-    setState({ kind: "loading" });
-    setRetries((n) => n + 1);
-  }
-
-  let body;
-  if (state.kind === "loading") {
-    body = <RowSkeleton label="Loading community records" rows={2} />;
-  } else if (state.kind === "error") {
-    body = <ErrorBlock title={"Couldn\u2019t load the records"} onRetry={retry} />;
-  } else {
-    body = (
-      <View style={CARD_SHADOW} className="rounded-2xl bg-card">
-        {state.records.length === 0 ? (
-          <Text className="px-4 py-5 text-center font-body text-base text-muted">
-            No records yet. They count after a Cubemeet is concluded.
-          </Text>
-        ) : (
-          state.records.map((record, index) => (
-            <HolderRow
-              key={`${record.code}-${record.type}-${record.profileId}`}
-              record={record}
-              isFirst={index === 0}
-            />
-          ))
-        )}
-      </View>
-    );
-  }
-
-  return (
-    <View>
-      <SectionHeading icon="ribbon" title="Community records" />
-      {body}
-    </View>
-  );
+// The app shows the records to members only.
+async function load(
+  communityId: string,
+  userId: string,
+): Promise<PageLoad<{ records: CommunityHolder[] }>> {
+  if (!UUID_PATTERN.test(communityId)) return { kind: "notFound" };
+  const [member, records] = await Promise.all([
+    isCommunityMember(communityId, userId),
+    fetchCommunityRecords(communityId),
+  ]);
+  if (member === false) return { kind: "notFound" };
+  return member === null || records === null ? { kind: "error" } : { kind: "ready", records };
 }
 
-// One holder of one record. A tap opens the Cubemeet where it was set.
-function HolderRow({ record, isFirst }: { record: CommunityHolder; isFirst: boolean }) {
-  const time = formatRecordTime(record.valueCs);
+// The current records of one community (PRD 10.4), one row per event; people who tied each have a row.
+// A row opens the Cubemeet where it was set.
+export function CommunityRecordsScreen({
+  communityId,
+  userId,
+}: {
+  communityId: string;
+  userId: string;
+}) {
+  const { state, outOfDate, refresh, retry } = usePageLoad(
+    useCallback(() => load(communityId, userId), [communityId, userId]),
+  );
+  const pull = usePullRefresh(refresh);
+  const [type, setType] = useState<CommunityHolder["type"]>("single");
+  const back = () => goBackOr({ pathname: "/communities/[id]", params: { id: communityId } });
+  const records = state.kind === "ready" ? state.records : [];
+  const shown = records.filter((record) => record.type === type);
 
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`${record.eventName} ${record.type}, ${time}, ${record.holderName}`}
-      accessibilityHint="Opens the Cubemeet"
-      onPress={() => router.push({ pathname: "/cubemeet", params: { id: record.cubemeetId } })}
-      className="min-h-[60px] flex-row items-center gap-3 px-4 py-2 active:opacity-70"
-      style={isFirst ? undefined : { borderTopWidth: 1, borderTopColor: colors.line }}
-    >
-      <EventIcon code={record.code} size={20} hidden />
-      <View className="flex-1">
-        <Text numberOfLines={1} className="font-body-medium text-base text-ink">
-          {record.eventName} {record.type}
-        </Text>
-        <Text numberOfLines={1} className="font-body text-sm text-muted">
-          {record.holderName}
-        </Text>
-      </View>
-      <Text style={TABULAR} className="font-heading-extrabold text-lg text-ink">
-        {time}
-      </Text>
-      <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-    </Pressable>
+    <Page toolbar={<Toolbar title="Records" onBack={back} />} outOfDate={outOfDate} {...pull}>
+      {state.kind === "loading" ? <LoadingRows label="Loading the records" /> : null}
+      {state.kind === "error" ? (
+        <ErrorBlock title={"Couldn\u2019t load the records"} onRetry={retry} />
+      ) : null}
+      {state.kind === "notFound" ? (
+        <NotAvailable onBack={back} backLabel="Back to the community" />
+      ) : null}
+      {records.length > 0 ? (
+        <View className="mb-3">
+          <SegmentedControl options={TYPES} value={type} onChange={setType} />
+        </View>
+      ) : null}
+      {shown.map((record, index) => (
+        <ListRow
+          key={record.code + record.profileId}
+          symbol={<EventIcon code={record.code} size={24} color={colors.primary} hidden />}
+          title={record.holderName}
+          detail={record.eventName}
+          value={formatRecordTime(record.valueCs)}
+          onPress={() => openMeet(record.cubemeetId)}
+          last={index === shown.length - 1}
+        />
+      ))}
+      {state.kind === "ready" && shown.length === 0 ? (
+        <StateBlock
+          art="first"
+          title={
+            records.length === 0
+              ? "No records yet"
+              : type === "single"
+                ? "No singles yet"
+                : "No averages yet"
+          }
+          line="Records count when a Cubemeet is finished."
+        />
+      ) : null}
+    </Page>
   );
 }

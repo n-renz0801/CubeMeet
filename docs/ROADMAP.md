@@ -20,7 +20,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R8a (done) | Getting in: the first screen, and everything on the badge | 1.1 to 1.5, 1.7 to 1.15 | none |
 | R8b (done) | The intro, "Nice to meet you" and the outro into Home | 1.6, 10.1 to 10.10 | none |
 | R9a (done) | Communities: the list, search and the page | 7.1 to 7.8, 7.10 | none |
-| R9b | Communities: records, members, inviting | 7.9, 7.11, 7.12 | none |
+| R9b (done) | Communities: records, members, inviting | 7.9, 7.11, 7.12 | none |
 | R9c | Communities: new, edit, Manage, who can join, hand over, delete | 7.13 to 7.18 | D14 |
 | R10 | Profile and friends | page 8 | D11 |
 | R11 | Settings and notifications | 9.1 to 9.11 | none |

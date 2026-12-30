@@ -61,7 +61,7 @@ A latecomer in step 5 or 6 joins Round 1 by themselves; a finished Round 1 opens
 | `/cubemeet-events` | Gone. The events row, the Rounds sheet and the Events sheet on the Cubemeet page (4.42 to 4.52) |
 | `/cubemeet-round` | Gone. The round is on the Cubemeet page (4.1 to 4.9) |
 | `/edit-profile` | A sheet on Profile (8.8, 8.9) |
-| `/invite-people` | A sheet on the members page (7.12) |
+| `/invite-people` | Gone. A sheet on the members page (7.12), also opened by `/community-members?invite=1` |
 | none | New pages: Manage a Cubemeet (5.3), its Scrambles (5.17), community members (7.11), records (7.9) and Manage (7.14) |
 | all others | Stay, with the new look |
 
@@ -229,9 +229,9 @@ Three steps: Details, Events, Review. Code: `create-cubemeet-form` (holds the st
 | 7.3 | Without an account | Asks to log in | `communities-screen` |
 | 7.4 to 7.6 | Not in it, asked, invited | One button at the bottom for each | `community-page`, `community-actions` |
 | 7.7, 7.8 | The page, members | Cubemeets, records, members. Leave asks first | `community-page`, `top-records`, `community-cubemeets` |
-| 7.9 | Records | Single and Average switch | `community-records` (old look until R9b) |
+| 7.9 | Records | Single and Average switch, members only | `community-records` |
 | 7.10 | The page, owner | "3 people want to join", gear and pencil | same |
-| 7.11, 7.12 | Members, invite | Members see the list without the buttons | `community-members-screen`, `community-people`, `invite-people-screen` (old look until R9b) |
+| 7.11, 7.12 | Members, invite | Members see the list without the buttons. The owner also sees who is invited, to take it back | `community-members-screen`, `invite-people-sheet`, `community-people-api` |
 | 7.13, 7.15 | New, edit | | `community-form`, `community-edit` |
 | 7.14, 7.16 to 7.18 | Manage | Who can join, hand over (stay or leave), delete (new words for 7.18: "Rules the pictures do not show") | `community-manage-screen` (plain list until R9c), `community-edit`, `transfer-ownership-screen` |
 

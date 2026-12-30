@@ -125,7 +125,12 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
                       icon="addperson"
                       size={24}
                       label="Invite people"
-                      onPress={() => router.push({ pathname: "/invite-people", params })}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/community-members",
+                          params: { ...params, invite: "1" },
+                        })
+                      }
                     />
                     <PillButton
                       icon="gear"

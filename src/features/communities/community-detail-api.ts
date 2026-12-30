@@ -47,7 +47,7 @@ export type LoadCommunityDetailResult =
   { status: "ok"; detail: CommunityDetail } | { status: "not_found" } | { status: "error" };
 
 // A malformed id would make the database refuse the query, so it is treated as not found.
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The embedded `profiles` value is one object (or null when the account is deleted and the
 // policy hides the row). Arrays are accepted too, so a change in the generated shape cannot crash.

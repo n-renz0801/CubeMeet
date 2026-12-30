@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { CubemeetRole } from "./cubemeet-access";
 import { currentUserId, fetchCubemeet, type CubemeetRecord } from "./cubemeets-api";
@@ -13,18 +13,24 @@ export function usePageLoad<T>(load: () => Promise<PageLoad<T>>) {
   const [state, setState] = useState<PageLoad<T>>({ kind: "loading" });
   const [outOfDate, setOutOfDate] = useState(false);
 
+  // Only the newest read may change the page.
+  const latest = useRef(0);
+
   const refresh = useCallback(async () => {
+    const call = ++latest.current;
     const next = await load().catch((): PageLoad<T> => ({ kind: "error" }));
+    if (call !== latest.current) return;
     setOutOfDate(next.kind === "error");
     setState((previous) => (next.kind === "error" && previous.kind === "ready" ? previous : next));
   }, [load]);
 
   useEffect(() => {
     let active = true;
+    const call = ++latest.current;
     void load()
       .catch((): PageLoad<T> => ({ kind: "error" }))
       .then((next) => {
-        if (active) setState(next);
+        if (active && call === latest.current) setState(next);
       });
     return () => {
       active = false;
