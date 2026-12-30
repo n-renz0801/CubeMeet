@@ -14,9 +14,14 @@ export function membershipTypeOf(item: Pick<CommunityListItem, "membership_type"
   return item.membership_type === "approval" ? "approval" : "open";
 }
 
+// "48 members".
+export function membersText(count: number): string {
+  return count.toLocaleString("en-US") + (count === 1 ? " member" : " members");
+}
+
 export type ListCommunitiesResult = { ok: true; items: CommunityListItem[] } | { ok: false };
 
-// Loads every community, most members first. A blank search returns all of them; otherwise the
+// Loads every community, ordered by name. A blank search returns all of them; otherwise the
 // text is matched against the community name only (the database ignores case and treats % and _
 // as plain characters).
 export async function listCommunities(search: string): Promise<ListCommunitiesResult> {

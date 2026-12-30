@@ -1,7 +1,8 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { LogoMark } from "@/components/ui/logo-mark";
@@ -28,6 +29,26 @@ export function StageCube({ top, small = false }: { top: number; small?: boolean
         position: "absolute",
         right: (small ? -8 : -34) - Math.min(24, Math.max(0, 390 - width)),
         top: top + (small ? 38 : 26),
+        width: size,
+        height: size,
+      }}
+    />
+  );
+}
+
+// The cube beside the title of a tab. `right` is how far it stands from the edge (less than 0: past it),
+// `drop` how far below the top of the toolbar.
+export function TabCube({ size, right, drop }: { size: number; right: number; drop: number }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  return (
+    <Image
+      source={CUBE}
+      contentFit="contain"
+      style={{
+        position: "absolute",
+        right: right - Math.min(24, Math.max(0, 390 - width)),
+        top: Math.max(insets.top + 4, 16) + drop,
         width: size,
         height: size,
       }}
@@ -148,12 +169,20 @@ export function liveLine(location: LocationValue): string {
   return address === "" ? "Live" : "Live in " + address;
 }
 
+// The longer the longest word, the smaller the letters: beside the cube there is room for about nine large
+// ones, and a word that does not fit would break in the middle. A long name is smaller too.
+function nameKind(name: string): ComponentProps<typeof Title>["kind"] {
+  const longest = Math.max(...name.split(/\s+/).map((word) => word.length));
+  if (longest > 11) return "intro-small";
+  if (longest > 10) return "intro";
+  return longest > 9 || name.length > 34 ? "stage-small" : "stage";
+}
+
 export function MeetName({ name }: { name: string }) {
   return (
     <View className="max-w-[230px]">
       <Title
-        // A long name takes the smaller letters, so it stays next to the cube.
-        kind={name.length > 34 ? "stage-small" : "stage"}
+        kind={nameKind(name)}
         numberOfLines={4}
         maxFontSizeMultiplier={1.15}
         className="text-on-primary"

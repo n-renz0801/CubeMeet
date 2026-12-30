@@ -225,15 +225,15 @@ Three steps: Details, Events, Review. Code: `create-cubemeet-form` (holds the st
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 7.1, 7.2 | Your communities, none yet | Invitations on top, yours, then the others with "Join" or "Ask to join" | `communities-list`, `my-communities` |
-| 7.3 | Without an account | Asks to log in | `log-in-prompt` |
-| 7.4 to 7.6 | Not in it, asked, invited | One button at the bottom for each | `community-detail` |
-| 7.7, 7.8 | The page, members | Cubemeets, records, members. Leave asks first | same |
-| 7.9 | Records | Single and Average switch | `community-records` |
+| 7.1, 7.2 | Your communities, none yet | Invitations on top, yours, then the others with "Join" or "Ask to join" | `communities-screen`, `community-row`, `invitation-cards`; search `community-search-screen` |
+| 7.3 | Without an account | Asks to log in | `communities-screen` |
+| 7.4 to 7.6 | Not in it, asked, invited | One button at the bottom for each | `community-page`, `community-actions` |
+| 7.7, 7.8 | The page, members | Cubemeets, records, members. Leave asks first | `community-page`, `top-records`, `community-cubemeets` |
+| 7.9 | Records | Single and Average switch | `community-records` (old look until R9b) |
 | 7.10 | The page, owner | "3 people want to join", gear and pencil | same |
-| 7.11, 7.12 | Members, invite | Members see the list without the buttons | `community-people`, `invite-people-screen` |
+| 7.11, 7.12 | Members, invite | Members see the list without the buttons | `community-members-screen`, `community-people`, `invite-people-screen` (old look until R9b) |
 | 7.13, 7.15 | New, edit | | `community-form`, `community-edit` |
-| 7.14, 7.16 to 7.18 | Manage | Who can join, hand over (stay or leave), delete (new words for 7.18: "Rules the pictures do not show") | `community-edit`, `transfer-ownership-screen` |
+| 7.14, 7.16 to 7.18 | Manage | Who can join, hand over (stay or leave), delete (new words for 7.18: "Rules the pictures do not show") | `community-manage-screen` (plain list until R9c), `community-edit`, `transfer-ownership-screen` |
 
 ## 8 Profile and friends
 One layout for you and for others. The stage has photo, name, username and bio, the Friends button and the switch Records, Results, Cubemeets. It shrinks when you scroll.

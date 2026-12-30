@@ -18,19 +18,20 @@ Full history is in `docs/archive/` (do not upload or read it unless needed). Kee
 
 ## Current state (30 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home) and R8 (getting in on the badge, the intro, the greeting and the outro into Home). The rest keeps the "Scoreboard" layout.
+- CODE: done are R1 (look), R2 (shared parts), R4 (live page, entering times), R5 (the Cubemeet page, Manage and its pages), R6 (making a Cubemeet), R7a (list, search, drafts, visitor pages), R7b (four tabs, the list on `/cubemeets`, Home), R8 (getting in, intro, outro) and R9a (communities list, search and page). The rest keeps the "Scoreboard" layout.
 - DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), all LOCAL only. D11 and D14 need the owner's yes. Hosted is at `20261226120000`; pushing needs its own yes. Until then the visitor list, the plus in the list, and start, undo and marks on the live page work only against the local database.
 - Git: branch `redesign/arena` (local, not pushed), made from `redesign/scoreboard`; `main` is at `cc954fa`. `a.out` stays untracked.
-- NEXT: step R9 of `docs/ROADMAP.md`, see `handoff-99.md`.
+- NEXT: step R9b of `docs/ROADMAP.md`, see `handoff-100.md`.
 
 ## Not verified (one list; do not repeat per session)
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
 - R1: the real app icon and splash on a device.
-- R8a: seen on Android (360 wide, 1.3x text, keyboard open, reduced motion) and web (320 wide, desktop). Not tried: iPhone (its keyboard and swipe back), switching to a saved account that still works from 1.11, no connection.
-- R8b: seen on Android (360 wide, 1.3x text, long name, reduced motion) and web. Not tried: iPhone, how smooth it is outside Expo Go.
+- R8a: not tried: iPhone (its keyboard and swipe back), switching to a saved account that still works from 1.11, no connection.
+- R8b: not tried: iPhone, how smooth it is outside Expo Go.
+- R9a: seen on Android (360 wide, 1.3x text) and web, as owner, member, invited and neither. Not tried: Load more in its Cubemeets, an answer failing on the page itself.
 - R2: reduced motion, Android's three-button bar.
-- R4a: seen on Android (360 wide, 1.3x text) and web, organizer and visitor. Not tried: pressing Keep on the changed-result card, two organizers starting at once, a lost connection while starting. Not built: the soft fade at the right end of the events row (needs a package).
-- R4b: seen on Android (360 wide, 1.3x text, offline) and web, organizer and participant. Not tried: the timer on the web.
+- R4a: not tried: pressing Keep on the changed-result card, two organizers starting at once, a lost connection while starting. Not built: the soft fade at the right end of the events row (needs a package).
+- R4b: not tried: the timer on the web.
 - R5a: seen on Android (360 wide, 1.3x text); on the web only looked at, phone and desktop width. Not tried: a pending hand-over in Manage, dropping an event while live, the link's copy button, failed loads.
 - R5b: seen on Android (360 wide, 1.3x text, keyboard open) and web, creator, participant and signed out. Not tried: accepting a hand-over, swapping without a spare, making 6x6 and Clock scrambles on the new page, a failed save.
 - R6: seen on Android (360 wide, 1.3x text, keyboard open) and web, creator and organizer. Not tried: scrambles failing, no connection while saving, a saved online place.

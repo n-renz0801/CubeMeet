@@ -46,16 +46,16 @@ New:
 - Home coming up: `comeUp(place)` in `features/home/coming-up.ts` hands over the place of a logo; `ComingUp` (root layout) keeps that logo on screen while the page changes, `HomeCube` takes over and the parts follow in `Rise`. `MorphCube` in `features/auth/getting-in` is the cube that turns into the logo.
 - `ListRow`: a row on the white page, without a card: icon, `symbol` (an event) or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
 - `Menu`: the small menu under the three dots, `items` with `danger`. Give it to `Sheet` as `menu`.
-- For a Cubemeet, in `src/features/cubemeets`: `MeetRow` and `useJoin` (every list of Cubemeets), `EventTiles` (3.10), `Faces` (a stack of pictures), `when-text.ts` (every date on the new pages), `MeetName` and `MeetTitle` in `live/live-header` (the stage with the cube). `CommunitySquare` is in `src/features/communities`.
+- For a Cubemeet, in `src/features/cubemeets`: `MeetRow` and `useJoin` (every list of Cubemeets), `EventTiles` (3.10), `Faces` (a stack of pictures), `when-text.ts` (every date on the new pages), `MeetName` and `MeetTitle` in `live/live-header` (the stage with the cube). `TabCube` there is the small cube of a tab. In `src/features/communities`: `CommunitySquare` (`on="stage"` is white), `CommunityRow` (every list of communities) and `useCommunityAnswers` (join, ask, accept, decline).
 - `Stepper`: a number with less and more at its ends.
-- `Note`: one line, quiet or a problem. `Spinner`. `LoadingRows`. `NotAvailable`.
+- `Note`: one line, quiet or a problem. `Spinner`. `LoadingRows`. `NotAvailable` (`backLabel`).
 
 Restyled:
 - `Button`: `primary` is 56 high (`small` makes it 44), others 44 (`large` makes them 56). `danger` is pale red and leads to a question; `danger-main` is the red answer in it; `stage` is white, for cobalt.
 - `ConfirmDialog`: Cancel left, action right, one word each where it can be. Long labels stack by themselves. No icon.
 - `StateBlock`: `art` is `first` (nothing yet), `out` (did not load) or `search` (not found, not available), plus one `action`. `icon` is only for old screens.
 - `SectionHeading`: `onPress` adds the arrow, `detail` a line. `icon` is only for old screens.
-- `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check), `SettingsGroup`.
+- `Sheet` (`save` puts a check in its title, `action` another button, `tall` for long ones), `TextField`, `SearchField`, `SegmentedControl`, `Avatar` (a circle with two initials), `AnswerButtons` (cross, then check; `on="stage"`), `SettingsGroup`.
 
 To delete with the last old screen: `Screen`, `AppHeader`, `RowSkeleton`, `AnyIcon` (it turns old icon names into ours) and the `icon` options above.
 

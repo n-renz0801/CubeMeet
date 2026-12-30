@@ -116,7 +116,7 @@ Saved accounts (any number), opened from Settings, Switch account; switching clo
 ### 9.9 Records and statistics (Phase 12)
 - No post-conclusion corrections for now; approved statistics only; anyone who competed in a community's concluded Cubemeets can hold its record (owner, 23 Dec 2026).
 - Computed on read from concluded Cubemeets; Ao5 and Mo3 both count as average; events means different WCA events; solves means counted successful times; an equal community record stays with the earlier one, ties in one round are shared (Claude's choices).
-- Community page: one row per holder (ties get a row each); a row opens the Cubemeet where the record was set. **NEW**: a switch Single and Average instead of both at once, on profiles too (7.9, 8.1); a profile also lists results with the place in every round (8.2, D11) and no longer shows totals.
+- Community records: the app shows them to members only (not a database rule); the page shows three, `/community-records` all; a row opens the Cubemeet. **NEW**: a switch Single and Average instead of both at once, on profiles too (7.9, 8.1); a profile also lists results with the place in every round (8.2, D11) and no longer shows totals.
 
 ### 9.10 Help and feedback (Phase 13, PRD 16.1 and 16.2)
 - The Help screen is postponed (PRD section 21).

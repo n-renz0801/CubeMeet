@@ -9,6 +9,7 @@ export function AnswerButtons({
   declineLabel,
   busy,
   locked,
+  on = "page",
   onAccept,
   onDecline,
 }: {
@@ -18,6 +19,8 @@ export function AnswerButtons({
   busy: "accept" | "decline" | null;
   // Something else is running: both are off.
   locked: boolean;
+  // stage: a glass cross and a white check.
+  on?: "page" | "stage";
   onAccept: () => void;
   onDecline: () => void;
 }) {
@@ -25,6 +28,7 @@ export function AnswerButtons({
     <View className="flex-row gap-2.5">
       <RoundButton
         size={44}
+        kind={on === "stage" ? "glass" : "soft"}
         icon="close"
         label={declineLabel}
         loading={busy === "decline"}
@@ -33,7 +37,7 @@ export function AnswerButtons({
       />
       <RoundButton
         size={44}
-        kind="main"
+        kind={on === "stage" ? "white" : "main"}
         icon="check"
         label={acceptLabel}
         loading={busy === "accept"}

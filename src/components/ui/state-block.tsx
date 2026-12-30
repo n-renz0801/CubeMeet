@@ -87,13 +87,19 @@ export function ErrorBlock({
 }
 
 // A page that was deleted, or that this person may not see. It never says which of the two.
-export function NotAvailable({ onBack }: { onBack: () => void }) {
+export function NotAvailable({
+  onBack,
+  backLabel = "Back to Cubemeets",
+}: {
+  onBack: () => void;
+  backLabel?: string;
+}) {
   return (
     <StateBlock
       art="search"
       title="Not available"
       line="It was deleted, or it is not open to you."
-      action={{ label: "Back to Cubemeets", onPress: onBack }}
+      action={{ label: backLabel, onPress: onBack }}
     />
   );
 }

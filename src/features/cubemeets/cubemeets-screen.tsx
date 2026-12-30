@@ -1,8 +1,6 @@
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { ListRow } from "@/components/ui/list-row";
@@ -20,13 +18,11 @@ import { useSession } from "@/features/auth/auth-provider";
 import { colors } from "@/theme/colors";
 
 import type { ListedCubemeet } from "./list-cubemeets-api";
-import { Brand, GlassPill, LogInPill, PillButton } from "./live/live-header";
+import { Brand, GlassPill, LogInPill, PillButton, TabCube } from "./live/live-header";
 import { MeetLine, MeetRow, spokenMeet } from "./meet-row";
 import { useCubemeetsList } from "./use-cubemeets-list";
 import { openMeet, useJoin } from "./use-join";
 import { useMyDrafts } from "./use-my-drafts";
-
-const CUBE = require("@/../assets/images/cube.png");
 
 type Part = "coming" | "mine" | "finished";
 
@@ -37,27 +33,6 @@ const PARTS: { key: Part; label: string }[] = [
 ];
 
 const openSearch = () => router.push("/cubemeet-search");
-
-// The cube beside the title. With a card under it, it is smaller and stands on the card; otherwise the
-// white sheet covers its foot.
-function ListCube({ small }: { small: boolean }) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const size = small ? 150 : 200;
-  return (
-    <Image
-      source={CUBE}
-      contentFit="contain"
-      style={{
-        position: "absolute",
-        right: (small ? -8 : -48) - Math.min(24, Math.max(0, 390 - width)),
-        top: Math.max(insets.top + 4, 16) + (small ? 20 : 30),
-        width: size,
-        height: size,
-      }}
-    />
-  );
-}
 
 // The first one that is live, on the stage.
 function LiveCard({ item }: { item: ListedCubemeet }) {
@@ -176,7 +151,14 @@ export function CubemeetsScreen() {
               }
             />
           }
-          art={<ListCube small={live} />}
+          // With a card under it, it is smaller and stands on the card; otherwise the sheet covers its foot.
+          art={
+            live ? (
+              <TabCube size={150} right={-8} drop={20} />
+            ) : (
+              <TabCube size={200} right={-48} drop={30} />
+            )
+          }
         >
           <View className={"px-5 pt-[26px]" + (live ? "" : " pb-4")}>
             <Title

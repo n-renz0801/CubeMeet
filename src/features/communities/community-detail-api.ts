@@ -1,3 +1,4 @@
+import type { Face } from "@/features/cubemeets/faces";
 import { supabase } from "@/lib/supabase";
 
 import { membershipTypeOf, type MembershipType } from "./communities-api";
@@ -30,10 +31,10 @@ export type CommunityDetail = {
   membershipType: MembershipType;
   // Members only (the owner included), never pending requests.
   memberCount: number;
-  // At most two display names, the earliest members first (the owner joins first).
-  firstMembers: string[];
-  // Profile picture paths of the same people, in the same order (null where there is no picture).
-  firstAvatars: (string | null)[];
+  // At most five people, the earliest members first (the owner joins first).
+  faces: Face[];
+  // The names of the people who asked to join, the longest waiting first. Only the owner gets them.
+  requests: string[];
   relation: CommunityRelation;
   // The person's own pending invitation, or null. It replaces the Join or Request button.
   invitation: CommunityInvitation | null;
@@ -69,7 +70,7 @@ function loadPerson(userId: string) {
     .maybeSingle();
 }
 
-// Reads one community with six small queries (plus up to two for the people named on the cards).
+// Reads one community with six small queries (plus up to three for the people named on the page).
 // No new database function is needed: the `communities` and `community_members` tables have a
 // read policy for logged-in users, and a person can read their own invitation and transfer.
 export async function loadCommunityDetail(
@@ -98,7 +99,7 @@ export async function loadCommunityDetail(
         .eq("community_id", communityId)
         .eq("status", "member")
         .order("created_at", { ascending: true })
-        .limit(2),
+        .limit(5),
       supabase
         .from("community_members")
         .select("status")
@@ -137,18 +138,12 @@ export async function loadCommunityDetail(
       return { status: "not_found" };
     }
 
-    // Names and picture paths are kept together, so they stay in the same order and a person
-    // with no profile (deleted account) is skipped from both.
-    const firstPeople = (firstRows.data ?? [])
-      .map((row) => ({
-        name: profileFieldOf(row.profiles, "display_name"),
-        avatarPath: profileFieldOf(row.profiles, "avatar_path"),
-      }))
-      .filter((person): person is { name: string; avatarPath: string | null } => {
-        return person.name !== null;
-      });
-    const firstMembers = firstPeople.map((person) => person.name);
-    const firstAvatars = firstPeople.map((person) => person.avatarPath);
+    // A person with no profile (deleted account) is skipped.
+    const faces = firstRows.data.flatMap((row): Face[] => {
+      const name = profileFieldOf(row.profiles, "display_name");
+      const avatarPath = profileFieldOf(row.profiles, "avatar_path");
+      return name === null ? [] : [{ id: row.user_id, name, avatarPath }];
+    });
 
     let relation: CommunityRelation = "none";
     if (community.data.owner_id === userId) {
@@ -165,13 +160,24 @@ export async function loadCommunityDetail(
     const inviteRow = relation === "none" || relation === "pending" ? invite.data : null;
     const offerRow = relation === "owner" ? null : offer.data;
 
-    const [inviter, sender] = await Promise.all([
+    const [inviter, sender, waiting] = await Promise.all([
       inviteRow ? loadPerson(inviteRow.inviter_id) : null,
       offerRow ? loadPerson(offerRow.from_user_id) : null,
+      relation === "owner"
+        ? supabase
+            .from("community_members")
+            .select("profiles(display_name)")
+            .eq("community_id", communityId)
+            .eq("status", "pending")
+            .order("created_at", { ascending: true })
+        : null,
     ]);
-    if (inviter?.error || sender?.error) {
+    if (inviter?.error || sender?.error || waiting?.error) {
       return { status: "error" };
     }
+    const requests = (waiting?.data ?? []).flatMap(
+      (row) => profileFieldOf(row.profiles, "display_name") ?? [],
+    );
 
     const invitation: CommunityInvitation | null = inviteRow
       ? {
@@ -193,8 +199,8 @@ export async function loadCommunityDetail(
         ownerId: community.data.owner_id,
         membershipType: membershipTypeOf({ membership_type: community.data.membership_type }),
         memberCount: count.count ?? 0,
-        firstMembers,
-        firstAvatars,
+        faces,
+        requests,
         relation,
         invitation,
         transfer,
