@@ -654,6 +654,9 @@ isOneToOne: true
 "change_round_format":
 { Args: { "p_round_id": string,"p_solve_format": string }; Returns: undefined
                            },
+"check_can_share":
+{ Args: { "p_community_id": string,"p_cubemeet_id": string }; Returns: undefined
+                           },
 "claim_account_email":
 { Args: { "p_email_hash": string,"p_kind": string }; Returns: boolean
                            },
@@ -746,6 +749,11 @@ isOneToOne: true
               "community_records": number,"completed_solves": number,"cubemeets": number,"events": number,"rounds": number
             }[]
                            },
+"get_public_community":
+{ Args: { "p_community_id": string }; Returns: {
+              "avatar_path": string,"description": string,"id": string,"membership_type": string,"name": string
+            }[]
+                           },
 "get_public_cubemeet":
 { Args: { "p_cubemeet_id": string }; Returns: {
               "address": string,"description": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_names": (string)[],"id": string,"joining_open": boolean,"kind": string,"live_rounds": Json,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string,"venue": string
@@ -755,6 +763,9 @@ isOneToOne: true
 { Args: { "p_cubemeet_id": string }; Returns: {
               "can_manage": boolean,"capacity": number,"deadline": string,"is_registered": boolean,"manual_override": string,"my_registered_at": string,"participant_count": number,"state": string
             }[]
+                           },
+"get_share_link":
+{ Args: { "p_community_id"?: string,"p_cubemeet_id"?: string }; Returns: string
                            },
 "give_redo_scramble":
 { Args: { "p_attempt": number,"p_profile_id": string,"p_round_id": string }; Returns: undefined
@@ -898,8 +909,21 @@ isOneToOne: true
 "my_private_community_ids":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"new_share_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "offer_cubemeet_ownership":
 { Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"open_share_link":
+{ Args: { "p_code": string }; Returns: {
+              "community_id": string,"cubemeet_id": string
+            }[]
+                           },
+"preview_share_link":
+{ Args: { "p_code": string }; Returns: {
+              "address": string,"avatar_path": string,"community_id": string,"cubemeet_id": string,"description": string,"end_date": string,"end_time": string,"event_codes": (string)[],"event_names": (string)[],"is_private": boolean,"joining_open": boolean,"kind": string,"live_rounds": Json,"location_type": string,"name": string,"start_date": string,"start_time": string,"status": string,"time_zone": string,"venue": string
+            }[]
                            },
 "register_for_cubemeet":
 { Args: { "p_cubemeet_id": string,"p_event_codes"?: (string)[] }; Returns: undefined
@@ -933,6 +957,9 @@ isOneToOne: true
                            },
 "remove_round_entry":
 { Args: { "p_profile_id": string,"p_round_id": string }; Returns: undefined
+                           },
+"renew_share_link":
+{ Args: { "p_community_id"?: string,"p_cubemeet_id"?: string }; Returns: string
                            },
 "reopen_event":
 { Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined

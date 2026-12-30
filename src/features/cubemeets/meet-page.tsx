@@ -18,6 +18,8 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { CommunitySquare } from "@/features/communities/community-square";
+import { canShareCubemeet, shareOfCubemeet } from "@/features/sharing/links";
+import { ShareSheet } from "@/features/sharing/share-sheet";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -30,7 +32,7 @@ import { EventTile, EventTiles } from "./event-tile";
 import type { CubemeetEvent } from "./events-api";
 import { Faces } from "./faces";
 import { KINDS } from "./kind";
-import { MeetTitle, StageCube } from "./live/live-header";
+import { GlassPill, MeetTitle, PillButton, StageCube } from "./live/live-header";
 import { listNames, ordinal } from "./live/names";
 import { RegisterAction } from "./register-action";
 import { roundsOf } from "./rounds-api";
@@ -61,11 +63,14 @@ function roundsLine(event: CubemeetEvent, page: CubemeetPage): string {
 // come first, and nothing can be changed any more.
 export function MeetPage({
   page,
+  justCreated,
   outOfDate,
   onRefresh,
   onBack,
 }: {
   page: CubemeetPage;
+  // A new private one is of no use until its link is with others.
+  justCreated: boolean;
   outOfDate: boolean;
   onRefresh: () => Promise<void>;
   onBack: () => void;
@@ -79,8 +84,18 @@ export function MeetPage({
   const about = cubemeet.description.trim();
   const isIn = !finished && registration?.isRegistered === true;
   const [sheet, setSheet] = useState<"details" | "events" | null>(null);
+  const [sharing, setSharing] = useState(justCreated && cubemeet.isPrivate && runs);
   const pull = usePullRefresh(onRefresh);
   const closeSheet = () => setSheet(null);
+  const canShare = canShareCubemeet(cubemeet, role);
+  const canManage = runs || access.canDelete;
+  const share = () => setSharing(true);
+  function closeShare() {
+    setSharing(false);
+    // A reload of the page doesn't open it again.
+    if (justCreated) router.setParams({ created: undefined });
+  }
+  const manage = () => router.push({ pathname: "/cubemeet-manage", params: { id: cubemeet.id } });
 
   const start = useConfirmAction<true>(
     async () => {
@@ -225,15 +240,15 @@ export function MeetPage({
               on="stage"
               onBack={onBack}
               right={
-                runs || access.canDelete ? (
-                  <RoundButton
-                    icon="gear"
-                    kind="glass"
-                    label="Manage"
-                    onPress={() =>
-                      router.push({ pathname: "/cubemeet-manage", params: { id: cubemeet.id } })
-                    }
-                  />
+                canShare && canManage ? (
+                  <GlassPill>
+                    <PillButton icon="share" size={24} label="Share" onPress={share} />
+                    <PillButton icon="gear" size={25} label="Manage" onPress={manage} />
+                  </GlassPill>
+                ) : canShare ? (
+                  <RoundButton icon="share" kind="glass" label="Share" onPress={share} />
+                ) : canManage ? (
+                  <RoundButton icon="gear" kind="glass" label="Manage" onPress={manage} />
                 ) : undefined
               }
             />
@@ -351,6 +366,11 @@ export function MeetPage({
             onClose={closeSheet}
             onChanged={onRefresh}
           />
+        ) : null}
+      </Presence>
+      <Presence>
+        {sharing ? (
+          <ShareSheet target={shareOfCubemeet(cubemeet)} onClose={closeShare} />
         ) : null}
       </Presence>
       <ConfirmDialog

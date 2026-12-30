@@ -77,5 +77,13 @@ export function CubemeetScreen({
       />
     );
   }
-  return <MeetPage page={state} outOfDate={outOfDate} onRefresh={refresh} onBack={back} />;
+  return (
+    <MeetPage
+      page={state}
+      justCreated={justCreated}
+      outOfDate={outOfDate}
+      onRefresh={refresh}
+      onBack={back}
+    />
+  );
 }

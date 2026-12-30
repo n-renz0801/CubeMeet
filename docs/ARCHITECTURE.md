@@ -42,7 +42,7 @@ docs/
 ```
 
 ## Private Cubemeets and communities
-`cubemeets.is_private` or a community with `membership_type` `private` hides a row in the read policies and lists. `link_access` holds who opened a link, `share_links` the codes; the app reads neither directly. `get_private_cubemeet` and `get_private_community` give a signed-in stranger only the name, date and owner.
+`cubemeets.is_private` or a community with `membership_type` `private` hides a row in the read policies and lists. `link_access` holds who opened a link, `share_links` the codes; the app reads neither directly. `get_private_cubemeet` and `get_private_community` give a signed-in stranger only the name, date and owner. Codes come from `get_share_link` and `renew_share_link`; `open_share_link` writes `link_access` for the signed-in person. `preview_share_link` and `get_public_community` are for visitors without an account and never say who is in it.
 
 ## Known risks
 - `security definer` functions bypass RLS: every one needs explicit permission checks and SQL tests

@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -7,6 +8,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { goBackOr } from "@/components/ui/go-back";
 import { Icon } from "@/components/ui/icon";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
+import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Stage } from "@/components/ui/stage";
@@ -20,7 +23,9 @@ import { GlassPill, MeetName, PillButton, StageCube } from "@/features/cubemeets
 import { whoAsks } from "@/features/cubemeets/live/names";
 import { useCubemeetsList } from "@/features/cubemeets/use-cubemeets-list";
 import { useJoin } from "@/features/cubemeets/use-join";
+import { canShareCommunity, shareOfCommunity } from "@/features/sharing/links";
 import { PrivatePage } from "@/features/sharing/private-page";
+import { ShareSheet } from "@/features/sharing/share-sheet";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -72,7 +77,16 @@ function RequestsCard({ names, onPress }: { names: string[]; onPress: () => void
 
 // The page of one community: its Cubemeets, records and members. At the bottom the one thing someone who
 // is not in it can do; its owner invites and manages from the stage.
-export function CommunityPage({ communityId, userId }: { communityId: string; userId: string }) {
+export function CommunityPage({
+  communityId,
+  userId,
+  justCreated = false,
+}: {
+  communityId: string;
+  userId: string;
+  // A new private one opens its link: without it nobody finds it.
+  justCreated?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const { state, outOfDate, reloads, refresh, retry } = useCommunityPage(communityId, userId);
   const found = state.kind === "ready";
@@ -83,7 +97,13 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
     () => leaveCommunity(communityId),
     () => void refresh(),
   );
+  const [sharing, setSharing] = useState(justCreated);
   const back = () => goBackOr("/communities");
+  function closeShare() {
+    setSharing(false);
+    // A reload of the page doesn't open it again.
+    if (justCreated) router.setParams({ created: undefined });
+  }
 
   if (state.kind === "notFound" && state.closed) {
     return <PrivatePage {...state.closed} onBack={back} onRefresh={refresh} />;
@@ -121,6 +141,12 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
                 relation === "owner" ? (
                   <GlassPill>
                     <PillButton
+                      icon="share"
+                      size={24}
+                      label="Share"
+                      onPress={() => setSharing(true)}
+                    />
+                    <PillButton
                       icon="addperson"
                       size={24}
                       label="Invite people"
@@ -138,6 +164,13 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
                       onPress={() => router.push({ pathname: "/community-manage", params })}
                     />
                   </GlassPill>
+                ) : canShareCommunity(detail) ? (
+                  <RoundButton
+                    icon="share"
+                    kind="glass"
+                    label="Share"
+                    onPress={() => setSharing(true)}
+                  />
                 ) : undefined
               }
             />
@@ -201,6 +234,11 @@ export function CommunityPage({ communityId, userId }: { communityId: string; us
         ) : null}
       </View>
       {join.overlays}
+      <Presence>
+        {sharing && canShareCommunity(detail) ? (
+          <ShareSheet target={shareOfCommunity(detail)} onClose={closeShare} />
+        ) : null}
+      </Presence>
       <ConfirmDialog
         {...leave.dialog}
         title={"Leave " + name + "?"}

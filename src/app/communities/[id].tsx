@@ -4,7 +4,9 @@ import { useRequireSession } from "@/features/auth/use-require-session";
 import { CommunityPage } from "@/features/communities/community-page";
 
 export default function CommunityRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
   const userId = useRequireSession();
-  return userId ? <CommunityPage key={id} communityId={id ?? ""} userId={userId} /> : null;
+  return userId ? (
+    <CommunityPage key={id} communityId={id ?? ""} userId={userId} justCreated={created === "1"} />
+  ) : null;
 }

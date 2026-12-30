@@ -5,10 +5,13 @@ import { Arrive } from "@/components/ui/arrive";
 import { Avatar } from "@/components/ui/avatar";
 import { ListRow } from "@/components/ui/list-row";
 import { Note } from "@/components/ui/note";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton, RoundMark } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
+import type { ShareTarget } from "@/features/sharing/links";
+import { ShareSheet } from "@/features/sharing/share-sheet";
 import { feel } from "@/lib/feel";
 
 import { addRoundEntry, fetchAddable, type Addable } from "./round-entries-api";
@@ -19,12 +22,15 @@ export function AddPeopleSheet({
   cubemeetId,
   roundId,
   eventCode,
+  share,
   onClose,
   onChanged,
 }: {
   cubemeetId: string;
   roundId: string;
   eventCode: string;
+  // For someone who isn't registered yet.
+  share: ShareTarget;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -33,6 +39,7 @@ export function AddPeopleSheet({
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     // A second try starts by clearing `failed`.
@@ -66,7 +73,12 @@ export function AddPeopleSheet({
   }
 
   return (
-    <Sheet visible title="Add people" onClose={onClose}>
+    <Sheet
+      visible
+      title="Add people"
+      onClose={onClose}
+      action={{ icon: "share", label: "Share", onPress: () => setSharing(true) }}
+    >
       {message !== "" ? (
         <View className="pb-3">
           <Note kind="problem" text={message} />
@@ -106,6 +118,9 @@ export function AddPeopleSheet({
           ))}
         </Arrive>
       )}
+      <Presence>
+        {sharing ? <ShareSheet target={share} onClose={() => setSharing(false)} /> : null}
+      </Presence>
     </Sheet>
   );
 }

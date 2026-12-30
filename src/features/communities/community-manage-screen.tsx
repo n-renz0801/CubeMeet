@@ -20,6 +20,8 @@ import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { Faces } from "@/features/cubemeets/faces";
 import { StageCube } from "@/features/cubemeets/live/live-header";
 import { whoAsks } from "@/features/cubemeets/live/names";
+import { shareOfCommunity } from "@/features/sharing/links";
+import { ShareSheet } from "@/features/sharing/share-sheet";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -127,6 +129,7 @@ export function CommunityManageScreen({
   const { state, outOfDate, refresh, retry } = useCommunityPage(communityId, userId);
   const pull = usePullRefresh(refresh);
   const [choosing, setChoosing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const params = { id: communityId };
   const back = () => goBackOr({ pathname: "/communities/[id]", params });
   const remove = useConfirmAction<true>(
@@ -206,6 +209,7 @@ export function CommunityManageScreen({
           {asks ? <RequestsTile names={detail.requests} onPress={openMembers} /> : null}
         </View>
         <View className="overflow-hidden rounded-card bg-tint">
+          <TileRow icon="share" label="Share" onPress={() => setSharing(true)} last={false} />
           <TileRow
             icon="swap"
             label="Hand over"
@@ -221,6 +225,11 @@ export function CommunityManageScreen({
           />
         </View>
       </View>
+      <Presence>
+        {sharing ? (
+          <ShareSheet target={shareOfCommunity(detail)} onClose={() => setSharing(false)} />
+        ) : null}
+      </Presence>
       <Presence>
         {choosing ? (
           <WhoCanJoinSheet detail={detail} onClose={() => setChoosing(false)} onChanged={refresh} />

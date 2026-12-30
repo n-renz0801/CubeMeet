@@ -7,6 +7,7 @@ import { UUID_PATTERN } from "./community-detail-api";
 import { loadPendingInvitations } from "./community-invitations-api";
 
 export type CommunityPeople = {
+  name: string;
   ownerId: string;
   isOwner: boolean;
   membershipType: MembershipType;
@@ -44,7 +45,7 @@ export async function fetchCommunityPeople(
   const [community, people, invitations] = await Promise.all([
     supabase
       .from("communities")
-      .select("owner_id, membership_type")
+      .select("name, owner_id, membership_type")
       .eq("id", communityId)
       .maybeSingle(),
     supabase
@@ -74,6 +75,7 @@ export async function fetchCommunityPeople(
   );
   return {
     kind: "ready",
+    name: community.data.name,
     ownerId,
     isOwner,
     membershipType: membershipTypeOf({ membership_type: community.data.membership_type }),

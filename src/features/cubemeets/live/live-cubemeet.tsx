@@ -17,6 +17,7 @@ import { ErrorBlock, StateBlock } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { shareOfCubemeet } from "@/features/sharing/links";
 import { feel } from "@/lib/feel";
 import { colors } from "@/theme/colors";
 
@@ -375,6 +376,7 @@ export function LiveCubemeet({
                 cubemeetId={cubemeet.id}
                 roundId={round.id}
                 eventCode={round.eventCode}
+                share={shareOfCubemeet(cubemeet)}
                 onClose={closeSheet}
                 onChanged={load}
               />

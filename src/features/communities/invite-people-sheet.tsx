@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Note } from "@/components/ui/note";
+import { Presence } from "@/components/ui/presence";
 import { feel } from "@/lib/feel";
 import type { RowPerson } from "@/types/person";
 import { RoundButton } from "@/components/ui/round-button";
@@ -9,6 +10,8 @@ import { SearchField } from "@/components/ui/search-field";
 import { Sheet } from "@/components/ui/sheet";
 import { fetchFriendsOverview, type Person } from "@/features/friends/friends-list-api";
 import { PeoplePicker } from "@/features/friends/people-picker";
+import { shareOfCommunity } from "@/features/sharing/links";
+import { ShareSheet } from "@/features/sharing/share-sheet";
 
 import { inviteToCommunity } from "./community-invitations-api";
 import { respondToJoinRequest } from "./community-membership-api";
@@ -34,6 +37,7 @@ export function InvitePeopleSheet({
   const [friends, setFriends] = useState<Person[] | null | "error">(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +81,7 @@ export function InvitePeopleSheet({
       visible
       title="Invite people"
       onClose={onClose}
+      action={{ icon: "share", label: "Share", onPress: () => setSharing(true) }}
       header={<SearchField value={query} onChangeText={setQuery} placeholder="Name or username" />}
     >
       {problem !== null ? (
@@ -105,6 +110,14 @@ export function InvitePeopleSheet({
           );
         }}
       />
+      <Presence>
+        {sharing ? (
+          <ShareSheet
+            target={shareOfCommunity({ ...people, id: communityId })}
+            onClose={() => setSharing(false)}
+          />
+        ) : null}
+      </Presence>
     </Sheet>
   );
 }

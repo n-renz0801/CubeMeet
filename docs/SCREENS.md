@@ -29,7 +29,7 @@ When they disagree: the picture wins for the look, `DECISIONS_AND_OPEN_ITEMS.md`
 | [Final 8 Profile and friends](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=249-1384) | 19 | Records, results, friends |
 | [Final 9 Settings and notifications](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=249-3454) | 14 | Settings, notifications, error states |
 | [Final 10 Motion and small phones](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-1890) | 32 | Stills of the animations, 360 by 640 |
-| [Final 11 Kinds, private and links](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=299-5) | 27 | Competitive and Casual, private, sharing, times in order. Approved; all built except sharing (R17) |
+| [Final 11 Kinds, private and links](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=299-5) | 27 | Competitive and Casual, private, sharing, times in order. Approved and built |
 
 ## One Cubemeet, from start to end
 This is the flow the app has to get right. Bold steps happen by themselves.
@@ -283,7 +283,7 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 - 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.
 
 ## 11 Kinds, private and links
-Approved by the owner on 30 Dec 2026. 11.25 and 11.26 (R14), Competitive and Casual (R15) and private (R16) are built. Sharing and links are not in the code yet, steps R17 and R18. The private page is `src/features/sharing/private-page.tsx`. After the start the two tiles are gone from Edit; Details still says the kind.
+Approved by the owner on 30 Dec 2026. 11.25 and 11.26 (R14), Competitive and Casual (R15) private (R16) and sharing (R17) are built; the links work once the web version is online (R18). Code: `src/features/sharing` (`share-sheet`, `share-card`, `qr-code`, `links`, `share-api`, `link-screens`, `private-page`). A link to something private is `/join?code=`, to a public one `/cubemeet?id=` or `/community?id=`. A new private one opens its Share sheet at once. On a screen narrower than 360 the button says "Copy". After the start the two tiles are gone from Edit; Details still says the kind.
 
 | Screens | What | Rule |
 |---|---|---|
@@ -295,7 +295,7 @@ Approved by the owner on 30 Dec 2026. 11.25 and 11.26 (R14), Competitive and Cas
 | 11.13 | Details of a live one | The kind with its sentence, and Share |
 | 11.15 to 11.17 | Share | Name, date, QR code, who can open it, Copy link, Share. "New link" for private ones, asked first |
 | 11.18, 11.19 | Private page | For signed-in people without the link: name, labels, date, organizer or owner. Never the place |
-| 11.20, 11.21 | From a link | The preview without an account; an old link |
+| 11.20, 11.21 | From a link | The preview without an account (a community: name, About, "Log in to see its Cubemeets, records and members."); an old link |
 | 11.22, 11.23, 11.24, 11.27 | Communities | Who can join: Anyone, Ask first (hand), Private (lock). Private ones are only in Yours |
 | 11.25, 11.26 | Entering times | Later attempts are quiet and can't be tapped. The stopwatch on a saved attempt means "Solve again"; the old time stays until the new one is saved. Inspection past 17 seconds is a DNF here too and replaces it (owner, 30 Dec) |
 
@@ -337,7 +337,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D15 (built) | An attempt opens when every one before it has a result (a time, DNF or DNS). Changing a saved one is always allowed | 11.25 | `save_solve`, `list_attempt_scrambles` |
 | D16 (built) | The kind of a Cubemeet; Casual stays out of records, marks and profile results | 11.1 | `cubemeets.kind`, the record and result functions |
 | D17 (built, local) | Private Cubemeets and communities, and the private page | 11.18 | `cubemeets.is_private`, `membership_type`, `share_links`, `link_access`, read policies |
-| D18 (not built) | Getting, renewing, opening and previewing a link | 11.15 | functions only |
+| D18 (built, local) | Getting, renewing, opening and previewing a link | 11.15 | `get_share_link`, `renew_share_link`, `open_share_link`, `preview_share_link`, `get_public_community` |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 

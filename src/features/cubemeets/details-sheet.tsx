@@ -1,13 +1,15 @@
-import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Text, View } from "react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
 import { ListRow } from "@/components/ui/list-row";
 import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { Sheet } from "@/components/ui/sheet";
+import { useCopy } from "@/components/ui/use-copy";
+import { canShareCubemeet, shareOfCubemeet } from "@/features/sharing/links";
+import { ShareSheet } from "@/features/sharing/share-sheet";
 
 import { EventPickerSheet } from "./event-picker-sheet";
 import { KINDS } from "./kind";
@@ -16,38 +18,14 @@ import { RegisterAction } from "./register-action";
 import type { CubemeetPage } from "./use-cubemeet-page";
 import { longWhen } from "./when-text";
 
-const COPIED_MS = 2000;
-
 function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  async function copy() {
-    try {
-      await Clipboard.setStringAsync(text);
-    } catch {
-      AccessibilityInfo.announceForAccessibility("Couldn\u2019t copy");
-      return;
-    }
-    setCopied(true);
-    AccessibilityInfo.announceForAccessibility("Copied");
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
-  }
-
+  const { copied, copy } = useCopy();
   return (
     <RoundButton
       icon={copied ? "check" : "copy"}
       size={44}
       label="Copy the link"
-      onPress={() => void copy()}
+      onPress={() => void copy(text)}
     />
   );
 }
@@ -92,6 +70,7 @@ export function DetailsSheet({
 }) {
   const { cubemeet, role, registration, events, myEventCodes } = page;
   const [picking, setPicking] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const about = cubemeet.description.trim();
   const when = longWhen(cubemeet.dates, cubemeet.location);
   const { creator } = cubemeet;
@@ -108,7 +87,17 @@ export function DetailsSheet({
   }
 
   return (
-    <Sheet visible title="Details" onClose={onClose}>
+    <Sheet
+      visible
+      title="Details"
+      onClose={onClose}
+      // Before and after it is on the page itself.
+      action={
+        live && canShareCubemeet(cubemeet, role)
+          ? { icon: "share", label: "Share", onPress: () => setSharing(true) }
+          : undefined
+      }
+    >
       <View className="pb-2">
         {about !== "" && live ? (
           <Text className="type-body-regular pb-3 text-neutral">{about}</Text>
@@ -162,6 +151,11 @@ export function DetailsSheet({
           </View>
         ) : null}
       </View>
+      <Presence>
+        {sharing ? (
+          <ShareSheet target={shareOfCubemeet(cubemeet)} onClose={() => setSharing(false)} />
+        ) : null}
+      </Presence>
       <Presence>
         {picking && registration ? (
           <EventPickerSheet

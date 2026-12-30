@@ -75,9 +75,9 @@ Conventions for every slice: writes only through `security definer` functions (n
 - Home, "Your cube" (page 2 of SCREENS.md): the stage shows the one Cubemeet that matters now, by a fixed order, and changes only when you come back or pull; the cube carries its people. "Lately" is written by the app from records, podiums and friends going; no posts, likes or comments (D10).
 - Kinds: **Competitive** (times count for records) or **Casual** (they don't; still in the history), fixed at the start.
 - **Private** (Cubemeet or community): only for its people and whoever opened its link. Others see its name on profiles, never its place, and nothing in lists, search or Home. A private community makes its Cubemeets private. Without the link: a page with name, date and who to ask (signed out: Not available). Going public asks first. The lock means only private.
-- **NEW** (owner, 30 Dec; R17, R18). Links and QR codes, on the free Expo address.
+- Links and QR codes: everyone shares a public one, only organizers or the owner a private one (secret code). "New link" ends the old one; who joined stays. **NEW** (R18): online on the free Expo address.
 
-### 9.2 Organizers and ownership transfer (screens 15, 16, built)
+### 9.2 Organizers and ownership transfer
 - Table `cubemeet_organizers`; the creator also has a row (never removable; Creator tag from `created_by`). Only the creator appoints and removes (any registered user, no acceptance, max 50 incl. creator); only the appointed person is notified (`organizer_appointed`); removal notifies nobody. Organizers may edit, start and manage registration, events, rounds and results; conclude and delete are creator only.
 - Transfer ownership: creator of an Upcoming or Ongoing Cubemeet offers it to any registered user (not themselves); one pending offer, never expires, can be withdrawn; creator stays until acceptance; on accept the new creator gets an organizer row and the old creator stays organizer; concluding cancels a pending offer. Offers are accept or decline from the notification row. Open: what happens to the community link when the new creator does not own that community; offers at account deletion must be cancelled (section 5).
 
@@ -141,6 +141,6 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 Discussion boards; participant chat; activity feeds with posts, likes or comments ("Lately" on Home is in); push notifications; Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization, scanner or download; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
-- Delete the last hosted test accounts (`testcuber0801`, `renz0801`; the four empty ones went on 30 Dec 2026): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
-- Resolve open items 13 and 15, deferred security emails.
-- Free hosted Supabase pauses after about a week idle; 6 npm audit warnings come from the template.
+- Delete the last hosted test accounts (`testcuber0801`, `renz0801`): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
+- Open items 13 and 15, deferred security emails.
+- Free hosted Supabase pauses after about a week idle.

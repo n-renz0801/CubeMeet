@@ -92,7 +92,12 @@ export function CommunityForm({ community = null }: { community?: CommunityDetai
     if (community) leave(back);
     // Replace, so Back from the new community returns to the list and not to this form.
     else {
-      leave(() => router.replace({ pathname: "/communities/[id]", params: { id: result.id } }));
+      leave(() =>
+        router.replace({
+          pathname: "/communities/[id]",
+          params: { id: result.id, ...(type === "private" ? { created: "1" } : {}) },
+        }),
+      );
     }
   }
 

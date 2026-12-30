@@ -21,6 +21,8 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
+import { shareOfCubemeet } from "@/features/sharing/links";
+import { ShareSheet } from "@/features/sharing/share-sheet";
 import { colors } from "@/theme/colors";
 import { TABULAR } from "@/theme/tabular";
 
@@ -197,6 +199,7 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
   const insets = useSafeAreaInsets();
   const { state, outOfDate, refresh, retry } = useCubemeetPage(cubemeetId, true);
   const [deleting, setDeleting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useRefreshOnReturn(refresh);
   const pull = usePullRefresh(refresh);
@@ -233,7 +236,9 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
   const live = cubemeet.status === "ongoing";
   const name = cubemeetName(cubemeet);
 
-  const actions: TileAction[] = [];
+  const actions: TileAction[] = [
+    { icon: "share", label: "Share", onPress: () => setSharing(true) },
+  ];
   if (runs) {
     actions.push({
       icon: "profile",
@@ -334,6 +339,11 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
         confirmLabel="Finish"
         cancelLabel="Not yet"
       />
+      <Presence>
+        {sharing ? (
+          <ShareSheet target={shareOfCubemeet(cubemeet)} onClose={() => setSharing(false)} />
+        ) : null}
+      </Presence>
       <Presence>
         {deleting ? (
           <DeleteCubemeetSheet
