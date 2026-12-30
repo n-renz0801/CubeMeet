@@ -33,7 +33,7 @@ import {
   type SolveResult,
 } from "../solves-api";
 
-import { AttemptsRow, solveText } from "./attempts-row";
+import { AttemptsRow, nextEmpty, solveText } from "./attempts-row";
 import { ScrambleCard } from "./scramble-card";
 import { SolveTimer } from "./solve-timer";
 import { TimePad } from "./time-pad";
@@ -50,14 +50,6 @@ type Question = {
   // After it worked.
   done: () => void;
 };
-
-// The first attempt without a time, or null when all are in.
-function nextEmpty(required: number, list: Solve[]): number | null {
-  for (let number = 1; number <= required; number++) {
-    if (!list.some((item) => item.attempt === number)) return number;
-  }
-  return null;
-}
 
 // Typed so far, but not finished ("1:", "0.0"): not a time yet, and not a mistake either.
 const unfinished = (time: string) => /[.:]$/.test(time) || /^[0.:]*$/.test(time);
@@ -88,6 +80,10 @@ export function EntrySheet({
 }) {
   const [solves, setSolves] = useState<Solve[] | null>(null);
   const [scrambles, setScrambles] = useState<EntryScrambles | null>(null);
+  // How often the scrambles were asked for again, and the last of those that was answered.
+  const [asked, setAsked] = useState(0);
+  const [answered, setAnswered] = useState(0);
+  const [cardHeight, setCardHeight] = useState(250);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState(1);
   const [typing, setTyping] = useState(false);
@@ -100,9 +96,7 @@ export function EntrySheet({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  function loadScrambles() {
-    void fetchEntryScrambles(roundId, profileId, organizer).then(setScrambles);
-  }
+  const loadScrambles = () => setAsked((times) => times + 1);
 
   // Opens one attempt on its scramble.
   function pick(attempt: number) {
@@ -132,6 +126,21 @@ export function EntrySheet({
       active = false;
     };
   }, [roundId, profileId, required, organizer, failed]);
+
+  // The scramble of the next attempt only comes once the one before it has a time, so they are read
+  // again after each save. The ones already here stay if that fails.
+  useEffect(() => {
+    if (asked === 0) return;
+    let active = true;
+    void fetchEntryScrambles(roundId, profileId, organizer).then((found) => {
+      if (!active) return;
+      setScrambles((old) => (found.failed && old ? { ...old, failed: true } : found));
+      setAnswered(asked);
+    });
+    return () => {
+      active = false;
+    };
+  }, [roundId, profileId, organizer, asked]);
 
   const list = solves ?? [];
   const saved = list.find((item) => item.attempt === selected);
@@ -168,6 +177,7 @@ export function EntrySheet({
   function send(solve: Solve): Promise<SolveResult> {
     return saveSolve(roundId, profileId, solve).then((result) => {
       if (result.ok || result.stale) onChanged();
+      if (result.ok) loadScrambles();
       return result;
     });
   }
@@ -204,8 +214,10 @@ export function EntrySheet({
       tone: "danger",
       run: () => deleteSolve(roundId, profileId, solve.attempt),
       done: () => {
-        setSolves(list.filter((item) => item.attempt !== solve.attempt));
-        pick(solve.attempt);
+        const rest = list.filter((item) => item.attempt !== solve.attempt);
+        setSolves(rest);
+        // The emptied one, or an empty one before it.
+        pick(nextEmpty(required, rest) ?? solve.attempt);
       },
     });
   }
@@ -291,7 +303,15 @@ export function EntrySheet({
               <Button grow label="Save" loading={busy} disabled={!canSave} onPress={save} />
             </>
           ) : saved ? (
-            <Button grow label="Edit time" onPress={openPad} />
+            <>
+              <RoundButton
+                icon="watch"
+                size={56}
+                label="Solve again"
+                onPress={() => setTiming(true)}
+              />
+              <Button grow label="Edit time" onPress={openPad} />
+            </>
           ) : (
             <>
               <RoundButton icon="keypad" size={56} label="Type a time" onPress={openPad} />
@@ -375,7 +395,10 @@ export function EntrySheet({
               <ScrambleCard
                 eventCode={eventCode}
                 scramble={scramble}
+                loading={answered < asked}
                 failed={scrambles?.failed === true}
+                height={cardHeight}
+                onHeight={setCardHeight}
                 onRetry={loadScrambles}
               />
             </Arrive>
@@ -387,7 +410,7 @@ export function EntrySheet({
           <SolveTimer
             name={name}
             attempt={selected}
-            last={count + 1 >= required}
+            last={count + (saved ? 0 : 1) >= required}
             onSave={send}
             onNext={(solve) => {
               setTiming(false);

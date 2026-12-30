@@ -42,6 +42,7 @@ const MESSAGES: [string, string][] = [
   ["invalid_status", "This Cubemeet can\u2019t be changed any more."],
   ["cubemeet_not_found", "You can\u2019t enter times on this Cubemeet."],
   ["invalid_attempt", "The format changed. Close this and try again."],
+  ["earlier_attempt_empty", "An earlier attempt has no time now. Close this and try again."],
   ["not_allowed", "Only organizers can change a DNS."],
   ["not_signed_in", "Your session ended. Log in again and try once more."],
 ];

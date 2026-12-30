@@ -303,6 +303,10 @@ select is(
 select throws_ok(
   $$select public.save_solve(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 4, 'time', 1000, 'none')$$,
   'P0001', 'invalid_attempt', 'Best of 3 has no fourth attempt');
+-- alice waits in the round, so it does not finish with the last time of carol.
+select public.add_round_entry(current_setting('test.r2')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+select public.save_solve(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', n, 'time', 1000, 'none')
+from generate_series(1, 2) n;
 select lives_ok(
   $$select public.save_solve(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 3, 'time', 900, 'none')$$,
   'Best of 3 accepts a third attempt');
@@ -312,6 +316,7 @@ select lives_ok(
 select is(
   (select solve_format from public.cubemeet_rounds where id = current_setting('test.r2')::uuid),
   'bo5', 'Best of 5 is stored');
+select public.save_solve(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 4, 'time', 1000, 'none');
 select lives_ok(
   $$select public.save_solve(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc', 5, 'time', 800, 'none')$$,
   'Best of 5 accepts a fifth attempt');
@@ -327,6 +332,7 @@ select is(
 select lives_ok(
   $$select public.remove_round_entry(current_setting('test.r2')::uuid, 'cccccccc-cccc-cccc-cccc-cccccccccccc')$$,
   'taking out someone who is not in the round counts as done');
+select public.remove_round_entry(current_setting('test.r2')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 
 -- A Completed round (who opens it again is in latecomers.test.sql)
 select set_config('request.jwt.claims',

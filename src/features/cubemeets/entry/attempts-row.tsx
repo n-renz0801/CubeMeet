@@ -15,7 +15,16 @@ export function solveText(solve: Solve): string {
   return solve.plus2 ? formatTime(solve.cs + 200) + "+" : formatTime(solve.cs);
 }
 
-// The attempts of one person side by side. The open one is blue, one without a time is only an outline.
+// The first attempt without a time, or null when all are in.
+export function nextEmpty(count: number, solves: Solve[]): number | null {
+  for (let number = 1; number <= count; number++) {
+    if (!solves.some((item) => item.attempt === number)) return number;
+  }
+  return null;
+}
+
+// The attempts of one person side by side. The open one is blue, the next one an outline. Those after
+// it are only a number: each opens when the one before it has a time.
 export function AttemptsRow({
   count,
   solves,
@@ -30,26 +39,40 @@ export function AttemptsRow({
   onSelect: (attempt: number) => void;
 }) {
   const { width } = useWindowDimensions();
+  const next = nextEmpty(count, solves);
   return (
     <View accessibilityRole="tablist" className="flex-row justify-center gap-2">
       {Array.from({ length: count }, (_, index) => index + 1).map((number) => {
         const solve = solves.find((item) => item.attempt === number);
         const on = number === selected;
         const text = solve ? solveText(solve) : null;
+        const closed = !solve && number !== next;
+        // The last empty one before it.
+        let before = number - 1;
+        while (before > 1 && solves.some((item) => item.attempt === before)) before--;
         return (
           <Pressable
             key={number}
             accessibilityRole="tab"
-            accessibilityLabel={"Attempt " + number + ", " + (text ?? "no time yet")}
-            accessibilityState={{ selected: on, disabled }}
-            disabled={disabled}
+            accessibilityLabel={
+              "Attempt " +
+              number +
+              ", " +
+              (closed ? "opens after attempt " + before : (text ?? "no time yet"))
+            }
+            accessibilityState={{ selected: on, disabled: disabled || closed }}
+            disabled={disabled || closed}
             onPress={() => {
               if (!on) feel.tick();
               onSelect(number);
             }}
             className={
               "h-[60px] max-w-[112px] flex-1 items-center justify-center gap-1 rounded-tile px-0.5 " +
-              (solve ? "bg-tint active:bg-line" : "border-[1.5px] border-line active:bg-tint")
+              (solve
+                ? "bg-tint active:bg-line"
+                : closed
+                  ? "border-[1.5px] border-transparent"
+                  : "border-[1.5px] border-line active:bg-tint")
             }
           >
             <Fill on={on} color={colors.primary} radius={18} edge={solve ? 0 : 1.5} />
@@ -57,7 +80,13 @@ export function AttemptsRow({
               maxFontSizeMultiplier={1.2}
               className={
                 (text === null ? "type-label-control " : "type-label-caption ") +
-                (on ? (text === null ? "text-on-primary" : "text-on-stage") : "text-muted")
+                (on
+                  ? text === null
+                    ? "text-on-primary"
+                    : "text-on-stage"
+                  : closed
+                    ? "text-faint"
+                    : "text-muted")
               }
             >
               {number}

@@ -20,7 +20,7 @@ One Expo app (Android, iOS and web; iOS is untested so far) talks directly to Su
 ## Scrambles
 - `scrambles` table with a unique constraint on the normalised scramble string, platform-wide and permanent
 - Used scrambles are never deleted or returned to the reserve pool
-- Read only through functions: nobody sees one before its round starts, organizers included; then anyone in the Cubemeet sees the scramble of any attempt they open. Spares only organizers
+- Read only through functions: nobody sees one before its round starts, organizers included; then anyone in the Cubemeet sees a person's solved scrambles and their next one. Spares only organizers
 - Source: cubing.js on the phone (own copy in `src/features/cubemeets/cubing`), or tapped or pasted in. No server part
 
 ## Database changes for the final design
