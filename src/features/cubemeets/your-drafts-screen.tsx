@@ -30,7 +30,7 @@ export function YourDraftsScreen() {
 
   return (
     <Page
-      toolbar={<Toolbar title="Drafts" onBack={() => goBackOr("/")} />}
+      toolbar={<Toolbar title="Drafts" onBack={() => goBackOr("/cubemeets")} />}
       outOfDate={outOfDate}
       {...pull}
     >

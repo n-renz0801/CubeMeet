@@ -37,7 +37,7 @@ export function CreateCubemeetScreen({ draftId = null }: { draftId?: string | nu
   );
   if (isPrebuiltCopy) {
     return (
-      <Page toolbar={<Toolbar onClose={() => goBackOr("/")} />}>
+      <Page toolbar={<Toolbar onClose={() => goBackOr("/cubemeets")} />}>
         <LoadingRows label="Opening the form" />
       </Page>
     );
@@ -107,7 +107,7 @@ function SavedCubemeet({ cubemeetId }: { cubemeetId: string }) {
     return <EditCubemeetForm cubemeet={state.cubemeet} isCreator={state.isCreator} />;
   }
 
-  const back = () => goBackOr("/");
+  const back = () => goBackOr("/cubemeets");
   return (
     <Page toolbar={<Toolbar onBack={back} />}>
       {state.kind === "loading" ? <LoadingRows label="Opening the Cubemeet" /> : null}

@@ -119,8 +119,8 @@ export function LiveCubemeet({
   onBack,
 }: {
   page: CubemeetPage;
-  // The event to open on, and the round when it is not the current one.
-  start: { eventCode: string; roundId: string | null } | null;
+  // The event to open on, the round when it is not the current one, and what opens by itself.
+  start: { eventCode: string; roundId: string | null; opens: "me" | "advance" | null } | null;
   outOfDate: boolean;
   onRefresh: () => Promise<void>;
   onBack: () => void;
@@ -144,8 +144,12 @@ export function LiveCubemeet({
     opening?.roundId ? { [opening.eventCode]: opening.roundId } : {},
   );
   // What is open, with the round it is about: another round closes it.
-  const [sheet, setSheet] = useState<{ kind: SheetKind; roundId: string | null } | null>(null);
+  const [sheet, setSheet] = useState<{ kind: SheetKind; roundId: string | null } | null>(() =>
+    opening?.opens === "advance" ? { kind: "advance", roundId: opening.roundId } : null,
+  );
   const [entry, setEntry] = useState<{ row: ResultRow; roundId: string } | null>(null);
+  // Your own times open as soon as the round is read.
+  const [opensMine, setOpensMine] = useState(opening?.opens === "me");
   const [working, setWorking] = useState<"start" | "undo" | null>(null);
   const [scrambleAnswer, setScrambleAnswer] = useState<"keep" | "new" | null>(null);
   const [askingScramble, setAskingScramble] = useState(false);
@@ -205,6 +209,12 @@ export function LiveCubemeet({
   const started = round !== null && round.status !== "upcoming";
   const solves = rows.reduce((sum, row) => sum + row.attempts.length, 0);
   const unfinished = rows.filter((row) => !isDone(row));
+
+  if (opensMine && data !== null && round !== null) {
+    setOpensMine(false);
+    const mine = rows.find((row) => row.profileId === data.myId);
+    if (mine && data.canEnter) setEntry({ row: mine, roundId: round.id });
+  }
 
   const ordered = sortEvents(events, rounds);
   const waits = new Set(

@@ -58,7 +58,7 @@ export function CreateCubemeetForm({
     setError(null);
     setAsking(true);
   });
-  const back = () => goBackOr("/");
+  const back = () => goBackOr("/cubemeets");
 
   // On to the next step, or back to the name when it is missing.
   function next() {
@@ -90,7 +90,7 @@ export function CreateCubemeetForm({
     if (busy !== null) return;
     if ((await save(false)) === null) return;
     setAsking(false);
-    leave(() => router.dismissTo("/"));
+    leave(() => router.dismissTo("/cubemeets"));
   }
 
   async function create() {

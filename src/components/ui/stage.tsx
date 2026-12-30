@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { colors } from "@/theme/colors";
@@ -54,14 +55,25 @@ export function StageLight() {
 export function Stage({
   toolbar,
   art,
+  fill = false,
   children,
 }: {
   toolbar?: ReactNode;
   art?: ReactNode;
+  // The whole screen is stage, with nothing under it: room for the floating pill instead of the sheet.
+  fill?: boolean;
   children?: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View className="overflow-hidden" style={{ paddingBottom: SHEET_OVERLAP }}>
+    <View
+      className="overflow-hidden"
+      style={
+        fill
+          ? { flexGrow: 1, paddingBottom: insets.bottom + 108 }
+          : { paddingBottom: SHEET_OVERLAP }
+      }
+    >
       <StageLight />
       <View className="w-full max-w-[640px] self-center">
         {art ? (

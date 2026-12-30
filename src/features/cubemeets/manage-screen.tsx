@@ -401,7 +401,7 @@ export function ManageScreen({ cubemeetId }: { cubemeetId: string }) {
           onDeleted={() => {
             setDeleting(false);
             // Its page is gone too.
-            router.dismissTo("/");
+            router.dismissTo("/cubemeets");
           }}
         />
       ) : null}

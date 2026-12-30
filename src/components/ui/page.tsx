@@ -1,8 +1,9 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useIsFocused } from "expo-router";
+import { useIsFocused, useScrollToTop } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactElement, type ReactNode } from "react";
 import {
+  FlatList,
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
@@ -27,6 +28,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { OutOfDateNote } from "@/components/ui/out-of-date-note";
 import type { ScreenList } from "@/components/ui/screen";
 import { SHEET_OVERLAP } from "@/components/ui/stage";
+import { TAB_ROOM } from "@/components/ui/tab-pill";
 import { colors } from "@/theme/colors";
 import { curves } from "@/theme/motion";
 
@@ -45,6 +47,9 @@ const WHOLE_ROW = { itemVisiblePercentThreshold: 100 };
 type PageProps<T> = {
   // A main page: the cobalt Stage. It scrolls away with the sheet.
   stage?: ReactElement;
+  // The stage fills the screen and there is no white sheet; `children` are only overlays. Give the Stage
+  // `fill` too.
+  bare?: boolean;
   // A plain white page: a Toolbar, which stays in view.
   toolbar?: ReactElement;
   // Stays in view at the bottom: the main action.
@@ -69,6 +74,7 @@ type PageProps<T> = {
 // a plain white page with a toolbar. One centered column, at most 640 wide.
 export function Page<T>({
   stage,
+  bare = false,
   toolbar,
   footer,
   tab = false,
@@ -88,6 +94,12 @@ export function Page<T>({
   const scrollY = useSharedValue(0);
   const stageHeight = useSharedValue(0);
   const top = insets.top;
+
+  // A tap on the chosen tab goes back to the top.
+  const scroller = useRef<Animated.ScrollView>(null);
+  const listScroller = useRef<FlatList>(null);
+  useScrollToTop(scroller);
+  useScrollToTop(listScroller);
 
   // The keys of the rows in view. FlatList wants one function that never changes.
   const [inView, setInView] = useState<string[]>([]);
@@ -146,10 +158,15 @@ export function Page<T>({
   const docked = dockPlace >= 0 && list && !inView.includes(dock!.key);
   const dockRoom = dockPlace >= 0 && list && dockPlace < list.items.length - 5 ? 142 : 0;
   const bottomRoom =
-    dockRoom + (tab ? insets.bottom + 108 : footer ? FADE + 12 : insets.bottom + 32);
+    dockRoom + (tab ? insets.bottom + TAB_ROOM : footer ? FADE + 12 : insets.bottom + 32);
 
   const column = <View className="w-full max-w-[640px] self-center px-5">{children}</View>;
-  const head = onStage ? (
+  const head = bare ? (
+    <>
+      {stage}
+      {children}
+    </>
+  ) : onStage ? (
     <>
       <View
         onLayout={(event: LayoutChangeEvent) => stageHeight.set(event.nativeEvent.layout.height)}
@@ -169,7 +186,7 @@ export function Page<T>({
   );
 
   return (
-    <View className="flex-1 bg-card">
+    <View className={"flex-1 " + (bare ? "bg-primary" : "bg-card")}>
       {focused ? <StatusBar style={onStage && !past ? "light" : "dark"} /> : null}
       {onStage ? (
         <Animated.View
@@ -185,6 +202,7 @@ export function Page<T>({
       <KeyboardAvoidingView behavior="padding" enabled={!scrollsToField} style={{ flex: 1 }}>
         {list ? (
           <Animated.FlatList
+            ref={listScroller}
             {...scrolling}
             data={list.items}
             keyExtractor={list.keyOf}
@@ -204,9 +222,10 @@ export function Page<T>({
           />
         ) : (
           <Animated.ScrollView
+            ref={scroller}
             {...scrolling}
             key={scrollKey}
-            contentContainerStyle={{ paddingBottom: bottomRoom }}
+            contentContainerStyle={bare ? { flexGrow: 1 } : { paddingBottom: bottomRoom }}
           >
             {head}
           </Animated.ScrollView>

@@ -1,8 +1,10 @@
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/ui/icon";
+import { LogoMark } from "@/components/ui/logo-mark";
 import { Title } from "@/components/ui/title";
 import { TABULAR } from "@/theme/tabular";
 import { colors } from "@/theme/colors";
@@ -30,6 +32,33 @@ export function StageCube({ top, small = false }: { top: number; small?: boolean
         height: size,
       }}
     />
+  );
+}
+
+// The mark and the name at the left of a tab's toolbar.
+export function Brand() {
+  return (
+    <View className="-ml-[7px] flex-row items-center gap-1">
+      <LogoMark size={42} on="blue" />
+      <Text maxFontSizeMultiplier={1.2} className="type-brand-wordmark text-on-primary">
+        CubeMeet
+      </Text>
+    </View>
+  );
+}
+
+// At the right of the stage for someone without an account.
+export function LogInPill() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push("/login")}
+      className="h-[46px] items-center justify-center rounded-full border border-on-primary/20 bg-on-primary/15 px-5 active:bg-on-primary/30"
+    >
+      <Text maxFontSizeMultiplier={1.3} className="type-label-control text-on-primary">
+        Log in
+      </Text>
+    </Pressable>
   );
 }
 
@@ -109,7 +138,8 @@ export function HeaderPill({
   );
 }
 
-function liveLine(location: LocationValue): string {
+// "Live in Quezon City".
+export function liveLine(location: LocationValue): string {
   if (location.type === "online") return "Live online";
   if (location.type !== "physical") return "Live";
   const venue = location.venue.trim();

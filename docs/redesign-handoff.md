@@ -4,8 +4,8 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 ## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet) and R7a (the list, search, drafts, pages without an account) are done; the other screens keep the Scoreboard layout.
-- Next: step R7b of the roadmap.
+- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) and R7b-1 (four tabs, Home) are done; the other screens keep the Scoreboard layout.
+- Next: step R7b-2 of the roadmap.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -38,7 +38,9 @@ All in `src/components/ui`. Rebuilt screens use the first list; the second was r
 New:
 - `Page`: the frame, instead of `Screen`. Give it a `stage` (a `Stage`) or a `toolbar` (a white page), and `tab` where the floating pill stands. `dock` floats a row or button over the end of the list.
 - `Toolbar`: back or close, title (or `middle`: a search field), buttons. `on="stage"` on cobalt. `RoundButton`: main, soft, danger, glass, white; 56 beside a main button, `open` while its menu shows.
-- `TabPill`: only the drawing, `current` and `onSelect`. The app still has its three old tabs.
+- `TabPill`: the four tabs, placed by `src/app/(tabs)/_layout.tsx`. A tab page leaves `TAB_ROOM` free at its end (`Page` with `tab` and `Screen` with `large` do).
+- `Page` with `bare` and `Stage` with `fill`: the whole screen is blue, nothing below (Home with nothing planned).
+- Home, `src/features/home`: `PeopleCube` (people as stickers; shapes in `cube-shapes.ts`), `Ticket` (white, glass, torn). `/cubemeet?event=&round=&open=me` opens your own times, `open=advance` the list of who goes on.
 - `ListRow`: a row on the white page, without a card: icon, `symbol` (an event) or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
 - `Menu`: the small menu under the three dots, `items` with `danger`. Give it to `Sheet` as `menu`.
 - For a Cubemeet, in `src/features/cubemeets`: `MeetRow` and `useJoin` (every list of Cubemeets), `EventTiles` (3.10), `Faces` (a stack of pictures), `when-text.ts` (every date on the new pages), `MeetName` and `MeetTitle` in `live/live-header` (the stage with the cube). `CommunitySquare` is in `src/features/communities`.

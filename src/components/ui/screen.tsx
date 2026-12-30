@@ -1,5 +1,5 @@
-import { router, type Href } from "expo-router";
-import type { ReactElement, ReactNode } from "react";
+import { router, useScrollToTop, type Href } from "expo-router";
+import { useRef, type ReactElement, type ReactNode } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -14,6 +14,7 @@ import { colors } from "@/theme/colors";
 
 import { AppHeader } from "./app-header";
 import { OutOfDateNote } from "./out-of-date-note";
+import { TAB_ROOM } from "./tab-pill";
 
 // Back to where the person came from, or to `fallback` when the screen was opened directly.
 export function goBackOr(fallback: Href) {
@@ -33,7 +34,7 @@ export type ScreenList<T> = {
 
 type ScreenProps<T> = {
   title?: string;
-  // The big title of the three tabs.
+  // The big title of a tab. Leaves room for the floating pill.
   large?: boolean;
   // Draws the back arrow. Tabs leave it out.
   onBack?: () => void;
@@ -91,7 +92,9 @@ export function Screen<T>({
       />
     ) : undefined,
   };
-  const bottomRoom = (footer || large ? 0 : insets.bottom) + 32;
+  const bottomRoom = large ? insets.bottom + TAB_ROOM : (footer ? 0 : insets.bottom) + 32;
+  const scroller = useRef<ScrollView>(null);
+  useScrollToTop(scroller);
 
   return (
     <View className="flex-1 bg-card">
@@ -130,6 +133,7 @@ export function Screen<T>({
           />
         ) : (
           <ScrollView
+            ref={scroller}
             {...scrolling}
             key={scrollKey}
             className="flex-1"

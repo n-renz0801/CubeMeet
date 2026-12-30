@@ -15,14 +15,15 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R5b (done) | People, registration, organizers, handing over, scrambles | 5.8 to 5.19 | none |
 | R6 (done) | Making a Cubemeet | page 6 | none |
 | R7a (done) | The list, and what visitors can read | 3.1 to 3.8, 3.16 | D9, D12 |
-| R7b | Home as the fourth tab; the list moves to `/cubemeets` | page 2 | D10 |
+| R7b-1 (done) | Home as the fourth tab; the list moves to `/cubemeets`; stage, Waiting for you, Also live, Coming up | page 2 | D10, first part |
+| R7b-2 | Lately, People you met, turning the cube | 2.7, 2.18 to 2.24 | D10, Lately |
 | R8 | Getting in, with the intro and the outro | page 1, 10.1 to 10.10 | none |
 | R9 | Communities | page 7 | D14 |
 | R10 | Profile and friends | page 8 | D11 |
 | R11 | Settings and notifications | 9.1 to 9.11 | none |
 | R12 | Checks: 360 and 320 wide, large text, reduced motion, screen readers, iOS, a real phone | 10.18 to 10.32 | none |
 
-R3 comes before R4 because the page depends on rounds finishing by themselves. Until R7b the app keeps three tabs. Steps with a and b are too large for one session. Every session ends with checks, the docs, and a new handoff that names the next step.
+R3 comes before R4 because the page depends on rounds finishing by themselves. Steps with a and b are too large for one session. Every session ends with checks, the docs, and a new handoff that names the next step.
 
 ## Phases 0 to 13 (built, except where the PRD moved a part to section 21)
 

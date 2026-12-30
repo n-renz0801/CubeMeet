@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "@/theme/colors";
@@ -11,7 +11,7 @@ import { BellButton } from "./bell-button";
 type AppHeaderProps = {
   // Left out only where the content under it carries the name (the Cubemeet and community pages).
   title?: string;
-  // The big title of the three tabs.
+  // The big title of the tabs that are not rebuilt yet.
   large?: boolean;
   // Draws the back arrow at the left of the title row.
   onBack?: () => void;
@@ -22,9 +22,6 @@ type AppHeaderProps = {
   // Under the title row: stays in view with the header.
   children?: ReactNode;
 };
-
-// On web the tab bar floats over the top of the tab screens (the ones without Back).
-const TAB_BAR_ROOM = Platform.OS === "web" ? 64 : 0;
 
 // The one header of the app: white, an ink title, and a hairline that parts it from the content. It
 // never scrolls away, so the title and Back are always in view.
@@ -40,10 +37,7 @@ export function AppHeader({
   const insets = useSafeAreaInsets();
 
   return (
-    <View
-      className="border-b border-line bg-card pb-3"
-      style={{ paddingTop: insets.top + (onBack ? 0 : TAB_BAR_ROOM) + 8 }}
-    >
+    <View className="border-b border-line bg-card pb-3" style={{ paddingTop: insets.top + 8 }}>
       <View className="w-full max-w-[560px] self-center px-4">
         <View className="min-h-[44px] flex-row items-center">
           {onBack ? (

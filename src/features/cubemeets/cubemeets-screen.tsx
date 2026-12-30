@@ -1,13 +1,12 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/ui/icon";
 import { ListRow } from "@/components/ui/list-row";
 import { LoadMore } from "@/components/ui/load-more";
-import { LogoMark } from "@/components/ui/logo-mark";
 import { Page } from "@/components/ui/page";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
@@ -21,7 +20,7 @@ import { useSession } from "@/features/auth/auth-provider";
 import { colors } from "@/theme/colors";
 
 import type { ListedCubemeet } from "./list-cubemeets-api";
-import { GlassPill, PillButton } from "./live/live-header";
+import { Brand, GlassPill, LogInPill, PillButton } from "./live/live-header";
 import { MeetLine, MeetRow, spokenMeet } from "./meet-row";
 import { useCubemeetsList } from "./use-cubemeets-list";
 import { openMeet, useJoin } from "./use-join";
@@ -36,9 +35,6 @@ const PARTS: { key: Part; label: string }[] = [
   { key: "mine", label: "Mine" },
   { key: "finished", label: "Finished" },
 ];
-
-// On web the old tab bar floats over the top. Goes with it in step R7b.
-const TAB_BAR_ROOM = Platform.OS === "web" ? 56 : 0;
 
 const openSearch = () => router.push("/cubemeet-search");
 
@@ -55,7 +51,7 @@ function ListCube({ small }: { small: boolean }) {
       style={{
         position: "absolute",
         right: (small ? -8 : -48) - Math.min(24, Math.max(0, 390 - width)),
-        top: TAB_BAR_ROOM + Math.max(insets.top + 4, 16) + (small ? 20 : 30),
+        top: Math.max(insets.top + 4, 16) + (small ? 20 : 30),
         width: size,
         height: size,
       }}
@@ -83,20 +79,6 @@ function LiveCard({ item }: { item: ListedCubemeet }) {
         <MeetLine item={item} onStage />
       </View>
       <Icon name="next" size={18} color={colors.onPrimary} />
-    </Pressable>
-  );
-}
-
-function LogInPill() {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push("/login")}
-      className="h-[46px] items-center justify-center rounded-full border border-on-primary/20 bg-on-primary/15 px-5 active:bg-on-primary/30"
-    >
-      <Text maxFontSizeMultiplier={1.3} className="type-label-control text-on-primary">
-        Log in
-      </Text>
     </Pressable>
   );
 }
@@ -157,53 +139,42 @@ export function CubemeetsScreen() {
 
   return (
     <Page
+      tab
       stage={
         <Stage
           toolbar={
-            <View style={{ paddingTop: TAB_BAR_ROOM }}>
-              <Toolbar
-                on="stage"
-                left={
-                  <View className="-ml-[7px] flex-row items-center gap-1">
-                    <LogoMark size={42} on="blue" />
-                    <Text
-                      maxFontSizeMultiplier={1.2}
-                      className="type-brand-wordmark text-on-primary"
-                    >
-                      CubeMeet
-                    </Text>
+            <Toolbar
+              on="stage"
+              left={<Brand />}
+              right={
+                isLoading ? undefined : visitor ? (
+                  <View className="flex-row gap-2">
+                    <RoundButton
+                      icon="search"
+                      kind="glass"
+                      label="Search Cubemeets"
+                      onPress={openSearch}
+                    />
+                    <LogInPill />
                   </View>
-                }
-                right={
-                  isLoading ? undefined : visitor ? (
-                    <View className="flex-row gap-2">
-                      <RoundButton
-                        icon="search"
-                        kind="glass"
-                        label="Search Cubemeets"
-                        onPress={openSearch}
-                      />
-                      <LogInPill />
-                    </View>
-                  ) : (
-                    <GlassPill>
-                      <PillButton
-                        icon="search"
-                        size={22}
-                        label="Search Cubemeets"
-                        onPress={openSearch}
-                      />
-                      <PillButton
-                        icon="plus"
-                        size={22}
-                        label="Make a Cubemeet"
-                        onPress={() => router.push("/create-cubemeet")}
-                      />
-                    </GlassPill>
-                  )
-                }
-              />
-            </View>
+                ) : (
+                  <GlassPill>
+                    <PillButton
+                      icon="search"
+                      size={22}
+                      label="Search Cubemeets"
+                      onPress={openSearch}
+                    />
+                    <PillButton
+                      icon="plus"
+                      size={22}
+                      label="Make a Cubemeet"
+                      onPress={() => router.push("/create-cubemeet")}
+                    />
+                  </GlassPill>
+                )
+              }
+            />
           }
           art={<ListCube small={live} />}
         >

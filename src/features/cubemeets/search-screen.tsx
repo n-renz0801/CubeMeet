@@ -46,7 +46,7 @@ export function SearchScreen() {
     <Page
       toolbar={
         <Toolbar
-          onBack={() => goBackOr("/")}
+          onBack={() => goBackOr("/cubemeets")}
           middle={
             <SearchField
               value={text}

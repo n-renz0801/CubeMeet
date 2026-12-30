@@ -46,7 +46,7 @@ export function VisitorMeetScreen({ cubemeetId }: { cubemeetId: string }) {
   useRefreshOnReturn(refresh);
   const pull = usePullRefresh(refresh);
 
-  const back = () => goBackOr("/");
+  const back = () => goBackOr("/cubemeets");
 
   if (state.kind !== "ready") {
     return (

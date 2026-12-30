@@ -15,7 +15,7 @@ import { useCubemeetPage } from "./use-cubemeet-page";
 // Until it is known whether someone is logged in.
 export function MeetLoading() {
   return (
-    <Page toolbar={<Toolbar onBack={() => goBackOr("/")} />}>
+    <Page toolbar={<Toolbar onBack={() => goBackOr("/cubemeets")} />}>
       <LoadingRows label="Loading this Cubemeet" />
     </Page>
   );
@@ -29,11 +29,14 @@ export function CubemeetScreen({
   justCreated,
   eventCode,
   roundId,
+  opens = null,
 }: {
   cubemeetId: string;
   justCreated: boolean;
   eventCode: string | null;
   roundId: string | null;
+  // What opens by itself, from Home: your times, or the list of who goes on.
+  opens?: "me" | "advance" | null;
 }) {
   const { state, outOfDate, refresh, retry } = useCubemeetPage(cubemeetId);
   useRefreshOnReturn(refresh);
@@ -43,7 +46,9 @@ export function CubemeetScreen({
   }, [justCreated]);
 
   const back = () =>
-    goBackOr(eventCode === null ? "/" : { pathname: "/cubemeet", params: { id: cubemeetId } });
+    goBackOr(
+      eventCode === null ? "/cubemeets" : { pathname: "/cubemeet", params: { id: cubemeetId } },
+    );
 
   if (state.kind !== "ready") {
     return (
@@ -52,7 +57,7 @@ export function CubemeetScreen({
         {state.kind === "error" ? (
           <ErrorBlock title={"Couldn\u2019t load this Cubemeet"} onRetry={retry} />
         ) : null}
-        {state.kind === "notFound" ? <NotAvailable onBack={() => goBackOr("/")} /> : null}
+        {state.kind === "notFound" ? <NotAvailable onBack={() => goBackOr("/cubemeets")} /> : null}
       </Page>
     );
   }
@@ -61,7 +66,7 @@ export function CubemeetScreen({
     return (
       <LiveCubemeet
         page={state}
-        start={eventCode === null ? null : { eventCode, roundId }}
+        start={eventCode === null ? null : { eventCode, roundId, opens }}
         outOfDate={outOfDate}
         onRefresh={refresh}
         onBack={back}

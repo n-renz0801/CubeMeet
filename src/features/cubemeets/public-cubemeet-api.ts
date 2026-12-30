@@ -15,7 +15,7 @@ export type PublicCubemeet = {
   location: LocationValue;
   events: { code: string; name: string }[];
   // "Round 2" or "Final" of each event that has a round going on.
-  live: { code: string; name: string; round: string }[];
+  live: { code: string; name: string; round: string; first: boolean }[];
   canJoin: boolean;
 };
 
@@ -50,6 +50,7 @@ export async function fetchPublicCubemeet(id: string): Promise<PublicCubemeetSta
           code: event,
           name: events.find((item) => item.code === event)?.name ?? event,
           round: round === rounds ? "Final" : "Round " + round,
+          first: round === 1,
         })),
         canJoin: row.joining_open === true,
       },

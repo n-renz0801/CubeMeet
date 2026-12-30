@@ -13,6 +13,8 @@ const kinds = {
 
 // Room for the part of "p" and "g" that hangs below the last line.
 const ROOM = 14;
+// The web cuts them too when there is a limit of lines, and never says how high the lines are.
+const WEB_ROOM = "web:-mb-2 web:pb-2";
 
 type TitleProps = Omit<TextProps, "onTextLayout" | "style"> & { kind: keyof typeof kinds };
 
@@ -31,7 +33,7 @@ export function Title({ kind, className = "", ...rest }: TitleProps) {
     <Text
       accessibilityRole="header"
       {...rest}
-      className={`${kinds[kind]} ${className}`}
+      className={`${kinds[kind]} ${WEB_ROOM} ${className}`}
       onTextLayout={measure}
       style={linesHeight > 0 && { minHeight: linesHeight + ROOM, marginBottom: -ROOM }}
     />

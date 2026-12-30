@@ -89,9 +89,9 @@ What is on the stage, first match wins:
 2. Live, and you are in it, but done or your round is not open (2.14).
 3. Live, and you can still join (2.2, 2.16). One with friends in it comes first.
 4. Live, closed to new people (2.3). Button "Follow it live".
-5. The next one you are in (2.4 right after joining, 2.5 later).
-6. The next one you could join (2.6).
-7. One that ended in the last days (2.7), with the people you met.
+5. One you were in that ended in the last three days (2.7, 2.19), with the people you met.
+6. The next one you are in (2.4 right after joining, 2.5 later).
+7. The next one you could join (2.6).
 8. Nothing planned (2.8), or your first time (2.9, 2.10).
 
 If two are equal, the one that started first is on top. It never changes while you look at it, only when Home opens again or you pull to refresh.
@@ -299,7 +299,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D7 (built) | Know that the list no longer fits after a changed result, and remember "Keep" | 4.17 | `list_advancement_changes`; Keep is `keep_advancement`, Swap is `confirm_advancement` |
 | D8 (built) | PR and crown marks for the round on screen | 4.2 | `list_round_records` |
 | D9 (built) | Visitors can read published Cubemeets: name, dates, place, description, events, live round, whether joining is open. Never people, numbers, organizers, times or the meeting link | 2.11, 3.8, 3.16 | `list_public_cubemeets`, `get_public_cubemeet`, for `anon` only; the tables stay closed |
-| D10 | Home: what is on the stage, Waiting for you, Lately, people you have cubed with | page 2 | new read functions |
+| D10 (part built) | Home: what is on the stage, Waiting for you, people you have cubed with. Not built: Lately | page 2 | `cubemeets.finished_at`, `list_home_cubemeets`, `list_home_waiting`, `list_cubed_with` |
 | D11 | Results of a person with the place in each round | 8.2 | new read function next to `list_concluded_results` |
 | D12 (built) | Search also finds the place | 3.6 | `list_cubemeets` |
 | D13 (built) | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |

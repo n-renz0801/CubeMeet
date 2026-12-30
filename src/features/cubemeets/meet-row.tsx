@@ -14,7 +14,7 @@ import { listDay } from "./when-text";
 const MOST_ICONS = 6;
 
 // Where it is, in a word or two: the town when the address is only that, else the venue.
-function shortPlace(location: LocationValue): string | null {
+export function shortPlace(location: LocationValue): string | null {
   if (location.type === "online") return "Online";
   if (location.type !== "physical") return null;
   const venue = location.venue.trim();

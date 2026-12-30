@@ -1,6 +1,7 @@
-import { router } from "expo-router";
+import { router, useScrollToTop } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppHeader } from "@/components/ui/app-header";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { RowSkeleton } from "@/components/ui/row-skeleton";
 import { SearchField } from "@/components/ui/search-field";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
+import { TAB_ROOM } from "@/components/ui/tab-pill";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { colors } from "@/theme/colors";
@@ -56,6 +58,10 @@ export function CommunitiesList({ userId }: { userId: string }) {
       }),
     [userId],
   );
+
+  const insets = useSafeAreaInsets();
+  const scroller = useRef<FlatList>(null);
+  useScrollToTop(scroller);
 
   const loadList = useCallback(() => {
     const call = ++latest.current;
@@ -145,6 +151,7 @@ export function CommunitiesList({ userId }: { userId: string }) {
       />
       {failed && ready ? <OutOfDateNote /> : null}
       <FlatList
+        ref={scroller}
         className="w-full max-w-[560px] self-center"
         data={items}
         keyExtractor={(item) => item.id}
@@ -183,7 +190,7 @@ export function CommunitiesList({ userId }: { userId: string }) {
         ListEmptyComponent={empty}
         ItemSeparatorComponent={Separator}
         contentContainerClassName="px-4 pt-6"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + TAB_ROOM }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshControl={

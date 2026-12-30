@@ -27,15 +27,20 @@ const HEIGHT = 66;
 // One pixel of edge and five of room, so the chosen round is 54 high.
 const INSET = 6;
 const CELL = (WIDTH - INSET * 2) / TABS.length;
+// What a tab page keeps free at its bottom, above the safe area.
+export const TAB_ROOM = 108;
 const CLEAR_WHITE = "rgba(255, 255, 255, 0)";
 
 // The four tabs in a floating pill, icons only. It lies over the page, so the page keeps room for it
 // (`tab` on Page). It does not know the routes: the tab layout tells it which one is chosen.
 export function TabPill({
   current,
+  onStage = false,
   onSelect,
 }: {
   current: TabName;
+  // The page is blue to its bottom: no white fade behind the pill.
+  onStage?: boolean;
   // Also called for the chosen tab, which then goes back to its top.
   onSelect: (tab: TabName) => void;
 }) {
@@ -61,12 +66,14 @@ export function TabPill({
       pointerEvents="box-none"
       style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" }}
     >
-      <LinearGradient
-        pointerEvents="none"
-        colors={[CLEAR_WHITE, colors.card]}
-        locations={[0, 0.62]}
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: bottom + 98 }}
-      />
+      {onStage ? null : (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[CLEAR_WHITE, colors.card]}
+          locations={[0, 0.62]}
+          style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: bottom + 98 }}
+        />
+      )}
       <View
         accessibilityRole="tablist"
         style={{
