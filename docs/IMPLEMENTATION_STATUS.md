@@ -20,7 +20,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
 - CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private) and R17 (links, QR code, sharing). Every screen is rebuilt.
 - MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
-- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), R14 D15 (`20261231100000`), R15 D16 (`20261231110000`), all on local and hosted. R16 D17 (`20261231120000`) and R17 D18 (`20261231130000`): LOCAL only, the app code needs both on hosted.
+- DATABASE: R3a and R3b built D1 to D8 and D13 (`20261228100000` to `20261228200000`), R7a built D9 and D12 (`20261230100000` to `20261230120000`), R7b D10 (`20261230130000` to `20261230160000`), R9c D14 (`20261230170000`), R10 D11 (`20261230180000`), R14 D15 (`20261231100000`), R15 D16 (`20261231110000`), R16 D17 (`20261231120000`), R17 D18 (`20261231130000`), all on local and hosted.
 - Git: branch `redesign/arena` (on GitHub up to R12 and the fixes after it); merged into `main` on 30 Dec 2026. `a.out` stays untracked.
 - Renz tested the app on their phone in Expo Go (30 Dec 2026).
 - NEXT: R18, the web version online (`handoff-110.md`). Until then shared links lead nowhere.

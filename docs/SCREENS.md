@@ -336,8 +336,8 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D14 | Deleting a community keeps its finished Cubemeets and makes them independent | 7.18 | `delete_community`, the link `cubemeets.community_id` (built, local) |
 | D15 (built) | An attempt opens when every one before it has a result (a time, DNF or DNS). Changing a saved one is always allowed | 11.25 | `save_solve`, `list_attempt_scrambles` |
 | D16 (built) | The kind of a Cubemeet; Casual stays out of records, marks and profile results | 11.1 | `cubemeets.kind`, the record and result functions |
-| D17 (built, local) | Private Cubemeets and communities, and the private page | 11.18 | `cubemeets.is_private`, `membership_type`, `share_links`, `link_access`, read policies |
-| D18 (built, local) | Getting, renewing, opening and previewing a link | 11.15 | `get_share_link`, `renew_share_link`, `open_share_link`, `preview_share_link`, `get_public_community` |
+| D17 (built) | Private Cubemeets and communities, and the private page | 11.18 | `cubemeets.is_private`, `membership_type`, `share_links`, `link_access`, read policies |
+| D18 (built) | Getting, renewing, opening and previewing a link | 11.15 | `get_share_link`, `renew_share_link`, `open_share_link`, `preview_share_link`, `get_public_community` |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 

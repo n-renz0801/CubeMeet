@@ -11,13 +11,13 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 3. The approved plan: `C:\Users\Renz\.claude\plans\here-are-some-more-zany-rossum-of-527d3170-d1b0-403a-9477-0a420cc2f876.md`
 
 ## State
-- D17 (`20261231120000_private.sql`) and D18 (`20261231130000_share_links.sql`) were LOCAL only when this was written. The app code needs both on hosted.
+- D17 (`20261231120000_private.sql`) and D18 (`20261231130000_share_links.sql`) are on local and hosted (31 Dec 2026).
 - Sharing lives in `src/features/sharing`. Routes: `/join?code=` (private), `/cubemeet?id=`, `/community?id=` (public).
 - `SITE` in `src/features/sharing/links.ts` is `https://cubemeet.expo.app`. The name is NOT reserved yet; if it is taken, change it there. On the web the app uses its own address.
 - New package `uqr` (the QR code).
 
 ## FIRST
-Run `git status; git log --oneline -5` and `npx supabase migration list --remote=nkajmynmcusknfmgwlgj`. R17 may still wait for its commit, D17 and D18 for the push to hosted (ask, `--dry-run` first).
+Run `git status; git log --oneline -5`. The branch may still wait for its push to GitHub (ask).
 
 ## Next: R18, the web version online
 - Ask Renz to confirm the name and to log in to Expo themself. Deploying puts the app in public: ask first.
