@@ -18,7 +18,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R7b-1 (done) | Home as the fourth tab; the list moves to `/cubemeets`; stage, Waiting for you, Also live, Coming up | page 2 | D10, first part |
 | R7b-2 (done) | Lately, People you met, turning the cube | 2.7, 2.18 to 2.24 | D10, Lately |
 | R8a (done) | Getting in: the first screen, and everything on the badge | 1.1 to 1.5, 1.7 to 1.15 | none |
-| R8b | The intro, "Nice to meet you" and the outro into Home | 1.6, 10.1 to 10.10 | none |
+| R8b (done) | The intro, "Nice to meet you" and the outro into Home | 1.6, 10.1 to 10.10 | none |
 | R9 | Communities | page 7 | D14 |
 | R10 | Profile and friends | page 8 | D11 |
 | R11 | Settings and notifications | 9.1 to 9.11 | none |

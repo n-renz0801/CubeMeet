@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
+  useAnimatedReaction,
   useAnimatedStyle,
   useFrameCallback,
   useReducedMotion,
@@ -11,9 +12,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { ease, part } from "@/features/auth/getting-in/motion";
 import { colors } from "@/theme/colors";
 import { curves } from "@/theme/motion";
 
+import { comingTime } from "./coming-up";
 import {
   CELL,
   CENTER,
@@ -22,6 +25,7 @@ import {
   REST,
   SIDES,
   squeeze,
+  TILT,
   TOP,
   type Hit,
   type Plane,
@@ -69,6 +73,7 @@ function Flat({
   column = 0,
   layer,
   angles,
+  tilt,
   scale,
   width,
   height,
@@ -83,6 +88,7 @@ function Flat({
   column?: number;
   layer: number;
   angles: SharedValue<number[]>;
+  tilt: SharedValue<number>;
   scale: number;
   width: number;
   height: number;
@@ -95,7 +101,8 @@ function Flat({
 }) {
   const outer = useAnimatedStyle(() => {
     const up = lift && !fades ? lift.get() : 0;
-    const place = placed(plane, { out: out + up * LIFT, column, row }, angles.get()[layer]);
+    const spot = { out: out + up * LIFT, column, row };
+    const place = placed(plane, spot, angles.get()[layer], tilt.get());
     const { last, scaleX, scaleY } = squeeze(place);
     const grow = 1 + 0.05 * up;
     const seen = !lift ? 1 : fades ? lift.get() * 0.42 : Math.min(1, lift.get() * 3);
@@ -111,11 +118,12 @@ function Flat({
     };
   });
   const inner = useAnimatedStyle(() => {
-    const place = placed(plane, { out, column, row }, angles.get()[layer]);
+    const place = placed(plane, { out, column, row }, angles.get()[layer], tilt.get());
     return { transform: [{ rotate: squeeze(place).first + "rad" }] };
   });
   const shade = useAnimatedStyle(() => ({
-    opacity: FLAT.shade.most * placed(plane, { out, column, row }, angles.get()[layer]).shade,
+    opacity:
+      FLAT.shade.most * placed(plane, { out, column, row }, angles.get()[layer], tilt.get()).shade,
   }));
   return (
     <Animated.View
@@ -151,6 +159,20 @@ function Flat({
     </Animated.View>
   );
 }
+
+// The logo as a cube: how it stands when Home comes up, on the two sides that are in front then.
+const LOGO_REST = 45;
+const LOGO_TILT = 35.264;
+const LOGO_SIDES = ["wwwbbwbbw", "wwwwbbwbb"].map((side) =>
+  Array.from(side, (one): FlatSticker => ({
+    kind: "plain",
+    tone: one === "w" ? FLAT_WHITE : FLAT_BLUE,
+  })),
+);
+const LOGO_TOP = Array.from("bbwbbbwbb", (one): FlatSticker => ({
+  kind: "plain",
+  tone: one === "w" ? FLAT_TOP_WHITE : FLAT_TOP_BLUE,
+}));
 
 // What is on each of the four sides, row by row.
 function sidesOf(people: CubePerson[] | null, middle: CubeMiddle, myName: string): FlatSticker[][] {
@@ -196,6 +218,7 @@ export function TurningCube({
   middle,
   myName = "",
   onJoin,
+  arriving = false,
 }: {
   height: number;
   // Null without an account: a cube with colors only.
@@ -203,6 +226,8 @@ export function TurningCube({
   middle: CubeMiddle;
   myName?: string;
   onJoin?: () => void;
+  // Home comes up: it starts as the logo and turns into its place.
+  arriving?: boolean;
 }) {
   const scale = height / CUBE_BOX.height;
   const window = useWindowDimensions();
@@ -220,6 +245,29 @@ export function TurningCube({
   // Where it should be, and where each layer is.
   const target = useSharedValue(REST);
   const angles = useSharedValue([REST, REST, REST]);
+  const tilt = useSharedValue(TILT);
+  useAnimatedReaction(
+    () => (arriving ? comingTime.get() : null),
+    (time, before) => {
+      if (time === null) {
+        if (before === null) return;
+        tilt.set(TILT);
+        angles.set([REST, REST, REST]);
+        return;
+      }
+      tilt.set(LOGO_TILT + (TILT - LOGO_TILT) * ease.move(part(time, 0.84, 2.1)));
+      angles.set(
+        [0, 1, 2].map(
+          (layer) =>
+            LOGO_REST +
+            (REST - LOGO_REST) * ease.move(part(time, 0.8 + 0.07 * layer, 2.24 + 0.09 * layer)),
+        ),
+      );
+    },
+  );
+  const logoTop = useAnimatedStyle(() => ({
+    opacity: 1 - ease.fade(part(comingTime.get(), 1.1, 1.8)),
+  }));
   const held = useSharedValue(false);
   const from = useSharedValue(REST);
   const idle = useSharedValue(0);
@@ -334,7 +382,7 @@ export function TurningCube({
   const stripWidth = (3 * CELL + 2 * ROOM) * scale;
   const stripHeight = (CELL + 2 * ROOM) * scale;
   const loose = (FLAT.sticker.size + 2 * ROOM) * scale;
-  const common = { angles, scale };
+  const common = { angles, tilt, scale };
 
   // The name stands above the sticker, inside the screen.
   const spotOf = (hit: Named) => {
@@ -354,7 +402,8 @@ export function TurningCube({
 
   const said = spoken(people);
   return (
-    <GestureHandlerRootView>
+    // Its own size: by itself it takes all the height there is.
+    <GestureHandlerRootView style={{ width: CUBE_BOX.width * scale, height }}>
       <GestureDetector gesture={Gesture.Race(pan, tap)} touchAction="pan-y">
         <View
           accessible={said !== null}
@@ -394,7 +443,10 @@ export function TurningCube({
                 shaded
               >
                 <CubeStrip
-                  stickers={sides[side].slice(layer * 3, layer * 3 + 3)}
+                  stickers={(arriving && side < 2 ? LOGO_SIDES : sides)[side].slice(
+                    layer * 3,
+                    layer * 3 + 3,
+                  )}
                   scale={scale}
                   glow={side === FRONT && middle === "join" ? 1 - layer : undefined}
                 />
@@ -403,6 +455,11 @@ export function TurningCube({
           ])}
           <Flat {...common} plane={TOP} out={1.5} layer={0} width={stripWidth} height={stripWidth}>
             <CubeStrip top stickers={topRow} scale={scale} />
+            {arriving ? (
+              <Animated.View style={[StyleSheet.absoluteFill, logoTop]}>
+                <CubeStrip top stickers={LOGO_TOP} scale={scale} />
+              </Animated.View>
+            ) : null}
           </Flat>
           {named
             ? [true, false].map((shadow) => (

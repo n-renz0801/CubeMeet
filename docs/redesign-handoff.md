@@ -4,8 +4,8 @@ How to turn the Figma screens into the app. `CLAUDE.md` holds the working rules,
 
 ## Where things stand (30 Dec 2026)
 - Figma: 224 final screens on 11 pages named "Final". The owner called them final.
-- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) and R7b (four tabs, Home) are done; the other screens keep the Scoreboard layout.
-- Next: step R8b of the roadmap.
+- Code: branch `redesign/arena` (local), made from `redesign/scoreboard`; `main` is at `cc954fa`. Steps R1 (look), R2 (shared parts), R3a and R3b (database, local only) R4 (the live page, entering times), R5 (the Cubemeet page, Manage and its pages) R6 (making a Cubemeet), R7a (the list, search, drafts, pages without an account) R7b (four tabs, Home) and R8 (getting in, intro and outro) are done; the other screens keep the Scoreboard layout.
+- Next: step R9 of the roadmap.
 
 ## Building one screen
 1. Find its number in Figma and its line in `docs/SCREENS.md`. Read the rule in the decisions file.
@@ -30,6 +30,8 @@ Already installed: Reanimated, Gesture Handler, `react-native-svg`, `expo-haptic
 
 Classes do not reach an `Animated.View` on the web: put `className` on a `View` inside it.
 
+A shared value read inside a helper worklet is not seen by Reanimated: call `time.get()` in the `useAnimatedStyle` or `useAnimatedProps` itself, or the part stands still. `GestureHandlerRootView` fills its parent on Android: give it a width and height.
+
 `Sheet` slides with a transform on purpose. A Reanimated layout animation (`SlideInDown`) made sheets stop about 50 px above the bottom.
 
 ## The parts (R2)
@@ -41,6 +43,7 @@ New:
 - `TabPill`: the four tabs, placed by `src/app/(tabs)/_layout.tsx`. A tab page leaves `TAB_ROOM` free at its end (`Page` with `tab` and `Screen` with `large` do).
 - `Page` with `bare` and `Stage` with `fill`: the whole screen is blue, nothing below (Home with nothing planned).
 - Home, `src/features/home`: `TurningCube` (the stage; flat strips placed by `cube-planes.ts`, drawn in `cube-strip.tsx`), `PeopleCube` (the still one in rows and while loading; both take colors from `cube-shapes.ts`), `LatelyCards`, `MetPeople`, `Ticket` (white, glass, torn). `/cubemeet?event=&round=&open=me` opens your own times, `open=advance` the list of who goes on.
+- Home coming up: `comeUp(place)` in `features/home/coming-up.ts` hands over the place of a logo; `ComingUp` (root layout) keeps that logo on screen while the page changes, `HomeCube` takes over and the parts follow in `Rise`. `MorphCube` in `features/auth/getting-in` is the cube that turns into the logo.
 - `ListRow`: a row on the white page, without a card: icon, `symbol` (an event) or picture, `value`, `right`, or `on` for a switch. `Switch` stands alone.
 - `Menu`: the small menu under the three dots, `items` with `danger`. Give it to `Sheet` as `menu`.
 - For a Cubemeet, in `src/features/cubemeets`: `MeetRow` and `useJoin` (every list of Cubemeets), `EventTiles` (3.10), `Faces` (a stack of pictures), `when-text.ts` (every date on the new pages), `MeetName` and `MeetTitle` in `live/live-header` (the stage with the cube). `CommunitySquare` is in `src/features/communities`.

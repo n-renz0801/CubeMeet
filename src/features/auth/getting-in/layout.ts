@@ -111,6 +111,11 @@ export function layOut(input: LayoutInput) {
   const cubeRoom = codeY - (tall ? 26 : 8) - cubeTop;
   const cube = Math.max(110, Math.min((cubeRoom / 205) * 280, tall ? 216 : 176));
 
+  // "Nice to meet you": the logo and two lines, a little above the middle.
+  const helloLogo = ((tall ? 126 : 102) * 92) / 83;
+  const helloGap = tall ? 34 : 26;
+  const helloTop = 0.45 * (height - helloLogo - helloGap - line(32) - line(tall ? 38 : 34));
+
   return {
     width,
     height,
@@ -159,6 +164,11 @@ export function layOut(input: LayoutInput) {
       createY,
       pairY,
       glass,
+    },
+    hello: {
+      logo: helloLogo,
+      logoY: helloTop + helloLogo / 2,
+      leadY: helloTop + helloLogo + helloGap,
     },
     code: { y: codeY, boxes, sentence, cube, cubeY: cubeTop + cubeRoom / 2 },
   };

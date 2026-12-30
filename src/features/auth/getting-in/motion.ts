@@ -13,6 +13,12 @@ export const LENGTH = {
   code: 1.75,
 };
 export const BACK_SPEED = 1.3;
+// The intro before the first screen, and the same steps as fades.
+export const INTRO = 4.55;
+export const INTRO_STILL = 3.95;
+// After the right code: the cube has its last wave behind it at `solved` and becomes the logo; the
+// greeting leaves at `home`, and at `end` Home comes up out of the logo.
+export const OUTRO = { solved: 0.76, home: 3.15, end: 3.45 };
 
 // The curves of the app as plain functions, plus the two that only the badge has.
 export const ease = {

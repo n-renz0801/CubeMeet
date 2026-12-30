@@ -66,16 +66,16 @@ A latecomer in step 5 or 6 joins Round 1 by themselves; a finished Round 1 opens
 | all others | Stay, with the new look |
 
 ## 1 Getting in
-Everything happens on one name badge that turns over. Sign up asks one thing at a time. Code: `src/features/auth/getting-in` (`getting-in.tsx` knows the steps; `/welcome`, `/sign-up` and `/login` only say where it starts). Still to build: the intro and 1.6 (R8b).
+Everything happens on one name badge that turns over. Sign up asks one thing at a time. Code: `src/features/auth/getting-in` (`getting-in.tsx` knows the steps; `/welcome`, `/sign-up` and `/login` only say where it starts).
 
 | No. | Screen | What it does | Code today |
 |---|---|---|---|
-| 1.1 | First screen | The intro plays first, only for people who are not logged in. Create account, Log in, Look around | `first-screen.tsx` |
+| 1.1 | First screen | The intro plays first, only for people who are not logged in. Create account, Log in, Look around | `intro.tsx`, `first-screen.tsx` |
 | 1.2 | Display name | Any name, up to 40 characters, can be changed later | `sign-up-front.tsx` |
 | 1.3 | Username | Empty field, checked while typing. Never filled in from the display name | `sign-up-front.tsx` |
 | 1.4 | Private side | Email, password rules, Terms and Privacy tick | `private-sides.tsx` |
 | 1.5 | Check your email | Six-digit code. Same words whether or not the email is known | `code-step.tsx` |
-| 1.6 | Nice to meet you | The badge opens into Home | new |
+| 1.6 | Nice to meet you | The cube of the code becomes the logo, the name stands under it, then the logo opens into the cube of Home. Someone who came from another page goes back there instead | `greeting.tsx`, `features/home/coming-overlay.tsx` |
 | 1.7, 1.8 | Log in, no match | Username or email. One answer for every wrong combination | `log-in-fronts.tsx` |
 | 1.9 | Can't log in | Switch: forgot password or forgot username | `log-in-fronts.tsx` |
 | 1.10 | New password | Code and new password together, then logs in | `private-sides.tsx` |
@@ -268,7 +268,7 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 
 - Three curves everywhere: things that move `.6,0,.2,1`, things that fade `.42,0,.28,1`, things that enter `.2,.65,.3,1`.
 - Intro 4.5 s: the cube is solved ("From cube"), the hands meet ("to community."). Badge turns 1.7 s. Outro 6.2 s, into Home.
-- Home comes up in 3 s the first time, 1.7 s after that. "Count me in" takes 1.7 s: the stub tears off, the check lands, your own face joins.
+- Home comes up in 3 s after the outro and after "Look around" (`features/home/coming-up.ts`). The 1.7 s version for later openings, and the badge turning away after a log-in, are not built. "Count me in" takes 1.7 s: the stub tears off, the check lands, your own face joins.
 - Nothing can be skipped, and taps do nothing while something moves. With the phone's reduce-motion setting everything is a short fade.
 - Vibration when the timer turns green, and at 8 and 12 seconds of inspection.
 - 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.

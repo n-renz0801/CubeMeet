@@ -7,9 +7,8 @@ export const CELL = 53.34;
 export const CENTER = { x: 98, y: 99.6 };
 // How it stands when nobody touches it. Side 3 is the front then, side 2 the right one.
 export const REST = 255;
-const TILT = (12 * Math.PI) / 180;
-const SIN_TILT = Math.sin(TILT);
-const COS_TILT = Math.cos(TILT);
+// Seen from this far above, in degrees.
+export const TILT = 12;
 // Sides thinner than this are not drawn.
 const EDGE_ON = 0.012;
 
@@ -28,11 +27,13 @@ export const TOP: Plane = { normal: [0, 0, 1], across: [-1, 0, 0], down: [0, -1,
 // A point of the plane: `out` along its normal, then columns and rows from its middle.
 export type Spot = { out: number; column: number; row: number };
 
-function project(point: Vector, sin: number, cos: number): [number, number] {
+type Turn = { sin: number; cos: number; sinTilt: number; cosTilt: number };
+
+function project(point: Vector, { sin, cos, sinTilt, cosTilt }: Turn): [number, number] {
   "worklet";
   return [
     point[0] * sin - point[1] * cos,
-    (point[0] * cos + point[1] * sin) * SIN_TILT - point[2] * COS_TILT,
+    (point[0] * cos + point[1] * sin) * sinTilt - point[2] * cosTilt,
   ];
 }
 
@@ -48,11 +49,14 @@ export type Placed = {
   shade: number;
 };
 
-export function placed(plane: Plane, spot: Spot, degrees: number): Placed {
+export function placed(plane: Plane, spot: Spot, degrees: number, tilt = TILT): Placed {
   "worklet";
   const angle = (degrees * Math.PI) / 180;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
+  const sinTilt = Math.sin((tilt * Math.PI) / 180);
+  const cosTilt = Math.cos((tilt * Math.PI) / 180);
+  const turn = { sin, cos, sinTilt, cosTilt };
   const { normal, across, down } = plane;
   const [x, y] = project(
     [
@@ -60,17 +64,16 @@ export function placed(plane: Plane, spot: Spot, degrees: number): Placed {
       normal[1] * spot.out + across[1] * spot.column + down[1] * spot.row,
       normal[2] * spot.out + across[2] * spot.column + down[2] * spot.row,
     ],
-    sin,
-    cos,
+    turn,
   );
-  const toYou = (normal[0] * cos + normal[1] * sin) * COS_TILT + normal[2] * SIN_TILT;
+  const toYou = (normal[0] * cos + normal[1] * sin) * cosTilt + normal[2] * sinTilt;
   const away = angle - Math.PI / 4;
   return {
     shown: toYou > EDGE_ON,
     x,
     y,
-    across: project(across, sin, cos),
-    down: project(down, sin, cos),
+    across: project(across, turn),
+    down: project(down, turn),
     shade: Math.pow(normal[0] * Math.cos(away) + normal[1] * Math.sin(away), 2),
   };
 }

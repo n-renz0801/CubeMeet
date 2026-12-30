@@ -1,11 +1,16 @@
 import { router, useNavigation } from "expo-router";
-import { useEffect } from "react";
-import { Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useReducedMotion,
+} from "react-native-reanimated";
 
 import { Page } from "@/components/ui/page";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { Stage } from "@/components/ui/stage";
+import { Stage, StageLight } from "@/components/ui/stage";
 import { ErrorBlock } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
@@ -16,12 +21,15 @@ import { openMeet, useJoin } from "@/features/cubemeets/use-join";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
 import { colors } from "@/theme/colors";
 
+import { ComingBehind } from "./arriving-cube";
+import { comingTime, fadeComing, playComing, risen, sheetUp, useComing } from "./coming-up";
 import type { HomeMeet } from "./home-api";
 import { LiveRow, WaitingCard } from "./home-rows";
 import { HomeStage } from "./home-stage";
 import { LatelyCards } from "./lately-cards";
 import { MetPeople } from "./met-people";
 import { PeopleCube } from "./people-cube";
+import { Rise } from "./rise";
 import { useHome } from "./use-home";
 
 const LIVE_ROWS = 3;
@@ -89,6 +97,22 @@ export function HomeScreen() {
     navigation.setOptions({ tabBarStyle: bare ? { backgroundColor: colors.primary } : undefined });
   }, [bare, navigation]);
 
+  // Out of the logo of the screen before, once everything is here.
+  const coming = useComing();
+  const from = coming && coming.step !== "fades" ? coming.from : null;
+  const root = useRef<View>(null);
+  const calm = useReducedMotion();
+  const share = useDerivedValue(() => sheetUp(comingTime.get()));
+  const waits = coming?.step === "waits";
+  useEffect(() => {
+    if (!waits || !(failed || (calm && data !== null))) return;
+    // After it is drawn.
+    const timer = setTimeout(fadeComing, 60);
+    return () => clearTimeout(timer);
+  }, [waits, failed, calm, data]);
+
+  const light = useAnimatedStyle(() => ({ opacity: risen("stage", comingTime.get()).opacity }));
+
   const enter = (meet: HomeMeet, open: boolean) => {
     if (meet.myRound) {
       openRound(meet.id, meet.myRound.event, meet.myRound.id, open ? "me" : undefined);
@@ -98,17 +122,32 @@ export function HomeScreen() {
   const toolbar = (
     <Toolbar
       on="stage"
-      left={<Brand />}
-      right={isLoading ? undefined : visitor ? <LogInPill /> : <HomePill />}
+      left={
+        <Rise part="brand">
+          <Brand />
+        </Rise>
+      }
+      right={
+        isLoading ? undefined : <Rise part="tools">{visitor ? <LogInPill /> : <HomePill />}</Rise>
+      }
     />
   );
 
-  return (
+  const page = (
     <Page
       tab
+      coming={from ? { behind: <ComingBehind from={from} />, share } : undefined}
       bare={bare}
       stage={
-        <Stage fill={bare} toolbar={toolbar}>
+        <Stage
+          fill={bare}
+          toolbar={toolbar}
+          light={
+            <Animated.View style={[StyleSheet.absoluteFill, light]}>
+              <StageLight />
+            </Animated.View>
+          }
+        >
           {data === null ? (
             <View className="items-center pb-7 pt-[17px]">
               <PeopleCube height={200} people={[]} middle="person" />
@@ -119,6 +158,7 @@ export function HomeScreen() {
               joinedId={joinedId}
               bare={bare}
               visitor={visitor}
+              arrival={{ from: calm ? null : from, root, onPlace: playComing }}
               actions={{
                 busy: data.stage !== null && join.busyId === data.stage.id,
                 onJoin: (meet) => void join.join(meet),
@@ -216,5 +256,11 @@ export function HomeScreen() {
       )}
       {join.overlays}
     </Page>
+  );
+
+  return (
+    <View ref={root} collapsable={false} className="flex-1">
+      {page}
+    </View>
   );
 }

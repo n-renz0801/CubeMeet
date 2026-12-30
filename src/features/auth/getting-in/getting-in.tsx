@@ -1,7 +1,8 @@
-import { Stack, router, useIsFocused } from "expo-router";
+import { Stack, router, useIsFocused, useNavigationContainerRef } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   BackHandler,
   Keyboard,
   ScrollView,
@@ -30,11 +31,27 @@ import { useSession } from "@/features/auth/auth-provider";
 import { BadgeFace, FrontSide } from "@/features/auth/getting-in/badge-face";
 import { CodeStep } from "@/features/auth/getting-in/code-step";
 import { FirstScreen } from "@/features/auth/getting-in/first-screen";
+import { Greeting, boxOf } from "@/features/auth/getting-in/greeting";
+import {
+  IntroCube,
+  introLength,
+  introPlayed,
+  introPlays,
+  logoShown,
+} from "@/features/auth/getting-in/intro";
 import { MAX_FONT, isCompact, layOut } from "@/features/auth/getting-in/layout";
 import { AccountsFront, LogInFront, RecoverFront } from "@/features/auth/getting-in/log-in-fronts";
 import { lookAround } from "@/features/auth/getting-in/looked-around";
 import { MainButton } from "@/features/auth/getting-in/main-button";
-import { BACK_SPEED, LENGTH, between, ease, part } from "@/features/auth/getting-in/motion";
+import {
+  BACK_SPEED,
+  INTRO,
+  LENGTH,
+  OUTRO,
+  between,
+  ease,
+  part,
+} from "@/features/auth/getting-in/motion";
 import { NewPasswordSide, PrivateSide } from "@/features/auth/getting-in/private-sides";
 import { SignUpFront } from "@/features/auth/getting-in/sign-up-front";
 import { GettingInSky, Glow } from "@/features/auth/getting-in/stage-glow";
@@ -45,6 +62,7 @@ import { expectedKeyboard, useKeyboard } from "@/features/auth/getting-in/use-ke
 import { useLogIn } from "@/features/auth/getting-in/use-log-in";
 import { useRecovery } from "@/features/auth/getting-in/use-recovery";
 import { useSignUp } from "@/features/auth/getting-in/use-sign-up";
+import { comeUp, type LogoPlace } from "@/features/home/coming-up";
 import { curves } from "@/theme/motion";
 
 type Step =
@@ -154,6 +172,7 @@ function Flow({
   height: number;
 }) {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigationContainerRef();
   const { fontScale } = useWindowDimensions();
   const still = useReducedMotion();
   const focused = useIsFocused();
@@ -181,7 +200,11 @@ function Flow({
   const signUp = useSignUp();
   const logIn = useLogIn(identifier);
   const recovery = useRecovery();
-  const code = useEmailCode(leave);
+  const code = useEmailCode(() => {
+    // Someone new is greeted by name first.
+    if (code.known || signUp.displayName.trim() === "") leave();
+    else greet(signUp.displayName.trim());
+  });
 
   const nameRef = useRef<TextInput>(null);
   const usernameRef = useRef<TextInput>(null);
@@ -233,8 +256,19 @@ function Flow({
   // The questions on the front of the badge, and everything at once.
   const words = useSharedValue(1);
   const all = useSharedValue(0);
+  // The intro before the first screen, and what comes after the right code.
+  const [withIntro] = useState(() => firstStep === "first" && !introPlayed());
+  const [introDrawn, setIntroDrawn] = useState(withIntro);
+  const intro = useSharedValue(withIntro ? 0 : INTRO);
+  const outro = useSharedValue(0);
+  const [hello, setHello] = useState<{ name: string; y: number } | null>(null);
+  // Everything stays where it is while the keyboard goes.
+  const greeting = useRef(false);
+  // "Look around": the first screen leaves, its logo stays for Home.
+  const away = useSharedValue(0);
 
   useEffect(() => {
+    if (greeting.current) return;
     // Out of view it goes straight to its place.
     const hidden = enter.get() < 0.3;
     const to = (value: SharedValue<number>, target: number) =>
@@ -389,12 +423,99 @@ function Flow({
     else router.replace("/");
   }
 
+  // Into Home, which comes up out of the logo: its middle and the size of its box. When another page is
+  // under this one, just back to it.
+  function leaveInto(place: LogoPlace) {
+    const { index = 0, routes = [] } = navigation.getRootState() ?? {};
+    const under = routes[index - 1];
+    const tab = under?.state?.routes[under.state.index ?? 0]?.name ?? "index";
+    if (router.canGoBack() && (under?.name !== "(tabs)" || tab !== "index")) return leave();
+    comeUp(place);
+    // Once the logo stands over this screen.
+    later(60, leave);
+  }
+
+  function greet(name: string) {
+    moving.current = true;
+    greeting.current = true;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setHello({ name, y: cubeY.get() });
+    Keyboard.dismiss();
+    AccessibilityInfo.announceForAccessibility(`Nice to meet you, ${name}`);
+    const { size, down } = boxOf(steady.hello.logo);
+    const next = () => leaveInto({ x: width / 2, y: steady.hello.logoY + down, size });
+    // After the cube that moves is drawn over the one that stood there.
+    later(90, () =>
+      outro.set(
+        withTiming(
+          OUTRO.end,
+          {
+            duration: OUTRO.end * 1000,
+            easing: Easing.linear,
+            reduceMotion: ReduceMotion.Never,
+          },
+          () => {
+            scheduleOnRN(next);
+          },
+        ),
+      ),
+    );
+  }
+
+  function goLookAround() {
+    if (moving.current) return;
+    moving.current = true;
+    const { size, down } = boxOf(first.logo);
+    const next = () => {
+      lookAround();
+      leaveInto({ x: width / 2, y: first.logoY + down, size });
+    };
+    away.set(
+      withTiming(
+        1,
+        { duration: 340, easing: Easing.linear, reduceMotion: ReduceMotion.Never },
+        () => {
+          scheduleOnRN(next);
+        },
+      ),
+    );
+  }
+
   // The first step: the first screen fades in, a badge comes down on its strap.
   useEffect(() => {
     const pending = timers.current;
     all.set(
       withTiming(1, { duration: 380, easing: curves.fade, reduceMotion: ReduceMotion.Never }),
     );
+    if (withIntro) {
+      introPlays();
+      moving.current = true;
+      // It ends when the move itself is done: a slow phone starts it later.
+      const end = () => {
+        setIntroDrawn(false);
+        intro.set(INTRO);
+        arrived();
+      };
+      // A moment later, so the first drawing of the cube does not take a part of the move.
+      pending.push(
+        setTimeout(() => {
+          intro.set(
+            withTiming(
+              introLength(still),
+              {
+                duration: introLength(still) * 1000,
+                easing: Easing.linear,
+                reduceMotion: ReduceMotion.Never,
+              },
+              (finished) => {
+                if (finished) scheduleOnRN(end);
+              },
+            ),
+          );
+        }, 120),
+      );
+    }
     if (firstStep !== "first") {
       done.current = doneAt(firstStep, NOTHING);
       moving.current = true;
@@ -524,7 +645,7 @@ function Flow({
     const drop = ease.drop(part(time, 0.14, 1.38));
     const badge = cardY.get() - (cardY.get() + cardHeight.get() + 70) * (1 - drop) + logoY;
     return {
-      opacity: time < LENGTH.enter ? 1 : 0,
+      opacity: time < LENGTH.enter ? logoShown(intro.get(), still && introDrawn) : 0,
       transform: [
         { translateY: between(first.logoY, badge, share) - first.logo / 2 },
         { scale: Math.pow(logoSize / first.logo, share) },
@@ -533,9 +654,11 @@ function Flow({
   });
 
   const firstWords = useAnimatedStyle(() => ({
-    opacity: 1 - ease.fade(part(enter.get(), 0, 0.34)),
+    opacity: 1 - ease.fade(Math.max(part(enter.get(), 0, 0.34), away.get())),
   }));
-  const bar = useAnimatedStyle(() => ({ opacity: ease.fade(part(enter.get(), 1.05, 1.55)) }));
+  const bar = useAnimatedStyle(() => ({
+    opacity: ease.fade(part(enter.get(), 1.05, 1.55)) * (1 - ease.fade(part(outro.get(), 0, 0.3))),
+  }));
   const button = useAnimatedStyle(() => ({
     opacity: 1 - ease.fade(part(codeTime.get(), 0, 0.3)),
     transform: [
@@ -551,7 +674,11 @@ function Flow({
       cubeY.get(),
       ease.move(part(codeTime.get(), 0.1, 1.2)),
     );
-    return { transform: [{ translateY: y - radius }] };
+    const last = between(y, steady.hello.logoY, ease.move(part(outro.get(), 0.12, 1.1)));
+    return {
+      opacity: ease.fade(part(intro.get(), 0.1, 1.4)),
+      transform: [{ translateY: last - radius }],
+    };
   });
   const everything = useAnimatedStyle(() => ({ opacity: all.get() }));
 
@@ -612,13 +739,11 @@ function Flow({
           >
             <FirstScreen
               layout={layout}
+              intro={intro}
+              still={still && introDrawn}
               onCreate={() => forward("name")}
               onLogIn={() => forward(logInStep)}
-              onLookAround={() => {
-                if (moving.current) return;
-                lookAround();
-                leave();
-              }}
+              onLookAround={goLookAround}
             />
           </Animated.View>
         ) : null}
@@ -724,17 +849,30 @@ function Flow({
           </Animated.View>
         ) : null}
 
+        {introDrawn ? <IntroCube layout={layout} time={intro} still={still} /> : null}
+
         {codeDrawn ? (
           <CodeStep
             layout={layout}
             form={code}
-            active={step === "code"}
+            active={step === "code" && hello === null}
             time={codeTime}
+            outro={outro}
             cubeSize={steady.code.cube}
             cubeY={cubeY}
             wordsY={wordsY}
             inputRef={codeRef}
             onLogIn={logInInstead}
+          />
+        ) : null}
+
+        {hello ? (
+          <Greeting
+            layout={steady}
+            name={hello.name}
+            time={outro}
+            from={{ y: hello.y, size: steady.code.cube }}
+            still={still}
           />
         ) : null}
 

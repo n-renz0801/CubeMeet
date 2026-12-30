@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
   type ViewToken,
@@ -21,6 +22,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -50,6 +52,8 @@ type PageProps<T> = {
   // The stage fills the screen and there is no white sheet; `children` are only overlays. Give the Stage
   // `fill` too.
   bare?: boolean;
+  // The page comes up from below: `behind` is what it covers, `share` how far the sheet is, 0 to 1.
+  coming?: { behind: ReactNode; share: SharedValue<number> };
   // A plain white page: a Toolbar, which stays in view.
   toolbar?: ReactElement;
   // Stays in view at the bottom: the main action.
@@ -75,6 +79,7 @@ type PageProps<T> = {
 export function Page<T>({
   stage,
   bare = false,
+  coming,
   toolbar,
   footer,
   tab = false,
@@ -133,6 +138,18 @@ export function Page<T>({
     opacity: withTiming(past ? 1 : 0, { duration: 160, easing: curves.fade }),
   }));
 
+  const { height: windowHeight } = useWindowDimensions();
+  const share = coming?.share;
+  const sheet = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: share
+          ? (1 - share.get()) * Math.max(0, windowHeight - stageHeight.get() + SHEET_OVERLAP)
+          : 0,
+      },
+    ],
+  }));
+
   // iOS can scroll to the focused field by itself, but only without a footer to lift.
   const scrollsToField = Platform.OS === "ios" && !footer;
   const scrolling = {
@@ -173,20 +190,24 @@ export function Page<T>({
       >
         {stage}
       </View>
-      <View
-        className="rounded-t-page bg-card"
-        style={{ marginTop: -SHEET_OVERLAP, paddingTop: SHEET_OVERLAP }}
-      >
-        {outOfDate ? <OutOfDateNote /> : null}
-        {column}
-      </View>
+      <Animated.View style={[{ marginTop: -SHEET_OVERLAP }, sheet]}>
+        <View
+          className="rounded-t-page bg-card"
+          // On its way it reaches to the bottom of the screen: the page behind it is still blue.
+          style={{ paddingTop: SHEET_OVERLAP, minHeight: coming ? windowHeight : undefined }}
+        >
+          {outOfDate ? <OutOfDateNote /> : null}
+          {column}
+        </View>
+      </Animated.View>
     </>
   ) : (
     <View className="pt-6">{column}</View>
   );
 
   return (
-    <View className={"flex-1 " + (bare ? "bg-primary" : "bg-card")}>
+    <View className={"flex-1 " + (bare || coming ? "bg-primary" : "bg-card")}>
+      {coming?.behind}
       {focused ? <StatusBar style={onStage && !past ? "light" : "dark"} /> : null}
       {onStage ? (
         <Animated.View

@@ -56,12 +56,15 @@ export function Stage({
   toolbar,
   art,
   fill = false,
+  light = <StageLight />,
   children,
 }: {
   toolbar?: ReactNode;
   art?: ReactNode;
   // The whole screen is stage, with nothing under it: room for the floating pill instead of the sheet.
   fill?: boolean;
+  // In place of the usual light: Home lets it come in slowly once.
+  light?: ReactNode;
   children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -74,7 +77,7 @@ export function Stage({
           : { paddingBottom: SHEET_OVERLAP }
       }
     >
-      <StageLight />
+      {light}
       <View className="w-full max-w-[640px] self-center">
         {art ? (
           <View

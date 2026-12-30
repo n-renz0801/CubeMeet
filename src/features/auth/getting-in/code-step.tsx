@@ -24,6 +24,7 @@ export function CodeStep({
   form,
   active,
   time,
+  outro,
   cubeSize,
   cubeY,
   wordsY,
@@ -34,6 +35,8 @@ export function CodeStep({
   form: EmailCodeForm;
   active: boolean;
   time: SharedValue<number>;
+  // Above 0 the code was right: the words leave, and the cube is drawn by the greeting.
+  outro: SharedValue<number>;
   // Fixed while the keypad moves.
   cubeSize: number;
   // The middle of the cube, and the top of the words.
@@ -53,7 +56,7 @@ export function CodeStep({
   const cube = useAnimatedStyle(() => {
     const share = ease.enter(part(time.get(), 0.62, 1.47));
     return {
-      opacity: ease.fade(part(time.get(), 0.62, 1.12)),
+      opacity: outro.get() > 0 ? 0 : ease.fade(part(time.get(), 0.62, 1.12)),
       transform: [
         { translateY: cubeY.get() - cubeSize / 2 + 12 * (1 - share) },
         { scale: 0.95 + 0.05 * share },
@@ -80,7 +83,7 @@ export function CodeStep({
       <Animated.View
         style={[{ position: "absolute", top: 0, left: layout.left, width: layout.inner }, words]}
       >
-        <Entering time={time} index={0}>
+        <Entering time={time} outro={outro} index={0}>
           <Text
             accessibilityRole="header"
             maxFontSizeMultiplier={MAX_FONT}
@@ -90,7 +93,7 @@ export function CodeStep({
             Check your email
           </Text>
         </Entering>
-        <Entering time={time} index={1}>
+        <Entering time={time} outro={outro} index={1}>
           <View
             className="items-center justify-start"
             style={{ height: layout.code.sentence, marginTop: layout.tall ? 6 : 2 }}
@@ -112,7 +115,7 @@ export function CodeStep({
           </View>
         </Entering>
 
-        <Entering time={time} index={2}>
+        <Entering time={time} outro={outro} index={2}>
           <Animated.View style={[{ marginTop: layout.tall ? 22 : 12 }, shaking]}>
             <View className="flex-row gap-2" style={{ height: layout.code.boxes }}>
               {DIGITS.map((index) => (
@@ -147,7 +150,7 @@ export function CodeStep({
           </Animated.View>
         </Entering>
 
-        <Entering time={time} index={3}>
+        <Entering time={time} outro={outro} index={3}>
           <View
             className="h-11 flex-row items-center justify-between"
             style={{ marginTop: layout.tall ? 10 : 2 }}
@@ -246,18 +249,21 @@ function WordLink({
 // The parts come in from top to bottom, one just after the other.
 function Entering({
   time,
+  outro,
   index,
   children,
 }: {
   time: SharedValue<number>;
+  outro: SharedValue<number>;
   index: number;
   children: ReactNode;
 }) {
   const from = 0.94 + 0.07 * index;
+  const away = 0.03 * Math.max(0, 2 - index);
   const style = useAnimatedStyle(() => {
     const done = part(time.get(), from, Math.min(from + 0.6, LENGTH.code));
     return {
-      opacity: ease.fade(done),
+      opacity: ease.fade(done) * (1 - ease.fade(part(outro.get(), away, away + 0.3))),
       transform: [{ translateY: 12 * (1 - ease.enter(done)) }],
     };
   });

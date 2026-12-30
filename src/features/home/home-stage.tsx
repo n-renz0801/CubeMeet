@@ -8,13 +8,17 @@ import { liveLine, placeLine } from "@/features/cubemeets/live/live-header";
 import { shortWhen } from "@/features/cubemeets/when-text";
 import { colors } from "@/theme/colors";
 
+import { HomeCube } from "./arriving-cube";
 import type { HomeData, HomeMeet } from "./home-api";
 import { middleOf } from "./home-rows";
 import { cameText, endedText, joinText, placesLeft, roundText, untilText } from "./home-text";
 import { MySolves } from "./my-solves";
 import type { CubeMiddle, CubePerson } from "./people-cube";
+import { Rise } from "./rise";
 import { Ticket } from "./ticket";
-import { TurningCube } from "./turning-cube";
+
+// What the cube needs to come up with Home.
+export type CubeArrival = Pick<Parameters<typeof HomeCube>[0], "from" | "root" | "onPlace">;
 
 export type StageActions = {
   // The ticket of one you can join is working.
@@ -57,6 +61,7 @@ function Centered({
   myName,
   title,
   onJoin,
+  arrival,
   children,
   below,
 }: {
@@ -67,6 +72,7 @@ function Centered({
   title: string;
   // The orange place was tapped.
   onJoin?: () => void;
+  arrival: CubeArrival;
   // Under the title.
   children?: ReactNode;
   below: ReactNode;
@@ -78,7 +84,8 @@ function Centered({
   return (
     <View className="px-5 pt-[17px]">
       <View className="items-center">
-        <TurningCube
+        <HomeCube
+          {...arrival}
           height={long ? Math.min(size, 170) : size}
           people={people}
           middle={middle}
@@ -87,23 +94,25 @@ function Centered({
         />
       </View>
       <View className="items-center gap-3 pb-6 pt-4">
-        <Title
-          kind={long ? "intro-small" : "intro"}
-          numberOfLines={3}
-          maxFontSizeMultiplier={1.2}
-          // Lines of about the same length: never one short word alone on the last one.
-          textBreakStrategy="balanced"
-          lineBreakStrategyIOS="push-out"
-          className={
-            "text-center text-on-primary web:[text-wrap:balance] " +
-            (long ? "max-w-[346px]" : "max-w-[270px]")
-          }
-        >
-          {title}
-        </Title>
-        {children}
+        <Rise part="title" text>
+          <Title
+            kind={long ? "intro-small" : "intro"}
+            numberOfLines={3}
+            maxFontSizeMultiplier={1.2}
+            // Lines of about the same length: never one short word alone on the last one.
+            textBreakStrategy="balanced"
+            lineBreakStrategyIOS="push-out"
+            className={
+              "text-center text-on-primary web:[text-wrap:balance] " +
+              (long ? "max-w-[346px]" : "max-w-[270px]")
+            }
+          >
+            {title}
+          </Title>
+        </Rise>
+        {children ? <Rise part="lines">{children}</Rise> : null}
       </View>
-      {below}
+      <Rise part="ticket">{below}</Rise>
       <View className="h-7" />
     </View>
   );
@@ -129,10 +138,12 @@ function MeetLines({ meet }: { meet: HomeMeet }) {
 function LiveStage({
   meet,
   myName,
+  arrival,
   actions,
 }: {
   meet: HomeMeet;
   myName: string;
+  arrival: CubeArrival;
   actions: StageActions;
 }) {
   const { width } = useWindowDimensions();
@@ -145,41 +156,53 @@ function LiveStage({
     <View className="pb-1">
       <View className="flex-row gap-3 pl-5 pr-1.5 pt-[21px]" style={{ minHeight: cube + 21 }}>
         <View className="flex-1 gap-3 pt-[5px]">
-          <Title
-            kind={meet.name.length > 26 ? "home-small" : width < 380 ? "stage-small" : "stage"}
-            numberOfLines={5}
-            adjustsFontSizeToFit
-            maxFontSizeMultiplier={1.1}
-            className="text-on-primary"
-          >
-            {meet.name}
-          </Title>
-          <LiveLine text={liveLine(meet.location)} />
+          <Rise part="title" text>
+            <Title
+              kind={meet.name.length > 26 ? "home-small" : width < 380 ? "stage-small" : "stage"}
+              numberOfLines={5}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1.1}
+              className="text-on-primary"
+            >
+              {meet.name}
+            </Title>
+          </Rise>
+          <Rise part="lines">
+            <LiveLine text={liveLine(meet.location)} />
+          </Rise>
         </View>
-        <TurningCube height={cube} people={meet.people} middle={middleOf(meet)} myName={myName} />
-      </View>
-      {myRound ? (
-        <MySolves
-          cubemeetId={meet.id}
-          round={myRound}
-          button={
-            meet.place === "waits" ? (
-              <Button
-                variant="stage"
-                large
-                icon="watch"
-                label="Enter my times"
-                onPress={() => actions.onRound(meet, true)}
-              />
-            ) : (
-              follow
-            )
-          }
-          onStandings={() => actions.onRound(meet, false)}
+        <HomeCube
+          {...arrival}
+          height={cube}
+          people={meet.people}
+          middle={middleOf(meet)}
+          myName={myName}
         />
-      ) : (
-        <View className="px-5 pb-6 pt-6">{follow}</View>
-      )}
+      </View>
+      <Rise part="round">
+        {myRound ? (
+          <MySolves
+            cubemeetId={meet.id}
+            round={myRound}
+            button={
+              meet.place === "waits" ? (
+                <Button
+                  variant="stage"
+                  large
+                  icon="watch"
+                  label="Enter my times"
+                  onPress={() => actions.onRound(meet, true)}
+                />
+              ) : (
+                follow
+              )
+            }
+            onStandings={() => actions.onRound(meet, false)}
+          />
+        ) : (
+          <View className="px-5 pb-6 pt-6">{follow}</View>
+        )}
+      </Rise>
     </View>
   );
 }
@@ -238,21 +261,24 @@ export function HomeStage({
   joinedId,
   bare,
   visitor,
+  arrival,
   actions,
 }: {
   data: HomeData;
   joinedId: string | null;
   bare: boolean;
   visitor: boolean;
+  arrival: CubeArrival;
   actions: StageActions;
 }) {
   const { stage: meet, myName, cubedWith } = data;
   if (meet !== null && (meet.place === "waits" || meet.place === "in")) {
-    return <LiveStage meet={meet} myName={myName} actions={actions} />;
+    return <LiveStage meet={meet} myName={myName} arrival={arrival} actions={actions} />;
   }
   if (meet !== null) {
     return (
       <Centered
+        arrival={arrival}
         cube={200}
         people={meet.people}
         middle={meet.place === "ended" ? "you" : middleOf(meet)}
@@ -269,6 +295,7 @@ export function HomeStage({
   const first = !visitor && (cubedWith ?? []).length === 0;
   return (
     <Centered
+      arrival={arrival}
       cube={first ? (bare ? 242 : 215) : 200}
       people={cubedWith}
       middle="you"

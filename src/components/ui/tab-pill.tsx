@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type DerivedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -36,11 +37,14 @@ const CLEAR_WHITE = "rgba(255, 255, 255, 0)";
 export function TabPill({
   current,
   onStage = false,
+  up,
   onSelect,
 }: {
   current: TabName;
   // The page is blue to its bottom: no white fade behind the pill.
   onStage?: boolean;
+  // How far it has come up from below the screen, 0 to 1. Without it, it is there.
+  up?: DerivedValue<number>;
   // Also called for the chosen tab, which then goes back to its top.
   onSelect: (tab: TabName) => void;
 }) {
@@ -61,33 +65,48 @@ export function TabPill({
   const chosen = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const bottom = Math.max(insets.bottom + 4, 26);
 
+  const rising = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - (up ? up.get() : 1)) * (HEIGHT + bottom + 34) }],
+  }));
+  const fading = useAnimatedStyle(() => ({ opacity: up ? up.get() : 1 }));
+
   return (
     <View
       pointerEvents="box-none"
       style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" }}
     >
       {onStage ? null : (
-        <LinearGradient
+        <Animated.View
           pointerEvents="none"
-          colors={[CLEAR_WHITE, colors.card]}
-          locations={[0, 0.62]}
-          style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: bottom + 98 }}
-        />
+          style={[
+            { position: "absolute", left: 0, right: 0, bottom: 0, height: bottom + 98 },
+            fading,
+          ]}
+        >
+          <LinearGradient
+            colors={[CLEAR_WHITE, colors.card]}
+            locations={[0, 0.62]}
+            style={{ flex: 1 }}
+          />
+        </Animated.View>
       )}
-      <View
+      <Animated.View
         accessibilityRole="tablist"
-        style={{
-          width: WIDTH,
-          height: HEIGHT,
-          marginBottom: bottom,
-          borderRadius: HEIGHT / 2,
-          borderWidth: 1,
-          borderColor: colors.tint,
-          backgroundColor: colors.line,
-          boxShadow: "0px 1px 2px rgba(10, 26, 92, 0.1), 0px 14px 34px rgba(10, 26, 92, 0.24)",
-          flexDirection: "row",
-          padding: INSET - 1,
-        }}
+        style={[
+          {
+            width: WIDTH,
+            height: HEIGHT,
+            marginBottom: bottom,
+            borderRadius: HEIGHT / 2,
+            borderWidth: 1,
+            borderColor: colors.tint,
+            backgroundColor: colors.line,
+            boxShadow: "0px 1px 2px rgba(10, 26, 92, 0.1), 0px 14px 34px rgba(10, 26, 92, 0.24)",
+            flexDirection: "row",
+            padding: INSET - 1,
+          },
+          rising,
+        ]}
       >
         <Animated.View
           pointerEvents="none"
@@ -124,7 +143,7 @@ export function TabPill({
             </Pressable>
           );
         })}
-      </View>
+      </Animated.View>
     </View>
   );
 }

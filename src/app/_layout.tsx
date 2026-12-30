@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { AuthProvider } from "@/features/auth/auth-provider";
+import { ComingUp } from "@/features/home/coming-overlay";
 import { NotificationsProvider } from "@/features/notifications/notifications-provider";
 
 // Keep the splash screen visible until the fonts are ready.
@@ -52,6 +53,7 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
           <Stack.Screen name="notifications" options={{ headerShown: false }} />
         </Stack>
+        <ComingUp />
       </NotificationsProvider>
     </AuthProvider>
   );

@@ -92,3 +92,23 @@ export const CUBE_DIGITS: { side: CubeSide; column: number }[] = [
   { side: "right", column: 1 },
   { side: "right", column: 0 },
 ];
+
+// The cube that turns and becomes the logo (morph-cube.tsx). Its plastic on each side, and the inside
+// that shows while a layer turns.
+export const CUBE_PLASTIC: Record<CubeSide, [string, string]> = {
+  right: CUBE_BODY[0].fill,
+  left: CUBE_BODY[1].fill,
+  top: CUBE_BODY[2].fill,
+};
+export const CUBE_CUT: [string, string] = ["#0C1F6B", "#081650"];
+// The arms and heads of the logo.
+export const ARM: Record<
+  "left" | "right" | "hand" | "headLeft" | "headRight",
+  { from: [number, number]; to: [number, number]; fill: [string, string] }
+> = {
+  left: { from: [-86.6, -50], to: [-34.64, 80], fill: ["#FFFFFF", "#EEF3FF"] },
+  right: { from: [0, 0], to: [86.6, 50], fill: ["#E9EFFF", "#C2D1FF"] },
+  hand: { from: [0, 0], to: [20.78, 21.33], fill: ["#E9EFFF", "#C2D1FF"] },
+  headLeft: { from: [-91, -69.5], to: [-42.4, -41.5], fill: ["#FFFFFF", "#E3EBFF"] },
+  headRight: { from: [42.4, -69.5], to: [91, -41.5], fill: ["#EEF3FF", "#C9D7FF"] },
+};
