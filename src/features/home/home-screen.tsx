@@ -19,6 +19,8 @@ import { colors } from "@/theme/colors";
 import type { HomeMeet } from "./home-api";
 import { LiveRow, WaitingCard } from "./home-rows";
 import { HomeStage } from "./home-stage";
+import { LatelyCards } from "./lately-cards";
+import { MetPeople } from "./met-people";
 import { PeopleCube } from "./people-cube";
 import { useHome } from "./use-home";
 
@@ -76,6 +78,8 @@ export function HomeScreen() {
     data !== null &&
     data.waiting.length === 0 &&
     data.live.length === 0 &&
+    data.lately.length === 0 &&
+    data.met.length === 0 &&
     data.coming.length === 0;
   // Nothing to put on a white sheet, so there is none.
   const bare = empty && !outOfDate;
@@ -132,6 +136,12 @@ export function HomeScreen() {
     >
       {data !== null ? (
         <View className="gap-8">
+          {data.met.length > 0 ? (
+            <View>
+              <SectionHeading title="People you met" />
+              <MetPeople key={data.stage?.id} people={data.met} />
+            </View>
+          ) : null}
           {data.waiting.length > 0 ? (
             <View>
               <SectionHeading title="Waiting for you" />
@@ -167,6 +177,18 @@ export function HomeScreen() {
                   onEnter={() => enter(meet, true)}
                 />
               ))}
+            </View>
+          ) : null}
+          {data.lately.length > 0 ? (
+            <View>
+              <SectionHeading title="Lately" />
+              <LatelyCards
+                cards={data.lately}
+                myId={userId}
+                joiningId={join.busyId}
+                onOpen={openMeet}
+                onJoin={(card) => void join.join({ id: card.meetId, status: "upcoming" })}
+              />
             </View>
           ) : null}
           {data.coming.length > 0 ? (

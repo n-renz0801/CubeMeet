@@ -147,3 +147,32 @@ export const BLUE: Record<Side, [string, string]> = {
 };
 // A place nobody has yet.
 export const EMPTY = { fill: "#8FA9FF", edge: "#A9C1FF" };
+
+// The cube that turns is made of flat strips. Straight from the front, before any light: a side that
+// turns away from the light gets `shade` over it.
+export const FLAT = {
+  sticker: { size: 45.13, corner: 9.93, rim: 1.26 },
+  piece: { size: 52.54, corner: 6.83 },
+  top: { gap: "#0A1B5C", piece: ["#2E50B8", "#1A368E"] },
+  side: { gap: "#050B2D", piece: ["#122778", "#0A174F"] },
+  shade: { color: "#08195F", most: 0.17 },
+  shadow: "#03082A",
+};
+
+const TONE = {
+  pale: { colors: ["#DFE8FF", "#BACCFF"], text: NAVY },
+  light: { colors: ["#AFC5FF", "#86A4FD"], text: NAVY },
+  middle: { colors: ["#86A5FF", "#5C82F9"], text: "#060E3E" },
+  strong: { colors: ["#527CF7", "#3660E4"], text: "#FFFFFF" },
+} satisfies Record<string, Tone>;
+// Behind people without a picture. The sides take turns, so two that meet never look the same.
+export const FLAT_PERSON: Tone[][] = [
+  [TONE.light, TONE.middle, TONE.pale],
+  [TONE.light, TONE.middle, TONE.strong],
+];
+export const FLAT_YOU: Tone = { colors: ["#FFFFFF", "#E9EFFF"], text: "#1B3FB8" };
+export const FLAT_JOIN: Tone = { colors: ["#FF9A5C", "#FF7429"], text: NAVY };
+export const FLAT_WHITE: Tone = { colors: ["#FFFFFF", "#E9EFFF"], text: NAVY };
+export const FLAT_BLUE: Tone = { colors: ["#7093FC", "#4669EA"], text: NAVY };
+export const FLAT_TOP_WHITE: Tone = { colors: WHITE.top, text: NAVY };
+export const FLAT_TOP_BLUE: Tone = { colors: BLUE.top, text: NAVY };

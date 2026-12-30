@@ -9,7 +9,9 @@ import { fetchEvents, type CubemeetEvent } from "./events-api";
 import type { ListedCubemeet } from "./list-cubemeets-api";
 import { fetchRegistration, registerForCubemeet, type Registration } from "./registration-api";
 
-type Picking = { item: ListedCubemeet; registration: Registration; events: CubemeetEvent[] };
+// What joining needs to know of a Cubemeet.
+type Joinable = Pick<ListedCubemeet, "id" | "status">;
+type Picking = { item: Joinable; registration: Registration; events: CubemeetEvent[] };
 
 const NO_CONNECTION = "Check your connection and try again.";
 
@@ -31,7 +33,7 @@ export function useJoin({
   const [picking, setPicking] = useState<Picking | null>(null);
   const [failed, setFailed] = useState<{ id: string; reason: string } | null>(null);
 
-  async function join(item: ListedCubemeet) {
+  async function join(item: Joinable) {
     if (visitor) {
       router.push("/login");
       return;
@@ -44,7 +46,7 @@ export function useJoin({
   }
 
   // The reason it failed, or null.
-  async function start(item: ListedCubemeet): Promise<string | null> {
+  async function start(item: Joinable): Promise<string | null> {
     const [registration, events] = await Promise.all([
       fetchRegistration(item.id),
       fetchEvents(item.id),

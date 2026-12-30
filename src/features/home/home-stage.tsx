@@ -12,8 +12,9 @@ import type { HomeData, HomeMeet } from "./home-api";
 import { middleOf } from "./home-rows";
 import { cameText, endedText, joinText, placesLeft, roundText, untilText } from "./home-text";
 import { MySolves } from "./my-solves";
-import { PeopleCube, type CubeMiddle, type CubePerson } from "./people-cube";
+import type { CubeMiddle, CubePerson } from "./people-cube";
 import { Ticket } from "./ticket";
+import { TurningCube } from "./turning-cube";
 
 export type StageActions = {
   // The ticket of one you can join is working.
@@ -55,6 +56,7 @@ function Centered({
   middle,
   myName,
   title,
+  onJoin,
   children,
   below,
 }: {
@@ -63,6 +65,8 @@ function Centered({
   middle: CubeMiddle;
   myName: string;
   title: string;
+  // The orange place was tapped.
+  onJoin?: () => void;
   // Under the title.
   children?: ReactNode;
   below: ReactNode;
@@ -74,11 +78,12 @@ function Centered({
   return (
     <View className="px-5 pt-[17px]">
       <View className="items-center">
-        <PeopleCube
+        <TurningCube
           height={long ? Math.min(size, 170) : size}
           people={people}
           middle={middle}
           myName={myName}
+          onJoin={onJoin}
         />
       </View>
       <View className="items-center gap-3 pb-6 pt-4">
@@ -151,7 +156,7 @@ function LiveStage({
           </Title>
           <LiveLine text={liveLine(meet.location)} />
         </View>
-        <PeopleCube height={cube} people={meet.people} middle={middleOf(meet)} myName={myName} />
+        <TurningCube height={cube} people={meet.people} middle={middleOf(meet)} myName={myName} />
       </View>
       {myRound ? (
         <MySolves
@@ -253,6 +258,7 @@ export function HomeStage({
         middle={meet.place === "ended" ? "you" : middleOf(meet)}
         myName={myName}
         title={meet.name}
+        onJoin={() => actions.onJoin(meet)}
         below={<MeetTicket meet={meet} torn={joinedId === meet.id} actions={actions} />}
       >
         <MeetLines meet={meet} />

@@ -1,5 +1,7 @@
 import { fetchOwnProfile } from "@/features/auth/profile-api";
 import { fetchPublicCubemeet } from "@/features/cubemeets/public-cubemeet-api";
+import type { DatesValue } from "@/features/cubemeets/dates-model";
+import type { LocationValue } from "@/features/cubemeets/location-sheet";
 import {
   datesOf,
   fetchCubemeetsPage,
@@ -42,6 +44,39 @@ export type HomeMeet = ListedCubemeet & {
   people: CubePerson[] | null;
 };
 
+// How you stand with someone you met. asked: you asked them. asks: they asked you.
+export type Tie = "none" | "asked" | "asks" | "friend";
+export type MetPerson = CubePerson & { tie: Tie };
+
+type LatelyBase = { key: string; meetId: string; meetName: string; at: string };
+export type LatelyRecord = LatelyBase & {
+  kind: "record";
+  event: string;
+  eventName: string;
+  type: "single" | "average";
+  cs: number;
+  community: string;
+  person: CubePerson;
+};
+export type LatelyPodium = LatelyBase & {
+  kind: "podium";
+  event: string;
+  eventName: string;
+  people: (CubePerson & { place: number })[];
+};
+export type LatelyFriends = LatelyBase & {
+  kind: "friends";
+  people: CubePerson[];
+  // All friends who are in it.
+  count: number;
+  dates: DatesValue;
+  location: LocationValue;
+  // You counted yourself in a moment ago.
+  isIn: boolean;
+};
+// What happened, newest first. The database writes it (`list_home_lately`).
+export type LatelyCard = LatelyRecord | LatelyPodium | LatelyFriends;
+
 export type WaitingRound = {
   cubemeetId: string;
   cubemeetName: string;
@@ -59,13 +94,18 @@ export type HomeData = {
   // Live ones besides the stage.
   live: HomeMeet[];
   waiting: WaitingRound[];
+  lately: LatelyCard[];
   coming: ListedCubemeet[];
+  // Who was in the Cubemeet on the stage that just ended.
+  met: MetPerson[];
   // Only read when nothing is planned: they fill your cube then. Null without an account.
   cubedWith: CubePerson[] | null;
   myName: string;
 };
 
 const COMING_ROWS = 5;
+// The four sides of the cube without your own place.
+const ON_CUBE = 35;
 // Without an account the round of each live one is a read of its own.
 const VISITOR_LIVE = 4;
 
@@ -76,8 +116,14 @@ type RoundJson = { event: string; round: number; rounds: number };
 type MyRoundJson = RoundJson & { round_id: string; solves: number; required: number };
 type FaceJson = { id: string; name: string; avatar_path: string | null };
 
+const toPerson = ({ id, name, avatar_path }: FaceJson): CubePerson => ({
+  id,
+  name,
+  path: avatar_path,
+});
+
 async function fetchMeets(): Promise<HomeMeet[] | null> {
-  const { data, error } = await supabase.rpc("list_home_cubemeets");
+  const { data, error } = await supabase.rpc("list_home_cubemeets", { p_faces: ON_CUBE });
   if (error || !data) return null;
   return data.flatMap((row) => {
     const status = toListedStatus(row.status);
@@ -120,11 +166,7 @@ async function fetchMeets(): Promise<HomeMeet[] | null> {
           required: mine.required,
         },
         came: came && { eventName: nameOf(came.event), place: came.place },
-        people: (row.faces as FaceJson[]).map(({ id, name, avatar_path }) => ({
-          id,
-          name,
-          path: avatar_path,
-        })),
+        people: (row.faces as FaceJson[]).map(toPerson),
       },
     ];
   });
@@ -145,12 +187,97 @@ async function fetchWaiting(): Promise<WaitingRound[] | null> {
 }
 
 async function fetchCubedWith(): Promise<CubePerson[]> {
-  const { data } = await supabase.rpc("list_cubed_with");
+  const { data } = await supabase.rpc("list_cubed_with", { p_limit: ON_CUBE });
   return (data ?? []).map((row) => ({
     id: row.profile_id,
     name: row.display_name,
     path: row.avatar_path as string | null,
   }));
+}
+
+async function fetchLately(): Promise<LatelyCard[] | null> {
+  const { data, error } = await supabase.rpc("list_home_lately");
+  if (error || !data) return null;
+  return data.flatMap((row): LatelyCard[] => {
+    const faces = row.people as (FaceJson & { place: number | null })[];
+    const base = { meetId: row.cubemeet_id, meetName: row.cubemeet_name, at: row.happened_at };
+    const event = { event: row.event_code, eventName: row.event_name };
+    if (faces.length === 0) return [];
+    switch (row.kind) {
+      case "record":
+        return [
+          {
+            ...base,
+            ...event,
+            kind: "record",
+            key: ["record", row.cubemeet_id, row.event_code, faces[0].id].join(),
+            type: row.record_type === "single" ? "single" : "average",
+            cs: row.value_cs,
+            community: row.community_name,
+            person: toPerson(faces[0]),
+          },
+        ];
+      case "podium":
+        return [
+          {
+            ...base,
+            ...event,
+            kind: "podium",
+            key: "podium," + row.cubemeet_id,
+            people: faces.map((face) => ({ ...toPerson(face), place: face.place ?? 3 })),
+          },
+        ];
+      case "friends":
+        return [
+          {
+            ...base,
+            kind: "friends",
+            key: "friends," + row.cubemeet_id,
+            people: faces.map(toPerson),
+            count: row.people_count,
+            dates: datesOf(row),
+            location: locationOf(row),
+            isIn: false,
+          },
+        ];
+      default:
+        return [];
+    }
+  });
+}
+
+// Which of these Cubemeets the person is in by now.
+export async function fetchJoined(userId: string, meetIds: string[]): Promise<string[]> {
+  if (meetIds.length === 0) return [];
+  const { data } = await supabase
+    .from("cubemeet_participants")
+    .select("cubemeet_id")
+    .eq("profile_id", userId)
+    .in("cubemeet_id", meetIds);
+  return (data ?? []).map((row) => row.cubemeet_id);
+}
+
+// The people of a Cubemeet that ended, with how you stand with each. Who is no friend yet comes first.
+async function fetchMet(userId: string, people: CubePerson[]): Promise<MetPerson[]> {
+  if (people.length === 0) return [];
+  const { data, error } = await supabase
+    .from("friendships")
+    .select("requester_id, addressee_id, status")
+    .or("requester_id.eq." + userId + ",addressee_id.eq." + userId);
+  // Without the answer every one of them would seem a stranger.
+  if (error) return [];
+  const ties = new Map<string, Tie>(
+    data.map((row) => {
+      const mine = row.requester_id === userId;
+      const tie = row.status === "accepted" ? "friend" : mine ? "asked" : "asks";
+      return [mine ? row.addressee_id : row.requester_id, tie];
+    }),
+  );
+  const met = people.map((person) => ({ ...person, tie: ties.get(person.id) ?? "none" }));
+  return [
+    ...met.filter(({ tie }) => tie !== "friend"),
+    ...met.filter(({ tie }) => tie === "friend"),
+  ];
 }
 
 function forVisitor(item: ListedCubemeet, place: Place, liveRounds: LiveRound[]): HomeMeet {
@@ -199,6 +326,8 @@ async function fetchVisitorHome(): Promise<HomeData | null> {
     stage,
     live: meets.slice(1),
     waiting: [],
+    lately: [],
+    met: [],
     coming: upcoming.items.filter((item) => item.id !== stage?.id).slice(0, COMING_ROWS),
     cubedWith: null,
     myName: "",
@@ -209,9 +338,10 @@ async function fetchVisitorHome(): Promise<HomeData | null> {
 export async function fetchHome(userId: string | null): Promise<HomeData | null> {
   try {
     if (userId === null) return await fetchVisitorHome();
-    const [meets, waiting, upcoming, me] = await Promise.all([
+    const [meets, waiting, lately, upcoming, me] = await Promise.all([
       fetchMeets(),
       fetchWaiting(),
+      fetchLately(),
       fetchCubemeetsPage(
         { status: "upcoming", mine: false, communityId: null, search: "" },
         0,
@@ -219,12 +349,15 @@ export async function fetchHome(userId: string | null): Promise<HomeData | null>
       ),
       fetchOwnProfile(userId),
     ]);
-    if (meets === null || waiting === null || !upcoming.ok) return null;
+    if (meets === null || waiting === null || lately === null || !upcoming.ok) return null;
     const stage = meets[0] ?? null;
     return {
       stage,
       live: meets.slice(1).filter((meet) => meet.status === "ongoing"),
       waiting,
+      // The one on the stage already says who is in it.
+      lately: lately.filter((card) => card.kind !== "friends" || card.meetId !== stage?.id),
+      met: stage?.place === "ended" ? await fetchMet(userId, stage.people ?? []) : [],
       coming: upcoming.items.filter((item) => item.id !== stage?.id).slice(0, COMING_ROWS),
       cubedWith: stage === null ? await fetchCubedWith() : [],
       myName: me?.displayName ?? "",

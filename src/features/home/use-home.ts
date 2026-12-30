@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 
-import { fetchHome, type HomeData } from "./home-api";
+import { fetchHome, fetchJoined, type HomeData, type LatelyCard } from "./home-api";
 
 // The data of Home. What stands on the stage changes only when Home opens again or is pulled down;
 // after you joined something the page is read again with the same Cubemeet on top.
@@ -13,16 +13,33 @@ export function useHome(userId: string | null, enabled: boolean) {
   const [joinedId, setJoinedId] = useState<string | null>(null);
   // Only the newest read counts.
   const latest = useRef(0);
+  // The cards under Lately, as they stand on the page.
+  const shown = useRef<LatelyCard[]>([]);
 
   const read = useCallback(
     async (keepStage: boolean) => {
       if (!enabled) return;
       const call = ++latest.current;
       const next = await fetchHome(userId);
+      // After you joined, the cards stay as they are and yours gets its check.
+      const cards = keepStage ? shown.current.filter(({ kind }) => kind === "friends") : [];
+      const joined =
+        next !== null && userId !== null && keepStage
+          ? await fetchJoined(
+              userId,
+              cards.map((card) => card.meetId),
+            )
+          : [];
       if (call !== latest.current) return;
       setFailed(next === null);
       if (next === null) return;
       if (!keepStage) setJoinedId(null);
+      if (keepStage && shown.current.length > 0) {
+        next.lately = shown.current.map((card) =>
+          card.kind === "friends" ? { ...card, isIn: joined.includes(card.meetId) } : card,
+        );
+      }
+      shown.current = next.lately;
       setData((old) => {
         const before = old?.stage;
         if (!keepStage || !before) return next;
@@ -33,6 +50,7 @@ export function useHome(userId: string | null, enabled: boolean) {
         return {
           ...next,
           stage: same,
+          met: old.met,
           live: others.filter((meet) => meet.id !== before.id),
           coming: next.coming.filter((item) => item.id !== before.id),
         };

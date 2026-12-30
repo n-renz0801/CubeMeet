@@ -16,7 +16,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R6 (done) | Making a Cubemeet | page 6 | none |
 | R7a (done) | The list, and what visitors can read | 3.1 to 3.8, 3.16 | D9, D12 |
 | R7b-1 (done) | Home as the fourth tab; the list moves to `/cubemeets`; stage, Waiting for you, Also live, Coming up | page 2 | D10, first part |
-| R7b-2 | Lately, People you met, turning the cube | 2.7, 2.18 to 2.24 | D10, Lately |
+| R7b-2 (done) | Lately, People you met, turning the cube | 2.7, 2.18 to 2.24 | D10, Lately |
 | R8 | Getting in, with the intro and the outro | page 1, 10.1 to 10.10 | none |
 | R9 | Communities | page 7 | D14 |
 | R10 | Profile and friends | page 8 | D11 |

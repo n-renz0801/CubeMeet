@@ -55,7 +55,11 @@ const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const MIDDLE = 4;
 
 // Without an account the cube has colors instead of people. "w" is white, "b" blue, row by row.
-const PLAIN: Record<Side, string> = { top: "bbwbbbwbb", right: "wwwbbwbbw", front: "wwwwbbwbb" };
+export const PLAIN: Record<Side, string> = {
+  top: "bbwbbbwbb",
+  right: "wwwbbwbbw",
+  front: "wwwwbbwbb",
+};
 const plain = (side: Side, index: number): Sticker => ({
   kind: "plain",
   colors: (PLAIN[side][index] === "w" ? WHITE : BLUE)[side],

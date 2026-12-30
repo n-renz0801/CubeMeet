@@ -97,19 +97,20 @@ What is on the stage, first match wins:
 If two are equal, the one that started first is on top. It never changes while you look at it, only when Home opens again or you pull to refresh.
 
 Below the stage, in this order, and only when there is something:
+- **People you met**: under a Cubemeet that just ended. The sticker opens the profile; the plus asks to be friends, or says yes to who asked first, and becomes a check.
 - **Waiting for you**: rounds you run that need a tap, for example "All 12 finished" with "Start Final" (2.1, 2.15). The button opens 4.10.
 - **Also live**: other live ones, three rows at most, then the arrow opens the list (2.12 to 2.17, 2.22). The round button does the next thing: stopwatch, check, plus or arrow.
-- **Lately**: records, podiums and friends who are going, written by the app. No posts, likes or comments.
+- **Lately**: records, podiums and friends who are going, written by the app from the last 30 days, six cards at most. A card opens the Cubemeet; "Count me in" joins one friends are going to. No posts, likes or comments.
 - **Coming up**: the next Cubemeets by month, with a plus to join.
 
 | No. | Screen | Note |
 |---|---|---|
 | 2.11, 2.17 | Without an account | Where and when, never who or how many. Cubes without faces. No Lately |
 | 2.18 to 2.22 | The same screens, scrolled | One per situation |
-| 2.23, 2.24 | Cube turned, a name tapped | The cube turns back by itself |
+| 2.23, 2.24 | Cube turned, a name tapped | One side per drag, layer after layer. It turns back by itself after 4 seconds; a name stays 2 seconds |
 | 2.25, 2.26 | Online, a very long name | The name takes up to three lines and gets smaller |
 
-Code: all new. The bell comes from `bell-button.tsx`; the list rows are shared with page 3.
+Code: `src/features/home` (`home-stage`, `turning-cube`, `met-people`, `lately-cards`). The bell comes from `bell-button.tsx`; the list rows are shared with page 3.
 
 ## 3 Cubemeets
 
@@ -299,7 +300,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D7 (built) | Know that the list no longer fits after a changed result, and remember "Keep" | 4.17 | `list_advancement_changes`; Keep is `keep_advancement`, Swap is `confirm_advancement` |
 | D8 (built) | PR and crown marks for the round on screen | 4.2 | `list_round_records` |
 | D9 (built) | Visitors can read published Cubemeets: name, dates, place, description, events, live round, whether joining is open. Never people, numbers, organizers, times or the meeting link | 2.11, 3.8, 3.16 | `list_public_cubemeets`, `get_public_cubemeet`, for `anon` only; the tables stay closed |
-| D10 (part built) | Home: what is on the stage, Waiting for you, people you have cubed with. Not built: Lately | page 2 | `cubemeets.finished_at`, `list_home_cubemeets`, `list_home_waiting`, `list_cubed_with` |
+| D10 (built) | Home: what is on the stage, Waiting for you, people you have cubed with, Lately | page 2 | `cubemeets.finished_at`, `list_home_cubemeets`, `list_home_waiting`, `list_cubed_with`, `list_home_lately` |
 | D11 | Results of a person with the place in each round | 8.2 | new read function next to `list_concluded_results` |
 | D12 (built) | Search also finds the place | 3.6 | `list_cubemeets` |
 | D13 (built) | Anyone in the Cubemeet sees the scramble of the attempt they open, for themselves or someone else, once the round has started | 4.19 | `list_attempt_scrambles` |

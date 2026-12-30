@@ -1,8 +1,8 @@
 import { shortPlace } from "@/features/cubemeets/meet-row";
 import { ordinal } from "@/features/cubemeets/live/names";
-import { dayOf } from "@/features/cubemeets/when-text";
+import { dayOf, dayText } from "@/features/cubemeets/when-text";
 
-import type { HomeMeet } from "./home-api";
+import type { HomeMeet, LatelyFriends } from "./home-api";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,6 +26,29 @@ export function endedText({ finishedAt }: HomeMeet): string {
   if (finishedAt === null) return "Ended";
   const days = dayNumber(new Date()) - dayNumber(new Date(finishedAt));
   return days <= 0 ? "Ended today" : days === 1 ? "Ended yesterday" : "Ended " + days + " days ago";
+}
+
+// "today", "yesterday", "12 Dec": when a Cubemeet of the last weeks ended.
+export function agoText(iso: string): string {
+  const days = dayNumber(new Date()) - dayNumber(new Date(iso));
+  if (days <= 0) return "today";
+  // Without the weekday.
+  return days === 1 ? "yesterday" : dayOf(iso).split(" ").slice(1).join(" ");
+}
+
+// "Ana is going", "Ana and Nico are going", "Ana, Nico and 3 more are going".
+export function goingText({ people, count }: LatelyFriends): string {
+  const names = people.map(({ name }) => name.trim().split(/\s+/)[0]);
+  if (count === 1) return names[0] + " is going";
+  if (count === 2) return names.join(" and ") + " are going";
+  if (count === 3) return names[0] + ", " + names[1] + " and " + names[2] + " are going";
+  return names[0] + ", " + names[1] + " and " + (count - 2) + " more are going";
+}
+
+// "Sun 17 Jan, Cebu City".
+export function whereText({ dates, location }: LatelyFriends): string | null {
+  const day = dates.startDate && dayText(dates.startDate);
+  return [day, shortPlace(location)].filter(Boolean).join(", ") || null;
 }
 
 export function placesLeft({ capacity, goingCount }: HomeMeet): string | null {

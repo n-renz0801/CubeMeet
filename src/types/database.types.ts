@@ -744,6 +744,11 @@ isOneToOne: false
               "address": string,"capacity": number,"end_date": string,"end_time": string,"event_codes": (string)[],"event_names": (string)[],"faces": Json,"finished_at": string,"friend_count": number,"going_count": number,"id": string,"is_organizer": boolean,"is_registered": boolean,"joining": string,"live_rounds": Json,"location_type": string,"my_place": Json,"my_round": Json,"name": string,"place": number,"registration_deadline": string,"start_date": string,"start_time": string,"status": string,"time_zone": string,"venue": string
             }[]
                            },
+"list_home_lately":
+{ Args: { "p_limit"?: number }; Returns: {
+              "address": string,"community_name": string,"cubemeet_id": string,"cubemeet_name": string,"end_date": string,"end_time": string,"event_code": string,"event_name": string,"happened_at": string,"kind": string,"location_type": string,"people": Json,"people_count": number,"record_type": string,"start_date": string,"start_time": string,"time_zone": string,"value_cs": number,"venue": string
+            }[]
+                           },
 "list_home_waiting":
 { Args: Record<PropertyKey, never>; Returns: {
               "cubemeet_id": string,"cubemeet_name": string,"event_code": string,"event_name": string,"finished_count": number,"next_round": number,"round_id": string,"rounds": number
