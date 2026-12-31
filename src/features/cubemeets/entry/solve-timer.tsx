@@ -1,6 +1,14 @@
 import { useKeepAwake } from "expo-keep-awake";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, Text, Vibration, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  Text,
+  Vibration,
+  View,
+  type GestureResponderEvent,
+} from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,6 +36,37 @@ const SECOND_WARNING_MS = 12000;
 const DNF_MS = 17000;
 // The hands that stopped the clock can land on the buttons that come up: those touches do not count.
 const SETTLE_MS = 500;
+
+const WEB = Platform.OS === "web";
+
+// A browser answers a long touch by selecting text, opening a menu or scrolling, and then takes the
+// touch away from the page. None of that may happen under a hand that holds the timer.
+function keepTouch(surface: View | null) {
+  if (!WEB || surface === null) return;
+  const element = surface as unknown as HTMLElement;
+  const keep = (event: Event) => event.preventDefault();
+  const noMenu = (event: Event) => {
+    event.preventDefault();
+    // Else the press would end here, with the finger still down.
+    event.stopPropagation();
+  };
+  // Not passive: only then may the page say no. React's own touch events cannot.
+  element.addEventListener("touchstart", keep, { passive: false });
+  element.addEventListener("contextmenu", noMenu);
+  return () => {
+    element.removeEventListener("touchstart", keep);
+    element.removeEventListener("contextmenu", noMenu);
+  };
+}
+
+// On the web a press also ends when the browser takes the touch away, with the finger still down.
+const RELEASES = ["touchend", "mouseup", "keyup"];
+function letGo(event: GestureResponderEvent) {
+  if (!WEB) return true;
+  // A key gives the browser's own event, without `nativeEvent`.
+  const source = (event.nativeEvent ?? event) as unknown as Event;
+  return RELEASES.includes(source.type);
+}
 
 type Phase = "inspecting" | "running" | "saving" | "saved" | "failed";
 
@@ -204,10 +243,17 @@ export function SolveTimer({
     }
   }
 
-  function pressOut() {
+  function pressOut(event: GestureResponderEvent) {
     if (phaseNow.current !== "inspecting") return;
     clearTimeout(holder.current);
-    if (armedNow.current) startSolve();
+    if (!armedNow.current) return;
+    if (letGo(event)) {
+      startSolve();
+      return;
+    }
+    // Not a release, so the solve does not start: the screen has to be held again.
+    armedNow.current = false;
+    setArmed(false);
   }
 
   const settled = () => performance.now() - stoppedAt.current > SETTLE_MS;
@@ -255,7 +301,10 @@ export function SolveTimer({
 
   return (
     <Overlay kind="full" visible onAway={requestClose} panel={{ flex: 1 }}>
-      <View className={"flex-1 " + (armed ? "bg-success" : "bg-primary")}>
+      <View
+        className={"flex-1 " + (armed ? "bg-success" : "bg-primary")}
+        style={WEB ? { userSelect: "none" } : undefined}
+      >
         {armed ? null : <StageLight />}
         <View
           pointerEvents="none"
@@ -338,6 +387,7 @@ export function SolveTimer({
               {hint}
             </Text>
             <Pressable
+              ref={keepTouch}
               accessibilityRole="button"
               accessibilityLabel={big + (penalty ? ", plus 2" : "") + ", " + hint}
               onPressIn={pressIn}
