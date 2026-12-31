@@ -17,10 +17,10 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 `git status; git log --oneline -5`
 
 ## Going online (each with Renz's yes)
-1. Commit and push, if `git status` still shows R24.
+1. Done 31 Dec 2026: commit `5cc8f98` and push.
 2. NO `eas update` for 1.1.0: the two packages are not in that app and it would not open.
-3. APK 1.2.0 in the order of `CLAUDE.md` ("New APK"). It also tests Android's install window (R20).
-4. In the APK: save and share a picture, on Android 12 or older too (there it asks for permission).
+3. APK 1.2.0 (build 7) is built; Renz saved and shared a picture with it. Next: the GitHub release, in the order of `CLAUDE.md` ("New APK"). Updating from 1.1.0 also tests Android's install window (R20).
+4. Not tried: Android 12 or older (there it asks for permission).
 5. Web deploy, together with `public/version.json`.
 6. Still open from before: a real phone notification (`handoff-114.md` point 6), iOS.
 
