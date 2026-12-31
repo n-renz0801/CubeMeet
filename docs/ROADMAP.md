@@ -30,7 +30,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R15 (built 30 Dec 2026) | Competitive and Casual | 11.1, 11.4 to 11.14 | D16 |
 | R16 (built 30 Dec 2026) | Private Cubemeets and communities | 11.1 to 11.8, 11.18, 11.19, 11.22 to 11.24, 11.27 | D17 |
 | R17 (built 31 Dec 2026) | Links, QR code and sharing | 11.13, 11.15 to 11.17, 11.20, 11.21, 11.24 | D18 |
-| R18 | The web version online (free Expo address), last checks | none | none |
+| R18 (online 31 Dec 2026) | The web version online (free Expo address), last checks | none | none |
 
 R3 comes before R4 because the page depends on rounds finishing by themselves. Steps with a and b are too large for one session. Every session ends with checks, the docs, and a new handoff that names the next step.
 

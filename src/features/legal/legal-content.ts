@@ -1,7 +1,7 @@
 // The one version of the Terms and the Privacy Policy that a person accepts at sign-up with a
 // single checkbox. The sign-up call stores it on the profile as `terms_version`. Change it
 // whenever EITHER text changes in a way that needs a new acceptance.
-export const LEGAL_VERSION = "2026-12-30";
+export const LEGAL_VERSION = "2026-12-31";
 
 export type LegalSection = {
   heading: string;
@@ -64,6 +64,7 @@ export const TERMS: LegalContent = {
       heading: "What you post",
       paragraphs: [
         "You keep ownership of what you post. You give CubeMeet permission to store it and show it to other people as needed to run the service.",
+        "Private means hidden, not secret. Anyone who has the link to a private Cubemeet or community can open it and pass the link on.",
         "We can remove anything that breaks these Terms. If you see something that does, write to us.",
       ],
     },
@@ -115,6 +116,7 @@ export const PRIVACY: LegalContent = {
         "Your profile: a bio and a picture, if you add them.",
         "What you take part in: the Cubemeets you create, organize or join, your events, and your times and results.",
         "Your people: friends, friend requests, communities, invitations and notifications.",
+        "Which links to private Cubemeets and communities you opened, so that they stay open to you.",
         "Feedback you send us: your message and any screenshots you attach.",
         "The version of these texts you accepted, and when.",
         "Your IP address, which is used to limit repeated log-in attempts and can appear in the security logs of the services we use.",
@@ -148,7 +150,9 @@ export const PRIVACY: LegalContent = {
       heading: "Who can see it",
       paragraphs: ["Anyone, also without an account:"],
       bullets: [
-        "A published Cubemeet: its name, description, place, dates and events. The names of the people in it are not shown.",
+        "A public Cubemeet: its name, description, place, dates and events. The names of the people in it are not shown.",
+        "A public community, for a person who has its link: its name, description and picture.",
+        "The same details of a private Cubemeet or community, for a person who has its link.",
         "A profile picture, for a person who has its exact web address. The addresses are long and random and we do not list them, but someone who can see your profile could copy one and share it.",
       ],
     },
@@ -159,7 +163,14 @@ export const PRIVACY: LegalContent = {
         "your username, display name, bio and picture",
         "your friends, your communities, and your requests to join a community",
         "the Cubemeets you create, organize or join, with your times, results and records",
-        "the meeting link and the instructions of a published Cubemeet",
+        "the meeting link and the instructions of a public Cubemeet",
+      ],
+    },
+    {
+      heading: "Private Cubemeets and communities",
+      paragraphs: [
+        "They are left out of lists, search and Home. They can still be named where they belong, such as on the profile or in the results of someone who took part. Anyone with an account who opens one there without the link sees its name, its picture or dates, and who organizes or owns it, but not the place.",
+        "Who opened the link, or is in it, sees the rest. The organizers or the owner can make a new link; the old one then stops working.",
       ],
     },
     {
@@ -171,7 +182,7 @@ export const PRIVACY: LegalContent = {
     {
       heading: "Services we use",
       paragraphs: [
-        "Supabase stores the data and files and runs the log-in. The data is kept in Singapore. Google\u2019s Gmail delivers our emails. They handle your information to provide these services to us.",
+        "Supabase stores the data and files and runs the log-in. The data is kept in Singapore. Google\u2019s Gmail delivers our emails. Expo delivers the web version, and its servers see your IP address. They handle your information to provide these services to us.",
         "We may also share information when the law requires it.",
       ],
     },

@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { Platform, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
+import { PageHead } from "@/components/web/page-head";
 import { AuthProvider } from "@/features/auth/auth-provider";
 import { introPlayed } from "@/features/auth/getting-in/intro";
 import { ComingUp, Opening } from "@/features/home/coming-overlay";
@@ -61,6 +62,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <NotificationsProvider>
+        <PageHead />
         <StatusBar style="dark" />
         <Behind />
         <Stack

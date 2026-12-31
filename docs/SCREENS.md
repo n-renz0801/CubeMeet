@@ -283,7 +283,7 @@ Moving previews: `docs/design/onboarding-2.html` (intro, badge, outro; its tagli
 - 10.18 to 10.32 show 360 by 640. On 320 wide the badge has to scroll.
 
 ## 11 Kinds, private and links
-Approved by the owner on 30 Dec 2026. 11.25 and 11.26 (R14), Competitive and Casual (R15) private (R16) and sharing (R17) are built; the links work once the web version is online (R18). Code: `src/features/sharing` (`share-sheet`, `share-card`, `qr-code`, `links`, `share-api`, `link-screens`, `private-page`). A link to something private is `/join?code=`, to a public one `/cubemeet?id=` or `/community?id=`. A new private one opens its Share sheet at once. On a screen narrower than 360 the button says "Copy". After the start the two tiles are gone from Edit; Details still says the kind.
+Approved by the owner on 30 Dec 2026. 11.25 and 11.26 (R14), Competitive and Casual (R15) private (R16) and sharing (R17) are built; the links open the web version (R18, online). Tab titles are in `src/components/web/page-head.web.tsx`, link previews in `src/app/+html.tsx`; an unknown address shows "Page not found". Code: `src/features/sharing` (`share-sheet`, `share-card`, `qr-code`, `links`, `share-api`, `link-screens`, `private-page`). A link to something private is `/join?code=`, to a public one `/cubemeet?id=` or `/community?id=`. A new private one opens its Share sheet at once. On a screen narrower than 360 the button says "Copy". After the start the two tiles are gone from Edit; Details still says the kind.
 
 | Screens | What | Rule |
 |---|---|---|

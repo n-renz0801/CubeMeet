@@ -9,6 +9,12 @@ export function expectedKeyboard(screenHeight: number): number {
   return lastHeight ?? (screenHeight >= 740 ? Math.round(screenHeight * 0.38) : 262);
 }
 
+// The browser bars and the keyboard of a phone browser leave too little room for the badge, so there it
+// does not open by itself. Once a tap has opened it, it stays from step to step.
+export function keyboardOpensItself(): boolean {
+  return Platform.OS !== "web" || !window.matchMedia("(pointer: coarse)").matches;
+}
+
 // How much of a view that fills the window is covered by the keyboard.
 export function useKeyboard(screenHeight: number): number {
   // Where the keyboard starts, from the top of the window.

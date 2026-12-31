@@ -63,12 +63,18 @@ import { Glow } from "@/features/auth/getting-in/stage-glow";
 import { StepPill } from "@/features/auth/getting-in/step-pill";
 import { Strap } from "@/features/auth/getting-in/strap";
 import { useEmailCode } from "@/features/auth/getting-in/use-email-code";
-import { expectedKeyboard, useKeyboard } from "@/features/auth/getting-in/use-keyboard";
+import {
+  expectedKeyboard,
+  keyboardOpensItself,
+  useKeyboard,
+} from "@/features/auth/getting-in/use-keyboard";
 import { useLogIn } from "@/features/auth/getting-in/use-log-in";
 import { useRecovery } from "@/features/auth/getting-in/use-recovery";
 import { useSignUp } from "@/features/auth/getting-in/use-sign-up";
 import { fetchNames, type Names } from "@/features/auth/profile-api";
 import { comeUp, type LogoPlace } from "@/features/home/coming-up";
+import { useWindowColor } from "@/lib/window-color";
+import { colors } from "@/theme/colors";
 import { curves } from "@/theme/motion";
 
 type Step =
@@ -136,6 +142,7 @@ export function GettingIn({ start, identifier = "" }: { start: Start; identifier
   // The intro before the first screen: its time, in seconds.
   const [withIntro] = useState(() => start === "first" && !introPlayed());
   const intro = useSharedValue(withIntro ? 0 : INTRO);
+  useWindowColor(colors.primary, focused);
 
   useEffect(() => {
     let active = true;
@@ -333,7 +340,7 @@ function Flow({
       newPassword: newCodeRef,
       code: codeRef,
     }[next];
-    if (!field) {
+    if (!field || (keyboard === 0 && !keyboardOpensItself())) {
       Keyboard.dismiss();
       setWaiting(false);
       return;

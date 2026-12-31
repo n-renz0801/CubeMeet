@@ -7,3 +7,10 @@ input:focus,
 textarea:focus {
   outline: none;
 }
+
+/* The app fills the window and scrolls inside its own lists. What reaches past the window (the light on
+   the first screen) would make the page taller, and a phone browser then moves the whole page up to the
+   field that gets the focus. "clip" cannot be scrolled, "hidden" can. */
+#root {
+  overflow: clip;
+}

@@ -4,9 +4,7 @@ import type { CommunityDetail } from "@/features/communities/community-detail-ap
 import type { CubemeetRole } from "@/features/cubemeets/cubemeet-access";
 import type { CubemeetRecord } from "@/features/cubemeets/cubemeets-api";
 import { shortWhen } from "@/features/cubemeets/when-text";
-
-// Where the web version lives. The one place for this address: R18 puts it online and confirms the name.
-const SITE = "https://cubemeet.expo.app";
+import { SITE } from "@/lib/site";
 
 // What a Share sheet shares.
 export type ShareTarget = {

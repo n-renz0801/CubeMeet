@@ -39,6 +39,7 @@ import {
 import { OutOfDateNote } from "@/components/ui/out-of-date-note";
 import { SHEET_OVERLAP, StageCorners, StageLight } from "@/components/ui/stage";
 import { TAB_ROOM } from "@/components/ui/tab-pill";
+import { useWindowColor } from "@/lib/window-color";
 import { colors } from "@/theme/colors";
 import { curves, times } from "@/theme/motion";
 
@@ -138,6 +139,7 @@ export function Page<T>({
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const onStage = stage !== undefined || shrinking !== undefined;
+  useWindowColor(colors.primary, focused && bare);
   // The white sheet has reached the clock, so the clock turns dark.
   const [past, setPast] = useState(false);
   const gliding = useGliding();

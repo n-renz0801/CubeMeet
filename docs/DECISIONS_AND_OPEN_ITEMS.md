@@ -75,7 +75,7 @@ Conventions for every slice: writes only through `security definer` functions (n
 - Home, "Your cube" (page 2 of SCREENS.md): the stage shows the one Cubemeet that matters now, by a fixed order, and changes only when you come back or pull; the cube carries its people. "Lately" is written by the app from records, podiums and friends going; no posts, likes or comments (D10).
 - Kinds: **Competitive** (times count for records) or **Casual** (they don't; still in the history), fixed at the start.
 - **Private** (Cubemeet or community): only for its people and whoever opened its link. Others see its name on profiles, never its place, and nothing in lists, search or Home. A private community makes its Cubemeets private. Without the link: a page with name, date and who to ask (signed out: Not available). Going public asks first. The lock means only private.
-- Links and QR codes: everyone shares a public one, only organizers or the owner a private one (secret code). "New link" ends the old one; who joined stays. **NEW** (R18): online on the free Expo address.
+- Links and QR codes: everyone shares a public one, only organizers or the owner a private one (secret code). "New link" ends the old one; who joined stays. They open the web version, `cubemeet.expo.app` (`src/lib/site.ts`). Chat apps show the icon, never the name.
 
 ### 9.2 Organizers and ownership transfer
 - Table `cubemeet_organizers`; the creator also has a row (never removable; Creator tag from `created_by`). Only the creator appoints and removes (any registered user, no acceptance, max 50 incl. creator); only the appointed person is notified (`organizer_appointed`); removal notifies nobody. Organizers may edit, start and manage registration, events, rounds and results; conclude and delete are creator only.
@@ -126,9 +126,9 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 - Feedback screen (`/feedback`): kind, title, what happened, screenshots (not cropped, long side 1600 px, uploaded on Send), then a page with the number. No extra details field; the database column stays, empty.
 
 ## 10. Open items (do not invent answers)
-1. Post-conclusion result correction policy: not built for now (9.9); propose a narrow process before building one
-2. Detailed statistics: not built (approved set only, 9.9)
-3. Done: licences; update `licenses-content.ts` when a package, font or cubing.js changes
+1. Post-conclusion result correction policy: not built (9.9); propose a narrow process first
+2. Detailed statistics: not built (9.9)
+3. Keep `licenses-content.ts` up to date with packages, fonts, cubing.js
 4. WCA verification: calculation and inspection rules checked against the April 2026 regulations; Head to Head and the 4-pad StackMat rule (from 2 Jan 2027) are not handled
 5. Event-specific scramble support
 7. Permission edge cases (creator, organizer, participant, non-participant)

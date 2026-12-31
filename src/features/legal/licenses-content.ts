@@ -43,6 +43,7 @@ export const LICENSES: LegalContent = {
         "Supabase, Copyright (c) 2020 Supabase",
         "NativeWind, Copyright (c) 2023 Mark Lawlor",
         "aes-js, Copyright (c) 2015 Richard Moore",
+        "uqr, Copyright (c) Project Nayuki, Copyright (c) 2023 Anthony Fu",
       ],
     },
     {
