@@ -226,6 +226,18 @@ export function ShareResultsSheet({
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ x: place.current * step, animated: false });
   }, [step]);
+  // A browser that is still gliding when the size changes ends where the old step was.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const row = scroller.current?.getScrollableNode() as HTMLElement | undefined;
+    const center = () => {
+      if (!row) return;
+      const x = Math.round(row.scrollLeft / step) * step;
+      if (Math.abs(row.scrollLeft - x) > 1) row.scrollTo({ left: x });
+    };
+    row?.addEventListener("scrollend", center);
+    return () => row?.removeEventListener("scrollend", center);
+  }, [step]);
 
   async function run(what: "save" | "share") {
     const svg = drawn.current[index];

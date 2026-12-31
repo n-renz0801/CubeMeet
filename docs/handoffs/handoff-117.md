@@ -1,9 +1,9 @@
-# CubeMeet handoff 117 (31 Dec 2026): R24 built, not online
+# CubeMeet handoff 117 (31 Dec 2026): R24 online
 
 For a new session in the Claude desktop app with this folder open. Work directly, no uploads, no file cards.
 
 ## Project
-CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from one Expo codebase on Supabase. R1 to R23 are online. R24, sharing the result of an event as a picture, is built and tested locally.
+CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from one Expo codebase on Supabase. R1 to R24 are online; R24 (sharing the result of an event as a picture) was the last approved step.
 
 ## Read first
 `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/SCREENS.md` page 14.
@@ -16,17 +16,20 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 ## FIRST
 `git status; git log --oneline -5`
 
-## Going online (each with Renz's yes)
-1. Done 31 Dec 2026: commit `5cc8f98` and push.
-2. NO `eas update` for 1.1.0: the two packages are not in that app and it would not open.
-3. APK 1.2.0 (build 7) is built; Renz saved and shared a picture with it. Next: the GitHub release, in the order of `CLAUDE.md` ("New APK"). Updating from 1.1.0 also tests Android's install window (R20).
-4. Not tried: Android 12 or older (there it asks for permission).
-5. Web deploy, together with `public/version.json`.
-6. Still open from before: a real phone notification (`handoff-114.md` point 6), iOS.
+## Done on 31 Dec 2026
+Branch pushed, APK 1.2.0 (build 7), GitHub release `v1.2.0` (same signing key as 1.1.0), web deployment `k7mgbkz0l0`. Renz saved and shared a picture in the APK. The main address kept the old version again: `npx eas-cli@latest deploy:alias --prod --id <deployment>` moved it.
+
+## What is left (each with Renz's yes)
+1. Merge `redesign/arena` into `main` (R24 is not there yet).
+2. Update a phone from 1.1.0 inside the app: Android's install window (R20).
+3. R24 on Android 12 or older (there it asks for permission).
+4. A real phone notification (`handoff-114.md` point 6), iOS.
+5. NEVER `eas update` this code for 1.1.0: the two packages are not in that app and it would not open.
 
 ## Working notes
 - Expo Go lacks the new part of `expo-media-library`, so the code uses `expo-media-library/legacy`.
 - `react-native-svg` on Android moves the wrong sign when two belong closer together: times get a place for every sign (`result-picture.tsx`).
 - The QR code needs plain squares and 4 quiet modules, or phones miss it.
+- "127.0.0.1" and "sb_secret_" stand once each in every web build, inside the Supabase library. Look for the local address with its port instead.
 - Local tests need the local PUBLISHABLE key; `.env` points to HOSTED.
 - Ask before each package, migration, commit, push, build and deploy. Never touch `a.out`.
