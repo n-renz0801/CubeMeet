@@ -21,7 +21,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private), R17 (links, QR code, sharing) and R18 (web online). Every screen is rebuilt.
 - MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
 - DATABASE: D1 to D18 (`20261228100000` to `20261231130000`) are all on local and hosted.
-- Git: branch `redesign/arena` (on GitHub up to R17); `main` has it up to R12 (30 Dec 2026). `a.out` stays untracked.
+- Git: branch `redesign/arena` and `main` both have everything up to R18 (31 Dec 2026). `a.out` stays untracked.
 - Renz tested the app on their phone in Expo Go (30 Dec 2026).
 - WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: no step planned, see `handoff-111.md`.
 
@@ -58,7 +58,6 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - `supabase_vector` restarts on Windows (harmless).
 - The free hosted Supabase project PAUSES after about a week idle: the app shows "Can't reach Cubemeet" at log-in; restore it in the dashboard.
 - iOS 26+ draws the tab bar background itself.
-- Hosted test accounts: see "Before the app is shared" in the decisions file.
 
 ## Not started
 Everything in PRD section 21 (Future updates), including exports, Help, accessibility and iOS and web testing.

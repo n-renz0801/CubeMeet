@@ -16,11 +16,11 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 - In a phone browser: `#root` in `global.css` is `overflow: clip` (else the page jumps up to the focused field), `useWindowColor` colors the strip under the gesture bar, and the keyboard waits for a tap on getting in.
 
 ## FIRST
-Run `git status; git log --oneline -5`. The R18 commit may still wait for its push to GitHub, and `redesign/arena` for its merge into `main` (ask).
+Run `git status; git log --oneline -5`. R18 is merged into `main` and on GitHub.
 
 ## Next: ask Renz which one
 - Scan a QR code and open a shared link with a real phone.
-- "Before the app is shared" (section 12): the last two hosted test accounts and what they made.
+- The hosted database has no accounts since 31 Dec 2026: sign up again for a real one.
 - iOS, a real screen reader, the store builds.
 
 ## Working notes

@@ -141,6 +141,6 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 Discussion boards; participant chat; activity feeds with posts, likes or comments ("Lately" on Home is in); push notifications; Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization, scanner or download; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
-- Delete the last hosted test accounts (`testcuber0801`, `renz0801`): auth user, profile row and `avatars` files; check no leftover rows in `communities`, `community_members`, `friendships`, `notifications`, invitations or transfers.
+- Done (31 Dec 2026): the last hosted test accounts are deleted.
 - Open items 13 and 15, deferred security emails.
 - Free hosted Supabase pauses after about a week idle.
