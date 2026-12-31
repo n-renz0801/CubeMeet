@@ -17,11 +17,11 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (31 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: R1 to R12 are done (R12 except iOS). R14 to R22 are online (APK 1.1.0, web, download page); what each one is stands in `docs/ROADMAP.md`. Every screen is rebuilt.
+- CODE: R1 to R12 are done (R12 except iOS). R14 to R23 are online (APK 1.1.0, web, download page); what each one is stands in `docs/ROADMAP.md`. Every screen is rebuilt.
 - MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
-- DATABASE: D1 to D20 are on local and hosted; D21 (`20261231160000`) is on LOCAL only.
+- DATABASE: D1 to D21 are on local and hosted.
 - Git: branch `redesign/arena` and `main` both have everything up to R18.
-- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). R23 (invitations) is built and checked locally, not committed or online: see `handoff-116.md`.
+- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). R23 (invitations) is online: see `handoff-116.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Motion: how the taps feel and how smooth it is on a real phone (also R8b), everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).

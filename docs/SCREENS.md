@@ -367,7 +367,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D18 (built) | Getting, renewing, opening and previewing a link | 11.15 | `get_share_link`, `renew_share_link`, `open_share_link`, `preview_share_link`, `get_public_community` |
 | D19 (built) | Phone notifications: event ended, Cubemeet started, new public Cubemeet | 12.9 | `push_devices`, `cubemeets.announced_at`, `announce_cubemeet`, trigger `notifications_push`, `start_cubemeet`, `save_cubemeet_plan`, `update_cubemeet`, `delete_account_data` |
 | D20 (built) | Everyone who picks an event is in its Round 1, also after a later round started | none | trigger `cubemeet_registration_round_one`, `add_round_entry`, `remove_round_entry`, `list_advancement_changes`, `list_home_cubemeets` |
-| D21 (built, local only) | Inviting to a Cubemeet or to one event | 13.1 | `cubemeet_invitations`, `invite_to_cubemeet`, `withdraw_cubemeet_invitation`, `respond_to_cubemeet_invitation`, `register_for_cubemeet`, `my_cubemeet_ids`, `claim_push_messages`, `notifications_push`, `delete_account_data` |
+| D21 (built) | Inviting to a Cubemeet or to one event | 13.1 | `cubemeet_invitations`, `invite_to_cubemeet`, `withdraw_cubemeet_invitation`, `respond_to_cubemeet_invitation`, `register_for_cubemeet`, `my_cubemeet_ids`, `claim_push_messages`, `notifications_push`, `delete_account_data` |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 
