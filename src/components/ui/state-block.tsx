@@ -29,7 +29,10 @@ export function StateBlock({ art, title, line, action, children }: StateBlockPro
           </View>
         ) : null}
         {title ? (
-          <Text accessibilityRole="header" className="type-heading-section text-center text-ink">
+          <Text
+            accessibilityRole="header"
+            className="type-heading-section self-stretch text-center text-ink"
+          >
             {title}
           </Text>
         ) : null}

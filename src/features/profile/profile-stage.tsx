@@ -117,7 +117,8 @@ export function ProfileStage({
               accessibilityRole="header"
               numberOfLines={2}
               textBreakStrategy="simple"
-              className="type-heading-dialog text-center text-on-primary"
+              // The full width: measured by its letters, Android drops the last word.
+              className="type-heading-dialog self-stretch text-center text-on-primary"
             >
               {person.displayName}
             </Text>

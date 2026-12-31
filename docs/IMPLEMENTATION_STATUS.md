@@ -56,7 +56,6 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Edge cases: 100+ friends, Load more, a deadline passing, failed frames, deleted accounts, combining marks in names.
 
 ## Known issues
-- Android (older than R19): the button in an empty state is a tall blue arch without a visible label; "Ana Test" can show as "Ana" on Profile.
 - `supabase_vector` restarts on Windows (harmless).
 - The free hosted Supabase project PAUSES after about a week idle: the app shows "Can't reach Cubemeet" at log-in; restore it in the dashboard.
 - iOS 26+ draws the tab bar background itself.

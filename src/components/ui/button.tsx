@@ -94,8 +94,11 @@ export function Button({
         accessibilityState={{ busy: loading, disabled: inactive }}
         onPress={inactive ? undefined : onPress}
         {...(inactive ? null : pressed.touch)}
+        // Only a button in a row stretches to the height of its neighbor. Alone on a page, Android would
+        // stretch it over all the room that is left.
         className={
-          "grow items-center justify-center rounded-full " +
+          "items-center justify-center rounded-full " +
+          (grow ? "grow " : "") +
           (big ? "min-h-[56px] py-2 " : "min-h-[44px] py-1.5 ") +
           (grow ? "px-4 " : big ? "px-7 " : "px-[18px] ") +
           shape

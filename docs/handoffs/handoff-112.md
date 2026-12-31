@@ -16,14 +16,14 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 - A new database function that only reads must match the read names in `changes.ts` (`list_*`, `get_*`), else every tab reads again after it.
 
 ## FIRST
-Run `git status; git log --oneline -5`. If the R19 files are still uncommitted, ask Renz before committing.
+Run `git status; git log --oneline -5`. R19 is on GitHub on `redesign/arena`, not in `main`.
 
 ## Next: R20, before 14 January 2027
 The download link on the page stops working on that date. Renz first makes a free Firebase project (guide them); the service account key never goes in the repo or the chat. Then Figma on a new page, for approval, before any code.
 
-## Small open bugs (older than R19, Android)
-- `StateBlock`: its button is a tall blue arch without a visible label (Mine, and Profile signed out).
-- `profile-stage.tsx`: "Ana Test" can show as "Ana" (tight letters measured too narrow).
+## Fixed after R19 (Android)
+- The tall blue button on empty pages: only a `Button` with `grow` stretches in height now.
+- A name losing its last word on Profile: centered tight text needs `self-stretch`, or Android measures it too narrow.
 
 ## Working notes
 - `.env` points to HOSTED: override the URL and key for the test command only, and export with `--clear` before every deploy.
