@@ -77,6 +77,8 @@ const CUBEMEET_TYPES = [
   "event_ended",
   "event_reopened",
   "advanced_to_round",
+  "cubemeet_started",
+  "cubemeet_created",
 ];
 
 function isCubemeetNotification(type: string): boolean {
@@ -86,6 +88,11 @@ function isCubemeetNotification(type: string): boolean {
 // The Cubemeet page a tap on this notification opens, or null when it opens something else.
 export function cubemeetIdToOpen(item: NotificationItem): string | null {
   return isCubemeetNotification(item.type) ? item.cubemeetId : null;
+}
+
+// The event whose rankings it opens on that page.
+export function eventCodeToOpen(item: NotificationItem): string | null {
+  return item.type === "event_ended" ? item.eventCode : null;
 }
 
 // A notification and the invitation, offer or request it belongs to are written in one database

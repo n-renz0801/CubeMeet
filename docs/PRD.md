@@ -452,7 +452,7 @@ Moved to section 21 (Future updates).
 
 ## 13. Notifications
 
-In-app notifications initially. Push notifications are deferred.
+In-app notifications. The Android app can also show three of them on the phone, when the person turns them on in Settings: an event ended, a Cubemeet started, a new public Cubemeet (at most 4 a day).
 
 Categories include: event and round updates; qualification decisions; ownership transfers; registration and participant updates; other important competition updates.
 
@@ -530,7 +530,7 @@ Keep these in a separate future-feature backlog. Do not implement them simply be
 - Participant-to-participant Chat
 - Cubemeet Activity Feed
 - Friend Activity Feed (the small Lately list on Home is in, section 14.3)
-- Push notifications
+- Phone notifications on iOS and the web, and other kinds than the three in section 13
 - Google Sign-in
 - Dark Mode
 - Additional languages

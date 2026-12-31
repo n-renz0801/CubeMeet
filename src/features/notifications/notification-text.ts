@@ -72,6 +72,10 @@ export function textOf(item: NotificationItem): NotificationText {
         title: "You are in Round " + item.roundNumber,
         detail: event + ", " + cubemeet,
       };
+    case "cubemeet_started":
+      return { mark: "meets", title: cubemeet, detail: "Has started" };
+    case "cubemeet_created":
+      return { mark: "person", title: who + " made a Cubemeet", detail: cubemeet };
     default:
       return { mark: "bell", title: "News", detail: null };
   }

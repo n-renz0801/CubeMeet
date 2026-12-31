@@ -12,6 +12,8 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { accountSwitchingAvailable, listAccounts } from "@/features/auth/account-store";
 import { logOutAndSwitch } from "@/features/auth/account-switch";
 import { fetchOwnProfile, LOG_OUT_FAILED_MESSAGE } from "@/features/auth/profile-api";
+import { PhoneNotificationsRow } from "@/features/notifications/phone-notifications-row";
+import { pushAvailable } from "@/features/notifications/push";
 import { openNewVersion, ownVersion, useNewVersion } from "@/features/updates/new-version";
 
 import { OtherAccounts } from "./other-accounts";
@@ -108,6 +110,7 @@ export function SettingsScreen({ userId }: { userId: string }) {
             />
           </View>
         ) : null}
+        {pushAvailable ? <PhoneNotificationsRow onProblem={setProblem} /> : null}
         <View className="overflow-hidden rounded-card bg-tint">
           <TileRow
             icon="chat"

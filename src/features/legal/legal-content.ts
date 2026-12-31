@@ -117,6 +117,7 @@ export const PRIVACY: LegalContent = {
         "What you take part in: the Cubemeets you create, organize or join, your events, and your times and results.",
         "Your people: friends, friend requests, communities, invitations and notifications.",
         "Which links to private Cubemeets and communities you opened, so that they stay open to you.",
+        "If you turn on phone notifications: the address Expo gives your phone for them.",
         "Feedback you send us: your message and any screenshots you attach.",
         "The version of these texts you accepted, and when.",
         "Your IP address, which is used to limit repeated log-in attempts and can appear in the security logs of the services we use.",
@@ -183,6 +184,7 @@ export const PRIVACY: LegalContent = {
       heading: "Services we use",
       paragraphs: [
         "Supabase stores the data and files and runs the log-in. The data is kept in Singapore. Google\u2019s Gmail delivers our emails. Expo delivers the web version, and its servers see your IP address. They handle your information to provide these services to us.",
+        "If you turn on phone notifications, Expo and Google bring them to your phone. They handle that address and the text of the message, which can include a person\u2019s name, and the name, date and place of a Cubemeet.",
         "We may also share information when the law requires it.",
       ],
     },
@@ -190,6 +192,7 @@ export const PRIVACY: LegalContent = {
       heading: "How long we keep it",
       paragraphs: [
         "We keep your information while your account exists. A picture you replace or remove is deleted, but a copy can stay at its old address for a short time, or on devices that already showed it.",
+        "The address of your phone for notifications is deleted when you turn them off, log out or delete your account. Without a connection, logging out deletes it the next time you open the app.",
         "When you delete your account, these are deleted: your email address and log-in, username, display name, bio, picture, friends, notifications, community memberships, unpublished Cubemeets, your part in Cubemeets that have not finished, and the screenshots you sent.",
         "These stay, under the name \u201cDeleted User\u201d: your part in finished Cubemeets, with your times and results, what you wrote in them, and the text of your feedback.",
         "If someone asks for a username reminder or signs up again with your email address, we keep a scrambled code made from that address, to limit how many emails we send. It can stay after your account is deleted.",

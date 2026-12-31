@@ -383,14 +383,14 @@ isOneToOne: false
                   ]
                 },"cubemeets": {
                   Row: {
-                    "address": string | null,"community_id": string | null,"created_at": string,"creator_id": string,"description": string | null,"draft_step": number,"end_date": string | null,"end_time": string | null,"ends_at": string | null,"finished_at": string | null,"id": string,"instructions": string | null,"is_private": boolean,"kind": string,"link": string | null,"location_type": string,"name": string,"platform": string | null,"published_at": string | null,"registration_capacity": number | null,"registration_deadline": string | null,"registration_override": string | null,"start_date": string | null,"start_time": string | null,"starts_at": string | null,"status": string,"time_zone": string,"updated_at": string,"venue": string | null
+                    "address": string | null,"announced_at": string | null,"community_id": string | null,"created_at": string,"creator_id": string,"description": string | null,"draft_step": number,"end_date": string | null,"end_time": string | null,"ends_at": string | null,"finished_at": string | null,"id": string,"instructions": string | null,"is_private": boolean,"kind": string,"link": string | null,"location_type": string,"name": string,"platform": string | null,"published_at": string | null,"registration_capacity": number | null,"registration_deadline": string | null,"registration_override": string | null,"start_date": string | null,"start_time": string | null,"starts_at": string | null,"status": string,"time_zone": string,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id": string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"finished_at"?: string | null,"id"?: string,"instructions"?: string | null,"is_private"?: boolean,"kind"?: string,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"registration_capacity"?: number | null,"registration_deadline"?: string | null,"registration_override"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
+                    "address"?: string | null,"announced_at"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id": string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"finished_at"?: string | null,"id"?: string,"instructions"?: string | null,"is_private"?: boolean,"kind"?: string,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"registration_capacity"?: number | null,"registration_deadline"?: string | null,"registration_override"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id"?: string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"finished_at"?: string | null,"id"?: string,"instructions"?: string | null,"is_private"?: boolean,"kind"?: string,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"registration_capacity"?: number | null,"registration_deadline"?: string | null,"registration_override"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
+                    "address"?: string | null,"announced_at"?: string | null,"community_id"?: string | null,"created_at"?: string,"creator_id"?: string,"description"?: string | null,"draft_step"?: number,"end_date"?: string | null,"end_time"?: string | null,"ends_at"?: string | null,"finished_at"?: string | null,"id"?: string,"instructions"?: string | null,"is_private"?: boolean,"kind"?: string,"link"?: string | null,"location_type"?: string,"name"?: string,"platform"?: string | null,"published_at"?: string | null,"registration_capacity"?: number | null,"registration_deadline"?: string | null,"registration_override"?: string | null,"start_date"?: string | null,"start_time"?: string | null,"starts_at"?: string | null,"status"?: string,"time_zone"?: string,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -557,6 +557,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_devices": {
+                  Row: {
+                    "created_at": string,"new_count": number,"new_since": string | null,"profile_id": string,"ticket_at": string | null,"ticket_id": string | null,"token": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"new_count"?: number,"new_since"?: string | null,"profile_id": string,"ticket_at"?: string | null,"ticket_id"?: string | null,"token": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"new_count"?: number,"new_since"?: string | null,"profile_id"?: string,"ticket_at"?: string | null,"ticket_id"?: string | null,"token"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_devices_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"scrambles": {
                   Row: {
                     "attempt_number": number | null,"body": string,"created_at": string,"event_code": string,"id": string,"profile_id": string | null,"retired_at": string | null,"round_id": string | null,"seq": number
@@ -636,6 +656,9 @@ isOneToOne: true
 "add_round_scrambles":
 { Args: { "p_lines": (string)[],"p_round_id": string }; Returns: undefined
                            },
+"announce_cubemeet":
+{ Args: { "p_cubemeet_id": string }; Returns: undefined
+                           },
 "appoint_organizer":
 { Args: { "p_cubemeet_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -659,6 +682,11 @@ isOneToOne: true
                            },
 "claim_account_email":
 { Args: { "p_email_hash": string,"p_kind": string }; Returns: boolean
+                           },
+"claim_push_messages":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "actor_name": string,"cubemeet_id": string,"cubemeet_name": string,"event_code": string,"event_name": string,"notification_id": string,"place": string,"start_date": string,"token": string,"type": string
+            }[]
                            },
 "clear_notifications":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -733,6 +761,9 @@ isOneToOne: true
                            },
 "end_event":
 { Args: { "p_code": string,"p_cubemeet_id": string }; Returns: undefined
+                           },
+"forget_push_devices":
+{ Args: { "p_tokens": (string)[] }; Returns: undefined
                            },
 "get_private_community":
 { Args: { "p_community_id": string }; Returns: {
@@ -952,6 +983,9 @@ isOneToOne: true
 "remove_participant_event":
 { Args: { "p_code": string,"p_cubemeet_id": string,"p_profile_id": string }; Returns: undefined
                            },
+"remove_push_device":
+{ Args: { "p_token": string }; Returns: undefined
+                           },
 "remove_round":
 { Args: { "p_round_id": string }; Returns: undefined
                            },
@@ -994,6 +1028,12 @@ isOneToOne: true
 "save_cubemeet_plan":
 { Args: { "p_address": string,"p_community_id": string,"p_description": string,"p_draft_step": number,"p_end_date": string,"p_end_time": string,"p_events": Json,"p_id": string,"p_instructions": string,"p_kind"?: string,"p_link": string,"p_location_type": string,"p_name": string,"p_platform": string,"p_private"?: boolean,"p_publish": boolean,"p_start_date": string,"p_start_time": string,"p_time_zone": string,"p_venue": string }; Returns: string
                            },
+"save_push_device":
+{ Args: { "p_token": string }; Returns: undefined
+                           },
+"save_push_tickets":
+{ Args: { "p_tickets": (string)[],"p_tokens": (string)[] }; Returns: undefined
+                           },
 "save_solve":
 { Args: { "p_attempt": number,"p_centiseconds"?: number,"p_kind": string,"p_penalty"?: string,"p_profile_id": string,"p_round_id": string }; Returns: undefined
                            },
@@ -1031,6 +1071,11 @@ isOneToOne: true
                            },
 "submit_feedback":
 { Args: { "p_category": string,"p_description": string,"p_extra_info"?: string,"p_screenshot_paths"?: (string)[],"p_title": string }; Returns: string
+                           },
+"take_push_tickets":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ticket_id": string,"token": string
+            }[]
                            },
 "undo_round_start":
 { Args: { "p_round_id": string }; Returns: undefined

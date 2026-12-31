@@ -28,6 +28,7 @@ import {
   clearAllNotifications,
   communityIdToOpen,
   cubemeetIdToOpen,
+  eventCodeToOpen,
   fetchNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -156,7 +157,9 @@ export function NotificationsScreen() {
     if (communityId) {
       router.push({ pathname: "/communities/[id]", params: { id: communityId } });
     } else if (cubemeetId) {
-      router.push({ pathname: "/cubemeet", params: { id: cubemeetId } });
+      const event = eventCodeToOpen(item);
+      const params = event ? { id: cubemeetId, event } : { id: cubemeetId };
+      router.push({ pathname: "/cubemeet", params });
     } else if (item.actor) {
       // A deleted account has no page: then the tap only marks the row as read.
       router.push({ pathname: "/users/[id]", params: { id: item.actor.id } });

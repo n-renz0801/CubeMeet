@@ -44,6 +44,9 @@ docs/
 ## Private Cubemeets and communities
 `cubemeets.is_private` or a community with `membership_type` `private` hides a row in the read policies and lists. `link_access` holds who opened a link, `share_links` the codes; the app reads neither directly. `get_private_cubemeet` and `get_private_community` give a signed-in stranger only the name, date and owner. Codes come from `get_share_link` and `renew_share_link`; `open_share_link` writes `link_access` for the signed-in person. `preview_share_link` and `get_public_community` are for visitors without an account and never say who is in it.
 
+## Phone notifications (D19)
+A new row in `notifications` of three types starts the trigger `notifications_push`. It calls the Edge Function `push` through `pg_net`, with the address and a secret from Vault (`push_url`, `push_secret`; the function has the same secret as `PUSH_SECRET`). Without those two nothing is sent, and a failure never stops creating, starting or ending. The function claims the messages (`claim_push_messages`, where the 4 a day are counted), sends them to Expo, and forgets phones that are gone. `push_devices` is closed to the app: it only calls `save_push_device` and `remove_push_device`. The token is enough to remove a phone, so one that logged out offline can still do it at its next start.
+
 ## Known risks
 - `security definer` functions bypass RLS: every one needs explicit permission checks and SQL tests
 - Hidden-scramble protection must be enforced in the database

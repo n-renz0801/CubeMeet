@@ -17,6 +17,7 @@ import { AuthProvider } from "@/features/auth/auth-provider";
 import { introPlayed } from "@/features/auth/getting-in/intro";
 import { ComingUp, Opening } from "@/features/home/coming-overlay";
 import { NotificationsProvider } from "@/features/notifications/notifications-provider";
+import { PhoneNotifications, pushAvailable } from "@/features/notifications/push";
 import { AppUpdates } from "@/features/updates/updates";
 import { colors } from "@/theme/colors";
 
@@ -94,6 +95,7 @@ export default function RootLayout() {
           ))}
         </Stack>
         <AppUpdates />
+        {pushAvailable ? <PhoneNotifications /> : null}
         <ComingUp />
         <Opening />
       </NotificationsProvider>

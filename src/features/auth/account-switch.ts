@@ -7,6 +7,7 @@ import {
   readTokens,
   rememberSession,
 } from "@/features/auth/account-store";
+import { leavePush, stayWithPush } from "@/features/notifications/push";
 import { supabase } from "@/lib/supabase";
 
 export type SwitchResult = "ok" | "needs_login" | "failed";
@@ -85,10 +86,15 @@ export async function logOutAndSwitch(): Promise<boolean> {
     const { data: before } = await supabase.auth.getSession();
     const userId = before.session?.user.id;
 
+    // This phone gets nothing for this account any more. An account that takes over takes it along.
+    await leavePush();
     // "local" always clears this device, even when the server call fails.
     await supabase.auth.signOut({ scope: "local" });
     const { data: after } = await supabase.auth.getSession();
-    if (after.session) return false;
+    if (after.session) {
+      stayWithPush(after.session.user.id);
+      return false;
+    }
     if (!userId) return true;
 
     await forgetAccount(userId);
