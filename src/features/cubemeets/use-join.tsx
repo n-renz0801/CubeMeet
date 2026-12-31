@@ -12,7 +12,11 @@ import type { ListedCubemeet } from "./list-cubemeets-api";
 import { fetchRegistration, registerForCubemeet, type Registration } from "./registration-api";
 
 // What joining needs to know of a Cubemeet.
-type Joinable = Pick<ListedCubemeet, "id" | "status">;
+type Joinable = Pick<ListedCubemeet, "id"> & {
+  status?: ListedCubemeet["status"];
+  // Gets in when registration is closed too, not when it is full.
+  invited?: boolean;
+};
 type Picking = { item: Joinable; registration: Registration; events: CubemeetEvent[] };
 
 const NO_CONNECTION = "Check your connection and try again.";
@@ -55,10 +59,11 @@ export function useJoin({
     ]);
     if (!registration.ok || !events.ok) return NO_CONNECTION;
     const { isRegistered, state } = registration.registration;
-    if (isRegistered || state !== "open") {
+    if (isRegistered || (state !== "open" && !(item.invited && state !== "full"))) {
       // The list was old.
       await onChanged();
       if (isRegistered) return null;
+      if (state === "concluded") return "It is finished.";
       return state === "full" ? "It just filled up." : "Registration is closed.";
     }
     if (events.items.length > 0) {

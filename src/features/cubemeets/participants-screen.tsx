@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -8,14 +8,23 @@ import { goBackOr } from "@/components/ui/go-back";
 import { ListRow } from "@/components/ui/list-row";
 import { LoadMore } from "@/components/ui/load-more";
 import { Page } from "@/components/ui/page";
+import { Presence } from "@/components/ui/presence";
 import { RoundButton } from "@/components/ui/round-button";
 import { LoadingRows } from "@/components/ui/row-skeleton";
 import { SearchField } from "@/components/ui/search-field";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { ErrorBlock, NoMatches, StateBlock } from "@/components/ui/state-block";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { usePullRefresh } from "@/components/ui/use-pull-refresh";
+import { shareOfCubemeet } from "@/features/sharing/links";
 
+import {
+  fetchOpenInvitations,
+  withdrawCubemeetInvitation,
+  type OpenInvitation,
+} from "./cubemeet-invitations-api";
+import { InvitePeopleSheet } from "./invite-people-sheet";
 import { ParticipantRemovalSheet } from "./participant-removal-sheet";
 import type { Participant } from "./participants-api";
 import { removeParticipant } from "./remove-participant-api";
@@ -27,17 +36,40 @@ const ROLES = { creator: "Creator", organizer: "Organizer", participant: undefin
 type Removal = { person: Participant; lost: string | null };
 
 // Everyone who joined, alphabetical, 20 at a time. A row opens the profile; the people who may take
-// someone out get three dots on that row. A finished Cubemeet lists its people too.
+// someone out get three dots on that row, invite others and take invitations back. A finished Cubemeet lists its people too.
 export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   const [query, setQuery] = useState("");
   const rights = useRemovalRights(cubemeetId);
   const search = query.trim();
   const list = useParticipants(cubemeetId, search);
   const { view, items, hasMore, stale, moreState, total, loadMore, retry } = list;
-  const pull = usePullRefresh(() => {
+  // Who is invited and has not answered, for organizers.
+  const [invited, setInvited] = useState<OpenInvitation[]>([]);
+  const [inviting, setInviting] = useState(false);
+  const { canManage } = rights;
+  // A failed read keeps what is there: the people who joined matter more.
+  const loadInvited = useCallback(
+    () =>
+      (canManage ? fetchOpenInvitations(cubemeetId) : Promise.resolve(null)).then((next) => {
+        if (next !== null) setInvited(next);
+      }),
+    [cubemeetId, canManage],
+  );
+  useEffect(() => {
+    void loadInvited();
+  }, [loadInvited]);
+  const pull = usePullRefresh(async () => {
     rights.reload();
-    return list.refresh();
+    await Promise.all([list.refresh(), loadInvited()]);
   });
+  const withdraw = useConfirmAction<OpenInvitation>(
+    async (person) => {
+      const result = await withdrawCubemeetInvitation(cubemeetId, person.id, person.eventCode);
+      if (!result.ok && result.stale) reloadAll();
+      return result;
+    },
+    () => void loadInvited(),
+  );
   // The person the sheet is about. It stays set while the sheet slides away.
   const [sheetPerson, setSheetPerson] = useState<Participant | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -59,6 +91,7 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
   function reloadAll() {
     rights.reload();
     void list.refresh();
+    void loadInvited();
   }
 
   // The creator and organizers remove plain participants; only the creator removes an organizer;
@@ -139,6 +172,15 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
         <Toolbar
           title="People"
           onBack={() => goBackOr({ pathname: "/cubemeet", params: { id: cubemeetId } })}
+          right={
+            canManage && rights.myId !== null ? (
+              <RoundButton
+                icon="addperson"
+                label="Invite people"
+                onPress={() => setInviting(true)}
+              />
+            ) : undefined
+          }
         />
       }
       outOfDate={list.outOfDate}
@@ -154,7 +196,38 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
           : undefined
       }
     >
+      {canManage && invited.length > 0 ? (
+        <View className="mb-7">
+          <SectionHeading title="Invited" />
+          {invited.map((person, index) => (
+            <ListRow
+              key={person.id + ":" + (person.eventCode ?? "")}
+              title={person.name}
+              detail={
+                person.eventName
+                  ? "To " + person.eventName
+                  : person.username
+                    ? "@" + person.username
+                    : undefined
+              }
+              picture={<Avatar name={person.name} path={person.avatarPath} size={44} />}
+              last={index === invited.length - 1}
+              right={
+                <RoundButton
+                  icon="minus"
+                  size={44}
+                  label={"Withdraw the invitation to " + person.name}
+                  onPress={() => withdraw.ask(person)}
+                />
+              }
+              arrow={false}
+              onPress={() => router.push({ pathname: "/users/[id]", params: { id: person.id } })}
+            />
+          ))}
+        </View>
+      ) : null}
       <View className="mb-2.5">
+        {canManage && invited.length > 0 ? <SectionHeading title="Going" /> : null}
         <SearchField
           value={query}
           onChangeText={setQuery}
@@ -183,6 +256,23 @@ export function ParticipantsScreen({ cubemeetId }: { cubemeetId: string }) {
         message={remove.target?.lost ?? undefined}
         confirmLabel="Remove"
       />
+      <ConfirmDialog
+        {...withdraw.dialog}
+        title="Withdraw the invitation?"
+        message={(withdraw.target?.name ?? "This person") + " can no longer accept it."}
+        confirmLabel="Withdraw"
+      />
+      <Presence>
+        {inviting && rights.myId !== null ? (
+          <InvitePeopleSheet
+            cubemeetId={cubemeetId}
+            myId={rights.myId}
+            share={rights.cubemeet ? shareOfCubemeet(rights.cubemeet) : null}
+            onClose={() => setInviting(false)}
+            onChanged={() => void loadInvited()}
+          />
+        ) : null}
+      </Presence>
     </Page>
   );
 }

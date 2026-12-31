@@ -26,6 +26,8 @@ import { undoRoundStart } from "../advancement-api";
 import { DetailsSheet } from "../details-sheet";
 import { EntrySheet } from "../entry/entry-sheet";
 import type { CubemeetEvent } from "../events-api";
+import { InvitationAction, invitationLine } from "../invitation-action";
+import { InvitePeopleSheet } from "../invite-people-sheet";
 import { RegisterAction } from "../register-action";
 import { useRoundLive } from "../round-live";
 import { countedOf, isDone, type ResultRow } from "../round-results-api";
@@ -61,7 +63,7 @@ import { hasFirstScramble, useFirstScramble } from "./use-first-scramble";
 // While a round loads: the stage stays as it is, so the event and the round can move to their new place.
 const NO_ROWS = { items: [], keyOf: (row: ResultRow) => row.profileId, row: () => <></> };
 
-type SheetKind = "details" | "advance" | "rounds" | "events" | "people" | "scrambles";
+type SheetKind = "details" | "advance" | "rounds" | "events" | "people" | "invite" | "scrambles";
 
 // The event the page opens on: one that is being solved now, mine before others; else the first that is
 // not finished.
@@ -352,7 +354,13 @@ export function LiveCubemeet({
       );
     }
   }
-  if (live && !runs && registration?.state === "open" && !registration.isRegistered) {
+  // Organizers answer behind the bell.
+  const invitation = live && !runs ? page.invitation : null;
+  if (invitation) {
+    footer = (
+      <InvitationAction page={{ ...page, events }} invitation={invitation} onChanged={refreshAll} />
+    );
+  } else if (live && !runs && registration?.state === "open" && !registration.isRegistered) {
     footer = <RegisterAction page={{ ...page, events }} onChanged={refreshAll} />;
   }
 
@@ -405,6 +413,17 @@ export function LiveCubemeet({
                 share={shareOfCubemeet(cubemeet)}
                 onClose={closeSheet}
                 onChanged={load}
+              />
+            ) : null}
+          </Presence>
+          <Presence>
+            {isOpen("invite") && event !== null && data.myId !== null ? (
+              <InvitePeopleSheet
+                cubemeetId={cubemeet.id}
+                myId={data.myId}
+                event={event}
+                share={shareOfCubemeet(cubemeet)}
+                onClose={closeSheet}
               />
             ) : null}
           </Presence>
@@ -540,6 +559,7 @@ export function LiveCubemeet({
           kind={cubemeet.kind}
           isPrivate={cubemeet.isPrivate}
           location={cubemeet.location}
+          line={invitation ? invitationLine({ ...page, events }) : undefined}
         />
       ) : (
         <MeetTitle
@@ -673,8 +693,16 @@ export function LiveCubemeet({
                   }
                 />
               ) : null}
-              {/* Round 1 has everyone in the event. Who is in a later round comes out of the one
-                  before it, and once it has started people can be added by hand. */}
+              {/* Round 1 has everyone in the event, so there people are invited to the event. Who is
+                  in a later round comes out of the one before it, and once it has started people can
+                  be added by hand. */}
+              {runs && round.number === 1 && event.isEnded === false ? (
+                <RoundButton
+                  icon="addperson"
+                  label={"Invite people to " + event.name}
+                  onPress={() => open("invite")}
+                />
+              ) : null}
               {organizer && round.number > 1 && started ? (
                 <RoundButton
                   icon="addperson"

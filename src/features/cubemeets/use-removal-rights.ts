@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useSession } from "@/features/auth/auth-provider";
 
-import { fetchCubemeet } from "./cubemeets-api";
+import { fetchCubemeet, type CubemeetRecord } from "./cubemeets-api";
 import { fetchRegistration } from "./registration-api";
 
 // Who may remove whom on the Participants screen (Phase 6 slice 6d). `canManage` is true for the
@@ -15,15 +15,20 @@ export type RemovalRights = {
   myId: string | null;
   canManage: boolean;
   isCreator: boolean;
+  // Null until it is read.
+  cubemeet: CubemeetRecord | null;
   // Reads both again (after a removal failed because the page was out of date).
   reload: () => void;
 };
+
+type Known = Pick<RemovalRights, "canManage" | "isCreator" | "cubemeet">;
+const NOTHING: Known = { canManage: false, isCreator: false, cubemeet: null };
 
 export function useRemovalRights(cubemeetId: string): RemovalRights {
   const { session } = useSession();
   const myId = session?.user.id ?? null;
   const key = cubemeetId + ":" + (myId ?? "");
-  const [rights, setRights] = useState({ key, canManage: false, isCreator: false });
+  const [rights, setRights] = useState<Known & { key: string }>({ key, ...NOTHING });
   const [attempt, setAttempt] = useState(0);
 
   // State is set inside the promise callback (a lint rule).
@@ -33,13 +38,14 @@ export function useRemovalRights(cubemeetId: string): RemovalRights {
       ([registration, cubemeet]) => {
         if (!active) return;
         setRights((current) => {
-          const known = current.key === key ? current : { canManage: false, isCreator: false };
+          const known = current.key === key ? current : NOTHING;
           return {
             key,
             canManage: registration.ok ? registration.registration.canManage : known.canManage,
             isCreator: cubemeet.ok
               ? myId !== null && cubemeet.cubemeet.creatorId === myId
               : known.isCreator,
+            cubemeet: cubemeet.ok ? cubemeet.cubemeet : known.cubemeet,
           };
         });
       },
@@ -51,5 +57,6 @@ export function useRemovalRights(cubemeetId: string): RemovalRights {
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
-  return { myId, canManage: rights.canManage, isCreator: rights.isCreator, reload };
+  const { canManage, isCreator, cubemeet } = rights;
+  return { myId, canManage, isCreator, cubemeet, reload };
 }

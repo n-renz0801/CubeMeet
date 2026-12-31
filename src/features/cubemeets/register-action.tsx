@@ -13,7 +13,7 @@ import type { CubemeetPage } from "./use-cubemeet-page";
 // "Count me in". It asks which events first; without events you are in straight away. When joining is
 // not possible the button says why. Nothing for someone who is in.
 export function RegisterAction({
-  page: { cubemeet, registration, events },
+  page: { cubemeet, registration, events, invitation },
   small = false,
   onChanged,
 }: {
@@ -30,7 +30,9 @@ export function RegisterAction({
   if (registration === null || registration.isRegistered || registration.state === "concluded") {
     return null;
   }
-  if (registration.state !== "open") {
+  // Someone who is invited gets in when registration is closed, not when it is full.
+  const invited = invitation !== null && invitation.eventCode === null;
+  if (registration.state !== "open" && !(invited && registration.state !== "full")) {
     if (small) return null;
     const label = registration.state === "full" ? "Full" : "Registration closed";
     return <Button label={label} large disabled onPress={() => undefined} />;

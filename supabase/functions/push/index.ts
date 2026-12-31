@@ -79,6 +79,15 @@ function messageOf(row: Row) {
       ttl: 72 * HOUR,
     };
   }
+  if (row.type === "cubemeet_invitation_received") {
+    return {
+      ...own,
+      title: `${row.actor_name ?? "Someone"} invited you`,
+      body: [row.event_name, row.cubemeet_name].filter(Boolean).join(", "),
+      channelId: "new-cubemeets",
+      ttl: 72 * HOUR,
+    };
+  }
   const yours = { ...own, channelId: "your-cubemeets", priority: "high", sound: "default" };
   if (row.type === "cubemeet_started") {
     return { ...yours, title: `${row.cubemeet_name} has started`, ttl: 12 * HOUR };

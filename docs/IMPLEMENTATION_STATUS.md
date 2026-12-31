@@ -13,15 +13,15 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Phase 11: scrambles (generate, paste, 2D pictures, redo); good on Android.
 - Phase 12: records and statistics on profiles and community pages.
 - Account deletion (`delete-account` Edge Function).
-- Tests: 2169 pgTAP tests passing (local), typecheck clean (31 Dec 2026).
+- Tests: 2242 pgTAP tests passing (local), typecheck clean (31 Dec 2026).
 
 ## Current state (31 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
 - CODE: R1 to R12 are done (R12 except iOS). R14 to R22 are online (APK 1.1.0, web, download page); what each one is stands in `docs/ROADMAP.md`. Every screen is rebuilt.
 - MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
-- DATABASE: D1 to D20 (`20261228100000` to `20261231150000`) are on local and hosted.
+- DATABASE: D1 to D20 are on local and hosted; D21 (`20261231160000`) is on LOCAL only.
 - Git: branch `redesign/arena` and `main` both have everything up to R18.
-- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: R23 (invitations), see `handoff-115.md`.
+- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). R23 (invitations) is built and checked locally, not committed or online: see `handoff-116.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Motion: how the taps feel and how smooth it is on a real phone (also R8b), everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).
@@ -32,6 +32,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - R18: Renz tried a preview on their Android phone. Not confirmed one by one: sign-up, a forgotten password, a link in a real chat app, Safari.
 - R21: a real message, the two channels, a tap in the APK, switching account.
 - R22, not tried: Keep on the card, a one-round event, large text, a real phone.
+- R23, not tried: a phone message, large text, 100 open invitations, a failed load.
 - R20: Android's install window from the app (not tried yet). The cube on Home stayed away once in Expo Go (development), never in the APK (8 starts).
 - R19: measured in Expo Go on the emulator, not in the APK or on a real phone; logged in on the web not tried.
 - R3: ties, failed loads of single cards.

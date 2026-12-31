@@ -34,6 +34,12 @@ export function textOf(item: NotificationItem): NotificationText {
         title: community,
         detail: status === null || status === "pending" ? who + " invited you" : said("You are in"),
       };
+    case "cubemeet_invitation_received":
+      return {
+        mark: item.eventCode ? "event" : "meets",
+        title: item.eventCode ? event + ", " + cubemeet : cubemeet,
+        detail: status === null || status === "pending" ? who + " invited you" : said("You are in"),
+      };
     case "community_transfer_received":
     case "ownership_offer_received": {
       const thing = item.type === "community_transfer_received" ? community : cubemeet;

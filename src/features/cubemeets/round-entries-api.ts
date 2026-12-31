@@ -1,13 +1,11 @@
 import { supabase } from "@/lib/supabase";
 
+import { fetchEveryone } from "./participants-api";
 import { fetchRoundResults } from "./round-results-api";
 
 // Adding people to a round, removing them (Phase 8 slice 8c) and resetting solves (8d). The database decides who may.
 
 export type Addable = { id: string; name: string; username: string; avatarPath: string | null };
-
-const PAGE = 100;
-const MAX_PAGES = 50;
 
 // People registered for the round's event who are not in the round yet, by display name.
 // Null when anything fails to load.
@@ -16,34 +14,15 @@ export async function fetchAddable(
   eventCode: string,
   roundId: string,
 ): Promise<Addable[] | null> {
-  try {
-    const results = await fetchRoundResults(roundId);
-    if (!results.ok) return null;
-    const inRound = new Set(results.rows.map((row) => row.profileId));
-    const found: Addable[] = [];
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const { data, error } = await supabase.rpc("list_cubemeet_participants", {
-        p_cubemeet_id: cubemeetId,
-        p_limit: PAGE,
-        p_offset: page * PAGE,
-      });
-      if (error || !data) return null;
-      for (const row of data) {
-        if (row.event_codes.includes(eventCode) && !inRound.has(row.profile_id)) {
-          found.push({
-            id: row.profile_id,
-            name: row.display_name,
-            username: row.username ?? "",
-            avatarPath: row.avatar_path as string | null,
-          });
-        }
-      }
-      if (data.length < PAGE) break;
-    }
-    return found;
-  } catch {
-    return null;
-  }
+  const [results, everyone] = await Promise.all([
+    fetchRoundResults(roundId).catch(() => null),
+    fetchEveryone(cubemeetId),
+  ]);
+  if (!results?.ok || everyone === null) return null;
+  const inRound = new Set(results.rows.map((row) => row.profileId));
+  return everyone.filter(
+    (person) => !inRound.has(person.id) && person.events.some(({ code }) => code === eventCode),
+  );
 }
 
 // `stale: true` means the screen was out of date, so the caller should read everything again.

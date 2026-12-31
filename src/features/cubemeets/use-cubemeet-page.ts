@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchPrivateCubemeet, type PrivatePageInfo } from "@/features/sharing/private-api";
 
 import type { CubemeetRole } from "./cubemeet-access";
+import { fetchMyInvitation, type MyInvitation } from "./cubemeet-invitations-api";
 import {
   currentUserId,
   fetchCubemeet,
@@ -29,6 +30,8 @@ export type CubemeetPage = {
   rounds: Round[];
   // The events the signed-in person joined.
   myEventCodes: string[];
+  // What I am invited to and have not answered.
+  invitation: MyInvitation | null;
   // The first few people who joined.
   faces: Participant[];
   // Members of its community.
@@ -48,16 +51,19 @@ export type CubemeetPageState =
 
 async function loadPage(id: string, manages: boolean): Promise<CubemeetPageState> {
   if (id === "") return { kind: "notFound", closed: null };
-  const [record, viewerId, people, registration, events, rounds, mine, faces] = await Promise.all([
-    fetchCubemeet(id),
-    currentUserId().catch(() => null),
-    fetchOrganizers(id),
-    fetchRegistration(id),
-    fetchEvents(id),
-    fetchRounds(id),
-    fetchMyEventCodes(id),
-    fetchParticipantsPage(id, "", 0, 5),
-  ]);
+  const viewer = currentUserId().catch(() => null);
+  const [record, viewerId, people, registration, events, rounds, mine, faces, invitation] =
+    await Promise.all([
+      fetchCubemeet(id),
+      viewer,
+      fetchOrganizers(id),
+      fetchRegistration(id),
+      fetchEvents(id),
+      fetchRounds(id),
+      fetchMyEventCodes(id),
+      fetchParticipantsPage(id, "", 0, 5),
+      viewer.then((me) => (me === null ? null : fetchMyInvitation(id, me))),
+    ]);
   if (!record.ok) {
     if (!record.notFound) return { kind: "error" };
     return { kind: "notFound", closed: await fetchPrivateCubemeet(id) };
@@ -92,6 +98,7 @@ async function loadPage(id: string, manages: boolean): Promise<CubemeetPageState
     events: events.ok ? events.items : null,
     rounds: roundItems,
     myEventCodes,
+    invitation,
     faces: faces.ok ? faces.items : [],
     memberCount,
     scrambles,

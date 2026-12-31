@@ -222,17 +222,24 @@ export function MeetName({ name }: { name: string }) {
   );
 }
 
+// Who asks something of this person.
+function StageLine({ text }: { text?: string }) {
+  return text ? <Text className="type-body-small max-w-[230px] text-on-stage">{text}</Text> : null;
+}
+
 // The name of the Cubemeet, beside the cube, its kind, and where it is live.
 export function LiveTitle({
   name,
   kind,
   isPrivate,
   location,
+  line,
 }: {
   name: string;
   kind: CubemeetKind;
   isPrivate?: boolean;
   location: LocationValue;
+  line?: string;
 }) {
   return (
     <View className="gap-3 px-5 pt-[26px]">
@@ -244,6 +251,7 @@ export function LiveTitle({
           {liveLine(location)}
         </Text>
       </View>
+      <StageLine text={line} />
     </View>
   );
 }
@@ -262,6 +270,7 @@ export function MeetTitle({
   name,
   cubemeet,
   tight = false,
+  line,
   onDetails,
 }: {
   name: string;
@@ -270,6 +279,7 @@ export function MeetTitle({
   };
   // Something else follows on the stage.
   tight?: boolean;
+  line?: string;
   onDetails?: () => void;
 }) {
   const { kind, dates, location, status } = cubemeet;
@@ -310,6 +320,7 @@ export function MeetTitle({
       ) : (
         <View className="max-w-[250px] gap-3">{drawn}</View>
       )}
+      <StageLine text={line} />
     </View>
   );
 }

@@ -68,3 +68,17 @@ export async function fetchParticipantsPage(
     return { ok: false };
   }
 }
+
+// The database gives 50 rows at most, and a page asks for one more than it shows.
+const LARGEST_PAGE = 49;
+
+// Everyone who takes part, by display name. Null when a page could not be read.
+export async function fetchEveryone(cubemeetId: string): Promise<Participant[] | null> {
+  const found: Participant[] = [];
+  for (;;) {
+    const page = await fetchParticipantsPage(cubemeetId, "", found.length, LARGEST_PAGE);
+    if (!page.ok) return null;
+    found.push(...page.items);
+    if (!page.hasMore) return found;
+  }
+}

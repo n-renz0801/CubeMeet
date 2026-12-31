@@ -18,7 +18,9 @@ import { useSession } from "@/features/auth/auth-provider";
 import { LogInPrompt } from "@/features/auth/log-in-prompt";
 import { respondToCommunityInvitation } from "@/features/communities/community-invitations-api";
 import { respondToOwnershipTransfer } from "@/features/communities/community-transfers-api";
+import { respondToCubemeetInvitation } from "@/features/cubemeets/cubemeet-invitations-api";
 import { respondToOffer } from "@/features/cubemeets/ownership-offers-api";
+import { useJoin } from "@/features/cubemeets/use-join";
 import { runFriendAction } from "@/features/friends/people-api";
 import { feel } from "@/lib/feel";
 
@@ -78,6 +80,9 @@ async function sendAnswer(item: NotificationItem, accept: boolean): Promise<Answ
     const result = await respondToOffer(item.cubemeetId, accept);
     if (result.ok) return result;
     return result.closed ? { ok: false, message: "This is no longer open." } : failed;
+  }
+  if (kind === "cubemeet" && item.cubemeetId) {
+    return respondToCubemeetInvitation(item.cubemeetId, accept, item.eventCode);
   }
   if (kind === "friend" && item.actor) {
     return runFriendAction(accept ? "accept" : "decline", item.actor.id);
@@ -169,10 +174,23 @@ export function NotificationsScreen() {
     void settle(markNotificationRead(item.id));
   }
 
+  // A yes to a whole Cubemeet: it asks which events first. Closing that leaves the invitation open.
+  const join = useJoin({
+    visitor: false,
+    onChanged: async () => {
+      await load();
+      refresh();
+    },
+  });
+
   // The row keeps its place until the answer is in, then it moves to the news.
   async function answer(item: NotificationItem, accept: boolean) {
-    if (answering) return;
+    if (answering || join.busyId !== null) return;
     setProblem(null);
+    if (accept && item.action?.kind === "cubemeet" && item.cubemeetId && !item.eventCode) {
+      void join.join({ id: item.cubemeetId, invited: true });
+      return;
+    }
     setAnswering({ id: item.id, accept });
     const result = await sendAnswer(item, accept);
     setAnswering(null);
@@ -228,12 +246,17 @@ export function NotificationsScreen() {
     }
     const { item, last } = entry;
     const mine = answering?.id === item.id;
+    const joining =
+      join.busyId !== null &&
+      join.busyId === item.cubemeetId &&
+      item.action?.kind === "cubemeet" &&
+      !item.eventCode;
     return (
       <NotificationRow
         item={item}
         last={last}
-        answering={mine ? (answering.accept ? "accept" : "decline") : null}
-        locked={answering !== null}
+        answering={joining ? "accept" : mine ? (answering.accept ? "accept" : "decline") : null}
+        locked={answering !== null || join.busyId !== null}
         onOpen={() => open(item)}
         onAnswer={(accept) => void answer(item, accept)}
       />
@@ -294,6 +317,7 @@ export function NotificationsScreen() {
         message="Read and unread. Friend requests stay open."
         confirmLabel="Clear all"
       />
+      {join.overlays}
     </Page>
   );
 }

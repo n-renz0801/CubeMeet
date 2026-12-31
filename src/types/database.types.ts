@@ -199,6 +199,44 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"cubemeet_invitations": {
+                  Row: {
+                    "created_at": string,"cubemeet_id": string,"event_code": string | null,"id": string,"invitee_id": string,"inviter_id": string,"responded_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"cubemeet_id": string,"event_code"?: string | null,"id"?: string,"invitee_id": string,"inviter_id": string,"responded_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"cubemeet_id"?: string,"event_code"?: string | null,"id"?: string,"invitee_id"?: string,"inviter_id"?: string,"responded_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cubemeet_invitations_cubemeet_id_fkey"
+      columns: ["cubemeet_id"]
+isOneToOne: false
+      referencedRelation: "cubemeets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cubemeet_invitations_event_fkey"
+      columns: ["cubemeet_id","event_code"]
+isOneToOne: false
+      referencedRelation: "cubemeet_events"
+      referencedColumns: ["cubemeet_id","event_code"]
+    },{
+      foreignKeyName: "cubemeet_invitations_invitee_id_fkey"
+      columns: ["invitee_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cubemeet_invitations_inviter_id_fkey"
+      columns: ["inviter_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cubemeet_organizers": {
                   Row: {
                     "appointed_by": string,"created_at": string,"cubemeet_id": string,"profile_id": string
@@ -804,6 +842,9 @@ isOneToOne: true
 "invite_to_community":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
                            },
+"invite_to_cubemeet":
+{ Args: { "p_cubemeet_id": string,"p_event_code"?: string,"p_user_id": string }; Returns: undefined
+                           },
 "join_community":
 { Args: { "p_community_id": string }; Returns: string
                            },
@@ -1010,6 +1051,9 @@ isOneToOne: true
 "respond_to_community_invitation":
 { Args: { "p_accept": boolean,"p_community_id": string }; Returns: undefined
                            },
+"respond_to_cubemeet_invitation":
+{ Args: { "p_accept": boolean,"p_cubemeet_id": string,"p_event_code"?: string,"p_event_codes"?: (string)[] }; Returns: undefined
+                           },
 "respond_to_cubemeet_offer":
 { Args: { "p_accept": boolean,"p_cubemeet_id": string }; Returns: undefined
                            },
@@ -1094,6 +1138,9 @@ isOneToOne: true
                            },
 "withdraw_community_invitation":
 { Args: { "p_community_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"withdraw_cubemeet_invitation":
+{ Args: { "p_cubemeet_id": string,"p_event_code"?: string,"p_user_id": string }; Returns: undefined
                            },
 "withdraw_cubemeet_offer":
 { Args: { "p_cubemeet_id": string }; Returns: undefined

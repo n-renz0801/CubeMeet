@@ -31,6 +31,7 @@ import { EventPickerSheet } from "./event-picker-sheet";
 import { EventTile, EventTiles } from "./event-tile";
 import type { CubemeetEvent } from "./events-api";
 import { Faces } from "./faces";
+import { InvitationAction, invitationLine } from "./invitation-action";
 import { KINDS } from "./kind";
 import { GlassPill, MeetTitle, PillButton, StageCube } from "./live/live-header";
 import { listNames, ordinal } from "./live/names";
@@ -82,6 +83,8 @@ export function MeetPage({
   const runs = access.canEdit;
   const name = cubemeetName(cubemeet);
   const about = cubemeet.description.trim();
+  // Organizers answer behind the bell: here their main button is the start.
+  const invitation = runs || finished ? null : page.invitation;
   const isIn = !finished && registration?.isRegistered === true;
   const [sheet, setSheet] = useState<"details" | "events" | null>(null);
   const [sharing, setSharing] = useState(justCreated && cubemeet.isPrivate && runs);
@@ -255,12 +258,19 @@ export function MeetPage({
           }
           art={<StageCube top={insets.top} />}
         >
-          <MeetTitle name={name} cubemeet={cubemeet} onDetails={() => setSheet("details")} />
+          <MeetTitle
+            name={name}
+            cubemeet={cubemeet}
+            line={invitation ? invitationLine(page) : undefined}
+            onDetails={() => setSheet("details")}
+          />
         </Stage>
       }
       footer={
         access.canStart ? (
           <Button label="Start Cubemeet" onPress={() => start.ask(true)} />
+        ) : invitation ? (
+          <InvitationAction page={page} invitation={invitation} onChanged={onRefresh} />
         ) : !finished && registration !== null && !registration.isRegistered ? (
           <RegisterAction page={page} onChanged={onRefresh} />
         ) : undefined
@@ -369,9 +379,7 @@ export function MeetPage({
         ) : null}
       </Presence>
       <Presence>
-        {sharing ? (
-          <ShareSheet target={shareOfCubemeet(cubemeet)} onClose={closeShare} />
-        ) : null}
+        {sharing ? <ShareSheet target={shareOfCubemeet(cubemeet)} onClose={closeShare} /> : null}
       </Presence>
       <ConfirmDialog
         {...start.dialog}

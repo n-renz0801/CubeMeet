@@ -24,7 +24,7 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 2. Done 31 Dec 2026: small update to 1.1.0 (Android, group `dd2feb64`) and the web deploy. Not yet seen arriving on a phone. An app without the update only gets "Couldn't save" when it adds or removes someone in Round 1.
 3. POSTPONED by Renz: a real phone notification (R21), steps in `handoff-114.md` point 6.
 4. Still open from R20: Android's install window with a newer APK, the merge into `main`.
-Then R23. It starts with a new Figma page.
+Then R23. Drawn on 31 Dec 2026: [Final 13 Invitations](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=319-27672), 9 screens (13.1 to 13.9), approved and built, see `handoff-116.md`.
 
 ## Working notes
 - Local tests of the app need the local PUBLISHABLE key: with the older anon key the login function answers "No match".

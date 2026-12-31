@@ -31,6 +31,7 @@ When they disagree: the picture wins for the look, `DECISIONS_AND_OPEN_ITEMS.md`
 | [Final 10 Motion and small phones](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-1890) | 32 | Stills of the animations, 360 by 640 |
 | [Final 11 Kinds, private and links](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=299-5) | 27 | Competitive and Casual, private, sharing, times in order. Approved and built |
 | [Final 12 Updates](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=313-5) | 10 | New version (built in R20), Settings with Notifications (built in R21) |
+| [Final 13 Invitations](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=319-27672) | 9 | Inviting to a Cubemeet or to one event (built in R23) |
 
 ## One Cubemeet, from start to end
 This is the flow the app has to get right. Bold steps happen by themselves.
@@ -312,6 +313,21 @@ Approved by the owner on 31 Dec 2026. Android app only. The rules are in `plan-r
 | 12.7, 12.8 | Settings | "New version" is a card at the top until it is installed. The version number stands at the end |
 | 12.7 to 12.10 | Notifications in Settings | One switch for all kinds, off at first; no question anywhere else. Blocked in Android: the row opens Android's settings. Only in the Android app |
 
+## 13 Invitations
+Organizers only. The sheet is `invite-people-sheet.tsx`, the answer on the page `invitation-action.tsx`, both in `src/features/cubemeets/`.
+
+| No. | Screen | Rule |
+|---|---|---|
+| 13.1 | People, for organizers | `/cubemeet-participants`. "Invited" above "Going"; the headings show only while someone is invited. The minus asks "Withdraw the invitation?" first. An invitation to an event says "To 2x2" |
+| 13.2 | Invite people | Friends first, search for anyone, Share for people without an account. "Invited" or "Going" stands in place of the plus |
+| 13.3 | No places left | The note stands above the search and there is no plus |
+| 13.4 | The invite button at an event | Beside Scrambles in Round 1, also before it starts, until the event ends. Later rounds keep "Add people" |
+| 13.5 | Invite to one event | People in the Cubemeet but not in the event come first, "In this Cubemeet". They can be invited when it is full |
+| 13.6 | Behind the bell | Under "Waiting for you", with yes and no in the row |
+| 13.7 | The page, when you are invited | "Rina Dela Cruz invited you." under the place, "Count me in" and "Decline". Also when registration is closed or the Cubemeet is private. To an event the line names it |
+| 13.8 | Yes to the Cubemeet | "Your events" opens. Closing it leaves the invitation open |
+| 13.9 | Yes to an event | In the Cubemeet, the event and Round 1 at once; the row opens the event |
+
 ## Look
 - **Stage and sheet.** Every main page is a cobalt stage (`#1B3FB8` to a deeper navy, with the cube) and a white sheet with 30 px corners that slides over it. Small pages use a small stage.
 - **Fonts.** Red Hat Display for titles, buttons and numbers; Figtree for everything else. Never a third one.
@@ -351,6 +367,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D18 (built) | Getting, renewing, opening and previewing a link | 11.15 | `get_share_link`, `renew_share_link`, `open_share_link`, `preview_share_link`, `get_public_community` |
 | D19 (built) | Phone notifications: event ended, Cubemeet started, new public Cubemeet | 12.9 | `push_devices`, `cubemeets.announced_at`, `announce_cubemeet`, trigger `notifications_push`, `start_cubemeet`, `save_cubemeet_plan`, `update_cubemeet`, `delete_account_data` |
 | D20 (built) | Everyone who picks an event is in its Round 1, also after a later round started | none | trigger `cubemeet_registration_round_one`, `add_round_entry`, `remove_round_entry`, `list_advancement_changes`, `list_home_cubemeets` |
+| D21 (built, local only) | Inviting to a Cubemeet or to one event | 13.1 | `cubemeet_invitations`, `invite_to_cubemeet`, `withdraw_cubemeet_invitation`, `respond_to_cubemeet_invitation`, `register_for_cubemeet`, `my_cubemeet_ids`, `claim_push_messages`, `notifications_push`, `delete_account_data` |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 
