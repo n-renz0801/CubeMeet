@@ -17,7 +17,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - CODE: R1 to R12 are done (R12 except iOS). R14 to R24 are online (APK 1.2.0, web, download page); what each one is stands in `docs/ROADMAP.md`. Every screen is rebuilt.
 - R24 (share a result as a picture) needs APK 1.2.0. Small updates now reach 1.2.0 only; never publish this code for 1.1.0, it lacks two packages and would not open. See `handoff-117.md`.
 - DATABASE: D1 to D21 are on local and hosted.
-- Git: branch `redesign/arena` and `main` both have everything up to R23; R24 is on the branch.
+- Git: branch `redesign/arena` and `main` both have everything up to R24.
 - WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). R24 is online.
 
 ## Not verified (one list; do not repeat per session)

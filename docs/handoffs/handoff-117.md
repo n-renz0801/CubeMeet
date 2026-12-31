@@ -17,14 +17,13 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 `git status; git log --oneline -5`
 
 ## Done on 31 Dec 2026
-Branch pushed, APK 1.2.0 (build 7), GitHub release `v1.2.0` (same signing key as 1.1.0), web deployment `k7mgbkz0l0`. Renz saved and shared a picture in the APK. The main address kept the old version again: `npx eas-cli@latest deploy:alias --prod --id <deployment>` moved it.
+Branch pushed, APK 1.2.0 (build 7), GitHub release `v1.2.0` (same signing key as 1.1.0), web deployment `k7mgbkz0l0`. Renz saved and shared a picture in the APK. The main address kept the old version again: `npx eas-cli@latest deploy:alias --prod --id <deployment>` moved it. `redesign/arena` is merged into `main` (fast-forward).
 
 ## What is left (each with Renz's yes)
-1. Merge `redesign/arena` into `main` (R24 is not there yet).
-2. Update a phone from 1.1.0 inside the app: Android's install window (R20).
-3. R24 on Android 12 or older (there it asks for permission).
-4. A real phone notification (`handoff-114.md` point 6), iOS.
-5. NEVER `eas update` this code for 1.1.0: the two packages are not in that app and it would not open.
+1. Update a phone from 1.1.0 inside the app: Android's install window (R20).
+2. R24 on Android 12 or older (there it asks for permission).
+3. A real phone notification (`handoff-114.md` point 6), iOS.
+4. NEVER `eas update` this code for 1.1.0: the two packages are not in that app and it would not open.
 
 ## Working notes
 - Expo Go lacks the new part of `expo-media-library`, so the code uses `expo-media-library/legacy`.
