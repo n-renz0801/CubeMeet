@@ -132,9 +132,10 @@ export async function fetchRoundRecords(roundId: string): Promise<Map<string, Re
   return byPerson;
 }
 
-// The live rounds in which this person still has a solve to do.
+// The rounds in which this person still has a solve to do. A finished one (`live: false`) only counts
+// for someone who joined the event after its next round had started.
 export async function fetchMyOpenRounds(
-  rounds: { id: string; attempts: number }[],
+  rounds: { id: string; attempts: number; live: boolean }[],
   profileId: string,
 ): Promise<Set<string>> {
   const open = new Set<string>();
@@ -144,7 +145,7 @@ export async function fetchMyOpenRounds(
     const [entries, solves] = await Promise.all([
       supabase
         .from("cubemeet_round_entries")
-        .select("round_id")
+        .select("round_id, source")
         .eq("profile_id", profileId)
         .in("round_id", ids),
       supabase
@@ -154,8 +155,10 @@ export async function fetchMyOpenRounds(
         .in("round_id", ids),
     ]);
     if (entries.error || solves.error) return open;
-    for (const { round_id } of entries.data) {
-      const attempts = rounds.find((round) => round.id === round_id)?.attempts ?? 0;
+    for (const { round_id, source } of entries.data) {
+      const round = rounds.find((item) => item.id === round_id);
+      if (round === undefined || (!round.live && source !== "late")) continue;
+      const { attempts } = round;
       const done = solves.data.filter(
         (solve) => solve.round_id === round_id && solve.attempt_number <= attempts,
       ).length;

@@ -364,14 +364,14 @@ select set_config('request.jwt.claims',
 select lives_ok(
   $$select public.save_solve(current_setting('test.r3')::uuid, 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 1, 'time', 1500, 'none')$$,
   'an organizer can correct a Completed round');
-select lives_ok(
+select throws_ok(
   $$select public.add_round_entry(current_setting('test.r3')::uuid, '99999999-9999-9999-9999-999999999999')$$,
-  'an organizer puts gina into the Completed round');
+  'P0001', 'round_one_automatic', 'nobody is put into round 1 by hand');
 select is(
   (select count(*) from public.cubemeet_round_entries
     where round_id = current_setting('test.r3')::uuid
       and profile_id = '99999999-9999-9999-9999-999999999999'),
-  1::bigint, 'gina is in the Completed round');
+  1::bigint, 'gina is in it all the same');
 
 -- An ended event locks its entries, not its solves
 select set_config('request.jwt.claims',

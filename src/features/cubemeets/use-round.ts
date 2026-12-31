@@ -25,7 +25,7 @@ export type RoundFrame = {
   status: CubemeetStatus;
   events: CubemeetEvent[];
   rounds: Round[];
-  // The live rounds that wait for the person looking.
+  // The rounds that wait for the person looking: live ones, and a finished Round 1 for a latecomer.
   waiting: Set<string>;
 };
 
@@ -115,10 +115,22 @@ async function loadRound(cubemeetId: string, roundId: string | null): Promise<Lo
     roundId === null ? none : fetchAdvancementChanges(roundId),
   ]);
   if (status === null || !rounds.ok || !events.ok) return null;
-  const live = rounds.items
-    .filter((item) => item.status === "ongoing")
-    .map((item) => ({ id: item.id, attempts: FORMAT_ATTEMPTS[item.format] }));
-  const waiting = myId === null ? new Set<string>() : await fetchMyOpenRounds(live, myId);
+  const ended = new Set(events.items.filter((item) => item.isEnded).map((item) => item.code));
+  const solvable = rounds.items
+    .filter(
+      (item) =>
+        item.status === "ongoing" ||
+        (status === "ongoing" &&
+          item.number === 1 &&
+          item.status === "completed" &&
+          !ended.has(item.eventCode)),
+    )
+    .map((item) => ({
+      id: item.id,
+      attempts: FORMAT_ATTEMPTS[item.format],
+      live: item.status === "ongoing",
+    }));
+  const waiting = myId === null ? new Set<string>() : await fetchMyOpenRounds(solvable, myId);
   const frame = { status, rounds: rounds.items, events: events.items, waiting };
   if (roundId === null) return { frame, view: null };
   const round = rounds.items.find((item) => item.id === roundId) ?? null;

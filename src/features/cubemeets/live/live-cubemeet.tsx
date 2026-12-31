@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -175,9 +175,29 @@ export function LiveCubemeet({
     own.find((item) => event !== null && item.id === picked[event.code]) ??
     currentRound(own);
 
+  // The finished rounds a latecomer was already brought to. Null before the first read.
+  const ledTo = useRef<ReadonlySet<string> | null>(null);
+
   const onFrame = useCallback(
     (next: RoundFrame) => {
       setFrame(next);
+      // Who joins an event while a later round runs solves in Round 1, so the page shows that one:
+      // when it opens, unless it opened on a round, and right after joining.
+      const known = ledTo.current;
+      const late = next.rounds.filter(
+        (item) => item.status === "completed" && next.waiting.has(item.id),
+      );
+      ledTo.current = new Set([...(known ?? []), ...late.map((item) => item.id)]);
+      const fresh = late.filter((item) => !known?.has(item.id));
+      if (fresh.length > 0) {
+        setPicked((old) => {
+          const to = { ...old };
+          for (const item of fresh) {
+            if (known !== null || to[item.eventCode] === undefined) to[item.eventCode] = item.id;
+          }
+          return to;
+        });
+      }
       // Started or finished by someone else: the page itself changes.
       if (next.status !== cubemeet.status) void onRefresh();
     },
@@ -239,6 +259,12 @@ export function LiveCubemeet({
     setSheet({ kind, roundId: round?.id ?? null });
   }
   const closeSheet = () => setSheet(null);
+
+  // The same rule as in the database: the creator stays, and only the creator removes an organizer.
+  function mayRemove(profileId: string): boolean {
+    if (role === "creator") return profileId !== cubemeet.creatorId;
+    return page.organizers !== null && !page.organizers.some((person) => person.id === profileId);
+  }
   const isOpen = (kind: SheetKind) =>
     sheet !== null && sheet.kind === kind && sheet.roundId === (round?.id ?? null);
 
@@ -403,8 +429,12 @@ export function LiveCubemeet({
             {entry !== null && entry.roundId === round.id ? (
               <EntrySheet
                 key={entry.row.profileId}
+                cubemeetId={cubemeet.id}
                 roundId={round.id}
                 eventCode={round.eventCode}
+                eventName={data.eventName}
+                first={round.number === 1}
+                removable={round.number > 1 || mayRemove(entry.row.profileId)}
                 profileId={entry.row.profileId}
                 name={entry.row.name}
                 required={entry.row.required}
@@ -643,8 +673,9 @@ export function LiveCubemeet({
                   }
                 />
               ) : null}
-              {/* Who is in a later round comes out of the one before it. */}
-              {organizer && (round.number === 1 || started) ? (
+              {/* Round 1 has everyone in the event. Who is in a later round comes out of the one
+                  before it, and once it has started people can be added by hand. */}
+              {organizer && round.number > 1 && started ? (
                 <RoundButton
                   icon="addperson"
                   label={"Add people to " + inWords(name)}

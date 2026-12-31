@@ -17,9 +17,11 @@ import { useConfirmAction } from "@/components/ui/use-confirm-action";
 import { feel } from "@/lib/feel";
 
 import { firstNames } from "../live/names";
+import { removeParticipantEvent } from "../remove-participant-api";
 import { removeRoundEntry, resetPersonSolves } from "../round-entries-api";
 import { inWords } from "../rounds-api";
 import { fetchEntryScrambles, giveRedo, type EntryScrambles } from "../scrambles-api";
+import { countSolvesOf, solvesLost } from "../solve-counts";
 import {
   csToTyped,
   deleteSolve,
@@ -57,9 +59,13 @@ const unfinished = (time: string) => /[.:]$/.test(time) || /^[0.:]*$/.test(time)
 // One person's attempts in a round: the scramble of the next one with the timer, or the number pad.
 // Saving goes on to the next attempt without a time and closes the sheet when there is none.
 export function EntrySheet({
+  cubemeetId,
   roundId,
   roundName,
   eventCode,
+  eventName,
+  first,
+  removable,
   profileId,
   name,
   required,
@@ -67,9 +73,15 @@ export function EntrySheet({
   onClose,
   onChanged,
 }: {
+  cubemeetId: string;
   roundId: string;
   roundName: string;
   eventCode: string;
+  eventName: string;
+  // Round 1 has everyone in the event, so out of it is out of the event.
+  first: boolean;
+  // Whether the organizer looking may take this person out.
+  removable: boolean;
   profileId: string;
   name: string;
   required: number;
@@ -89,6 +101,8 @@ export function EntrySheet({
   const [typing, setTyping] = useState(false);
   const [timing, setTiming] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Their solves by event, over all rounds. Null until read.
+  const [counts, setCounts] = useState<Map<string, number> | null>(null);
   const [kind, setKind] = useState<SolveKind>("time");
   // The keys as pressed; `time` below is what they stand for.
   const [typed, setTyped] = useState("");
@@ -260,18 +274,36 @@ export function EntrySheet({
       },
     });
   }
-  add("minus", "Remove from round", true, {
-    title: "Remove " + name + "?",
-    message:
-      firstNames([name], [name])[0] +
-      " leaves " +
-      inWords(roundName) +
-      (count === 0 ? "." : " and " + those),
-    confirm: "Remove",
-    tone: "danger",
-    run: () => removeRoundEntry(roundId, profileId),
-    done: onClose,
-  });
+  const leaves = firstNames([name], [name])[0] + " leaves ";
+  if (removable && first) {
+    const lost = solvesLost(counts, [eventCode], "there");
+    add("minus", "Remove from " + eventName, true, {
+      title: "Remove " + name + "?",
+      message: leaves + eventName + "." + (lost === null ? "" : " " + lost),
+      confirm: "Remove",
+      tone: "danger",
+      run: () => removeParticipantEvent(cubemeetId, profileId, eventCode),
+      done: onClose,
+    });
+  } else if (removable) {
+    add("minus", "Remove from round", true, {
+      title: "Remove " + name + "?",
+      message: leaves + inWords(roundName) + (count === 0 ? "." : " and " + those),
+      confirm: "Remove",
+      tone: "danger",
+      run: () => removeRoundEntry(roundId, profileId),
+      done: onClose,
+    });
+  }
+
+  function openMenu() {
+    if (busy) return;
+    setMenuOpen(true);
+    if (!first || !removable) return;
+    // Later rounds go too, so they are counted as well, again each time.
+    setCounts(null);
+    void countSolvesOf(cubemeetId, profileId).then(setCounts);
+  }
 
   let footer = null;
   if (solves !== null && locked) {
@@ -332,14 +364,12 @@ export function EntrySheet({
         if (!busy) onClose();
       }}
       action={
-        organizer && solves !== null
+        organizer && solves !== null && items.length > 0
           ? {
               icon: "more",
               label: "More for organizers",
               open: menuOpen,
-              onPress: () => {
-                if (!busy) setMenuOpen(true);
-              },
+              onPress: openMenu,
             }
           : undefined
       }

@@ -36,6 +36,9 @@ export function MyScramblesSheet({
     };
   }, [roundId, profileId]);
 
+  // A finished round shows them all, also those of a latecomer who still solves.
+  const next = items?.find(([attempt]) => !done.has(attempt))?.[0];
+
   return (
     <Sheet visible title="Scrambles" onClose={onClose}>
       {items === null ? (
@@ -54,7 +57,7 @@ export function MyScramblesSheet({
                 className={"py-3.5" + (index === 0 ? "" : " border-t border-bone")}
               >
                 <Text className="type-label-control pb-1 text-muted">
-                  {"Attempt " + attempt + (done.has(attempt) ? "" : ", next")}
+                  {"Attempt " + attempt + (attempt === next ? ", next" : "")}
                 </Text>
                 <Text selectable className="type-scramble-short text-ink">
                   {body}

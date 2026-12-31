@@ -46,7 +46,7 @@ This is the flow the app has to get right. Bold steps happen by themselves.
 9. **4.9 The Final ends the event with its last time** and shows the winners.
 10. 5.6 The creator finishes the Cubemeet. Results become final and records count.
 
-A latecomer in step 5 or 6 joins Round 1 by themselves; a finished Round 1 opens again if the next round has not started. A result that changes after step 8 shows the Keep or Swap card (4.17).
+A latecomer always joins Round 1 by themselves (D20). A finished Round 1 opens again if the next round has not started; after that it stays finished, but the latecomer still solves there and Home and the live page lead them to it. A result that changes after step 8 shows the Keep or Swap card (4.17).
 
 ## Navigation
 - Four tabs in a floating pill, icons only: **Home, Cubemeets, Communities, Profile**. Icons are our own solid SVGs. Every icon-only button needs an `accessibilityLabel`.
@@ -179,8 +179,8 @@ The list (sheet):
 | 4.28 to 4.30 | Fix a time | Shows its scramble first, then "Edit time" |
 | 4.31, 4.32 | DNF, DNS | DNS and the three dots are for organizers |
 | 4.33 to 4.36 | Big puzzles | Long scrambles and long times |
-| 4.37 to 4.40 | The three dots | Redo scramble (only an attempt without a time), Reset solves, Remove from round |
-| 4.41 | Add people to a round | Organizers. Round 1 any time, a later round once it has started |
+| 4.37 to 4.40 | The three dots | Redo scramble (only an attempt without a time), Reset solves, Remove from round. In Round 1 it is "Remove from 3x3" (the whole event), hidden for people you may not remove |
+| 4.41 | Add people to a round | Organizers, only a later round that has started. Round 1 fills itself (D20) |
 | 4.42, 4.43 | Rounds of an event | Behind the pencil. Format, who advances, reset, remove. Only the last round can be removed |
 | 4.44 | Add a round | The plus in the Rounds sheet |
 | 4.45 to 4.48 | Questions | Change format, reset round, remove round, remove event. Each says what is lost |
@@ -350,6 +350,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D17 (built) | Private Cubemeets and communities, and the private page | 11.18 | `cubemeets.is_private`, `membership_type`, `share_links`, `link_access`, read policies |
 | D18 (built) | Getting, renewing, opening and previewing a link | 11.15 | `get_share_link`, `renew_share_link`, `open_share_link`, `preview_share_link`, `get_public_community` |
 | D19 (built) | Phone notifications: event ended, Cubemeet started, new public Cubemeet | 12.9 | `push_devices`, `cubemeets.announced_at`, `announce_cubemeet`, trigger `notifications_push`, `start_cubemeet`, `save_cubemeet_plan`, `update_cubemeet`, `delete_account_data` |
+| D20 (built) | Everyone who picks an event is in its Round 1, also after a later round started | none | trigger `cubemeet_registration_round_one`, `add_round_entry`, `remove_round_entry`, `list_advancement_changes`, `list_home_cubemeets` |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 

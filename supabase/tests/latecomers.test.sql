@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(43);
 
 -- alice created the Cubemeet, bob organizes it, carol, dave and erin take part, frank is a stranger.
 insert into public.profiles (id, username, display_name, terms_accepted_version) values
@@ -38,6 +38,15 @@ $$;
 create function pg_temp.solve(number integer, person text, attempt integer, event text default '333')
 returns void language sql as $$
   select public.save_solve(pg_temp.round(number, event), pg_temp.id(person), attempt, 'time', 1000)
+$$;
+create function pg_temp.time_(number integer, person text, attempt integer, cs integer, event text default '444')
+returns void language sql as $$
+  select public.save_solve(pg_temp.round(number, event), pg_temp.id(person), attempt, 'time', cs)
+$$;
+create function pg_temp.changes(event text default '444') returns text language sql as $$
+  select string_agg(c.change || ' ' || p.display_name, ', ' order by c.change)
+  from public.list_advancement_changes(pg_temp.round(1, event)) c
+  join public.profiles p on p.id = c.profile_id
 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
@@ -84,11 +93,15 @@ select public.confirm_advancement(pg_temp.round(1), array[pg_temp.id('c'), pg_te
 select public.set_round_status(pg_temp.round(2), 'ongoing');
 select pg_temp.be('f');
 select lives_ok($$select public.register_for_cubemeet(pg_temp.meet(), array['333']::text[])$$, 'frank can still join the event');
-select is((select count(*) from public.cubemeet_round_entries where round_id = pg_temp.round(1) and profile_id = pg_temp.id('f')), 0::bigint, 'but is not put into round 1');
+select is((select source from public.cubemeet_round_entries where round_id = pg_temp.round(1) and profile_id = pg_temp.id('f')), 'late', 'and is in round 1, marked as late');
 select is(pg_temp.status(1), 'completed', 'which stays finished');
+select is(pg_temp.status(2), 'ongoing', 'while round 2 goes on');
+select is((select count(*) from public.cubemeet_round_entries where round_id = pg_temp.round(2)), 2::bigint, 'with the same people');
+select is((select place || ' ' || (my_round ->> 'round_id') from public.list_home_cubemeets() where id = pg_temp.meet()), '1 ' || pg_temp.round(1), 'Home asks him for his times of round 1');
+select lives_ok($$select pg_temp.solve(1, 'f', 1)$$, 'he can enter them');
+select is((select place from public.list_home_cubemeets() where id = pg_temp.meet()), 2::smallint, 'then Home asks no more');
+select is(pg_temp.status(1), 'completed', 'round 1 is still finished');
 select pg_temp.be('a');
-select public.add_round_entry(pg_temp.round(1), pg_temp.id('f'));
-select is(pg_temp.status(1), 'completed', 'also when an organizer adds him by hand');
 select pg_temp.solve(2, 'c', 1);
 select pg_temp.solve(2, 'd', 1);
 select is(pg_temp.ended(), true, '3x3 has ended');
@@ -116,13 +129,72 @@ select pg_temp.be('f');
 select lives_ok($$select public.register_for_cubemeet(pg_temp.meet(), array['222']::text[])$$, 'joining the Cubemeet with an ended one-round event works too');
 select is(pg_temp.status(1, '222'), 'ongoing', 'and its round is live');
 
--- Added by hand
+-- Nobody is added or taken out by hand
 select pg_temp.solve(1, 'f', 1, '222');
 select pg_temp.be('a');
-select public.reopen_event(pg_temp.meet(), '222');
-select public.remove_round_entry(pg_temp.round(1, '222'), pg_temp.id('f'));
-select public.add_round_entry(pg_temp.round(1, '222'), pg_temp.id('f'));
-select is(pg_temp.status(1, '222'), 'ongoing', 'someone an organizer adds opens a finished round too');
+select throws_ok($$select public.add_round_entry(pg_temp.round(1, '222'), pg_temp.id('f'))$$, 'P0001', 'round_one_automatic', 'nobody is added to round 1 by hand');
+select throws_ok($$select public.remove_round_entry(pg_temp.round(1, '222'), pg_temp.id('f'))$$, 'P0001', 'round_one_automatic', 'nor taken out of it');
+
+-- A result that gives a latecomer a place: 4x4, best of 2, top 1 goes on. carol wins.
+select public.add_cubemeet_events(pg_temp.meet(), array['444', '555']);
+select public.add_round(pg_temp.meet(), '444', 'bo2');
+select public.add_round(pg_temp.meet(), '444', 'bo1');
+select public.set_round_qualification(pg_temp.round(1, '444'), 'top_n', 1);
+select pg_temp.be('c');
+select public.set_my_events(pg_temp.meet(), array['333', '222', '444']);
+select pg_temp.be('d');
+select public.set_my_events(pg_temp.meet(), array['333', '444']);
+select pg_temp.be('a');
+select public.set_round_status(pg_temp.round(1, '444'), 'ongoing');
+select pg_temp.time_(1, 'c', 1, 1000), pg_temp.time_(1, 'c', 2, 1000);
+select pg_temp.time_(1, 'd', 1, 1100), pg_temp.time_(1, 'd', 2, 1100);
+select public.start_next_round(pg_temp.round(1, '444'), array[pg_temp.id('c')]);
+select pg_temp.be('e');
+select public.set_my_events(pg_temp.meet(), array['333', '444']);
+select pg_temp.time_(1, 'e', 1, 900);
+select is(pg_temp.changes(), null, 'the first of two solves decides nothing');
+select pg_temp.time_(1, 'e', 2, 900);
+select is(pg_temp.changes(), 'in Erin, out Carol', 'with all solves in, erin would take the place of carol');
+select pg_temp.be('a');
+select public.confirm_advancement(pg_temp.round(1, '444'), array[pg_temp.id('e')]);
+select is(pg_temp.changes(), null, 'swapping settles it');
+select is((select string_agg(p.display_name, ',') from public.cubemeet_round_entries n join public.profiles p on p.id = n.profile_id where n.round_id = pg_temp.round(2, '444')), 'Erin', 'erin is in round 2');
+
+-- Out of the event and back: a fresh start, also when they were in round 2
+select public.keep_advancement(pg_temp.round(1, '444'));
+select public.remove_participant_event(pg_temp.meet(), pg_temp.id('e'), '444');
+select is((select count(*) from public.cubemeet_round_entries where profile_id = pg_temp.id('e') and event_code = '444'), 0::bigint, 'out of 4x4 is out of all its rounds');
+select pg_temp.be('e');
+select public.set_my_events(pg_temp.meet(), array['333', '444']);
+select is((select string_agg(r.round_number::text, ',') from public.cubemeet_round_entries n join public.cubemeet_rounds r on r.id = n.round_id where n.profile_id = pg_temp.id('e') and n.event_code = '444'), '1', 'back in the event is back in round 1 only');
+select is((select count(*) from public.cubemeet_round_overrides where round_id = pg_temp.round(1, '444') and profile_id = pg_temp.id('e')), 0::bigint, 'no choice from before is left');
+select pg_temp.time_(1, 'e', 1, 900), pg_temp.time_(1, 'e', 2, 900);
+select is(pg_temp.changes(), 'in Erin', 'a good result counts again');
+
+-- Everyone with a result goes on: 5x5
+select pg_temp.be('a');
+select public.add_round(pg_temp.meet(), '555', 'bo2');
+select public.add_round(pg_temp.meet(), '555', 'bo1');
+select pg_temp.be('c');
+select public.set_my_events(pg_temp.meet(), array['333', '222', '444', '555']);
+select pg_temp.be('a');
+select public.set_round_status(pg_temp.round(1, '555'), 'ongoing');
+select pg_temp.time_(1, 'c', 1, 1000, '555'), pg_temp.time_(1, 'c', 2, 1000, '555');
+select public.start_next_round(pg_temp.round(1, '555'), array[pg_temp.id('c')]);
+select pg_temp.be('d');
+select public.set_my_events(pg_temp.meet(), array['333', '444', '555']);
+select pg_temp.time_(1, 'd', 1, 2000, '555');
+select is(pg_temp.changes('555'), null, 'one solve is not enough here either');
+select pg_temp.time_(1, 'd', 2, 2000, '555');
+select is(pg_temp.changes('555'), 'in Dave', 'dave could be added, and nobody goes out');
+
+-- The end of the event ends the asking
+select pg_temp.be('e');
+select public.set_my_events(pg_temp.meet(), array['333', '444', '555']);
+select is((select my_round ->> 'event' from public.list_home_cubemeets() where id = pg_temp.meet() and place = 1), '555', 'erin has 5x5 to solve');
+select pg_temp.time_(2, 'c', 1, 900, '555');
+select is(pg_temp.ended('555'), true, 'the final ends 5x5');
+select is((select place from public.list_home_cubemeets() where id = pg_temp.meet()), 2::smallint, 'erin is not asked any more');
 
 select * from finish();
 rollback;

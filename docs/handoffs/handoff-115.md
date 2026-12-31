@@ -1,0 +1,34 @@
+# CubeMeet handoff 115 (31 Dec 2026): R22 is built, local only
+
+For a new session in the Claude desktop app with this folder open. Work directly, no uploads, no file cards.
+
+## Project
+CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from one Expo codebase on Supabase. R1 to R21 are online, R22 (Round 1 lists everyone by itself) is built, R23 (invitations) is approved.
+
+## Read first
+1. `CLAUDE.md`, `docs/IMPLEMENTATION_STATUS.md`
+2. `docs/plan-r20-r23.md`, the step in hand
+
+## State of R22
+- Database D20: `supabase/migrations/20261231150000_round_one_by_itself.sql`, on LOCAL only. 2169 tests pass.
+- Beyond the plan, because someone joining during Round 2 got stuck without it: an entry can have the source `late`; Home shows them "Enter my times"; the live page opens on Round 1; the Keep, Swap or Add card waits for their last time; someone removed and back starts without old advancement choices.
+- App: `live/live-cubemeet.tsx`, `entry/entry-sheet.tsx`, `live/my-scrambles-sheet.tsx`, `round-results-api.ts`, `use-round.ts`.
+- Seen on the web (375 wide) and the Android emulator. Top %, everyone advancing and Swap on the web only.
+- Someone removed while registration is closed cannot pick the event again until R23.
+
+## FIRST
+`git status; git log --oneline -5`. If R22 is not committed, start with step 1.
+
+## Next, each with Renz's yes, in this order
+1. Commit and push R22.
+2. Hosted migration D20 (dry run first), then the small update and the web deploy right after it: an older app that adds or removes someone in Round 1 only gets "Couldn't save".
+3. POSTPONED by Renz: a real phone notification (R21), steps in `handoff-114.md` point 6.
+4. Still open from R20: Android's install window with a newer APK, the merge into `main`.
+Then R23. It starts with a new Figma page.
+
+## Working notes
+- Local tests of the app need the local PUBLISHABLE key: with the older anon key the login function answers "No match".
+- Expo Go with `--no-dev` keeps an old bundle: put a small relay in front that renames the bundle key.
+- `expo-doctor`: masked-view is unmaintained (comes with expo-router); other failures there came and went with the network.
+- `.env` points to HOSTED: override the URL and key for local tests only.
+- Ask before each package, migration, commit, push, build and deploy. Never touch `a.out`.

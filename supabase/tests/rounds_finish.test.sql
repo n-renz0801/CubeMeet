@@ -110,16 +110,17 @@ select is(pg_temp.status(1), 'completed', 'it finishes when the only person who 
 select pg_temp.be('d');
 select public.register_for_cubemeet(pg_temp.meet(), array['333']::text[]);
 select pg_temp.be('a');
-select public.add_round_entry(pg_temp.round(1), pg_temp.id('d'));
 select public.set_round_status(pg_temp.round(1), 'completed');
-select public.remove_round_entry(pg_temp.round(1), pg_temp.id('c'));
+select public.remove_participant_event(pg_temp.meet(), pg_temp.id('c'), '333');
 select is(pg_temp.status(1), 'completed', 'the times that go with a removed person do not open it');
 select public.set_round_status(pg_temp.round(1), 'ongoing');
-select public.remove_round_entry(pg_temp.round(1), pg_temp.id('d'));
+select public.remove_participant_event(pg_temp.meet(), pg_temp.id('d'), '333');
 select is(pg_temp.status(1), 'ongoing', 'a round with nobody in it does not finish by itself');
 
 -- A shorter format
-select public.add_round_entry(pg_temp.round(1), pg_temp.id('c'));
+select pg_temp.be('c');
+select public.set_my_events(pg_temp.meet(), array['333']);
+select pg_temp.be('a');
 select pg_temp.solve(1, 'c', 1);
 select public.change_round_format(pg_temp.round(1), 'bo1');
 select is(pg_temp.status(1), 'completed', 'fewer attempts can finish it');
@@ -131,7 +132,9 @@ select public.delete_solve(pg_temp.round(1), pg_temp.id('c'), 2);
 select is(pg_temp.status(1), 'completed', 'deleting an attempt that no longer counts does not open it');
 
 -- Once the next round has started
-select public.add_round_entry(pg_temp.round(1), pg_temp.id('d'));
+select pg_temp.be('d');
+select public.set_my_events(pg_temp.meet(), array['333']);
+select pg_temp.be('a');
 select public.set_round_status(pg_temp.round(1), 'completed');
 select public.confirm_advancement(pg_temp.round(1), array[pg_temp.id('c')]);
 select public.set_round_status(pg_temp.round(2), 'ongoing');
