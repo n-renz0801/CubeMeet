@@ -106,6 +106,8 @@ def draw(size, height, drawing="full", background=None, corner=0, one_color=Fals
 draw(1024, LARGE, background=glow).convert("RGB").save(OUT / "icon.png")
 draw(512, ANDROID).save(OUT / "android-icon-foreground.png")
 draw(432, ANDROID, "small", one_color=True).save(OUT / "android-icon-monochrome.png")
+# In the bar at the top of an Android phone: white, and Android gives it its color.
+draw(96, 0.92, "small", one_color=True).save(OUT / "notification-icon.png")
 draw(512, 1).save(OUT / "splash-icon.png")
 draw(48, SMALL, "small", glow, CORNER).save(OUT / "favicon.png")
 

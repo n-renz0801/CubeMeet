@@ -54,7 +54,7 @@ The new APK in R20 already holds the native part of notifications. R21 can then 
 
 **You do first (I guide you):** create a free Firebase project for `com.renz0801.cubemeet`, download `google-services.json` into the repo folder, create the service account key and upload it to Expo. The key is secret: never in the repo or in chat. I add its file name to `.gitignore` first.
 
-1. **Figma first**, on a new page, for your approval: the "new version" dialog in all its states (question, downloading, ready to install, failed), its row and the version number in Settings, "CubeMeet is up to date", and the notification question of R21.
+1. **Figma first**, on a new page, for your approval: the "new version" dialog in all its states (question, downloading, ready to install, failed), its row and the version number in Settings, "CubeMeet is up to date", and the Notifications section in Settings (works from R21).
 2. Packages: `npx expo install expo-updates expo-notifications expo-intent-launcher` (the last one opens Android's install window; `expo-file-system` is already there for the download).
 3. `app.json`: version 1.1.0, `updates.url`, `runtimeVersion` with the `appVersion` policy, `android.googleServicesFile`, the permission `REQUEST_INSTALL_PACKAGES`, the `expo-notifications` plugin with a white icon (added to `scripts/build-icons.py`) and cobalt.
 4. `eas.json`: `channel: "preview"` in the `preview` profile.
@@ -89,10 +89,10 @@ The new APK in R20 already holds the native part of notifications. R21 can then 
 
 **App**
 - New `src/features/notifications/push.ts` (does nothing on web and in Expo Go): token, saving, what a tap opens, and two channels: "Your Cubemeets" (sound) and "New Cubemeets" (quiet).
-- **When we ask:** after the first log in, once Home has opened, because someone who never joined anything must hear about new Cubemeets too. A `ConfirmDialog`: "Hear about new Cubemeets?", **Yes** and **Not now**. Only Yes brings up Android's own question. After Not now it asks once more, right after their first join (`use-join.tsx`, `event-picker-sheet.tsx`, the button on the Cubemeet page). Never together with the "new version" dialog.
+- **Turning it on (owner, 31 Dec 2026):** a "Notifications" section in Settings with one switch, "Phone notifications", for all three kinds. No question after the log in or a join. It is off at first; turning it on brings up Android's own question and saves the token, turning it off removes the token. When Android blocks them, the row says so and opens Android's settings. Only in the Android app.
 - `logOutAndSwitch` in `account-switch.ts` removes the token before signing out; switching account moves it.
 - `notification-text.ts` and `notifications-api.ts` learn the two types. A tap on "has ended" behind the bell opens the same rankings (`/cubemeet?id=&event=`).
-- No switch in Settings: Android's own settings turn each kind off.
+- One kind only can still be turned off in Android's own settings.
 
 **Texts and docs**
 - Privacy: phone token, Google and Expo as deliverers. I show you the text before it goes in.

@@ -19,8 +19,8 @@ type ConfirmDialogProps = {
   title: string;
   // One line: what is lost or what happens next.
   message?: string;
-  // One word where it can be: the same verb as the title.
-  confirmLabel: string;
+  // One word where it can be: the same verb as the title. Without it there is only the left button.
+  confirmLabel?: string;
   cancelLabel?: string;
   onCancel: () => void;
   // Set when the left button is an answer too ("Keep old"): Back and the dimmed area then only close.
@@ -76,7 +76,7 @@ export function ConfirmDialog({
   const failed = phase === "error";
   const matches = confirmText === undefined || plainQuotes(typed) === plainQuotes(confirmText);
 
-  const action = failed ? "Try again" : confirmLabel;
+  const action = failed ? "Try again" : (confirmLabel ?? "");
   // A letter of the button text is about 9.2 wide.
   const longest = Math.max(action.length, cancelLabel.length) * 9.2 * Math.min(fontScale, 1.4);
   const half = (Math.min(width - 2 * MARGIN, WIDEST) - 44 - 8) / 2;
@@ -137,15 +137,17 @@ export function ConfirmDialog({
           </View>
         ) : null}
         <View className={"mt-6 gap-2 " + (stacked ? "" : "flex-row-reverse")}>
-          <Button
-            label={action}
-            variant={tone === "danger" ? "danger-main" : "primary"}
-            large
-            grow={!stacked}
-            loading={working}
-            disabled={!matches}
-            onPress={onConfirm}
-          />
+          {action ? (
+            <Button
+              label={action}
+              variant={tone === "danger" ? "danger-main" : "primary"}
+              large
+              grow={!stacked}
+              loading={working}
+              disabled={!matches}
+              onPress={onConfirm}
+            />
+          ) : null}
           <Button
             label={cancelLabel}
             variant="secondary"

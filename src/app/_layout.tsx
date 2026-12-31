@@ -17,6 +17,7 @@ import { AuthProvider } from "@/features/auth/auth-provider";
 import { introPlayed } from "@/features/auth/getting-in/intro";
 import { ComingUp, Opening } from "@/features/home/coming-overlay";
 import { NotificationsProvider } from "@/features/notifications/notifications-provider";
+import { AppUpdates } from "@/features/updates/updates";
 import { colors } from "@/theme/colors";
 
 // Keep the splash screen visible until the fonts are ready; then Opening lets it go.
@@ -92,6 +93,7 @@ export default function RootLayout() {
             <Stack.Screen key={name} name={name} options={{ animation: "fade" }} />
           ))}
         </Stack>
+        <AppUpdates />
         <ComingUp />
         <Opening />
       </NotificationsProvider>

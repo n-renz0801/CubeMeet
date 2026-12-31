@@ -30,6 +30,7 @@ When they disagree: the picture wins for the look, `DECISIONS_AND_OPEN_ITEMS.md`
 | [Final 9 Settings and notifications](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=249-3454) | 14 | Settings, notifications, error states |
 | [Final 10 Motion and small phones](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=250-1890) | 32 | Stills of the animations, 360 by 640 |
 | [Final 11 Kinds, private and links](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=299-5) | 27 | Competitive and Casual, private, sharing, times in order. Approved and built |
+| [Final 12 Updates](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=313-5) | 10 | New version (built in R20), Settings with Notifications (R21) |
 
 ## One Cubemeet, from start to end
 This is the flow the app has to get right. Bold steps happen by themselves.
@@ -300,6 +301,16 @@ Approved by the owner on 30 Dec 2026. 11.25 and 11.26 (R14), Competitive and Cas
 | 11.25, 11.26 | Entering times | Later attempts are quiet and can't be tapped. The stopwatch on a saved attempt means "Solve again"; the old time stays until the new one is saved. Inspection past 17 seconds is a DNF here too and replaces it (owner, 30 Dec) |
 
 Labels are always icon and word, plain text without a chip, drawn by one part of the code; only in rows the lock may stand alone. The new icons (podium, cup, share, globe, hand) are on the page.
+
+## 12 Updates
+Approved by the owner on 31 Dec 2026. Android app only. The rules are in `plan-r20-r23.md`. Code: `src/features/updates`, `src/features/auth/settings.tsx`.
+
+| Screens | What | Rule |
+|---|---|---|
+| 12.1 to 12.5 | A new version | Asked once per version, after Home has opened. The line about Android's permission only the first time. Downloading, ready to install, download stopped |
+| 12.6 | Up to date | A small pill above the tab bar, once, at the first start of the new version. Goes away by itself |
+| 12.7, 12.8 | Settings | "New version" is a card at the top until it is installed. The version number stands at the end |
+| 12.7 to 12.10 | Notifications in Settings | One switch for all kinds, off at first; no question anywhere else. Blocked in Android: the row opens Android's settings. Comes with R21, not before |
 
 ## Look
 - **Stage and sheet.** Every main page is a cobalt stage (`#1B3FB8` to a deeper navy, with the cube) and a white sheet with 30 px corners that slides over it. Small pages use a small stage.

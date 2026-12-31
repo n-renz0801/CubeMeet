@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "939489212258",
+    "project_id": "cubemeet-e1356",
+    "storage_bucket": "cubemeet-e1356.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:939489212258:android:128b2e355e8c0825d89e3b",
+        "android_client_info": {
+          "package_name": "com.renz0801.cubemeet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATrDguUbnj9kbMd78qWzp4X6f5OYRifR0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

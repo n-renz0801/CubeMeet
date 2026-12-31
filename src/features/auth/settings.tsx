@@ -12,6 +12,7 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { accountSwitchingAvailable, listAccounts } from "@/features/auth/account-store";
 import { logOutAndSwitch } from "@/features/auth/account-switch";
 import { fetchOwnProfile, LOG_OUT_FAILED_MESSAGE } from "@/features/auth/profile-api";
+import { openNewVersion, ownVersion, useNewVersion } from "@/features/updates/new-version";
 
 import { OtherAccounts } from "./other-accounts";
 
@@ -42,6 +43,7 @@ function useMe(userId: string): Person | null {
 
 export function SettingsScreen({ userId }: { userId: string }) {
   const me = useMe(userId);
+  const { version } = useNewVersion();
   const [loggingOut, setLoggingOut] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -95,6 +97,17 @@ export function SettingsScreen({ userId }: { userId: string }) {
     >
       <View className="gap-3">
         {problem ? <FormError message={problem} /> : null}
+        {version ? (
+          <View className="overflow-hidden rounded-card bg-tint">
+            <TileRow
+              icon="phone"
+              label="New version"
+              right={<Text className="type-body-small text-muted">{version}</Text>}
+              onPress={openNewVersion}
+              last
+            />
+          </View>
+        ) : null}
         <View className="overflow-hidden rounded-card bg-tint">
           <TileRow
             icon="chat"
@@ -138,6 +151,11 @@ export function SettingsScreen({ userId }: { userId: string }) {
             last
           />
         </View>
+        {ownVersion ? (
+          <Text className="type-body-small mt-2 text-center text-faint">
+            {"Version " + ownVersion}
+          </Text>
+        ) : null}
       </View>
     </Page>
   );

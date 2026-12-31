@@ -32,6 +32,9 @@ const INSET = 6;
 const CELL = (WIDTH - INSET * 2) / TABS.length;
 // What a tab page keeps free at its bottom, above the safe area.
 export const TAB_ROOM = 108;
+const above = (safe: number) => Math.max(safe + 4, 26);
+// How far its top stands above the bottom of the screen.
+export const tabPillTop = (safe: number) => above(safe) + HEIGHT;
 const CLEAR_WHITE = "rgba(255, 255, 255, 0)";
 
 // The icon turns blue as the round under it arrives.
@@ -81,7 +84,7 @@ export function TabPill({
   }, [index, x]);
 
   const chosen = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
-  const bottom = Math.max(insets.bottom + 4, 26);
+  const bottom = above(insets.bottom);
 
   const rising = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - (up ? up.get() : 1)) * (HEIGHT + bottom + 34) }],

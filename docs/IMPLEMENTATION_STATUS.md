@@ -18,12 +18,12 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (31 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private), R17 (links, QR code, sharing), R18 (web online) and R19 (faster tabs, not deployed yet). Every screen is rebuilt.
+- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private), R17 (links, QR code, sharing), R18 (web online) and R19 (faster tabs, not deployed yet). R20 (updates): APK 1.1.0 built, not released. Every screen is rebuilt.
 - MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
 - DATABASE: D1 to D18 (`20261228100000` to `20261231130000`) are all on local and hosted.
 - Git: branch `redesign/arena` and `main` both have everything up to R18 (31 Dec 2026). `a.out` stays untracked.
 - Renz tested the app on their phone in Expo Go (30 Dec 2026).
-- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: R20, before 14 Jan 2027, see `handoff-112.md`.
+- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: finish R20 before 14 Jan 2027, see `handoff-113.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Motion: how the taps feel and how smooth it is on a real phone (also R8b), everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).
@@ -32,6 +32,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - R15, R16: seen on the web (320, 360, 390); on Android only a few pages, not in large text.
 - R17: seen on the web and the Android emulator (320 and 411 wide). Not tried: scanning with a real phone, a link opening the installed app, large text, a failed load or failed new link.
 - R18: Renz tried a preview on their Android phone. Not confirmed one by one: sign-up, a forgotten password, a link in a real chat app, Safari.
+- R20: Android's install window from the app and small updates (need the release). The cube on Home stayed away once in Expo Go (development), never in the APK (8 starts).
 - R19: measured in Expo Go on the emulator, not in the APK or on a real phone; logged in on the web not tried.
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
 - R1: the real app icon and splash on a device, and the logo of Home standing exactly on it.
@@ -42,12 +43,9 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - R2: Android's three-button bar.
 - R4a, not tried: pressing Keep on the changed-result card, two organizers starting at once, a lost connection while starting. Not built: the soft fade at the right end of the events row (needs a package).
 - R4b: the timer on the web.
-- R5a, not tried: a pending hand-over in Manage, dropping an event while live, failed loads.
-- R5b, not tried: accepting a hand-over, swapping without a spare, making 6x6 and Clock scrambles on the new page, a failed save.
+- R5, not tried: a pending hand-over in Manage, dropping an event while live, failed loads, accepting a hand-over, swapping without a spare, making 6x6 and Clock scrambles on the new page, a failed save.
 - R6, not tried: scrambles failing, no connection while saving, a saved online place.
-- R7a, not tried: Load more, a lost connection while joining.
-- R7b-1, not tried: a crown or PR mark on Home, new times arriving by themselves there.
-- R7b-2, not tried: a friend request failing, a shared place on the podium card, how smoothly the cube turns on a real phone.
+- R7, not tried: Load more, a lost connection while joining, a crown or PR mark on Home, new times arriving there, a friend request failing, a shared place on the podium card.
 - Leaving a form with unsaved changes: iOS swipe back (built, untested); the browser's own Back button skips the warning. `usePreventRemove` from `expo-router/react-navigation` is undocumented in SDK 57: recheck when upgrading.
 - Account deletion: switching to another saved account afterwards.
 - Feedback: failed send, upload retry, daily limit.
