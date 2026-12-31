@@ -11,6 +11,7 @@
       "icon": "./assets/images/icon.png"
     },
     "android": {
+      "package": "com.renz0801.cubemeet",
       "adaptiveIcon": {
         "backgroundColor": "#1B3FB8",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
