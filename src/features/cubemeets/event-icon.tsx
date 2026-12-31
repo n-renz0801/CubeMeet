@@ -28,6 +28,11 @@ const GLYPHS: Record<string, string> = {
   "333mbf": "\uf107",
 };
 
+// The sign of an event in that font, for a drawing that is not made of Text. Null: it has none.
+export function eventSign(code: string): string | null {
+  return GLYPHS[code] ?? null;
+}
+
 // `name` is the spoken event name. `hidden` takes the icon out of the focus order (use it inside a
 // button whose own label already names the events). A code the font does not have draws nothing.
 export function EventIcon({

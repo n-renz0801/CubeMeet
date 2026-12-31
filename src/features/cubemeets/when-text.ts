@@ -148,6 +148,12 @@ export function lastDay(dates: DatesValue): string | null {
   return day ? dayMonth(day) + yearOf(day) : null;
 }
 
+// "30 December 2026": the last day, for something that is kept, so always with the year.
+export function fullLastDay(dates: DatesValue): string | null {
+  const day = dates.endDate ?? dates.startDate;
+  return day ? day.d + " " + MONTHS[day.m - 1] + " " + day.y : null;
+}
+
 // The day a row of the list stands for: the first day, and the last one once it is finished.
 export function listDay(
   dates: DatesValue,

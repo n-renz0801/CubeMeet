@@ -9,23 +9,21 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Phase 5: Cubemeet create, edit, drafts, Start, Conclude, Delete, page, organizers, ownership transfer, list, events and rounds step, "Mine". Postponed: cover image.
 - Phases 6 and 7: registration, events, rounds, event registration.
 - Phase 8: solves, results in SQL, corrections, solve timer, podium.
-- Phase 9: qualification, advancement.
-- Phase 11: scrambles (generate, paste, 2D pictures, redo); good on Android.
-- Phase 12: records and statistics on profiles and community pages.
-- Account deletion (`delete-account` Edge Function).
+- Phases 9, 11, 12: advancement, scrambles, records and statistics. Account deletion (Edge Function).
 - Tests: 2242 pgTAP tests passing (local), typecheck clean (31 Dec 2026).
 
 ## Current state (31 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
 - CODE: R1 to R12 are done (R12 except iOS). R14 to R23 are online (APK 1.1.0, web, download page); what each one is stands in `docs/ROADMAP.md`. Every screen is rebuilt.
-- MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
+- R24 (share a result as a picture) is BUILT, NOT ONLINE: phones need a new APK (1.2.0). No small update before that: the old app lacks two packages and would not open. See `handoff-117.md`.
 - DATABASE: D1 to D21 are on local and hosted.
-- Git: branch `redesign/arena` and `main` both have everything up to R18.
-- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). R23 (invitations) is online: see `handoff-116.md`.
+- Git: branch `redesign/arena` and `main` both have everything up to R23.
+- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). R23 is online.
 
 ## Not verified (one list; do not repeat per session)
 - Motion: how the taps feel and how smooth it is on a real phone (also R8b), everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).
 - R12: seen on the web (320 and 360 wide, reduced motion, names on buttons) and the Android emulator (360 wide; main pages at 1.3x and 2x text). Not tried: TalkBack or VoiceOver themselves.
+- R24: seen on the web and in Expo Go (Android). Not tried: the permission question on Android 12 and older, iOS, sharing from a real browser, sending to Instagram, TalkBack.
 - R14: seen on the web (320, 360) only; not on Android, nor a round without scrambles.
 - R15, R16: seen on the web (320, 360, 390); on Android only a few pages, not in large text.
 - R17: seen on the web and the Android emulator (320 and 411 wide). Not tried: scanning with a real phone, a link opening the installed app, large text, a failed load or failed new link.

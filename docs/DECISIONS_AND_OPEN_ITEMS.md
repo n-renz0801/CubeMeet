@@ -100,6 +100,7 @@ Conventions for every slice: writes only through `security definer` functions (n
 - Round 1 fills itself (9.4); "Remove from 3x3" there takes the person out of the event with all their solves. Later rounds are filled by advancement, or by hand once started; removing someone deletes their solves in that round.
 - Rights: anyone in the Cubemeet may enter, fix and delete times of ANYONE in the round; NOBODY on an Upcoming round or Cubemeet; only organizers mark DNS, redo, reset or remove. They keep it until the Cubemeet is finished, also after the event ended (owner, 27 Dec). NO notifications for entries, round membership, corrections or resets.
 - Live updates through Realtime. Own number pad (keys 1 2 3 4 give 12.34, 1 2 3 4 5 give 1:23.45; the period and colon still work). Reset person and round (`reset_person_solves`, `reset_round_solves`); a format change with solves asks first. Timer: hold 300 ms, tap to stop, stopping saves at once, 17 s of inspection saves a DNF, `expo-keep-awake`; Stackmat deferred. Tapping a person is the only way in; personal and community records are marked on the time (4.2). `list_round_records` gives the marks: better than all finished Cubemeets and the earlier rounds here; an equal time or a first result ever gets none; both at once shows only the crown. Winners are the top 3 of the last round, ties share.
+- Result picture (R24): `docs/SCREENS.md` page 14.
 - Phase 10 (Activity History, disputes, Flag Solve, solve history) is deferred (owner, 22 Dec 2026); do not build it.
 
 ### 9.6 Advancement (Phase 9)
@@ -123,7 +124,6 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 - Community records: the app shows them to members only (not a database rule); the page shows three, `/community-records` all, with a switch Single and Average (7.9); a row opens the Cubemeet. Profiles: the same switch, results with the place in every round (`list_profile_results`), finished Cubemeets; no totals.
 
 ### 9.10 Help and feedback (Phase 13, PRD 16.1 and 16.2)
-- The Help screen is postponed (PRD section 21).
 - Feedback: database built (`submit_feedback`, reference `FB-000001`); category, title (100), description (2000), optional extra details (1000), up to 3 JPEG screenshots on any category, private bucket `feedback`, path `<user id>/<random lowercase name>.jpg`, 2 MB each; 10 submissions per 24 hours. Read in the Supabase dashboard only. Account deletion keeps the text and removes the screenshots.
 - Feedback screen (`/feedback`): kind, title, what happened, screenshots (not cropped, long side 1600 px, uploaded on Send), then a page with the number. No extra details field; the database column stays, empty.
 
@@ -143,6 +143,4 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 Discussion boards; participant chat; activity feeds with posts, likes or comments ("Lately" on Home is in); Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization, scanner or download; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
-- Done (31 Dec 2026): the last hosted test accounts are deleted.
 - Open items 13 and 15, deferred security emails.
-- Free hosted Supabase pauses after about a week idle.

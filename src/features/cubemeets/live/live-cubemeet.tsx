@@ -29,6 +29,8 @@ import type { CubemeetEvent } from "../events-api";
 import { InvitationAction, invitationLine } from "../invitation-action";
 import { InvitePeopleSheet } from "../invite-people-sheet";
 import { RegisterAction } from "../register-action";
+import { resultsToShare } from "../result-image/content";
+import { ShareResultsSheet } from "../result-image/share-results-sheet";
 import { useRoundLive } from "../round-live";
 import { countedOf, isDone, type ResultRow } from "../round-results-api";
 import {
@@ -63,7 +65,8 @@ import { hasFirstScramble, useFirstScramble } from "./use-first-scramble";
 // While a round loads: the stage stays as it is, so the event and the round can move to their new place.
 const NO_ROWS = { items: [], keyOf: (row: ResultRow) => row.profileId, row: () => <></> };
 
-type SheetKind = "details" | "advance" | "rounds" | "events" | "people" | "invite" | "scrambles";
+type SheetKind =
+  "details" | "advance" | "rounds" | "events" | "people" | "invite" | "scrambles" | "share";
 
 // The event the page opens on: one that is being solved now, mine before others; else the first that is
 // not finished.
@@ -364,6 +367,15 @@ export function LiveCubemeet({
     footer = <RegisterAction page={{ ...page, events }} onChanged={refreshAll} />;
   }
 
+  // The Final with its winners on the stage.
+  const winners =
+    event !== null && round !== null && next === null && round.status === "completed"
+      ? winnersOf(rows, averaged)
+      : [];
+
+  // What happens in a private Cubemeet leaves it only through the people who run it.
+  const shares = winners.length > 0 && (!cubemeet.isPrivate || role !== "visitor");
+
   const overlays = (
     <>
       {data !== null && round !== null ? (
@@ -445,6 +457,14 @@ export function LiveCubemeet({
             ) : null}
           </Presence>
           <Presence>
+            {isOpen("share") && event !== null && shares ? (
+              <ShareResultsSheet
+                results={resultsToShare(cubemeet, event, round, rows, averaged, data.records)}
+                onClose={closeSheet}
+              />
+            ) : null}
+          </Presence>
+          <Presence>
             {entry !== null && entry.roundId === round.id ? (
               <EntrySheet
                 key={entry.row.profileId}
@@ -512,12 +532,6 @@ export function LiveCubemeet({
       {eventActions.overlays}
     </>
   );
-
-  // The Final with its winners on the stage.
-  const winners =
-    event !== null && round !== null && next === null && round.status === "completed"
-      ? winnersOf(rows, averaged)
-      : [];
 
   const stage = (
     <Stage
@@ -598,7 +612,20 @@ export function LiveCubemeet({
         <View className="h-9" />
       )}
       {winners.length > 0 ? (
-        <Podium winners={winners} myId={data?.myId ?? null} averaged={averaged} />
+        // The button starts a little above the podium, under the pencil of the rounds.
+        <View className="-mt-3 pt-3">
+          <Podium winners={winners} myId={data?.myId ?? null} averaged={averaged} />
+          {shares ? (
+            <View className="absolute right-5 top-0">
+              <RoundButton
+                icon="share"
+                kind="glass"
+                label="Share results"
+                onPress={() => open("share")}
+              />
+            </View>
+          ) : null}
+        </View>
       ) : null}
       {winners.length > 0 ? <View className="h-[26px]" /> : null}
     </Stage>

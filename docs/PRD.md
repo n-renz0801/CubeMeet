@@ -358,7 +358,7 @@ Moved to section 21 (Future updates).
 - Results remain visible after event completion and Cubemeet conclusion. After conclusion, results are read-only under the normal management workflow.
 
 ### 10.2 Exports
-Moved to section 21 (Future updates).
+An event's result can be shared as a picture (R24, `docs/SCREENS.md` page 14). The other exports moved to section 21 (Future updates).
 
 ### 10.3 Personal Records (PRs)
 - Only concluded Cubemeets count toward official PRs. Independent and community-associated Cubemeets both count, Casual ones don't.
@@ -613,7 +613,7 @@ Participants can flag their own and other participants' solves. Creators and org
 - Deleted solves do not need separate entries in solve history.
 
 ### Exports: PDF, CSV, PNG (10.2)
-- PDF, CSV, PNG. PNG exports include overall rankings, individual round results and individual participant results.
+- PDF, CSV, PNG (the picture of an event's result is built, 10.2). PNG exports include overall rankings, individual round results and individual participant results.
 - Exports reflect the latest results. PDF and CSV are available to authorized users and visitors to public Cubemeet Results pages.
 - Export branding can include: app accent color, Cubemeet cover image, community logo or optional independent Cubemeet logo, Cubemeet name.
 

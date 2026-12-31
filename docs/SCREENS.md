@@ -32,6 +32,7 @@ When they disagree: the picture wins for the look, `DECISIONS_AND_OPEN_ITEMS.md`
 | [Final 11 Kinds, private and links](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=299-5) | 27 | Competitive and Casual, private, sharing, times in order. Approved and built |
 | [Final 12 Updates](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=313-5) | 10 | New version (built in R20), Settings with Notifications (built in R21) |
 | [Final 13 Invitations](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=319-27672) | 9 | Inviting to a Cubemeet or to one event (built in R23) |
+| [Result image](https://www.figma.com/design/j4FYGHgxLstw6N59S7Q5UN?node-id=324-5) | 4 | Sharing a result as a picture, and the pictures themselves (built in R24) |
 
 ## One Cubemeet, from start to end
 This is the flow the app has to get right. Bold steps happen by themselves.
@@ -327,6 +328,20 @@ Organizers only. The sheet is `invite-people-sheet.tsx`, the answer on the page 
 | 13.7 | The page, when you are invited | "Rina Dela Cruz invited you." under the place, "Count me in" and "Decline". Also when registration is closed or the Cubemeet is private. To an event the line names it |
 | 13.8 | Yes to the Cubemeet | "Your events" opens. Closing it leaves the invitation open |
 | 13.9 | Yes to an event | In the Cubemeet, the event and Round 1 at once; the row opens the event |
+
+## 14 Result image
+Approved by the owner on 31 Dec 2026. Code: `src/features/cubemeets/result-image/`.
+
+| What | Rule |
+|---|---|
+| Share button | Round, on the podium of a finished Final. In a private Cubemeet only for organizers |
+| Share results | Swipe between Podium, Leaderboard and Champion; Story, Portrait or Square (1080 wide). Save image, Share. A browser that can't share files has only Save image |
+| In the picture | Cubemeet, event, date, place, names, times, "PR" or "Record" where earned, QR code to the download page. Real names, never "You". Nobody without a place and a time |
+| Place | Only a real venue or address, never of a private Cubemeet |
+| Champion | Not offered when first place is shared |
+| Long names | The text gets smaller, then ends in dots |
+
+Each picture is one svg, drawn from a list of parts (`drawing.ts`, `designs.ts`). Text widths come from `scripts/build-text-widths.py`; run it again when a font changes. The app may only add photos and never reads them.
 
 ## Look
 - **Stage and sheet.** Every main page is a cobalt stage (`#1B3FB8` to a deeper navy, with the cube) and a white sheet with 30 px corners that slides over it. Small pages use a small stage.

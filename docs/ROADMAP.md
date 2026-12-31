@@ -36,6 +36,7 @@ Screen numbers and D numbers are those of `docs/SCREENS.md`. One step at a time,
 | R21 (online since 31 Dec 2026; test on a phone left) | Three phone notifications: event ended, Cubemeet started, new public Cubemeet (at most 4 a day) | drawn with R20 | D19 |
 | R22 (online since 31 Dec 2026) | Round 1 lists everyone by itself, latecomers too | none | D20 |
 | R23 (built, online) | Inviting people to a Cubemeet or to one event | a new page first | D21 |
+| R24 (built 31 Dec 2026, waits for APK 1.2.0) | Sharing the result of an event as a picture | page "Result image" | none |
 
 R20 to R23 were approved by the owner on 31 Dec 2026. The details are in `docs/plan-r20-r23.md`.
 
