@@ -349,7 +349,7 @@ D1 to D8 and D13 are built (R3a and R3b, 28 Dec 2026; local database, not on hos
 | D16 (built) | The kind of a Cubemeet; Casual stays out of records, marks and profile results | 11.1 | `cubemeets.kind`, the record and result functions |
 | D17 (built) | Private Cubemeets and communities, and the private page | 11.18 | `cubemeets.is_private`, `membership_type`, `share_links`, `link_access`, read policies |
 | D18 (built) | Getting, renewing, opening and previewing a link | 11.15 | `get_share_link`, `renew_share_link`, `open_share_link`, `preview_share_link`, `get_public_community` |
-| D19 (built, local) | Phone notifications: event ended, Cubemeet started, new public Cubemeet | 12.9 | `push_devices`, `cubemeets.announced_at`, `announce_cubemeet`, trigger `notifications_push`, `start_cubemeet`, `save_cubemeet_plan`, `update_cubemeet`, `delete_account_data` |
+| D19 (built) | Phone notifications: event ended, Cubemeet started, new public Cubemeet | 12.9 | `push_devices`, `cubemeets.announced_at`, `announce_cubemeet`, trigger `notifications_push`, `start_cubemeet`, `save_cubemeet_plan`, `update_cubemeet`, `delete_account_data` |
 
 The names in the database stay as they are: `concluded` is shown as "finished", `completed` as "finished", `ongoing` as "live".
 

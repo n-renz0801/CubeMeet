@@ -1,4 +1,4 @@
-# CubeMeet handoff 114 (31 Dec 2026): R21 is built and tested locally, nothing is online
+# CubeMeet handoff 114 (31 Dec 2026): R21 is online, the test on a phone is postponed
 
 For a new session in the Claude desktop app with this folder open. Work directly, no uploads, no file cards.
 
@@ -10,22 +10,22 @@ CubeMeet organizes speedcubing competitions and meetups (Android, iOS, web) from
 2. "Phone notifications (D19)" in `docs/ARCHITECTURE.md`
 
 ## State
-- Database D19: `supabase/migrations/20261231140000_phone_notifications.sql`, 54 new tests (2150 pass). LOCAL only.
-- Edge Function `supabase/functions/push`, not deployed. Tested through the whole chain with a stand-in for Expo: texts, retry after a 503, phones that are gone, 4 a day, wrong secret.
+- Database D19: `supabase/migrations/20261231140000_phone_notifications.sql`, 54 new tests (2150 pass). On hosted since 31 Dec 2026.
+- Edge Function `supabase/functions/push`, deployed. Tested through the whole chain with a stand-in for Expo: texts, retry after a 503, phones that are gone, 4 a day, wrong secret.
 - App: `src/features/notifications/push.android.ts` (`push.ts` is the empty one for web and iOS), the row in Settings, two new kinds behind the bell.
 - Emulator, Expo Go with a fake token and a local message: Android's question, on and off, blocked, back from Android's settings, a tap with the app open in the background and closed, logging out without a connection.
 - Expo Go shows a warning bar about `expo-notifications` in development. Harmless; it covers the tabs until closed.
 
 ## FIRST
-`git status; git log --oneline -5`. See whether R21 is committed.
+`git status; git log --oneline -5`. R21 is commit `1cd7c3f`, pushed.
 
 ## Next, each with Renz's yes, in this order
-1. The commit and push. The privacy text is in (approved 31 Dec 2026); `LEGAL_VERSION` stays, so nobody has to accept again.
-2. Hosted migration: `npx supabase db push --remote=nkajmynmcusknfmgwlgj --dry-run`, then without `--dry-run`.
-3. One new random secret: `PUSH_SECRET` for the function, `push_secret` in Vault. Renz sets both in the dashboard; never in the chat or the repo. `push_url` in Vault is `https://nkajmynmcusknfmgwlgj.supabase.co/functions/v1/push`. Leave `push_url` out until the last step: without it nothing is sent.
-4. Deploy the function `push`.
-5. Web deploy (privacy text, the new kinds behind the bell), then a small `eas update` to 1.1.0. This is also the open R20 test. APK 1.1.0 already has the notification part, so no new build is needed.
-6. On a real phone: turn it on, let another account start a Cubemeet, end an event and make a public one; the tap; both channels in Android's settings; log out; switch account.
+1. Done: commit and push, with the approved privacy text (`LEGAL_VERSION` stays, nobody has to accept again).
+2. Done: hosted migration D19, checked (no rights for the app, old Cubemeets marked as announced).
+3. Done by Renz: the same random secret as `PUSH_SECRET` (function) and `push_secret` (Vault). That the two match is unproven until the first call: a 401 in `net._http_response` means they differ. `push_url` was added on 31 Dec 2026, so messages are ON. To stop them, delete that one Vault entry (value: `https://nkajmynmcusknfmgwlgj.supabase.co/functions/v1/push`).
+4. Done: function `push` deployed 31 Dec 2026; it refuses every call until `PUSH_SECRET` is set.
+5. Web: done 31 Dec 2026 (privacy text, the new kinds behind the bell). Small update sent to 1.1.0 the same day (group `f5f83add`, Android only, commit `1cd7c3f`); it arrived on the phone of Renz, so small updates work (R20 test passed). APK 1.1.0 already has the notification part, so no new build is needed.
+6. POSTPONED by Renz (31 Dec 2026): no real message has been seen yet. Their phone is registered. On a real phone, let another account start a Cubemeet, end an event and make a public one; the tap; both channels in Android's settings; log out; switch account.
 7. Still open from R20: Android's install window with a real newer APK, and the merge into `main`.
 Then R22.
 

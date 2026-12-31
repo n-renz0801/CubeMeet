@@ -17,11 +17,11 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (31 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private), R17 (links, QR code, sharing), R18 (web online), R19 (faster tabs) and R20 (updates; APK 1.1.0, web and download page online). R21 (phone notifications) is built and tested locally only. Every screen is rebuilt.
+- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private), R17 (links, QR code, sharing), R18 (web online), R19 (faster tabs) and R20 (updates; APK 1.1.0, web and download page online). R21 (phone notifications) is online. Every screen is rebuilt.
 - MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
-- DATABASE: D1 to D18 (`20261228100000` to `20261231130000`) are all on local and hosted; D19 (`20261231140000`) is local only.
+- DATABASE: D1 to D19 (`20261228100000` to `20261231140000`) are all on local and hosted.
 - Git: branch `redesign/arena` and `main` both have everything up to R18.
-- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: putting R21 online, see `handoff-114.md`.
+- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: R21 on a real phone, see `handoff-114.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Motion: how the taps feel and how smooth it is on a real phone (also R8b), everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).
@@ -31,7 +31,7 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - R17: seen on the web and the Android emulator (320 and 411 wide). Not tried: scanning with a real phone, a link opening the installed app, large text, a failed load or failed new link.
 - R18: Renz tried a preview on their Android phone. Not confirmed one by one: sign-up, a forgotten password, a link in a real chat app, Safari.
 - R21: a real message, the two channels, a tap in the APK, switching account.
-- R20: Android's install window from the app and small updates (not tried yet). The cube on Home stayed away once in Expo Go (development), never in the APK (8 starts).
+- R20: Android's install window from the app (not tried yet). The cube on Home stayed away once in Expo Go (development), never in the APK (8 starts).
 - R19: measured in Expo Go on the emulator, not in the APK or on a real phone; logged in on the web not tried.
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
 - R1: the real app icon and splash on a device, and the logo of Home standing exactly on it.
