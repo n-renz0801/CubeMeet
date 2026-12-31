@@ -26,7 +26,7 @@ export function useCommunities(userId: string) {
       active = false;
     };
   }, [userId]);
-  useRefreshOnReturn(refresh);
+  useRefreshOnReturn(refresh, { failed });
 
   const retry = useCallback(() => {
     setFailed(false);

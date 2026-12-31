@@ -10,7 +10,7 @@ import { useRefreshOnReturn } from "@/components/ui/use-refresh-on-return";
 import { updateAccountProfile } from "@/features/auth/account-store";
 import { GlassPill, PillButton } from "@/features/cubemeets/live/live-header";
 import { usePageLoad, type PageLoad } from "@/features/cubemeets/page-load";
-import { fetchFriendCounts } from "@/features/friends/friends-api";
+import { fetchRequestCount } from "@/features/friends/friends-api";
 import { fetchPerson, type PersonData } from "@/features/friends/people-api";
 import { useUnreadNotifications } from "@/features/notifications/notifications-provider";
 
@@ -22,15 +22,15 @@ import { useProfileParts } from "./use-profile-parts";
 type Own = PersonData & { requests: number };
 
 async function fetchOwn(userId: string): Promise<PageLoad<Own>> {
-  const [person, counts] = await Promise.all([
+  const [person, requests] = await Promise.all([
     fetchPerson(userId, userId),
-    fetchFriendCounts(userId),
+    fetchRequestCount(userId),
   ]);
   if (person.kind !== "ok") return { kind: "error" };
   const { displayName, username, avatarPath } = person.data.profile;
   // Keeps the name and picture in the list of accounts current.
   updateAccountProfile(userId, { displayName, username, avatarPath }).catch(() => {});
-  return { kind: "ready", ...person.data, requests: counts?.incoming ?? 0 };
+  return { kind: "ready", ...person.data, requests: requests ?? 0 };
 }
 
 // The Profile tab: who you are, your friends behind the faces, and your times.
@@ -45,7 +45,9 @@ export function OwnProfile({ userId }: { userId: string }) {
     () => Promise.all([refresh(), refreshTimes()]),
     [refresh, refreshTimes],
   );
-  useRefreshOnReturn(refreshAll);
+  useRefreshOnReturn(refreshAll, {
+    failed: state.kind === "error" || outOfDate || parts.failed,
+  });
   const pull = usePullRefresh(refreshAll);
   const [editing, setEditing] = useState(false);
 

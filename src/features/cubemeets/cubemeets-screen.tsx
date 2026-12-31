@@ -79,6 +79,7 @@ export function CubemeetsScreen() {
       visitor,
     },
     !isLoading,
+    true,
   );
   const join = useJoin({ visitor, onChanged: list.refresh });
   const pull = usePullRefresh(() => Promise.all([list.refresh(), drafts.refresh()]));

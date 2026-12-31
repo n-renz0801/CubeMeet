@@ -59,18 +59,23 @@ export const ArrivingRow = Platform.OS === "web" ? WebRow : PhoneRow;
 // What is around it is just coming in, and all that is in it with it.
 export const ComingContext = createContext(false);
 
+// Off inside a tab that is not the open one: it loads there too, but nobody sees it.
+export const OnScreenContext = createContext(true);
+
 // How many loading states are on the screen.
 let waiting = 0;
 export const isLoading = () => waiting > 0;
 
 // For the parts that stand in while something loads.
 export function useCountAsLoading() {
+  const seen = use(OnScreenContext);
   useEffect(() => {
+    if (!seen) return undefined;
     waiting += 1;
     return () => {
       waiting -= 1;
     };
-  }, []);
+  }, [seen]);
 }
 
 // Around what takes the place of a loading state: it fades in there. What is there from the start does

@@ -26,11 +26,39 @@ function randomKey(): Uint8Array {
   return source.getRandomValues(new Uint8Array(256 / 8));
 }
 
+// What is stored, unlocked once. Supabase asks for the session with every request, and unlocking it takes a
+// moment on a phone. It is only in memory, and goes with the app.
+const known = new Map<string, string | null>();
+// The reads that are going on, so several at once share one.
+const reading = new Map<string, Promise<string | null>>();
+
 class LargeSecureStore implements SupportedStorage {
-  async getItem(key: string): Promise<string | null> {
+  getItem(key: string): Promise<string | null> {
+    const value = known.get(key);
+    if (value !== undefined) return Promise.resolve(value);
+    const going = reading.get(key);
+    if (going) return going;
+    const read: Promise<string | null> = this.unlock(key).then((result) => {
+      // Written or removed meanwhile: that is the newer one.
+      const newer = known.get(key);
+      if (newer !== undefined) return newer;
+      if (result.kept) known.set(key, result.value);
+      return result.value;
+    });
+    const done = () => {
+      if (reading.get(key) === read) reading.delete(key);
+    };
+    reading.set(key, read);
+    read.then(done, done);
+    return read;
+  }
+
+  // `kept` off: it could not be read right now, so the next one tries again.
+  private async unlock(key: string): Promise<{ value: string | null; kept: boolean }> {
+    const nothing = { value: null, kept: true };
     const encryptedHex = await AsyncStorage.getItem(key);
     if (!encryptedHex) {
-      return null;
+      return nothing;
     }
 
     let keyHex: string | null;
@@ -38,13 +66,13 @@ class LargeSecureStore implements SupportedStorage {
       keyHex = await SecureStore.getItemAsync(key, SECURE_OPTIONS);
     } catch {
       // The key cannot be read right now. Keep the stored data and act signed out for now.
-      return null;
+      return { value: null, kept: false };
     }
 
     if (!keyHex) {
       // The data exists but its key is gone (for example after a restore). It can never be read.
-      await this.removeItem(key);
-      return null;
+      await this.forget(key);
+      return nothing;
     }
 
     try {
@@ -58,14 +86,20 @@ class LargeSecureStore implements SupportedStorage {
       if (!text.startsWith(MARKER)) {
         throw new Error("Stored session failed the marker check.");
       }
-      return text.slice(MARKER.length);
+      return { value: text.slice(MARKER.length), kept: true };
     } catch {
-      await this.removeItem(key);
-      return null;
+      await this.forget(key);
+      return nothing;
     }
   }
 
+  // Not when something was written while it was read: that one is good.
+  private async forget(key: string): Promise<void> {
+    if (!known.has(key)) await this.removeItem(key);
+  }
+
   async setItem(key: string, value: string): Promise<void> {
+    known.set(key, value);
     const keyBytes = randomKey();
     const cipher = new aesjs.ModeOfOperation.ctr(keyBytes, new aesjs.Counter(1));
     const encryptedBytes = cipher.encrypt(aesjs.utils.utf8.toBytes(MARKER + value));
@@ -75,6 +109,7 @@ class LargeSecureStore implements SupportedStorage {
   }
 
   async removeItem(key: string): Promise<void> {
+    known.set(key, null);
     await AsyncStorage.removeItem(key);
     await SecureStore.deleteItemAsync(key, SECURE_OPTIONS);
   }

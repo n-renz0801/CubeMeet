@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { OnScreenContext } from "@/components/ui/arrive";
 import { TabPill, type TabName } from "@/components/ui/tab-pill";
 import { useFirstScreenFirst } from "@/features/auth/getting-in/looked-around";
 import { comingTime, pillUp, useOpened } from "@/features/home/coming-up";
@@ -93,7 +94,7 @@ function TabPage({ name, alone, children }: TabPageProps) {
       pointerEvents={here ? "auto" : "none"}
       style={[{ flex: 1 }, fading]}
     >
-      {children}
+      <OnScreenContext value={here}>{children}</OnScreenContext>
     </Animated.View>
   );
 }
@@ -101,7 +102,7 @@ function TabPage({ name, alone, children }: TabPageProps) {
 type TabPageProps = {
   // Its route.
   name: string;
-  // No other tab was opened yet.
+  // It is the open one, and no other was opened yet. Home also loads the others before that.
   alone: boolean;
   children: ReactNode;
 };
@@ -120,7 +121,10 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={OPTIONS}
       screenLayout={({ navigation, route, children }) => (
-        <TabPage name={route.name} alone={navigation.getState().history.length < 2}>
+        <TabPage
+          name={route.name}
+          alone={navigation.isFocused() && navigation.getState().history.length < 2}
+        >
           {children}
         </TabPage>
       )}

@@ -113,5 +113,6 @@ export function useProfileParts(profileId: string, own: boolean) {
   }
   if (list) list = { ...list, set: part + (event ?? "") };
 
-  return { part, setPart, content, list, outOfDate, refresh };
+  const failed = outOfDate || state.kind === "error";
+  return { part, setPart, content, list, outOfDate, failed, refresh };
 }

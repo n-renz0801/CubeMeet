@@ -4,6 +4,7 @@ import "react-native-url-polyfill/auto";
 
 import type { Database } from "../types/database.types";
 import { authStorage } from "./auth-storage";
+import { countingFetch } from "./changes";
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -21,6 +22,7 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
     persistSession: true,
     detectSessionInUrl: false,
   },
+  global: { fetch: countingFetch },
 });
 
 // Only refresh the session while the app is in the foreground.

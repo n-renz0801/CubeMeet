@@ -1,4 +1,5 @@
 import { router, useNavigation } from "expo-router";
+import type { BottomTabNavigationProp } from "expo-router/js-tabs";
 import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -34,6 +35,12 @@ import { Rise } from "./rise";
 import { useHome } from "./use-home";
 
 const LIVE_ROWS = 3;
+
+// The other tabs, which load quietly once Home stands still, one after another.
+const OTHERS = ["cubemeets", "communities", "profile"] as const;
+type TabParams = Record<(typeof OTHERS)[number], undefined>;
+const FIRST_MS = 400;
+const NEXT_MS = 400;
 
 function HomePill() {
   const { unreadCount } = useUnreadNotifications();
@@ -75,7 +82,7 @@ function openRound(id: string, event: string, round: string, open?: "me" | "adva
 // you or is going on. Without an account there is nothing about people.
 export function HomeScreen() {
   const { session, isLoading } = useSession();
-  const navigation = useNavigation();
+  const navigation = useNavigation<BottomTabNavigationProp<TabParams>>();
   const userId = session?.user.id ?? null;
   const visitor = session === null;
   const { data, failed, joinedId, refresh, afterJoin } = useHome(userId, !isLoading);
@@ -111,6 +118,15 @@ export function HomeScreen() {
     const timer = setTimeout(fadeComing, 60);
     return () => clearTimeout(timer);
   }, [waits, failed, calm, data]);
+
+  const still = data !== null && coming === null;
+  useEffect(() => {
+    if (!still) return undefined;
+    const timers = OTHERS.map((tab, index) =>
+      setTimeout(() => navigation.preload(tab), FIRST_MS + index * NEXT_MS),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [still, navigation]);
 
   const light = useAnimatedStyle(() => ({ opacity: risen("stage", comingTime.get()).opacity }));
 

@@ -18,12 +18,12 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 
 ## Current state (31 Dec 2026)
 - DESIGN: the whole app is redrawn and final in Figma ("Arena", 224 screens). `docs/SCREENS.md` maps every screen to its rule and code. Rules not built yet are marked **NEW** in the decisions file.
-- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private), R17 (links, QR code, sharing) and R18 (web online). Every screen is rebuilt.
+- CODE: R1 to R12 are done (R12 except iOS), R14 (times in order), R15 (Competitive and Casual), R16 (private), R17 (links, QR code, sharing), R18 (web online) and R19 (faster tabs, not deployed yet). Every screen is rebuilt.
 - MOTION AND HAPTICS (30 Dec 2026): one set of short motions and taps through the shared parts, rules in `docs/SCREENS.md` page 10.
 - DATABASE: D1 to D18 (`20261228100000` to `20261231130000`) are all on local and hosted.
 - Git: branch `redesign/arena` and `main` both have everything up to R18 (31 Dec 2026). `a.out` stays untracked.
 - Renz tested the app on their phone in Expo Go (30 Dec 2026).
-- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: no step planned, see `handoff-111.md`.
+- WEB: online at `https://cubemeet.expo.app` since 31 Dec 2026 (Expo project `@renz0801/CubeMeet`). NEXT: R20, before 14 Jan 2027, see `handoff-112.md`.
 
 ## Not verified (one list; do not repeat per session)
 - Motion: how the taps feel and how smooth it is on a real phone (also R8b), everything on iOS, and going back in a real Android build (in Expo Go the page you leave is empty while it slides away).
@@ -32,8 +32,9 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - R15, R16: seen on the web (320, 360, 390); on Android only a few pages, not in large text.
 - R17: seen on the web and the Android emulator (320 and 411 wide). Not tried: scanning with a real phone, a link opening the installed app, large text, a failed load or failed new link.
 - R18: Renz tried a preview on their Android phone. Not confirmed one by one: sign-up, a forgotten password, a link in a real chat app, Safari.
+- R19: measured in Expo Go on the emulator, not in the APK or on a real phone; logged in on the web not tried.
 - R3: ties, failed loads of single cards, latecomers, scrambles for participants.
-- R1: the real app icon and splash on a device; also that the logo Home opens out of stands exactly on the splash logo (Expo Go shows its own splash).
+- R1: the real app icon and splash on a device, and the logo of Home standing exactly on it.
 - R8a: switching to a saved account from 1.11 (also its badge turn), no connection.
 - R9, not tried: Load more in a community's Cubemeets, an answer failing on the page, pull to refresh, accepting a hand-over asked from the new page, a failed delete.
 - R10, not tried: cropping a photo on Android (its picker opens), a failed save, a very long results list.
@@ -52,9 +53,10 @@ Full history is in `docs/archive/`. Keep THIS file under about 6 KB: fold finish
 - Feedback: failed send, upload retry, daily limit.
 - Scrambles: iOS (the bundled cubing.js there); web has no Generate button or non-cube pictures; the shared sheet keyboard change was not checked on every sheet.
 - iOS (everything, also swipe back and its keyboard), a second device for live updates, screen readers.
-- Edge cases: 100+ friends, more than 20 Cubemeets (Load more), a deadline passing, empty and failed frames, deleted accounts, non-English names with combining marks.
+- Edge cases: 100+ friends, Load more, a deadline passing, failed frames, deleted accounts, combining marks in names.
 
 ## Known issues
+- Android (older than R19): the button in an empty state is a tall blue arch without a visible label; "Ana Test" can show as "Ana" on Profile.
 - `supabase_vector` restarts on Windows (harmless).
 - The free hosted Supabase project PAUSES after about a week idle: the app shows "Can't reach Cubemeet" at log-in; restore it in the dashboard.
 - iOS 26+ draws the tab bar background itself.

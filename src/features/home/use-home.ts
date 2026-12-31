@@ -65,7 +65,7 @@ export function useHome(userId: string | null, enabled: boolean) {
   }, [read]);
 
   const refresh = useCallback(() => read(false), [read]);
-  useRefreshOnReturn(refresh);
+  useRefreshOnReturn(refresh, { failed });
 
   const onStage = data?.stage;
   const afterJoin = useCallback(async () => {

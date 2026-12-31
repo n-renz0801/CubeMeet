@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 
+import { fetchEventNames } from "@/features/cubemeets/event-names";
 import type { ListedCubemeet } from "@/features/cubemeets/list-cubemeets-api";
 import { datesOf, locationOf } from "@/features/cubemeets/list-cubemeets-api";
 import type { PageLoad } from "@/features/cubemeets/page-load";
@@ -83,11 +84,11 @@ async function fetchResults(profileId: string): Promise<EventResults[] | null> {
 }
 
 async function fetchFinishedMeets(profileId: string): Promise<FinishedMeet[] | null> {
-  const [joined, catalog] = await Promise.all([
+  const [joined, names] = await Promise.all([
     supabase.rpc("list_profile_cubemeets", { p_profile_id: profileId }),
-    supabase.from("event_catalog").select("code, name").order("sort_order"),
+    fetchEventNames(),
   ]);
-  if (joined.error || catalog.error) return null;
+  if (joined.error || names === null) return null;
 
   return joined.data
     .map((row) => {
@@ -108,7 +109,7 @@ async function fetchFinishedMeets(profileId: string): Promise<FinishedMeet[] | n
           dates,
           location,
           year: day?.fullYear ?? Number(ended.slice(0, 4)),
-          events: catalog.data.filter(({ code }) => row.event_codes.includes(code)),
+          events: names.filter(({ code }) => row.event_codes.includes(code)),
         },
       };
     })

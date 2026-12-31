@@ -10,6 +10,7 @@ import {
 import { AppState } from "react-native";
 
 import { useSession } from "@/features/auth/auth-provider";
+import { noteChange } from "@/lib/changes";
 import { supabase } from "@/lib/supabase";
 
 import { fetchUnreadCount } from "./notifications-api";
@@ -62,7 +63,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        () => setChangeTick((tick) => tick + 1),
+        () => {
+          noteChange();
+          setChangeTick((tick) => tick + 1);
+        },
       )
       .subscribe();
     return () => {
@@ -74,7 +78,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") setChangeTick((tick) => tick + 1);
+      if (state !== "active") return;
+      noteChange();
+      setChangeTick((tick) => tick + 1);
     });
     return () => subscription.remove();
   }, [userId]);

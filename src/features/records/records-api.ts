@@ -1,3 +1,4 @@
+import { fetchEventNames } from "@/features/cubemeets/event-names";
 import { supabase } from "@/lib/supabase";
 
 export type RecordDetail = {
@@ -35,10 +36,10 @@ export async function fetchProfileRecords(userId: string): Promise<ProfileRecord
     const [personal, community, catalog] = await Promise.all([
       supabase.rpc("list_personal_records", args),
       supabase.rpc("list_profile_community_records", args),
-      supabase.from("event_catalog").select("code, name"),
+      fetchEventNames(),
     ]);
-    if (personal.error || community.error || catalog.error) return null;
-    const names = new Map(catalog.data.map((event) => [event.code, event.name]));
+    if (personal.error || community.error || catalog === null) return null;
+    const names = new Map(catalog.map((event) => [event.code, event.name]));
 
     // The database returns the events in catalog order, single before average.
     const byEvent = new Map<string, PersonalRecord>();
@@ -91,10 +92,10 @@ export async function fetchCommunityRecords(
   try {
     const [records, catalog] = await Promise.all([
       supabase.rpc("list_community_records", { p_community_id: communityId }),
-      supabase.from("event_catalog").select("code, name"),
+      fetchEventNames(),
     ]);
-    if (records.error || catalog.error) return null;
-    const names = new Map(catalog.data.map((event) => [event.code, event.name]));
+    if (records.error || catalog === null) return null;
+    const names = new Map(catalog.map((event) => [event.code, event.name]));
 
     return records.data.map((row) => ({
       profileId: row.profile_id,

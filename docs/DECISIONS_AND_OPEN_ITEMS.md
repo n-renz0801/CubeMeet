@@ -1,6 +1,6 @@
 # Decisions and open items (ACTIVE, updated 27 Dec 2026 for the final design)
 
-Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT upload or read it unless a decision cannot be found here). When a rule changes, EDIT the line; never add a dated section. A finished slice gets at most 5 lines in section 9. Keep this file under about 28 KB.
+Current rules only, by topic. Full history is in `docs/archive/` (read it only when a decision is not here). When a rule changes, EDIT the line. A finished slice gets at most 5 lines in section 9. Keep this file under 28 KB.
 
 **NEW** marks a rule that came with the final design (owner, 27 Dec 2026) and is NOT in the code yet: build towards it. The rest of the line is what the code does today. When it is built, delete the mark and the old half. Screen numbers like 4.10 are the ones in Figma and `docs/SCREENS.md`; D1 to D18 are its database list.
 
@@ -10,7 +10,7 @@ Current rules only, by topic. Full dated history is in `docs/archive/` (do NOT u
 - Scrambles: generated on the phone with cubing.js, or tapped or pasted (TNoodle output works); TNoodle is not bundled; no separate service.
 - Baseline security: new public tables start with no anon or authenticated privileges; every table follows `docs/ARCHITECTURE.md` (RLS, explicit grants, per-operation policies, pgTAP tests). `service_role` defaults unchanged; the app never uses the service-role key.
 - Generated types `src/types/database.types.ts` are ignored by Prettier and regenerated after each schema change. Writes go through `security definer` functions (fixed `search_path`, execute for `authenticated` only); tables have no client insert/update policies.
-- Navigation: four tabs, Home (`/`), Cubemeets (`/cubemeets`), Communities, Profile, in a floating pill with icons only, on the web too, content in one column of up to 640. Tapping the open tab goes to the top. Visitors browse signed out; auth screens are a route group `(auth)`. A signed-out person meets the first screen `/welcome` (1.1); "Look around" opens Home until the app starts again.
+- Navigation: four tabs, Home (`/`), Cubemeets (`/cubemeets`), Communities, Profile, in a floating pill with icons only, on the web too, content in one column of up to 640. Tapping the open tab goes to the top. The other tabs load quietly after Home; a tab reads again only after 30 seconds, a failed read or a change (`src/lib/changes.ts`). Visitors browse signed out; auth screens are a route group `(auth)`. A signed-out person meets the first screen `/welcome` (1.1); "Look around" opens Home until the app starts again.
 
 ## 2. Design system
 - "Arena" replaces "Scoreboard": a cobalt stage with the cube and a white sheet, light mode only. All 224 screens are in Figma on the pages named "Final"; look, sizes, words, routes and rules per screen are in `docs/SCREENS.md`. Every screen is in the code (R1 to R11).
@@ -138,7 +138,7 @@ Saved accounts (any number), on the stage of Settings (9.1) and at log-in (1.11)
 - Also open: community link of a transferred Cubemeet.
 
 ## 11. Deferred features (do not implement)
-Discussion boards; participant chat; activity feeds with posts, likes or comments ("Lately" on Home is in); push notifications; Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization, scanner or download; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
+Discussion boards; participant chat; activity feeds with posts, likes or comments ("Lately" on Home is in); Google sign-in; dark mode; more languages; announcement images; custom events; advanced analytics and discovery filters; account deactivation; galleries; QR customization, scanner or download; advanced image editing; Stackmat integration; custom solve formats; security notification emails and sign-out of other sessions after a reset (PRD 15).
 
 ## 12. Before the app is shared
 - Done (31 Dec 2026): the last hosted test accounts are deleted.
